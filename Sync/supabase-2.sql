@@ -1,4 +1,4 @@
--- DOGFOOD sync, part 2: change proposals (nutrition, body metrics, training setup, injuries).
+-- Uptempo sync, part 2: change proposals (nutrition, body metrics, training setup, injuries).
 -- Run once in the Supabase SQL Editor (New query, paste, Run). Safe to run again.
 
 create table if not exists public.proposals (

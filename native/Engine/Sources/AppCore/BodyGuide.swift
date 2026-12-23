@@ -51,8 +51,8 @@ public struct BodyGuide {
     public func turn(_ area: String) -> String? {
         let subs = subGroups(area)
         guard subs.count >= 2, let n = Day.number(Day.weekStart(today)) else { return nil }
-        let idx = Int((Double(n) / 7).rounded(.down))
-        return subs[Int((Double(idx) / Double(max(1, rotationWeeks))).rounded(.down)) % subs.count]
+        let idx = Whole.int((Double(n) / 7).rounded(.down))
+        return subs[Whole.int((Double(idx) / Double(max(1, rotationWeeks))).rounded(.down)) % subs.count]
     }
     func rows(_ area: String) -> [(ref: Plan.V, t: Plan.V)] {
         C["EXREF"]["ex"].arr.flatMap { ref in ref["t"].arr.filter { $0[1].str == area }.map { (ref, $0) } }

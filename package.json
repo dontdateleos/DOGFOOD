@@ -1,19 +1,12 @@
 {
-  "name": "dogfood",
+  "name": "uptempo-tools",
   "private": true,
   "version": "1.0.0",
-  "description": "DOGFOOD as an iPhone app: the same single-file web app inside a Capacitor shell, with a HealthKit bridge.",
+  "description": "Tools for Uptempo: the web source the Swift app's answer files are made from, and the scripts that read it.",
   "scripts": {
-    "build:web": "node tools/build-web.mjs",
-    "ios:sync": "node tools/build-web.mjs && npx cap sync ios",
-    "ios:open": "npx cap open ios"
-  },
-  "dependencies": {
-    "@capacitor/core": "8.6.0",
-    "@capacitor/ios": "8.6.0"
+    "build:web": "node tools/build-web.mjs"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.0",
     "acorn": "^8.15.0"
   },
   "overrides": {

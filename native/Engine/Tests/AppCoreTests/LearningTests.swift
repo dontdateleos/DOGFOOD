@@ -4,8 +4,8 @@ import Foundation
 import Engine
 import StoreCore
 
-/* The score's learning against spec/golden-learning.json: the learned weights and calibration,
-   the learned drain factor (learnedDrainFactor) and the Charge it gives, each session's
+/* The sessions the score learns from, against spec/golden-learning.json, and
+   each session's
    performance score (sessionPerformance, performanceForDates), on made-up histories. (The score
    readouts on About were cut, so their sample and text are no longer checked.) */
 final class LearningTests: XCTestCase {
@@ -37,29 +37,17 @@ final class LearningTests: XCTestCase {
         let c = Self.named("learner")
         let recs = Self.records(c)
         let r = Readings(day: Self.day, records: recs, content: Self.content)
-        let rd = c.object("readiness")!
         XCTAssertTrue(r.sr.available)
-        XCTAssertEqual(r.sr.shown, rd.number("shown"))
-        XCTAssertEqual(r.sr.percentile, rd.number("percentile"))
-        // The calibration, restated on the scale shown.
-        let cal = rd.object("learnedCalib")!.object("lift")!
-        let lc = r.sr.learned!.calib["lift"]!
-        XCTAssertEqual(lc.per10, cal.number("per10")!)
-        XCTAssertEqual(lc.r, cal.number("r")!)
-        XCTAssertEqual(lc.n, Int(cal.number("n")!))
-        // As learned (before the restatement).
+        // The same sessions the web app learned from; what it makes of them is the app's own now
+        // (fitWeights, calibrate: LearnedScoreTests).
         let L = c.object("learned")!
         let lw = Readiness.learnWeights(asOf: Self.day.today, r.inputs)!
         XCTAssertEqual(lw.n, Int(L.number("n")!))
-        XCTAssertEqual(lw.calib["lift"]!.per10, L.object("calib")!.object("lift")!.number("per10")!)
-        for m in L.object("weights")! { XCTAssertEqual(lw.weights[m.key]!, m.value.lenientNumber!, accuracy: 1e-12, m.key) }
-        // The drain factor, and the Charge it prices this morning's lift with.
-        XCTAssertEqual(r.drainFactor, c.number("drainFactor")!, accuracy: 1e-12)
-        let ch = c.object("charge")!
-        XCTAssertEqual(r.charge?.drainFactor ?? 0, ch.number("drainFactor")!, accuracy: 1e-12)
-        XCTAssertEqual(r.charge?.charge, ch.number("charge"))
-        XCTAssertEqual(r.charge?.spent, ch.number("spent"))
-        XCTAssertEqual(r.charge?.parts.map(\.pts), ch.objects("parts")!.map { $0.number("pts")! })
+        XCTAssertEqual(lw.calib["lift"]!.n, Int(L.object("calib")!.object("lift")!.number("n")!))
+        XCTAssertEqual(lw.weights.values.reduce(0, +), Readiness.prior.values.reduce(0, +), accuracy: 1e-9)
+        XCTAssertTrue(lw.weights.values.allSatisfy { $0 >= 0 })
+        // A session costs the usual figure: nothing scales it.
+        XCTAssertEqual(r.charge?.drainFactor, 1)
         // Each day with two sessions, and this week.
         let plan = Readings.planLookup(recs)
         for m in c.object("performance")! { checkScores(Performance.session(m.key, r.inputs, plan: plan), m.value.array!, m.key) }
@@ -73,14 +61,14 @@ final class LearningTests: XCTestCase {
         let c = Self.named("too few sessions")
         let recs = Self.records(c)
         let r = Readings(day: Self.day, records: recs, content: Self.content)
-        XCTAssertEqual(r.drainFactor, 1)
+        XCTAssertEqual(r.charge?.drainFactor ?? 1, 1)
         let week = Performance.forDates(Self.day.weekDates, r.inputs, plan: Readings.planLookup(recs))
         for m in c.object("weekPerformance")! { checkScores(week[m.key] ?? [], m.value.array!, "week \(m.key)") }
         // Train › Week: Monday's lift has a score (63), so it is done; nothing else is planned.
         let tw = TrainWeek(day: Self.day, records: recs, content: Self.content)
         XCTAssertEqual(tw.days.map(\.state), [.done, .rest, .now, .rest, .rest, .rest, .rest])
         XCTAssertEqual(tw.days[0].score, 63)
-        XCTAssertEqual(tw.done, 1); XCTAssertEqual(tw.planned, 1)
+        XCTAssertEqual(WeekCount(Self.day.weekDates, today: Self.day.today, records: recs).sessions, 1)
     }
 
 }
@@ -94,17 +82,19 @@ final class ProgramMoreTests: XCTestCase {
         // The web said "… (Wed), Cable Lateral Raise (Fri), Chin-Up (Mon)": next Monday and Friday tie on
         // time to spare, and the web breaks the tie by its storage's key order (not sorted, and not
         // the same in every browser). Here a tie goes to the earlier day; the same days change.
-        XCTAssertEqual(t.message, "Added Cable Lateral Raise (Wed), Cable Lateral Raise (Mon), Chin-Up (Fri)")
-        XCTAssertEqual(t.writes.map(\.key).sorted(), ["planned_session:2026-06-17", "planned_session:2026-06-22", "planned_session:2026-06-26",
-                                                      "weekplan:2026-06-17:am", "weekplan:2026-06-22:am", "weekplan:2026-06-26:am"])
+        // Since the shorter rests (2026-12-21) Wednesday has room for the chin-up as well.
+        // With one rest table for the plan and the timer, Monday has the most time to spare for the second.
+        XCTAssertEqual(t.message, "Added Cable Lateral Raise (Wed), Chin-Up (Wed), Cable Lateral Raise (Mon), Chin-Up (Mon)")
+        XCTAssertEqual(t.writes.map(\.key).sorted(), ["planned_session:2026-06-17", "planned_session:2026-06-22",
+                                                      "weekplan:2026-06-17:am", "weekplan:2026-06-22:am"])
         XCTAssertEqual(t.undo.count, t.writes.count)
         let r = ProgramMore.rebalance(day: TrainTests.day, records: recs, content: RecoverFuelTests.content)
-        XCTAssertEqual(r.message, "Upcoming sessions rebalanced")
+        XCTAssertEqual(r.message, "One session left, so nothing to spread")   // today's is under way, the match stays
         XCTAssertTrue(r.writes.isEmpty)     // already spread: nothing moves, as on the web
         XCTAssertEqual(ProgramMore.topUpLabel(RecordBag()), "Top up arms & shoulders")
         let c = ProgramMore.clearAll(day: TrainTests.day, records: recs, content: RecoverFuelTests.content)
-        let blocks = recs.keys.filter { $0.hasPrefix("weekplan:") && String($0.dropFirst(9).prefix(10)) >= "2026-06-15" }.count
-        XCTAssertEqual(c.message, "Cleared \(blocks) blocks")
+        let blocks = recs.keys.filter { $0.hasPrefix("weekplan:") && String($0.dropFirst(9).prefix(10)) >= "2026-06-17" }.count
+        XCTAssertEqual(c.message, "Cleared \(blocks) sessions")
         XCTAssertGreaterThan(blocks, 0)
     }
 }

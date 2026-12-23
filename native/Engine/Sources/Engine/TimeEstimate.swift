@@ -47,6 +47,21 @@ public enum TimeEstimate {
     public static let shortHeavyRestSec45 = 180.0
     public static let shortLaterRampUpMin = 1.0
 
+    // Leaner warm-ups and cool-downs (2026-12-21, on the owner's request after the workout audit):
+    // a general warm-up adds little to lifting beyond the ramp-up sets, and a cool-down does not
+    // speed recovery, so the time goes to lifts. General warm-up 2 min at 30 and under, 4 min
+    // above; the cool-down counts 3 min above 30 and is outside the session length at 30 and under.
+    // `webTimes` brings back the times before (the old app's at 60 and up) for tests against spec/.
+    nonisolated(unsafe) public static var webTimes = false
+    public static let leanWarmupMin: (short: Double, full: Double) = (2, 4)
+    public static let leanCooldownCountedMin = 3.0
+    /// Rests are RestTable's, the ones the timer counts down; the constants above are the web app's.
+    /// The cool-down minutes counted inside a lifting session's length.
+    public static func cooldownCountedMin(_ sessionLength: Double?) -> Double {
+        if webTimes { return isShort(sessionLength) ? cooldownBudgetMin(sessionLength) : 0 }   // at 60 and up it sat inside the warm-up allowance
+        return (sessionLength ?? 0) != 0 && sessionLength! <= shortSessionMaxMin ? 0 : leanCooldownCountedMin
+    }
+
     /// 45 minutes or under, a length set (0 or none is not short).
     public static func isShort(_ sessionLength: Double?) -> Bool {
         guard let len = sessionLength, len > 0 else { return false }
@@ -57,6 +72,7 @@ public enum TimeEstimate {
     /// up the old app's 10 min (warm-up and the 3 min cool-down it counted); at 45 and under the
     /// warm-up alone, as the cool-down is counted on its own (cooldownBudgetMin).
     public static func warmupAllowanceMin(_ sessionLength: Double?) -> Double {
+        if !webTimes { return (sessionLength ?? 0) != 0 && sessionLength! <= shortSessionMaxMin ? leanWarmupMin.short : leanWarmupMin.full }
         let full = generalWarmupMin + cooldownMin
         guard let len = sessionLength, len != 0, len < 60 else { return full }
         if len > shortSessionLongestMin { return JS.round(full * warmupShare45) }   // between the settings: the old app's
@@ -70,7 +86,7 @@ public enum TimeEstimate {
         let len = sessionLength.map { $0.rounded(.towardZero) } ?? 0   // parseInt
         if len != 0 && len <= 20 { return shortCooldownMin.at20 }
         if len != 0 && len <= 30 { return shortCooldownMin.at30 }
-        if len != 0 && len <= 45 { return shortCooldownMin.at45 }
+        if len != 0 && len <= 45 { return webTimes ? shortCooldownMin.at45 : leanCooldownCountedMin }
         return mobilityTimeCap
     }
     /// The jog in, strides and jog down a run sets aside (runPrepMin).
@@ -97,7 +113,7 @@ public enum TimeEstimate {
             let exercises = d.exercises ?? []
             if exercises.isEmpty { return nil }
             let shortLen = isShort(sessionLength)
-            let cooldownInside = shortLen ? cooldownBudgetMin(sessionLength) : 0
+            let cooldownInside = cooldownCountedMin(sessionLength)
             if let metcon = d.metcon { return warmupAllowanceMin(sessionLength) + cooldownInside + ((metcon.minutes ?? 0) != 0 ? metcon.minutes! : 20) }
             let focus = d.plannedFocus ?? "general"
             let workSec = workSecondsPerSetByFocus[focus] ?? workSecondsPerSetByFocus["general"]!
@@ -112,18 +128,20 @@ public enum TimeEstimate {
                 var sets = planned > 0 ? planned : 0
                 if sets == 0 { sets = personalSets?[category] ?? 0 }
                 if sets == 0 { sets = defaultSetsByCategory[category] ?? defaultSetsByCategory["default"]! }
-                let needsHeavy = (focus == "power" || focus == "strength") && isCompound
-                let short = sessionLength != nil && sessionLength! <= shortSessionMaxMin
-                var rest: Double
-                if needsHeavy { rest = short ? min(restSecondsHeavy, shortSessionHeavyRestSec) : shortLen ? shortHeavyRestSec45 : restSecondsHeavy }
-                else { rest = category == "isolation" ? restSecondsIsolation : restSecondsHypertrophyCompound }
-                if short && !needsHeavy { rest = min(rest, category == "isolation" ? shortSessionIsolationRestSec : shortSessionCompoundRestSec) }
+                let rest: Double
+                if webTimes {
+                    let needsHeavy = (focus == "power" || focus == "strength") && isCompound
+                    let short = sessionLength != nil && sessionLength! <= shortSessionMaxMin
+                    if needsHeavy { rest = short ? min(restSecondsHeavy, shortSessionHeavyRestSec) : shortLen ? shortHeavyRestSec45 : restSecondsHeavy }
+                    else if category == "isolation" { rest = short ? shortSessionIsolationRestSec : restSecondsIsolation }
+                    else { rest = short ? shortSessionCompoundRestSec : restSecondsHypertrophyCompound }
+                } else { rest = RestTable.seconds(lib, focus: focus, isMain: ex.isMainLift, sessionLength: sessionLength) }
                 let effRest = ex.supersetGroup ? rest * supersetSharedRestFactor : rest
                 total += sets * (workSec + effRest)
                 if ex.dropSet { total += dropsetExtraSeconds }
                 if ex.restPause { total += restpauseExtraSeconds }
                 if isCompound {
-                    total += (shortLen && compoundsSoFar > 0 ? shortLaterRampUpMin : perCompoundExerciseRampUpMin) * 60
+                    total += ((shortLen || !webTimes) && compoundsSoFar > 0 ? shortLaterRampUpMin : perCompoundExerciseRampUpMin) * 60   // later lifts find the muscles warm
                     compoundsSoFar += 1
                 }
                 let eq = lib?.equipment ?? []

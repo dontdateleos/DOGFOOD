@@ -24,14 +24,96 @@ final class TapCheckTests: XCTestCase {
         app.buttons["Recover"].firstMatch.tap()
         sleep(1)
         shot(app, "after-tap-recover")
-        XCTAssertTrue(app.staticTexts["03 \u{2014} RECOVER"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
+        XCTAssertTrue(app.buttons["settings-recover"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
         app.buttons["Plan"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["04 \u{2014} PLAN"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
+        XCTAssertTrue(app.buttons["settings-plan"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
         // A page's own button: Plan's Edit goals opens the goals editor over the tab.
         app.buttons["Edit goals"].firstMatch.tap()
         sleep(1)
         shot(app, "after-tap-goals")
-        XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
+        XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
+    }
+
+    /// Train's plan: a swipe brings the next kind without leaving Train, and Resume opens the lift.
+    func testTodayPlan() throws {
+        let app = launch(["-PMScreen", "train"])
+        let lift = app.buttons["card-strength"].firstMatch, cardio = app.buttons["card-run"].firstMatch
+        XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength on Train")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
+        XCTAssertTrue(row.exists, "no lifts under Strength")
+        // A finger's stroke across the card, starting on a lift's row.
+        drag(app, from: 0.8, to: 0.2, y: 0.62)
+        sleep(1)
+        shot(app, "plan-swiped")
+        XCTAssertTrue(app.buttons["settings-train"].isHittable, "a swipe on the plan left Train")
+        XCTAssertTrue(cardio.isSelected, "the swipe did not bring Cardio")
+        XCTAssertTrue(app.buttons["Rower"].firstMatch.isHittable, "Cardio's machines do not show")
+        drag(app, from: 0.2, to: 0.8, y: 0.62)
+        sleep(1)
+        XCTAssertTrue(lift.isSelected, "a swipe back did not bring Strength")
+        app.buttons["Resume"].firstMatch.tap()
+        sleep(2)
+        shot(app, "plan-resumed")
+        // The session's cards are up.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.exists, "Resume did not open the session")
+    }
+
+    /// Train's week: a day's name opens its options.
+    func testWeekList() throws {
+        let app = launch(["-PMScreen", "trainweek"])
+        let fri = app.buttons["week-fri"].firstMatch
+        XCTAssertTrue(fri.waitForExistence(timeout: 8), "no days on Train's week")
+        shot(app, "week")
+        // The card: its name alone, then a tap brings out its lifts.
+        let card = app.buttons["card-1"].firstMatch
+        XCTAssertFalse(card.label.contains("Back Squat"), "the week's card lists its lifts before a tap")
+        card.tap()
+        sleep(1)
+        shot(app, "week-card")
+        XCTAssertTrue(card.label.contains("Back Squat"), "a tap did not bring out the lifts")
+        fri.tap()
+        sleep(1)
+        shot(app, "week-day")
+        XCTAssertFalse(fri.isHittable, "a day's name did not open its options")
+    }
+
+    /// The lifts as cards: Log set, a swipe over the sets to the next lift, and a set held to delete it.
+    func testLiftCards() throws {
+        let app = launch(["-PMScreen", "loglong"])
+        let log = app.buttons["Log set 1 of Lat Pulldown"].firstMatch
+        XCTAssertTrue(log.waitForExistence(timeout: 8), "no lift card")
+        log.tap()
+        sleep(2)
+        shot(app, "lift-logged")
+        XCTAssertTrue(app.buttons["Log set 2 of Lat Pulldown"].firstMatch.exists, "Log set did not log the set")
+        XCTAssertTrue(app.buttons["Add 30 seconds"].firstMatch.exists, "no rest clock after a logged set")
+        // On the set rows, then on the figure: the stroke moves the cards from either.
+        let second = app.buttons["Log set 1 of Barbell Row"].firstMatch
+        drag(app, from: 0.85, to: 0.15, y: 0.62)
+        sleep(1)
+        shot(app, "lift-swiped")
+        let onRows = second.waitForExistence(timeout: 3) && second.isHittable
+        XCTAssertTrue(onRows, "a swipe on the set rows did not bring the next lift")
+        if !onRows {
+            drag(app, from: 0.85, to: 0.15, y: 0.4)
+            sleep(1)
+            shot(app, "lift-swiped-figure")
+            XCTAssertTrue(second.isHittable, "a swipe on the figure did not bring it either")
+        }
+        // Held on its reps, the set goes, and letting go does not open the wheel.
+        let reps = app.buttons.matching(identifier: "set-reps-1-2").firstMatch
+        XCTAssertTrue(reps.isHittable, "no third set on the second lift")
+        reps.press(forDuration: 1.3)
+        sleep(1)
+        shot(app, "lift-held")
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.exists, "holding a set did not delete it")
+        XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
+    }
+
+    /// A finger's stroke across the screen, at a height (all as parts of the screen).
+    private func drag(_ app: XCUIApplication, from a: CGFloat, to b: CGFloat, y: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: a, dy: y))
+            .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: b, dy: y)), withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     /// The same with the curtain skipped by a touch.
@@ -43,6 +125,6 @@ final class TapCheckTests: XCTestCase {
         app.buttons["Fuel"].firstMatch.tap()
         sleep(1)
         shot(app, "skip-after-tap-fuel")
-        XCTAssertTrue(app.staticTexts["02 \u{2014} FUEL"].waitForExistence(timeout: 3), "tab bar tap did not open Fuel after a skip")
+        XCTAssertTrue(app.buttons["settings-fuel"].waitForExistence(timeout: 3), "tab bar tap did not open Fuel after a skip")
     }
 }

@@ -1,58 +1,43 @@
 # Uptempo (repo: DOGFOOD)
 
-An iPhone training app, shipped through TestFlight. The Swift app in `native/` is the product. The old web
-app, `index.html`, is the reference its answers and screens are checked against.
+An iPhone training app, written in Swift (`native/`) and shipped through TestFlight.
 
-Older names (Dogfood, Pacemade) live on in the repo, the targets, the storage keys and the app id
-`com.touringgroup.dogfood`. Leave them: phones, App Store Connect and the build depend on them.
+Read `docs/swift/PLAN.md` first: the decisions, what is in progress and the last few days. Add what you did
+to its Progress log before the chat ends. Open the others when the work needs them:
 
-**How to work:** finish what the owner asked for without checking in on small things. Before long work, say the
-plan in a sentence. The rules under "Ask first" still hold.
+- `docs/swift/LOOK.md`: colours, layout, name and logo. Before changing a screen.
+- `docs/swift/WORDS.md`: which word to use for what. Before writing anything a person reads.
+- `docs/swift/PLAN-LOG.md`: why something older is the way it is. Search it, don't read it through.
+- `docs/LAUNCH.md` and `docs/app-store-review.md`: price, legal, privacy and the App Store.
 
-## Where to look
+## How to work
 
-| Need | File |
-|---|---|
-| Decisions, what is open, what must happen before a release, the last few days | `docs/swift/PLAN.md`: read it before Swift work, and add a line or two when you finish something |
-| Why something older is the way it is | `docs/swift/LOG.md`: search it, don't read it through |
-| Which word to use on screen | `docs/swift/WORDS.md`; for tone, `VOICE.md` |
-| Stored data, and what was left out of Swift on purpose | `docs/swift/STORAGE.md`, `DATA.md`, `CUTS.md` |
-| Signing, TestFlight set-up, the widget's App Group | `IOS.md` |
-| Prices, legal and store tasks | `docs/LAUNCH.md` |
+- Finish what was asked without checking in on small things, and say the plan in a sentence before long work.
+- **Never ship** (push to `main`, run `testflight.yml`, or upload anything) unless the owner says ship,
+  push or TestFlight in this chat, and ship only what they named. Building with `native.yml` on a branch
+  to check that it compiles is fine.
+- Work on the branch the session gives you. No pull requests unless asked.
+- No model names in commits, code or docs.
+- Tests use made-up data only. The owner's real data lives on their phone.
+- The repo and its build logs are public: no keys, personal contact details or personal data in either.
+- The privacy policy is in two places with the same words: `docs/privacy.html` and `SettingsModel.swift`.
+- Keep `NSHealthUpdateUsageDescription` in Info.plist (set in `native/project.yml`): the app writes workouts
+  to Apple Health.
+- The app id `com.touringgroup.dogfood` stays as it is.
+- The owner reads on a phone: send screenshots as PNG files, keep text short, and put any approval question
+  in its own last paragraph.
 
 ## Build and test
 
-- Swift compiles and tests on GitHub's Macs (`native.yml`), on every push that touches `native/` or `spec/`. Put
-  `[shots]` in the commit message for screenshots, `[tabs]` or `[taps]` for those checks. Then
-  `tools/screens-from-log.py` pulls the pictures out of the job log.
-- Macs are scarce and only the newest waiting run is kept, so push in batches. A job that failed with no steps
-  never got a Mac: rerun it.
-- Engine tests, where Swift is installed: `cd native/Engine && swift test`.
-- Web reference: `node tools/build-web.mjs`, serve `www/` on port 8899, then `node tools/engine-tests.mjs`.
-- Generated, so change the source and rebuild: `spec/` (`tools/spec-dump.mjs`), `Resources/foods.json`
-  (`tools/food-build.mjs --write`), `Resources/exercises.json` (`tools/exercises-build.mjs`), the Xcode project
-  (`native/project.yml`).
-
-## Ask first
-
-- **Never ship** (push to `main`, run `testflight.yml`, or upload anything) unless the owner says ship, push or
-  TestFlight in this chat, and ship only what they named. Building on a branch to check that it compiles is fine.
-- Work on the branch the session gives you. No pull requests unless asked.
-
-## Always
-
-- Tests use made-up data only. The owner's real data lives on their phone.
-- The repo and its build logs are public: no keys, contact details or personal data in either.
-- Keep `NSHealthUpdateUsageDescription` in Info.plist and `native/project.yml`. The app writes to Apple Health.
-- The privacy policy is in two places with the same words: `docs/privacy.html` and `SettingsModel.swift`.
-- No model names in commits, code or docs.
-- The owner reads on a phone: screenshots as PNG files, short text, and any approval question in its own last
-  paragraph.
-
-## Look
-
-- "Studio": White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill buttons, 22px
-  side gutter, short labels.
-- The mark is the owner's contour lines, cream #F3F0E8 on ink #0A0A0A, drawn once in
-  `tools/art/uptempo-contours.json`; the scripts in `tools/` make every copy. Volt #D8FA36 is for the widget only.
-- The wordmark is UPTEMPO, cream on dark, on the launch screen only.
+- Engine, on Linux or a Mac: `cd native/Engine && swift test` (in the cloud, Swift is in `/opt/swift/usr/bin`
+  when installed). The app itself compiles only on GitHub's Macs, through `native.yml`.
+- `native.yml` runs the engine tests and a Release build on every push to `native/` or `spec/`. Words in the
+  pushed commit's message add more: `[shots]` for every screenshot, `[shot train fuel]` for those only,
+  `[taps]`, `[tabs]`, `[curtain]`. A new push replaces a run that is still waiting, so push in batches and
+  repeat the words. A job that failed with no steps never got a Mac: rerun it.
+- The food and exercise lists are built: change `tools/food/` or `tools/exercises/`, then run
+  `node tools/food-build.mjs --write` or `node tools/exercises-build.mjs`.
+- The old web app, `index.html`, is retired and never ships. It stays because the Swift app's answer files
+  are made from it: `spec/` is generated by `node tools/spec-dump.mjs`, never edited by hand.
+- After changing `index.html`: `node tools/build-web.mjs`, serve it (`cd www && python3 -m http.server 8899`),
+  then `node tools/engine-tests.mjs` (all must pass).

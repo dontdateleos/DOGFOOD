@@ -85,6 +85,10 @@ final class LoadBranchesTests: XCTestCase {
     /// Cases whose answer this port is known not to reproduce, and why.
     static let pending: [String: String] = [:]
 
+    /// Where the answer is meant to differ from the web's: speed per heartbeat is compared with the
+    /// same kind of run, so a tempo no longer reads as an easy run gone badly. (raw score, shown)
+    static let ours: [String: (raw: Double, shown: Double)] = ["runner with Health heart rate": (29.630052998364768, 30)]
+
     func testReadinessAndCharge() {
         let g = Spec.json(Self.file)
         let frozen = g["frozenAt"] as! String, day = String(frozen.prefix(10)), now = Self.nowMs(frozen)
@@ -102,10 +106,11 @@ final class LoadBranchesTests: XCTestCase {
             let stored = c["stored"] as! [String: Any]
             let inp = Self.inputs(stored, today: day, nowMs: now)
             let want = c["readiness"] as! [String: Any]
-            let got = Readiness.compute(asOf: day, inp)
+            let got = Readiness.compute(asOf: day, inp, learned: WebLearning.learn(day, inp))
             m.check(got.available == want["available"] as! Bool, "\(name): available \(got.available)")
-            m.check(got.shown == Spec.num(want["shown"])!, "\(name): shown \(got.shown), want \(want["shown"]!)")
-            m.check(abs(got.raw - raws[ci]) <= 1e-12 * max(1, abs(raws[ci])), "\(name): raw \(got.raw), want \(raws[ci])")
+            let shown = Self.ours[name]?.shown ?? Spec.num(want["shown"])!, raw = Self.ours[name]?.raw ?? raws[ci]
+            m.check(got.shown == shown, "\(name): shown \(got.shown), want \(shown)")
+            m.check(abs(got.raw - raw) <= 1e-12 * max(1, abs(raw)), "\(name): raw \(got.raw), want \(raw)")
             m.check(got.percentile == Spec.num(want["percentile"]), "\(name): percentile \(String(describing: got.percentile)), want \(want["percentile"]!)")
             m.check(got.gate == Spec.num(want["gate"])!, "\(name): gate \(got.gate)")
             m.check(got.gateReason == want["gateReason"] as? String, "\(name): gateReason \(String(describing: got.gateReason))")
@@ -123,7 +128,8 @@ final class LoadBranchesTests: XCTestCase {
             let parts = (wc["parts"] as! [[String: Any]]).map { p -> Charge.Part in
                 var x = Charge.Part(label: p["label"] as! String, pts: Spec.num(p["pts"])!, at: Spec.num(p["at"]), size: Spec.num(p["size"]))
                 x.full = Spec.num(p["full"]); x.health = (p["health"] as? Bool) ?? false; return x }
-            let w = Charge.Result(charge: Spec.num(wc["charge"])!, start: Spec.num(wc["start"])!, spent: Spec.num(wc["spent"])!, parts: parts, drainFactor: Spec.num(wc["drainFactor"])!)
+            let up = shown - Spec.num(want["shown"])!      // Charge starts at the morning score
+            let w = Charge.Result(charge: Spec.num(wc["charge"])! + up, start: Spec.num(wc["start"])! + up, spent: Spec.num(wc["spent"])!, parts: parts, drainFactor: Spec.num(wc["drainFactor"])!)
             m.check(ch == w, "\(name) Charge: got \(ch), want \(w)")
         }
         all.assertNone()

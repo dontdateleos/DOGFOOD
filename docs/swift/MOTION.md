@@ -169,7 +169,7 @@ toast, rise); the rest drive elements Studio hides. None are ported as switches:
 | | Web | Native |
 |---|---|---|
 | Rain | `celebrate()`: 40 pieces (8–60), size 7 + r·8 px, every 3rd round, others 1.6× tall with 2 px corners | `Confetti.rain(count:seed:colours:)`, same maths |
-| Colours | tone #FF5C8A, #FFC24D, ink (#111 White / #EFEDE8 Black), #FF3E9E, #C8F031 | `Confetti.colours(tone:ink:)` |
+| Colours | tone #D739EE, #FFC24D, ink (#111 White / #EFEDE8 Black), #FF3E9E, #C8F031 | `Confetti.colours(tone:ink:)` |
 | Fall | 1300 + r·900 ms, delay r·380, drift ±45 px, spin ±(240 + r·420)°, keys at 0/.5/.85/1, opacity 0 at the end, cubic-bezier(.4,.1,.75,.9) | `Confetti.frame(piece, atMs:, height:)`, drawn by `ConfettiRain` (Canvas in a TimelineView), gone after `lastMs` |
 | Seed | Park–Miller from `Date.now()` | `Confetti.Random`, seeded from the clock; tests match the web piece by piece |
 | Reduce Motion | no rain | no rain |

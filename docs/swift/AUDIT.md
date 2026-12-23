@@ -121,8 +121,40 @@ Debatable, not changed:
   lift of the day). Checked against `spec/golden-slots.json` (13 cases, `SlotTests`).
 - **Numbers past about 1e18** in a record (someone typing 1e300 in a box) can still trap in
   places such as the score's inputs. Not realistic, so not chased.
+  Chased 2026-12-22 (security pass, below).
 - **Every set tick saves a draft.** Each save reworks the score sample and the card stack in the
   background. That is fine at 0.04 s, but it is CPU on every tick.
+
+## Security pass (2026-12-22)
+
+What comes from outside the phone (a coach's plan and changes, a file handed to Restore, a record
+bent before it was stored) is held to limits. Tests: `HardLimitsTests`, `StoreCoreTests`,
+`WebKitStorageTests`.
+
+- **JSON depth.** The parser refuses anything nested past 64 levels ("nested too deep"), so a long
+  run of `[` is a bad file, not a crash.
+- **Whole numbers.** `Whole.int` (StoreCore) and `JS.int` (Engine) replace `Int(_:)` on any number
+  that is or comes from a stored one: held to a range, NaN read as 0, the same answer inside the
+  range. Every number in the sample set to 1e30, -1e30 and 1e300 builds every tab and every Train path.
+- **Coach plans.** `PersonalSync.validate` refuses numbers out of range (sets 1 to 20, week 1 to 104,
+  reps and seconds 0 to 3600, rpe and rir 0 to 10, load 0 to 2000, run 0 to 1000 km and 0 to 1440
+  min), a weekday that is not Mon to Sun, and any text over 2,000 characters; `check` refuses a plan
+  over 1 MB before parsing it. `flatten` keeps the week inside 1 to 104 for a plan kept by an older build.
+- **Coach changes.** Dates must be real dates (`KeyCatalog.isRealDate`). The rows kept as waiting
+  (`CoachChange.keep`): twenty at most, the note cut to 2,000 characters, none over 64 KB.
+- **The old app's files** go on Start fresh and thirty days after the import (DATA.md).
+- **Before set-up** there is only Train: no tab swipe, a link opens nothing, and records that stop
+  being set up (Start fresh, an undone restore) bring the app back to Train.
+- **Plain copies.** The undo copy of a restore is written with complete file protection, kept out of
+  backups and removed after seven days; export files left in the temporary folder are removed at
+  launch; Restore refuses a file over 50 MB before reading it.
+- **Barcode lookup** has its own session: no cookies, no cache, "Uptempo" as its only name, and an
+  answer said to be over 2 MB is not read.
+- **Pasteboard.** Diagnostics are copied to this phone only, for ten minutes, like the coach key.
+- **Launch arguments.** The last six `PMScreen` reads compiled into Release go through
+  `MotionShots.screen`, nil outside Debug.
+- **Lock Screen widgets** mark Charge as privacy sensitive. **The app switcher** sees the paper and
+  the mark, not the app (`PrivacyCover`).
 
 ## Should fix later
 

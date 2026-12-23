@@ -1,6 +1,7 @@
 # Uptempo AI coach: build plan
 
-Status: plan only. Nothing is built. Decision: run first testers on the current app, build after their feedback.
+Status: plan only. Nothing is built, and it was written for the old web app: section 8 needs redoing for Swift.
+Settings › Coach (an outside coach with a key) is a different thing and is built.
 
 ## 1. What it is (v1 scope)
 
@@ -41,14 +42,14 @@ Rules: no name, email, or free-text notes unless the user types a question; stri
 
 ## 4. Models and cost
 
-Prices as of 2026-11-03: re-check before building.
+Prices as of 2026-11-03. Pick the models and re-check prices when building.
 
 | Job | Model | Approx cost per call |
 |---|---|---|
-| Weekly review, proposals | Sonnet 5.5 (`claude-sonnet-5-5`) | about $0.04 |
-| Quick Q&A, explanations | Haiku 5.5 (`claude-haiku-5-5`) | about $0.001 |
+| Weekly review, proposals | a mid-size model | about $0.04 |
+| Quick Q&A, explanations | a small model | about $0.001 |
 
-Typical user: about $0.80 a month; heavy user: about $4. Prompt-cache the fixed instructions. Set `max_tokens` and effort explicitly (start at medium on Sonnet). Use the refusal-fallback setting the API guidance recommends, and handle `stop_reason: "refusal"` with a friendly message.
+Typical user: about $0.80 a month; heavy user: about $4. Prompt-cache the fixed instructions. Set `max_tokens` and effort explicitly (start at medium on the mid-size model). Use the refusal-fallback setting the API guidance recommends, and handle `stop_reason: "refusal"` with a friendly message.
 
 ## 5. Cost and abuse controls
 
@@ -93,8 +94,8 @@ Typical user: about $0.80 a month; heavy user: about $4. Prompt-cache the fixed 
 |---|---|---|
 | 0 (now) | First testers on the current build. Collect what they ask for. | Testers use the app for 2+ weeks. |
 | 1 | Privacy-policy text, consent card, "what the coach sees" preview. Server function with mocked replies. | Policy and flow reviewed. |
-| 2 | Weekly review with Sonnet, validation, limits. Internal and tester-only (TestFlight flag). | Replies are useful and in bounds across real tester data. |
-| 3 | "Why did my plan change" + Haiku Q&A with daily cap. | Cost per user matches the estimate. |
+| 2 | Weekly review, validation, limits. Internal and tester-only (TestFlight flag). | Replies are useful and in bounds across real tester data. |
+| 3 | "Why did my plan change" + Q&A with daily cap. | Cost per user matches the estimate. |
 | 4 | Public release, optional paid tier (StoreKit) if costs or demand warrant. | n/a |
 
 ## 11. Open decisions for you
@@ -107,4 +108,4 @@ Typical user: about $0.80 a month; heavy user: about $4. Prompt-cache the fixed 
 ## 12. Evaluation before release
 
 - Build a small eval set of 20–30 real-looking training summaries (including edge cases: injury, missed weeks, too-low calories) with pass/fail rules (in bounds, no medical claims, proposal makes sense).
-- Run it on Sonnet and Haiku, compare quality against cost, then pick models from the results rather than from this plan.
+- Run it on both models, compare quality against cost, then pick models from the results rather than from this plan.

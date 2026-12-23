@@ -42,44 +42,42 @@ public struct BlockWeek: Equatable {
         let sessions = TrackSessions.all(records).map(\.sn).filter { dates.contains($0.string("date") ?? "") }
         let inp = Readings.inputs(day: day, records: records, content: content)
         let perf = Performance.forDates(dates, inp, plan: Readings.planLookup(records))
-        let kinds: [String: (String, String)] = ["strength": ("strength", "Lift"), "run": ("run", "Run"), "mobility": ("mobility", "Mobility")]
-        var planned = 0, kept = 0
+        let kinds: [String: (String, String)] = ["strength": ("strength", "Lift"), "run": ("run", "Run"), "cardio": ("run", "Cardio"), "mobility": ("mobility", "Mobility")]
+        // Planned and done are matched as Train and Plan's tile match them (WeekCount), so a lift
+        // done in place of a run does not count as the run.
+        let count = WeekCount(dates, today: today, records: records)
         var scores: [Int] = []
         var rows: [Row] = []
         for (i, d) in dates.enumerated() {
-            let plans = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)")?.string("type") }.filter { $0 == "strength" || $0 == "run" }
-            let done = sessions.filter { $0.string("date") == d && ($0.string("type") == "strength" || $0.string("type") == "run") }
+            let done = sessions.filter { $0.string("date") == d }
                 .sorted { ($0.number("timestamp") ?? 0) < ($1.number("timestamp") ?? 0) }
             var sc = perf[d] ?? []
             let past = d < today, isToday = d == today
-            if d <= today {
-                planned += past || done.count >= plans.count ? plans.count : 0
-                kept += min(plans.count, done.count)
-            }
             var bits: [Bit] = []
             for sn in done {
                 let ty = sn.string("type") ?? "strength"
                 let k = kinds[ty] ?? kinds["strength"]!
                 var p: Performance.Score? = nil
-                if let j = sc.firstIndex(where: { $0.kind == (ty == "run" ? "run" : "lift") }) { p = sc.remove(at: j) }
+                if ty == "run" || ty == "strength", let j = sc.firstIndex(where: { $0.kind == (ty == "run" ? "run" : "lift") }) { p = sc.remove(at: j) }
                 if let p { scores.append(p.score) }
                 bits.append(Bit(kind: k.0, text: k.1, score: p?.score, tone: p.map { Self.tone($0.score) }, state: nil))
             }
-            var left = plans
-            for sn in done { if let j = left.firstIndex(of: sn.string("type") ?? "") { left.remove(at: j) } }
-            for t in left {
-                let k = kinds[t] ?? kinds["strength"]!
+            for w in count.watched(on: d) { bits.append(Bit(kind: "sport", text: SessionPlan.title(w.block), score: nil, tone: nil, state: nil)) }
+            for w in count.left(on: d) {
+                let sport = w.block.string("type") == "sport" || w.block.object("details")?.string("sport") != nil
+                let k = sport ? ("sport", SessionPlan.title(w.block)) : kinds[w.kind] ?? kinds["strength"]!
                 bits.append(Bit(kind: k.0, text: "\(k.1) \u{00B7} " + (past ? "missed" : isToday ? "today" : "planned"), score: nil, tone: nil, state: past ? "missed" : "ahead"))
             }
             let dn = Int(d.suffix(2)) ?? 0
             rows.append(Row(name: "\(dn) \(Self.names[i])", bits: bits, today: isToday))
         }
-        let avg = scores.isEmpty ? nil : Int(JS.round(Double(scores.reduce(0, +)) / Double(scores.count)))
+        let avg = scores.isEmpty ? nil : Whole.int(JS.round(Double(scores.reduce(0, +)) / Double(scores.count)))
         title = "Week \(w)" + (dl ? " \u{00B7} easy week" : "")
         average = avg
         averageTone = avg.map(Self.tone)
         summary = avg != nil ? "average score, \(scores.count) session\(scores.count == 1 ? "" : "s")" : (first > today ? "Still to come" : "Fills in as you log sessions")
-        self.kept = planned > 0 ? "\(kept) of \(planned) planned done" : nil
+        let due = count.done + count.missed
+        self.kept = due > 0 ? "\(count.done) of \(due) planned done" : nil
         self.rows = rows
     }
 }
@@ -149,12 +147,8 @@ public struct WeightGuidance: Equatable {
         let from = Day.shift(today, -cutLookbackDays)
         let pts = weighIns.filter { $0.date >= from && $0.date <= today }
         if pts.count >= 6 {
-            // rollingWeights: the seven-day average around each weigh-in.
-            let roll = pts.indices.map { i -> (date: String, weight: Double) in
-                let f = Day.shift(pts[i].date, -6)
-                let win = pts[0...i].filter { $0.date >= f }
-                return (pts[i].date, win.reduce(0) { $0 + $1.weight } / Double(win.count))
-            }
+            // rollingWeights: the seven-day average on the day of each weigh-in (WeightTrend, the one definition).
+            let roll = WeightTrend.rolling(pts)
             var low = roll[0]
             for r in roll where r.weight < low.weight { low = r }
             let up = (roll[roll.count - 1].weight / low.weight - 1) * 100
@@ -168,12 +162,22 @@ public struct WeightGuidance: Equatable {
     static func fit(_ pts: [(date: String, weight: Double)]) -> (span: Int, perWeek: Double?) {
         guard pts.count >= 2 else { return (0, nil) }
         let xs = pts.map { Double(Day.between(pts[0].date, $0.date)) }, ys = pts.map(\.weight), n = Double(xs.count)
-        let span = Int(JS.round(xs[xs.count - 1]))
+        let span = Whole.int(JS.round(xs[xs.count - 1]))
         let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
         let sxx = xs.reduce(0) { $0 + ($1 - mx) * ($1 - mx) }
         guard sxx > 0 else { return (span, nil) }
         let b = zip(xs, ys).reduce(0) { $0 + ($1.0 - mx) * ($1.1 - my) } / sxx
         return (span, b * 7)
+    }
+
+    /// weightTrend: kg a week over the last four weeks, from four weigh-ins or more spanning ten
+    /// days or more; nil with fewer. The Weight page's "Down 0.3 a week" reads it too.
+    public static func perWeek(_ all: [(date: String, weight: Double)], today: String) -> Double? {
+        let from = Day.shift(today, -fitDays)
+        let pts = all.filter { $0.date >= from && $0.date <= today }
+        guard pts.count >= fitMinPoints else { return nil }
+        let f = fit(pts)
+        return f.span >= fitMinSpan ? f.perWeek ?? 0 : nil
     }
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
@@ -215,25 +219,22 @@ public struct WeightGuidance: Equatable {
             let r = type.flatMap { Self.targets[$0] } ?? Self.hold
             t = Target(lo: r.lo, hi: r.hi, type: type)
         }
+        // Your own goal (Fuel's targets) wins over what the block would like: one verdict, not two.
+        let own = records.object("settings:bodyGoal")?.string("dir").flatMap { d in Pillars.goalBands[d].map { (dir: d, band: $0) } }
+        if let own { t = Target(lo: own.band.0, hi: own.band.1, type: type) }
         target = t
 
         // weightTrend.
-        let from = Day.shift(today, -Self.fitDays)
-        let pts = all.filter { $0.date >= from && $0.date <= today }
         let last = all.last
         latest = last?.weight
-        var per: Double? = nil
-        if pts.count >= Self.fitMinPoints {
-            let f = Self.fit(pts)
-            if f.span >= Self.fitMinSpan { per = f.perWeek ?? 0 }
-        }
+        let per = Self.perWeek(all, today: today)
         enough = per != nil
         perWeek = per
 
         // weightGuidance.
         let label = type.map { p.blockTypeDef($0) }.flatMap { $0.truthy ? $0["label"].text : nil } ?? ""
-        let name = t.deload ? (t.dietBreak ? "Easy week (diet break)" : "Easy week")
-            : type != nil ? "\(label) block" + (t.cut ? " (cut)" : t.recomp ? " (holding while a cut is due)" : "") : "This block"
+        let name = own.map { $0.dir == "maintain" ? "goal to hold" : "goal to \($0.dir)" } ?? (t.deload ? (t.dietBreak ? "Easy week (diet break)" : "Easy week")
+            : type != nil ? "\(label) block" + (t.cut ? " (cut)" : t.recomp ? " (holding while a cut is due)" : "") : "This block")
         // In kg or lb: a weight to 0.1.
         let u = Units(records)
         func fw(_ v: Double) -> String { u.lb ? Units.round1(u.shownWeight(v)) : exactFixed(v, 1) }
@@ -246,43 +247,59 @@ public struct WeightGuidance: Equatable {
                 : "steady to a loss of \(kg(t.lo)) \(u.w) a week"
         }
         band = bandText
-        let lname = name.lowercased()
+        // "the muscle block", "this block", "your goal to lose".
+        let lname = own != nil ? "your " + name : name == "This block" ? "this block" : "the " + name.lowercased()
         if let per, let w = latest {
             let pct = per / w * 100
             let st = pct < t.lo ? "low" : pct > t.hi ? "high" : "on"
             status = st
             let arrow = per > 0.05 ? "\u{2191}" : per < -0.05 ? "\u{2193}" : "\u{2192}"
             big = "\(fw(w)) \(u.w) \u{00B7} \(arrow) \(fw(abs(per)))/wk"
-            small = st == "on" ? "On target \u{2014} the \(lname) wants \(bandText)."
-                : st == "low" ? "Below target \u{2014} the \(lname) wants \(bandText). Eat a little more."
-                : "Above target \u{2014} the \(lname) wants \(bandText). Ease back a little."
+            small = st == "on" ? "On target \u{2014} \(lname) wants \(bandText)."
+                : st == "low" ? "Below target \u{2014} \(lname) wants \(bandText). Eat a little more."
+                : "Above target \u{2014} \(lname) wants \(bandText). Ease back a little."
         } else {
             status = "unknown"
             big = latest.map { "\(fw($0)) \(u.w)" } ?? "No weigh-ins yet"
-            small = latest != nil ? "Weigh in a few times a week to see if eating matches the \(lname)." : "Log your weight to see what this block wants."
+            small = latest != nil ? "Weigh in a few times a week to see if eating matches \(lname)." : "Log your weight to see what this block wants."
         }
 
         // paintPlanWeightSheet.
-        why = t.deload ? (t.dietBreak ? "A week at maintenance in the middle of the cut \u{2014} it keeps strength and lean mass and takes the edge off hunger." : "Easy weeks hold weight \u{2014} recovery, not a cut.")
+        why = own.map { o in
+                o.dir == "lose" ? "Your own goal leads here, not the block. Slow is what keeps muscle and strength: up to 1% of you a week."
+                    : o.dir == "gain" ? "Your own goal leads here, not the block. A small surplus is enough; faster is mostly fat."
+                    : "Your own goal leads here, not the block. A quarter of a percent a week either way is steady."
+            } ?? (t.deload ? (t.dietBreak ? "A week at maintenance in the middle of the cut \u{2014} it keeps strength and lean mass and takes the edge off hunger." : "Easy weeks hold weight \u{2014} recovery, not a cut.")
             : t.cut ? "A cut, because \(t.why ?? ""). Strength blocks are where a deficit costs least \u{2014} strength keeps climbing, only muscle gain slows. The easy week is a break at maintenance, and the block after goes straight back to maintenance."
             : t.recomp ? "Holding instead of gaining, because \(t.why ?? ""). The next Strength block is the cut."
             : t.type == "muscle" ? "A small surplus is where muscle grows; a deficit costs muscle gain."
             : t.type == "strength" ? "Strength holds up either way; steady or slowly up keeps the lifts climbing."
-            : "A fast change either way costs speed and power, so this block holds."
+            : "A fast change either way costs speed and power, so this block holds.")
         func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + fw(abs(v)) }
         lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "\u{2014}"),
-                 ("Last 3 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
-                 ("This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
+                 ("Last 4 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
+                 (own != nil ? "Your goal wants" : "This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
         let r5 = all.suffix(5).reversed()
         recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(fw($0.weight))" }.joined(separator: " \u{00B7} ")
         start = latest.map { fw($0) }
     }
 
-    /// Save: today's bodymetrics record, keeping the height and body fat already true.
+    public enum Check: Equatable { case fine, refuse(String), sure(String) }
+    /// A typo caught before it is saved: nobody weighs 8 kg, and a tenth off your last is asked twice.
+    public static func check(_ kg: Double, last: Double?, units u: Units) -> Check {
+        guard kg.isFinite, kg >= 30, kg <= 300 else { return .refuse("That does not read as a body weight") }
+        if let last, last > 0, abs(kg / last - 1) > 0.1 {
+            return .sure("That is \(u.weight(JS.round(abs(kg - last) * 10) / 10)) \(kg > last ? "over" : "under") your last. Tap again to save it")
+        }
+        return .fine
+    }
+
+    /// Save: today's bodymetrics record, with the height already true. Body fat only when it was
+    /// read today: an old reading is not today's.
     public static func save(_ kg: Double, day: AppDay, records: RecordBag) -> (key: String, value: JSONValue) {
         let today = day.today
         let base = records.keys(prefix: "bodymetrics:").filter { String($0.dropFirst(12)) <= today }.last.flatMap { records.object($0) }
-        let o = JSONObject([("date", .string(today)), ("height", base?["height"] ?? .null), ("weight", .number(kg)), ("bodyFat", base?["bodyFat"] ?? .null)])
+        let o = JSONObject([("date", .string(today)), ("height", base?["height"] ?? .null), ("weight", .number(kg)), ("bodyFat", records.object("bodymetrics:\(today)")?["bodyFat"] ?? .null)])
         return ("bodymetrics:\(today)", .object(o))
     }
 }
@@ -340,6 +357,8 @@ public enum RunStart {
 public struct ShareCard: Equatable {
     public var seed: Int, amp: Double
     public var label: String, big: String, lines: [String]
+    /// Set by `stamped`: which colours it wears, the sessions logged so far, the day.
+    public var kind = "strength", number = 0, date = ""
 
     /// Week in review's: "Week of 8 Jun", the sessions, the bests, km and tonnes.
     public static func week(_ m: ReviewPage) -> ShareCard {

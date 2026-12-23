@@ -39,6 +39,8 @@ public struct SettingsScreen {
     public var contours: String { records.string("studio:contours") ?? "on" }
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }
+    /// The Sleep and Fuel moment screens, on unless switched off.
+    public var moments: Bool { Moment.isOn(records) }
     public var workoutReminders: Bool { ReminderTimes.workoutOn(records) }
     /// On unless switched off (LowChargeMorning).
     public var lowChargeMornings: Bool { LowChargeMorning.isOn(records) }
@@ -52,6 +54,7 @@ public struct SettingsScreen {
         case "devices":
             return [Row("health", "Devices", healthConnected ? "Apple Health connected" : "none connected"),
                     Row("push", "How hard to push", Self.goalProfiles.first { $0.key == goalProfile }?.label ?? "Balanced"),
+                    Row("cycle", "Your normal", CycleNormal.rowSub(records)),
                     Row("bodymetrics", "Body metrics", "Height \u{00B7} year born \u{00B7} body fat")]
         case "display":
             return [Row("appearance", "Appearance", theme),
@@ -76,7 +79,7 @@ public struct SettingsScreen {
     /// "last export today" (daysAgoWord), from when this phone last exported.
     public static func lastExport(_ atMs: Double?, nowMs: Double) -> String {
         guard let at = atMs else { return "never exported" }
-        let d = Int(((nowMs - at) / 86_400_000).rounded(.down))
+        let d = Whole.int(((nowMs - at) / 86_400_000).rounded(.down))
         return "last export " + (d <= 0 ? "today" : d == 1 ? "yesterday" : "\(d) days ago")
     }
 
@@ -114,8 +117,8 @@ public struct SettingsScreen {
     ]
     public static let privacy: [(String, String)] = [
         ("1. Who this is from", "Uptempo is made by Thinkswim, an independent app studio in Australia. In this policy, \u{201C}we\u{201D} means Thinkswim. Contact details are at the bottom."),
-        ("2. What the app handles", "What you type in: morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.\nWhat it reads from Apple Health, if you allow it: sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, blood oxygen, body weight, body fat, VO2 max, steps, active energy, workouts, and the calories, protein, carbs, fat and water logged in Apple Health by you or a food app. This includes data that watches, rings and other apps write into Apple Health.\nWhat it saves to Apple Health: the workouts you log in Uptempo (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings \u{203A} Devices & recovery \u{203A} Devices."),
-        ("3. Where it is kept", "On your iPhone, in the app\u{2019}s own storage. Today\u{2019}s Charge is shared with the Uptempo widget through an app group on the same phone. You do not need an account. Nothing leaves your phone for our cloud unless you turn on Account & backup or make a coach key (section 6). Then it goes to our cloud provider, Supabase, over an encrypted connection: the backup encrypted on your phone first, the coach summary not."),
+        ("2. What the app handles", "What you type in: morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.\nWhat it reads from Apple Health, if you allow it: sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, blood oxygen, body weight, body fat, VO2 max, steps, active energy, workouts, and the calories, protein, carbs, fat and water logged in Apple Health by you or a food app. Only if you turn on Follow my cycle: the days of your period, from which the app keeps just the first day of each. This includes data that watches, rings and other apps write into Apple Health.\nWhat it saves to Apple Health: the workouts you log in Uptempo (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings \u{203A} Devices & recovery \u{203A} Devices."),
+        ("3. Where it is kept", "On your iPhone, in the app\u{2019}s own storage. Today\u{2019}s Charge is shared with the Uptempo widget through an app group on the same phone. You do not need an account. Nothing leaves your phone for our cloud unless you turn on Account & backup or make a coach key (section 6). Then it goes to our cloud provider, Supabase, over an encrypted connection: the backup encrypted on your phone first, the coach summary not.\nScanning a food barcode. When you scan a packet in Log a meal, the barcode\u{2019}s number is sent to Open Food Facts, a public food database, to find the product. Nothing about you or your log goes with it. Like any website, they see your internet address. The camera is used only while you scan, and no picture is taken or kept."),
         ("4. What it is used for", "To work out how recovered you are, plan and adjust your training, and show your history back to you. Nothing else."),
         ("5. What we never do", "No ads. No analytics or tracking. We never sell your data. Health data is never used for advertising or marketing, and never shared with anyone, except the training summary you choose to make readable with a coach key (section 6)."),
         ("6. Things that can leave your phone, only if you turn them on", "Export. Settings \u{203A} Backup & data \u{203A} Export all data makes a file of all your data, not encrypted, and the iOS share sheet sends it where you choose.\nAccount & backup. Off by default. If you create an account, your email address and a copy of your data, including what the app read from Apple Health, are stored with Supabase so you can restore them on a new phone. Each record is encrypted on your phone before it is sent, with a key made on your phone from your password. That key is never sent, so the stored backup cannot be read by us or by Supabase without your password. Your password itself goes to Supabase when you sign in, as with any email-and-password account, and Supabase keeps only a one-way hash of it. Not encrypted: your email address, the names and dates of the records (for example, which days have entries) and when they changed. If you forget your password you can set a new one from the email link, but the old backup cannot be opened with it, so you start a new backup from your phone.\nCoach key. Off by default. With Account & backup on, you can make a key in Settings \u{203A} Coach and give it to a coach or coaching tool you choose. Anyone holding the key can send you training plans and suggested changes, which are stored with Supabase and applied only if you accept them. If the key can read your data, the app also sends a summary of the last 90 days to your account: completed sessions with their sets and weights, the morning Charge score, sleep, bodyweight, meals and calories, your targets, goals and injuries. This summary is not encrypted, so that the holder of the key can read it, and Supabase stores it as it is sent. Revoke the key in Settings \u{203A} Coach: once no key that can read is left, the app deletes the summary from Supabase and sends no more. Plans and suggestions the coach sent stay in your account until you delete it.\nFood names. Off by default. With Settings \u{203A} Backup & data \u{203A} Help grow the food list on, when you log a meal by typing it in and the app\u{2019}s food list does not have it, the app sends the name of that food, and nothing else, to Supabase so we can add it to the list. No account, amount, day or time is sent with it, and names that read as a meal or a person\u{2019}s own dish are not sent. We keep the name and how many times it has been asked for.\nExercise names. Off by default. With Settings \u{203A} Backup & data \u{203A} Help grow the exercise list on, when you add a lift by typing a name the app does not have, the app sends that name, and nothing else, to Supabase so we can add it to the list. No account, sets, weights, day or time is sent with it. We keep the name and how many times it has been asked for."),
@@ -153,9 +156,13 @@ public enum BodyMetrics {
     public static func save(height: String, bodyFat: String, records r: RecordBag, today: String) -> RecordWrite? {
         let h = Double(height.trimmingCharacters(in: .whitespaces)), bf = Double(bodyFat.trimmingCharacters(in: .whitespaces))
         guard h != nil || bf != nil else { return nil }
-        let w = latest(r, asOf: today)?.number("weight")
-        return ("bodymetrics:\(today)", .object(JSONObject([("date", .string(today)), ("height", h.map { .number($0) } ?? .null),
-                                                           ("weight", w.map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])))
+        // Only a weight weighed today: last month's under today's date would be a weigh-in that never was.
+        let own = r.object("bodymetrics:\(today)")
+        var o = JSONObject([("date", .string(today)), ("height", h.map { .number($0) } ?? .null),
+                            ("weight", own?.number("weight").map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])
+        if let s = own?["source"] { o["source"] = s }
+        if own?.bool(WeightPage.removedFlag) == true { o[WeightPage.removedFlag] = .bool(true) }
+        return ("bodymetrics:\(today)", .object(o))
     }
 }
 
@@ -169,7 +176,7 @@ public enum DevicesPage {
         return "Connected \u{00B7} " + (lastRead.map { "last read " + $0 } ?? "not read yet")
     }
     /// What Uptempo reads (HealthReader.readTypes), in words.
-    public static let reads = "Reads sleep, heart rate, breathing rate, steps, workouts and runs, weight and body fat, VO\u{2082} max and food."
+    public static let reads = "Reads sleep and naps, heart rate, breathing rate, steps, workouts and runs, weight and body fat, VO\u{2082} max and food."
 }
 
 extension SettingsScreen {

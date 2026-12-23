@@ -13,6 +13,23 @@ public enum RestoreUndo {
         return out
     }
 
+    /// How long the undo copy is kept, in days: it is everything the phone held, in the clear.
+    public static let keepDays = 7.0
+    /// Whether the undo copy, written at `writtenAt`, is too old to keep (a copy with no date goes too).
+    public static func expired(writtenAt: Date?, now: Date) -> Bool {
+        guard let at = writtenAt else { return true }
+        return now.timeIntervalSince(at) > keepDays * 86_400
+    }
+
+    /// The largest file Restore reads (bytes). Years of history is a few megabytes.
+    public static let maxRestoreBytes = 50_000_000
+    public static let tooBig = "That file is too large to be a backup. Nothing was restored."
+    /// Whether a file of this size is refused before it is read (a size that can't be found is read).
+    public static func refuses(bytes: Int?) -> Bool { (bytes ?? 0) > maxRestoreBytes }
+
+    /// A backup the share sheet left in the temporary folder ("uptempo-backup-2026-06-17.json"): removed at launch.
+    public static func isExportLeftover(_ name: String) -> Bool { name.hasPrefix("uptempo-backup-") && name.hasSuffix(".json") }
+
     /// The confirmation's words.
     public static let title = "Restore from this file?"
     public static let message = "What is in the file replaces the same days and settings on this phone. A copy of everything here now is kept, so you can undo it."

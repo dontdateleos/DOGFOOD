@@ -3,17 +3,16 @@ import UIKit
 import AppCore
 
 /* THE LAUNCH CURTAIN, "uptempo" (LaunchMotion has the times, CurtainClock the clock). It starts on
-   the launch image's picture, Uptempo's contour mark over UPTEMPO, cream on ink, every line drawn
-   (so the first frame is the launch image exactly: see LaunchMotion). The lines are redrawn one
-   after another, inner ring, middle ring, outer arc, top arc, a gap running along each, every beat
-   sooner than the last, with a light tick each (Settings › Haptics); on the fifth beat the lockup
-   shoots off up and to the right and the ink opens behind it along a 15° lean, a volt edge leading;
-   as it opens, AppModel.launchToken ticks and the band, the contour lines, the first screen's rows
-   and the tab bar rise in. If the app is slow to draw, the lines pulse in turn until it is ready.
-   A touch skips it. Reduce Motion: the picture cross-fades to the app. Only at a cold start (the
-   curtain lives once, in RootView, inside LaunchSequence). While `hold` is set (the studio intro is
-   playing over it, StudioSplash.swift) it stands on its first frame, the launch image's picture, and
-   its clock starts when it is let go. */
+   the launch image's picture, UPTEMPO cream on ink with no mark yet (so the first frame is the
+   launch image exactly). The mark draws itself in, inner ring, middle ring, outer arc, top arc,
+   each sooner than the last, with a light tick each (Settings › Haptics); once whole the lockup
+   shoots off up and to the right and the ink opens behind it along a 15° lean, a volt edge
+   leading; as it opens, AppModel.launchToken ticks and the band, the contour lines, the first
+   screen's rows and the tab bar rise in. If the app is slow to draw, the lines breathe in turn
+   until it is ready. A touch skips it. Reduce Motion: the picture cross-fades to the app. Only at
+   a cold start (the curtain lives once, in RootView, inside LaunchSequence). While `hold` is set
+   (the studio intro is playing over it, StudioSplash.swift) it stands on its first frame, the
+   launch image's picture, and its clock starts when it is let go. */
 struct LaunchCurtain: View {
     /// Held on the first frame (the studio intro is over it).
     var hold = false
@@ -79,7 +78,7 @@ struct LaunchCurtain: View {
             let fade = tapped.map { max(0, 1 - ctx.date.timeIntervalSince($0) * 1000 / LaunchMotion.tapFadeMs) } ?? 1
             Canvas { gc, size in Self.draw(&gc, size, CurtainClock(fixedAt: 0)) }
                 .opacity(min(fade, 1 - LaunchMotion.reducedFade.progress(atMs: ms)))
-                .onChange(of: ms >= LaunchMotion.reducedFade.delayMs + LaunchMotion.reducedFade.ms) { _, end in if end { gone = true } }
+                .onChange(of: ms >= LaunchMotion.reducedFade.delayMs + LaunchMotion.reducedFade.ms) { _, end in if end { gone = true; app.launched = true } }
         }
     }
 
@@ -91,6 +90,7 @@ struct LaunchCurtain: View {
             tick.prepare()
         }
         if stage >= LaunchMotion.inStage, played < LaunchMotion.inStage { app.launchToken += 1 }
+        if stage >= LaunchMotion.inStage { app.launched = true }
         if stage >= LaunchMotion.doneStage { gone = true }
         played = max(played, stage)
     }
@@ -100,7 +100,7 @@ struct LaunchCurtain: View {
         tapped = Date()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(LaunchMotion.tapFadeMs) + 10))
-            gone = true
+            gone = true; app.launched = true
         }
     }
 
@@ -149,13 +149,10 @@ struct LaunchCurtain: View {
             let pulse = 1 + LaunchMotion.holdWidth * LaunchMotion.breath(line: i, holdMs: c.holdMs)
             let style = StrokeStyle(lineWidth: CGFloat(LaunchMotion.markStroke * pulse), lineCap: .round, lineJoin: .round)
             let line = ContourMarkShape.lines[i]
-            if let g = LaunchMotion.gap(line: i, atMs: c.ms) {
-                // The line with its travelling gap: drawn up to the gap's back, and on from its front.
-                if g.from > 0 { p.stroke(line.trimmedPath(from: 0, to: g.from), with: .color(cream), style: style) }
-                if g.to < 1 { p.stroke(line.trimmedPath(from: g.to, to: 1), with: .color(cream), style: style) }
-            } else {
-                p.stroke(line, with: .color(cream), style: style)
-            }
+            // Drawn in from its start (none before its beat, whole once it has drawn or the exit began).
+            let d = t >= 0 ? 1 : LaunchMotion.drawn(line: i, atMs: c.ms)
+            if d >= 1 { p.stroke(line, with: .color(cream), style: style) }
+            else if d > 0 { p.stroke(line.trimmedPath(from: 0, to: d), with: .color(cream), style: style) }
         }
         for (i, piece) in CurtainArt.letters.enumerated() {
             let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: letterX[i], letter: true))

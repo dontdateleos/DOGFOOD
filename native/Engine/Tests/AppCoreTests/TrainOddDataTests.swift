@@ -18,7 +18,7 @@ final class TrainOddDataTests: XCTestCase {
         let l = LogSheet(t)
         _ = l.saveRecords(nowMs: 1_781_645_400_000)
         _ = TrainMore.warmupRow(t, l); _ = TrainMore.cooldownRow(t, l); _ = TrainMore.alertRow(t)
-        _ = TrainMore.strip(t); _ = TrainMore.fabWord(t); _ = TrainMore.holdArmed(t)
+        _ = TrainMore.fabWord(t); _ = TrainMore.holdArmed(t)
         _ = TrainMore.stackAndAuto(t)
         _ = RunLog(t).save(nowMs: 1_781_645_400_000)
         _ = StretchLog(t).save(nowMs: 1_781_645_400_000)

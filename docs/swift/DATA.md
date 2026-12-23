@@ -1,6 +1,6 @@
 # Data: the Swift app's store, and moving the old app's data into it
 
-Step 2 of `PLAN.md`. Code: `native/Engine` (Swift package), targets `StoreCore`, `WebKitStorage`, `Store`.
+Code: `native/Engine` (Swift package), targets `StoreCore`, `WebKitStorage`, `Store`.
 Key families and fields: `STORAGE.md`.
 
 ## How it works
@@ -50,7 +50,12 @@ The final build ships under `com.touringgroup.dogfood`, so it sees the old web v
   `origin` file in the hash folder names the origin.
 
 Both have `ItemTable(key, value)`, with values in UTF-16LE. The file is copied and the copy is read, so the
-original is never touched. `StoreImporter.importFromOldAppOnFirstLaunch()` does this once.
+import never touches the original. `StoreImporter.importFromOldAppOnFirstLaunch()` does this once.
+
+The old files still hold the old app's records and its old login, so they do not stay for good: Start
+fresh removes them, and so does the first launch thirty days after the import worked
+(`WebKitLocalStorage.leftovers`, `leftoversDue`; the import's time is its `ImportRun`). Never before an
+import. After that, an older build installed over this one starts empty.
 
 ## Tests
 

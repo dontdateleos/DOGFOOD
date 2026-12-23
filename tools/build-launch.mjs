@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const EXEC = process.env.CHROME || '/opt/pw-browsers/chromium';
 /* UPTEMPO (2026.12.18): the mark over the name on ink, so opening the app carries straight on
    from the icon. Since 2026.12.20 the mark is the icon's own contour lines, cream like the name
-   (tools/art/uptempo-contours.json), whole: the curtains start on this picture and redraw them. The name is Unbounded 800 (tools/art/fonts,
+   (tools/art/uptempo-contours.json), whole: the curtains start on this picture and redraw them. The name is Archivo Bold Italic, narrow (tools/art/fonts,
    OFL) as outlines (tools/art/uptempo-word.json), so this picture, the web app's launch curtain
    and the Swift app's are the same drawing and neither app loads the font. */
 import { lockupInner, LOCKUP, INK } from './uptempo-mark.mjs';
@@ -29,11 +29,11 @@ const SCREENS = [[440,956,3],[430,932,3],[428,926,3],[420,912,3],[414,896,3],[41
    iOS crops to the screen, that width is taken from a phone-shaped centre slice. The curtains
    (index.html, native/App/LaunchCurtain.swift) place it by the same rule. */
 const FRAC = 0.56, LIFT = 0.02;
-const page = (W, H, lockW)=>{
+const page = (W, H, lockW, mark)=>{
   const k = lockW / 1000, w = LOCKUP.w * k, h = LOCKUP.h * k;
   const x = (W - w) / 2, y = (H - h) / 2 - H * LIFT;
   return `<style>html,body{margin:0;height:100%;background:${INK}}svg{position:absolute;left:0;top:0}</style>
-  <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${k.toFixed(6)})">${lockupInner()}</g></svg>`;
+  <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${k.toFixed(6)})">${lockupInner(mark ? { mark } : {})}</g></svg>`;
 };
 
 const browser = await chromium.launch({ executablePath: EXEC });
@@ -49,7 +49,9 @@ for (const [w, h, dpr] of SCREENS) {
 // The app's launch image: 2732 square, iOS aspect-fills and centre-crops it, so the lockup is
 // sized against a 9:19.5 slice of it.
 await p.setViewportSize({ width: 2732, height: 2732 });
-await p.setContent(page(2732, 2732, Math.round(2732 * 9 / 19.5 * FRAC)));
+// Since 2026.12.21 the Swift app's picture is the name alone (the mark in ink, so unseen): its
+// curtain draws the mark in, line by line (native LaunchMotion). The web images keep the mark.
+await p.setContent(page(2732, 2732, Math.round(2732 * 9 / 19.5 * FRAC), INK));
 await p.waitForTimeout(200);
 const square = await p.screenshot();
 await browser.close();

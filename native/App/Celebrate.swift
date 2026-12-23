@@ -12,7 +12,7 @@ struct ConfettiRain: View {
         /// Screenshots: the rain held at this many ms in.
         var frozenMs: Double? = nil
         init(seed: Double, theme: Theme, frozenMs: Double? = nil) {
-            pieces = Confetti.rain(seed: seed, colours: Confetti.colours(tone: 0xFF5C8A, ink: theme.mode == .white ? 0x111111 : 0xEFEDE8))
+            pieces = Confetti.rain(seed: seed, colours: Confetti.colours(ink: theme.mode == .white ? 0x111111 : 0xEFEDE8))
             start = Date(); self.frozenMs = frozenMs
         }
         var lastMs: Double { Confetti.lastMs(pieces) }

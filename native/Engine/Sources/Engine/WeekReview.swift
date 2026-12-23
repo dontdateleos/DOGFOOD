@@ -91,7 +91,7 @@ public enum WeekReview {
         enum K: String, CodingKey { case category, skill, levelIndex, isMaintenance, advancedOn }
         public init(from d: Decoder) throws {
             let c = try d.container(keyedBy: K.self)
-            category = c.str(.category) ?? ""; skill = c.str(.skill) ?? ""; levelIndex = Int(c.num(.levelIndex) ?? 0)
+            category = c.str(.category) ?? ""; skill = c.str(.skill) ?? ""; levelIndex = JS.int(c.num(.levelIndex) ?? 0)
             isMaintenance = c.truthy(.isMaintenance); advancedOn = c.str(.advancedOn)
         }
     }
@@ -185,7 +185,7 @@ public enum WeekReview {
         }
         let perWeek = Double(days.count) / Double(skillForecastWindowWeeks)
         guard perWeek > 0 else { return nil }
-        let weeks = Int((Double(sessionsLeft) / perWeek).rounded(.up))
+        let weeks = JS.int((Double(sessionsLeft) / perWeek).rounded(.up))
         guard weeks > 0, weeks <= 260 else { return nil }
         return SkillForecast(weeks: weeks, rungsLeft: rungsLeft, perWeek: perWeek, top: tree.levels.last ?? "")
     }

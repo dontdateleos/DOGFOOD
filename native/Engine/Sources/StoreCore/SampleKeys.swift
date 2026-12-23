@@ -9,7 +9,8 @@ public enum SampleKeys {
     /// The phone's own state in the sample that is never brought in, and so is never cleared.
     public static let leftOut: Set<String> = ["installKey", "dev", "shell2:off", "firstLightSeen", "mind:run", "df_sess0",
                                               "settings:updateValidator", "settings:healthWrite", "settings:healthWriteDenied",
-                                              "settings:weekRecap", "settings:lowChargeMornings"]
+                                              "settings:weekRecap", "settings:lowChargeMornings",
+                                              "settings:sectionFuel", "settings:sectionRecover"]
     /// The account backup's device-only keys (CloudBackup.device).
     public static let device = try! NSRegularExpression(pattern:
         "^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize|sampleMode)$")

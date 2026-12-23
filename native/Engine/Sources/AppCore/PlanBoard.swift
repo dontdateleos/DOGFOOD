@@ -6,7 +6,7 @@ import StoreCore
    you are. Each goal gets a figure from what you logged (a lift's estimated max, a race time
    from your runs, the longest run, the week's sets per muscle) against its target, and a date
    only when the recent trend is rising and there is enough of it; otherwise it says why not.
-   Then the block's weeks, the muscles under their weekly aim, the latest bests and the tests. */
+   Then the block's weeks, the skills and the tests. */
 public struct PlanBoard {
     public struct Goal: Equatable {
         /// "Main", "Also", "Keeping".
@@ -58,13 +58,6 @@ public struct PlanBoard {
         /// "2 of 4 sessions done this week", when the week has a plan.
         public var thisWeek: String?
     }
-    public struct Gap: Equatable {
-        public var area: String, name: String
-        public var sets: Double, aim: Double, high: Double
-        /// "4 of 10 sets".
-        public var text: String
-    }
-    public struct Best: Equatable { public var title: String, sub: String, name: String }
     public struct Test: Equatable { public var key: String, title: String, value: String, sub: String }
     /// A ladder you are working on: its level, the next rung, and when you might reach the top.
     public struct Skill: Equatable {
@@ -82,15 +75,11 @@ public struct PlanBoard {
 
     public let goals: [Goal]
     public let block: Block?
-    public let gaps: [Gap]
-    /// "6 of 9 muscles in range this week" (nil before any lifting).
-    public let muscleLine: String?
-    public let bests: [Best]
     public let tests: [Test]
     public let skills: [Skill]
     public let slots: [SkillSlot]
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent, muscles: MusclesScreen? = nil, history: TrackHistory? = nil) {
+    public init(day: AppDay, records: RecordBag, content: EngineContent, muscles: MusclesScreen? = nil) {
         let t = day.today
         let m = muscles ?? MusclesScreen(day: day, records: records, content: content)
         let sessions = records.keys(prefix: "training:").compactMap { records.object($0) }.filter { ($0.string("date") ?? "") != "" && ($0.string("date") ?? "") <= t }
@@ -100,7 +89,8 @@ public struct PlanBoard {
         let hasSaved = records.keys(prefix: "goals:").contains { String($0.dropFirst(6)) <= t }
         let u = Units(records)
         goals = hasSaved ? board.map { g in
-            Self.inUnits(Self.goal(g, today: t, sessions: sessions, muscles: m, setOn: g.role == "main" ? Self.setOn(g, records: records, today: t) : nil), u)
+            Self.inUnits(Self.raceNote(Self.goal(g, today: t, sessions: sessions, muscles: m, setOn: g.role == "main" ? Self.setOn(g, records: records, today: t) : nil),
+                                       g, today: t, sessions: sessions, records: records), u)
         } : []
 
         // The block.
@@ -126,20 +116,6 @@ public struct PlanBoard {
             block = Block(title: info?.title ?? "Week \(now) of \(len)", weeks: bp.weeks, note: note,
                           thisWeek: planned > 0 ? "\(min(done, planned)) of \(planned) session\(planned == 1 ? "" : "s") done this week" : nil)
         } else { block = nil }
-
-        // Muscles under their weekly aim, the furthest under first.
-        let aimed = m.rows.filter { $0.aim != nil && $0.lifted }
-        gaps = aimed.filter { $0.setsValue < $0.aim!.lowerBound }
-            .sorted { $0.setsValue / $0.aim!.lowerBound < $1.setsValue / $1.aim!.lowerBound }
-            .prefix(4)
-            .map { Gap(area: $0.area, name: $0.name, sets: $0.setsValue, aim: $0.aim!.lowerBound, high: $0.aim!.upperBound,
-                       text: "\(JS.str($0.setsValue)) of \(JS.str($0.aim!.lowerBound)) sets") }
-        let inRange = aimed.filter { $0.aim!.contains($0.setsValue) }.count
-        muscleLine = aimed.isEmpty ? nil : "\(inRange) of \(aimed.count) muscles in range this week"
-
-        // The latest bests, newest first.
-        let h = history ?? TrackHistory(day: day, records: records, content: content)
-        bests = zip(h.prs, h.prRows).prefix(3).map { Best(title: $0.1.title, sub: $0.1.sub, name: $0.0.name) }
 
         // Skills: the ladders you are working on, strength first, and room for more.
         var sk: [Skill] = [], sl: [SkillSlot] = []
@@ -199,6 +175,41 @@ public struct PlanBoard {
         return o
     }
 
+    /// A race day that has gone by asks for the next one; one inside eight weeks whose longest run
+    /// (done or planned) is under half the distance says so while there is time to change it.
+    static func raceNote(_ x: Goal, _ g: Goals.Goal, today: String, sessions: [JSONObject], records: RecordBag) -> Goal {
+        guard let d = g.targetDate, !d.isEmpty, x.finish == nil else { return x }
+        var o = x
+        if d < today, g.type == "running", let res = g.rest["raceResult"]?.object, res.string("date") == d, res.bool("skipped") != true {
+            let t = res.number("minutes").map { " in \(Goals.timeText($0))" } ?? ""
+            o.line = "Run\(t) on \(dateText(d)). Set the next one in Edit goals."
+            return o
+        }
+        if d < today {
+            o.line = g.type == "running" ? "Race day was \(dateText(d)). Set the next one in Edit goals." : "Its date, \(dateText(d)), has gone. Set the next one in Edit goals."
+            return o
+        }
+        guard g.type == "running", let D = g.targetDistance, D >= 10, Day.between(today, d) <= 56 else { return o }
+        let done = runList(sessions).filter { Day.between($0.date, today) < 28 }.map(\.km).max() ?? 0
+        let ahead = records.keys(prefix: "weekplan:").compactMap { k -> Double? in
+            let p = k.split(separator: ":")
+            guard p.count >= 2, String(p[1]) >= today, String(p[1]) < d, let b = records.object(k), b.string("type") == "run" else { return nil }
+            return b.object("details")?.number("distanceKm")
+        }
+        guard !ahead.isEmpty else { return o }
+        let top = max(done, ahead.max() ?? 0)
+        if top < D / 2 { o.line = "The longest run before race day is \(TrackScreen.one(top)) km, under half the race. A later date or a shorter race is safer." }
+        return o
+    }
+
+    /// The figure now: the best of the last four weeks, or of the last three sessions when those
+    /// are older. A light week after a strong one is not lost strength.
+    static func nowBest(_ pts: [(date: String, v: Double)], today: String, rising: Bool = true) -> Double? {
+        let near = pts.filter { Day.between($0.date, today) < 28 }.map(\.v)
+        let use = near.count >= 1 ? near + pts.suffix(3).map(\.v) : pts.suffix(3).map(\.v)
+        return rising ? use.max() : use.min()
+    }
+
     static func goal(_ g: Goals.Goal, today: String, sessions: [JSONObject], muscles: MusclesScreen, setOn: String? = nil) -> Goal {
         let role = g.roleLabel
         switch g.type {
@@ -207,7 +218,7 @@ public struct PlanBoard {
             if g.role == "main", out.reached, let target = out.target {
                 let ex = g.targetExercise.trimmingCharacters(in: .whitespaces)
                 let pts = liftSeries(ex, sessions: sessions)
-                out.finish = finish(.lift, pts: pts, now: pts.suffix(3).map(\.v).max() ?? target, target: target, setOn: setOn, today: today,
+                out.finish = finish(.lift, pts: pts, now: nowBest(pts, today: today) ?? target, target: target, setOn: setOn, today: today,
                                     key: "goal-reached:strength:\(ex.lowercased()):\(JS.str(target))",
                                     alsoKey: TrackScreen.goalCheckId(label: TrackScreen.goalLabel(exercise: ex, target: target), target: target))
             }
@@ -218,7 +229,7 @@ public struct PlanBoard {
                 let runs = runList(sessions).filter { Day.between($0.date, today) < 56 }
                 if let T = g.targetTime, T > 0 {
                     let pts = racePoints(runs, D: D)
-                    out.finish = finish(.time(D), pts: pts, now: pts.suffix(3).map(\.v).min() ?? T, target: T, setOn: setOn, today: today,
+                    out.finish = finish(.time(D), pts: pts, now: pts.map(\.v).min() ?? T, target: T, setOn: setOn, today: today,
                                         key: "goal-reached:running:\(JS.str(D)):\(JS.str(T))", alsoKey: nil)
                 } else {
                     let pts = weekLongest(runs, today: today)
@@ -276,8 +287,7 @@ public struct PlanBoard {
                 return Goal(role: role, title: title, figure: nil, unit: nil, what: "Est. max \u{00B7} goal \(JS.str(target)) kg", fill: nil,
                             line: "Log \(ex) to see how close you are.", history: [], target: target, reached: false)
             }
-            // "Now" as Track's goals read it: the best of the last three sessions.
-            let now = pts.suffix(3).map(\.v).max()!
+            let now = nowBest(pts, today: today)!
             let p = project(pts, now: now, target: target, rising: true, today: today)
             let toGo = target - now
             let line = p == .reached ? "Reached. Time to set the next target." : "\(TrackScreen.one(toGo)) kg to go. " + p.words(deadline: g.targetDate)
@@ -299,7 +309,7 @@ public struct PlanBoard {
                         line: "Log a squat, bench, deadlift or press to follow it here.", history: [], target: nil, reached: false)
         }
         let pts = liftSeries(top.name, sessions: sessions)
-        let now = pts.suffix(3).map(\.v).max() ?? 0
+        let now = nowBest(pts, today: today) ?? 0
         let then = pts.last { Day.between($0.date, today) >= 56 }?.v ?? pts.first?.v
         var line = "Logged \(top.n) time\(top.n == 1 ? "" : "s") in eight weeks."
         if let th = then, pts.count >= 2 {
@@ -319,14 +329,13 @@ public struct PlanBoard {
         if let D = g.targetDistance, D > 0, let T = g.targetTime, T > 0 {
             let title = "\(JS.str(D)) km in \(Goals.timeText(T))"
             let what = "Est. \(JS.str(D)) km \u{00B7} goal \(Goals.timeText(T))"
-            let pts = racePoints(recent, D: D)
-            guard !pts.isEmpty else {
+            guard let est = raceNow(sessions, today: today, km: D) else {
                 return Goal(role: role, title: title, figure: nil, unit: nil, what: what, fill: nil,
-                            line: "Log a timed run of \(JS.str(max(3, (D * 0.4).rounded()))) km or more for an estimate.", history: [], target: T, reached: false)
+                            line: "Log a timed run of \(JS.str(raceLeast(D))) km or more for an estimate.", history: [], target: T, reached: false)
             }
-            let now = pts.suffix(3).map(\.v).min()!
+            let pts = est.pts, now = est.now, easy = est.easy
             let p = project(pts, now: now, target: T, rising: false, today: today)
-            let line = p == .reached ? "On pace for it now." : "\(Goals.timeText(now - T)) to find. " + p.words(deadline: g.targetDate)
+            let line = p == .reached ? "On pace for it now." : "\(Goals.timeText(now - T)) to find. " + p.words(deadline: g.targetDate) + (easy ? " Judged from easy runs, so race day should be faster." : "")
             return Goal(role: role, title: title, figure: Goals.timeText(now), unit: nil, what: what, fill: min(1, T / now), line: line,
                         history: [], target: nil, reached: p == .reached)
         }
@@ -352,6 +361,21 @@ public struct PlanBoard {
                     history: recent.isEmpty ? [] : weeks.map { JS.round($0 * 10) / 10 }, target: nil, reached: false)
     }
 
+    /// The shortest run that says something about `D` km.
+    static func raceLeast(_ D: Double) -> Double { max(3, (D * 0.4).rounded()) }
+    /// What you could run `D` km in now, as the goals and Progress's Running page both say it:
+    /// the best Riegel estimate from the timed runs of the last eight weeks (easy runs after a
+    /// hard one do not make you slower). `easy`: none of them was a tempo, a race or intervals.
+    static func raceNow(_ sessions: [JSONObject], today: String, km D: Double) -> (now: Double, easy: Bool, pts: [(date: String, v: Double)])? {
+        let recent = runList(sessions).filter { Day.between($0.date, today) < 56 }
+        let pts = racePoints(recent, D: D)
+        guard let now = pts.map(\.v).min() else { return nil }
+        let easy = !sessions.contains { s in
+            s.string("type") == "run" && Day.between(s.string("date") ?? "2000-01-01", today) < 56 && ["tempo", "race", "interval", "fartlek"].contains(s.string("runType") ?? "")
+        }
+        return (now, easy, pts)
+    }
+
     typealias Run = (date: String, km: Double, min: Double)
     /// Every run with a distance, oldest first.
     static func runList(_ sessions: [JSONObject]) -> [Run] {
@@ -373,7 +397,7 @@ public struct PlanBoard {
     // MARK: the finish line
 
     public enum FinishKind: Equatable {
-        /// A lift's estimated max: +5 and +10 kg, to the nearest 2.5.
+        /// A lift's estimated max: about 2.5 % and 5 % more, to the nearest 2.5 kg, a plate step at least.
         case lift
         /// A race time at this distance: 2 % and 4 % faster, to the second.
         case time(Double)
@@ -405,9 +429,11 @@ public struct PlanBoard {
         switch kind {
         case .lift:
             let base = max(now, target)
-            for step in [5.0, 10.0] {
-                let v = (((base + step) / 2.5).rounded() * 2.5)
-                add(Next(label: "\(JS.str(v)) kg", sub: "+\(JS.str(step)) kg", value: v, field: "targetWeight"))
+            var last = (base / 2.5).rounded(.down) * 2.5
+            for pct in [2.5, 5.0] {
+                let v = max(last + 2.5, (base * (1 + pct / 100) / 2.5).rounded() * 2.5)
+                last = v
+                add(Next(label: "\(JS.str(v)) kg", sub: "+\(JS.str(v - target)) kg", value: v, field: "targetWeight"))
             }
         case .time:
             let base = min(now, target)
@@ -443,7 +469,7 @@ public struct PlanBoard {
             let d = Day.between(s, reachedOn)
             if d == 0 { after = ", the day you set it" }
             else if d > 0 && d < 14 { after = ", \(d) day\(d == 1 ? "" : "s") after setting it" }
-            else if d >= 14 { after = ", \(Int((Double(d) / 7).rounded())) weeks after setting it" }
+            else if d >= 14 { after = ", \(Whole.int((Double(d) / 7).rounded())) weeks after setting it" }
         }
         let chips = nextTargets(kind, now: now, target: target)
         // At the pace of the last eight weeks: the bigger step first, then the smaller.
@@ -451,7 +477,7 @@ public struct PlanBoard {
         for c in chips.reversed() {
             if case .on(let d) = project(pts, now: now, target: c.value, rising: rising, today: today) {
                 let days = Day.between(today, d)
-                forecast = "At your pace, \(c.label) is " + (days < 14 ? "under two weeks away." : "about \(Int((Double(days) / 7).rounded())) weeks away.")
+                forecast = "At your pace, \(c.label) is " + (days < 14 ? "under two weeks away." : "about \(Whole.int((Double(days) / 7).rounded())) weeks away.")
                 break
             }
         }
@@ -501,7 +527,7 @@ public struct PlanBoard {
         // Under 0.1% of the target a week counts as not moving.
         let toward = rising ? slope : -slope
         guard toward * 7 > abs(target) * 0.001 else { return .flat }
-        let days = Int((abs(target - now) / toward - 1e-6).rounded(.up))
+        let days = Whole.int((abs(target - now) / toward - 1e-6).rounded(.up))
         guard days <= 365 else { return .far }
         return .on(Day.shift(today, max(1, days)))
     }

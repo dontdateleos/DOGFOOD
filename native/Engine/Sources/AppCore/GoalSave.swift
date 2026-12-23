@@ -19,6 +19,10 @@ public enum GoalSave {
         public var rebuilt: Int
         /// Nothing written: no goal to save.
         public var refused: Bool
+        /// The goals themselves: saved at once.
+        public var goalWrites: [(key: String, value: JSONValue?)] { rebuilt > 0 ? writes.filter { $0.key.hasPrefix("goals:") } : writes }
+        /// The days ahead planned again: shown first (ReplanPreview), written only if taken.
+        public var planWrites: [(key: String, value: JSONValue?)] { rebuilt > 0 ? writes.filter { !$0.key.hasPrefix("goals:") } : [] }
     }
 
     /// The skill goals as they stand today, through the picker's drafts (what a save from the
@@ -40,7 +44,9 @@ public enum GoalSave {
             func t(_ k: String) -> Bool { PlanBridge.value(o[k] ?? .null).truthy }
             let hasTarget = type == "running" ? (t("targetDistance") || t("targetTime")) : t("targetWeight")
             if goal.role != "maintenance", !hasTarget, ["strength", "hypertrophy", "running"].contains(type),
-               let s = p.suggestTarget(type), s["phase"] == "suggested" {
+               let s = p.suggestTarget(type), s["phase"] == "suggested",
+               // A lift you named keeps its name: a target worked out for another lift is not its.
+               goal.targetExercise.isEmpty || !s["exerciseName"].truthy || s["exerciseName"].text.lowercased() == goal.targetExercise.lowercased() {
                 if s["exerciseName"].truthy {
                     o.setString("targetExercise", s["exerciseName"].text)
                     o["targetWeight"] = PlanBridge.json(s["targetWeight"]) ?? .null
@@ -66,7 +72,12 @@ public enum GoalSave {
         let record = JSONValue.object(JSONObject([("date", .string(today)), ("list", .array(list)), ("skillGoals", .array(sg))]))
         var recs = records
         recs.set("goals:\(today)", record)
-        let rb = rebuild(recs, day: day, content: content)
+        // Only goals that ask for a different week plan it again: saving them as they were, or
+        // ticking a rung, leaves your days alone.
+        let was = standing(records, today: today)
+        let changed = PlanBridge.webRules || shape(list, sg) != shape(was.list, was.skills)
+        var rb: (writes: [(key: String, value: JSONValue?)], cleared: Int, generated: Bool) = ([], 0, false)
+        if changed { rb = rebuild(recs, day: day, content: content) }
         var writes: [(key: String, value: JSONValue?)] = []
         if records["goals:\(today)"] != record { writes.append(("goals:\(today)", record)) }
         writes += rb.writes.filter { $0.key != "goals:\(today)" }
@@ -74,6 +85,27 @@ public enum GoalSave {
         if rb.generated { toasts.append("Plan updated \u{2014} \(rb.cleared) session\(rb.cleared == 1 ? "" : "s") rebuilt from your new goals") }
         let result = auto > 0 ? "Goals saved. \(auto) target\(auto > 1 ? "s" : "") set from your recent training." : "Goals saved."
         return Saved(writes: writes, result: result, toasts: toasts, rebuilt: rb.generated ? rb.cleared : 0, refused: false)
+    }
+
+    /// The goals in force before this save.
+    static func standing(_ records: RecordBag, today: String) -> (list: [JSONValue], skills: [JSONValue]) {
+        let k = records.keys(prefix: "goals:").filter { String($0.dropFirst(6)) <= today }.sorted().last
+        let o = k.flatMap { records.object($0) }
+        return (o?["list"]?.array ?? [], o?["skillGoals"]?.array ?? [])
+    }
+    /// What the planner reads of them: each goal's kind, place and target, and which skills are worked on.
+    static func shape(_ list: [JSONValue], _ skills: [JSONValue]) -> [String] {
+        let g = list.compactMap(\.object).map { o -> String in
+            var parts: [String] = ["type", "role", "targetExercise", "targetDate"].map { (o.string($0) ?? "").lowercased() }
+            parts.append(o.bool("power") == true ? "power" : "")
+            for k in ["targetWeight", "targetDistance", "targetTime"] {
+                let v: String = o.number(k).map { JS.str($0) } ?? ""
+                parts.append(v)
+            }
+            return parts.joined(separator: "|")
+        }
+        let s = skills.compactMap(\.object).filter { !PlanBridge.value($0["isMaintenance"] ?? .null).truthy }.compactMap { $0.string("skill") }.sorted()
+        return g + ["skills"] + s
     }
 
     /// A next target picked on Plan's finish line: the main goal moves on to `next`, its old
@@ -140,35 +172,36 @@ public enum GoalSave {
         guard let a = Day.number(startDate), let b = Day.number(endDate), b - a > 0 else { return [] }
         let total = Double(b - a)
         return [0.25, 0.5, 0.75, 1.0].map { f in
-            (Day.shift(startDate, Int(JS.round(total * f))), JS.round((start + (end - start) * f) * 10) / 10)
+            (Day.shift(startDate, Whole.int(JS.round(total * f))), JS.round((start + (end - start) * f) * 10) / 10)
         }
     }
 
     /// rebuildFutureDaysFromGoals: every planned day from today on in the eight weeks a plan can
     /// reach, unless it is logged or under way, is cleared, and the weeks that held any are planned
-    /// again. Writes are against `records`, which already hold the new goals.
+    /// again. Sessions that are a coach's or that you moved or swapped stay, and the week is planned
+    /// round them. Writes are against `records`, which already hold the new goals (or setup).
     public static func rebuild(_ records: RecordBag, day: AppDay, content: EngineContent) -> (writes: [(key: String, value: JSONValue?)], cleared: Int, generated: Bool) {
         let today = day.today
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0)?.string("date") })
         var recs = records
         var cleared = 0, weeks = 0
         let monday = Day.weekStart(today)
+        let open = Set(PlanKeep.openDates((0..<56).map { Day.shift(monday, $0) }, today: today, records: records))
         for w in 0..<8 {
             for i in 0..<7 {
                 let date = Day.shift(monday, 7 * w + i)
-                if date < today || logged.contains(date) { continue }
-                if let at = records.object("logging:\(date)")?["at"], PlanBridge.value(at).truthy { continue }
-                var had = false
+                if !open.contains(date) { continue }
+                var had = false, left = false
                 for slot in ["am", "pm"] where recs["weekplan:\(date):\(slot)"] != nil {
+                    if !PlanBridge.webRules && PlanKeep.kept(recs.object("weekplan:\(date):\(slot)")) { left = true; continue }
                     recs.set("weekplan:\(date):\(slot)", nil); cleared += 1; had = true
                 }
-                if had { recs.set("planned_session:\(date)", nil); weeks = w + 1 }
+                if had { weeks = w + 1; if !left { recs.set("planned_session:\(date)", nil) } }
             }
         }
         if cleared == 0 { return ([], 0, false) }
         for k in recs.keys(prefix: "planSummary:") { recs.set(k, nil) }
         let p = PlanBridge.planner(recs, content: content, today: today)
-        _ = p.generateMultiWeekProgram(weeks, "auto")
+        _ = p.generateMultiWeekProgram(weeks, p.keptSplit(), p.keptOptions())
         return (PlanBridge.changes(from: records, p), cleared, true)
     }
 }

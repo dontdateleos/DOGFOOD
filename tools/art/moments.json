@@ -1,0 +1,26 @@
+{
+ "note": "The moment screens' pictures: SVG layers on a 390 x 844 screen, black with white holes. tools/moment-art.py roughens and traces them.",
+ "pictures": {
+  "best": {
+   "transform": "translate(0 24) scale(1)",
+   "layers": [
+    "<ellipse cx=\"128\" cy=\"498\" rx=\"45\" ry=\"45\"/><ellipse cx=\"264\" cy=\"496\" rx=\"45\" ry=\"45\"/><path d=\"M50 960 C50 640 80 562 128 562 C164 562 184 588 196 610 C208 588 228 560 264 562 C314 562 342 640 342 960Z\"/>",
+    "<path d=\"M76 640 C40 560 44 500 34 420\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"34\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+    "<path d=\"M316 640 C350 560 346 500 358 420\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"34\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+   ]
+  },
+  "fuel": {
+   "transform": "translate(50.7 219.44) scale(0.74)",
+   "layers": [
+    "<ellipse cx=\"195\" cy=\"760\" rx=\"206\" ry=\"206\"/><circle cx=\"195\" cy=\"760\" r=\"146\" fill=\"none\" stroke=\"#fff\" stroke-width=\"10\"/><g transform=\"rotate(28 195 740)\"><g transform=\"translate(118 250)\"><path d=\"M34 400 L42 400 L44 446 L52 446 L53 400 L61 400 L62 446 L70 446 L72 400 L80 400 L82 462 Q80 484 65 488 L68 700 L46 700 L49 488 Q34 484 32 462Z\" fill=\"#fff\" transform=\"translate(6 -20)\"/></g></g><g transform=\"rotate(28 195 740)\"><path d=\"M232 930 L232 756 L224 750 C218 700 228 648 250 632 L250 930Z\" fill=\"#fff\"/></g>"
+   ]
+  },
+  "sleep": {
+   "transform": "translate(50.7 234.24) scale(0.74)",
+   "layers": [
+    "<ellipse cx=\"84\" cy=\"612\" rx=\"48\" ry=\"48\"/>",
+    "<path d=\"M-500 724 L-60 716 C20 700 110 690 160 640 C230 560 300 560 350 610 C400 664 440 700 520 712 L900 724 L900 1000 L-500 1000Z\"/>"
+   ]
+  }
+ }
+}

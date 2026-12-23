@@ -47,7 +47,7 @@ extension AppModel {
             }
             let rows = try await c.pendingChanges()
             var s3 = coach
-            s3.changes = JSONWriter.compact(.array(rows.map { .object($0) }))
+            s3.changes = CoachChange.keep(rows, answered: Set(answeredChanges))
             saveCoach(s3)
             coachMessage = why ?? ""
         } catch {
@@ -145,6 +145,12 @@ extension AppModel {
 
     // MARK: answers
 
+    /// The changes already answered on this phone.
+    var answeredChanges: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "pm.coachAnswered") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "pm.coachAnswered") }
+    }
+
     /// Accept the coach's plan: its sessions from today on (today's finished one kept), with Undo.
     func coachAcceptPlan() {
         guard let plan = coach.pendingPlan else { return }
@@ -166,10 +172,11 @@ extension AppModel {
     /// Turn it down: this plan isn't offered again (a newer one from the coach is).
     func coachRejectPlan() {
         guard let plan = coach.pendingPlan else { return }
+        let before = coach
         var st = coach
         st.markRejected(plan)
         saveCoach(st)
-        showToast("Plan turned down \u{00B7} your week is unchanged")
+        showToast("Plan turned down \u{00B7} your week is unchanged", undo: { [weak self] in self?.saveCoach(before) })
         Task { await coachSend() }
     }
 
@@ -186,12 +193,16 @@ extension AppModel {
 
     /// A change proposal: Accept writes it (with Undo), either way the coach is told.
     func coachAnswer(_ c: CoachChange.Change, accept: Bool) async {
+        let before = coach
+        guard before.pendingChanges.contains(where: { $0.string("id") == c.id }) else { return }
         if accept {
             guard c.bad == nil else { return }
             let undo: [RecordWrite] = c.writes.map { (key: $0.key, value: records[$0.key]) }
             write(c.writes)
-            showToast(c.title + " applied", undo: { [weak self] in self?.write(undo) })
+            showToast(c.title + " applied", undo: { [weak self] in self?.write(undo); self?.answeredChanges.removeAll { $0 == c.id }; self?.saveCoach(before) })
         }
+        // Kept, so one the coach could not be told about is not offered a second time.
+        answeredChanges = Array((answeredChanges + [c.id]).suffix(50))
         var st = coach
         st.dropChange(c.id)
         saveCoach(st)

@@ -16,7 +16,7 @@ extension Plan.Planner {
     public func position(_ date: String) -> Position {
         let p = getBlockPosition(date)
         return Position(weekInBlock: p.weekInBlock, length: p.length, blocksCompleted: p.blocksCompleted, start: p.start,
-                        isDeload: isDeloadPosition(p.weekInBlock, p.length))
+                        isDeload: isDeloadPosition(p.weekInBlock, p))
     }
 
     /// The goal list of the goals record standing on `date` (getCurrentGoals).
@@ -48,7 +48,7 @@ extension Plan.Planner {
         let gl = goalList()
         guard !gl.isEmpty else { return "" }
         let st = getAthleteState(gl)
-        guard let plan = determineHybridPlan(gl, setup["availableDays"].count, setup["sessionLength"], st.capacityExperience),
+        guard let plan = determineHybridPlan(gl, setup["availableDays"].count, weekLength(setup), st.capacityExperience),
               plan["strengthSessions"].number > 0, !plan["runnerLift"].truthy else { return "" }
         var n = plan["strengthSessions"].number
         if let bt = getBlockTypeFor(today, gl), let cap = c("BLOCK_TYPES")[bt]["maxLiftDays"].num, cap > 0, n > cap { n = cap }

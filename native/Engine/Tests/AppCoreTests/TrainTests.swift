@@ -9,6 +9,10 @@ import StoreCore
    is what the current app shows on that page (docs/swift/screens/web/train-*.png, log-*.png,
    loglifts-*.png). */
 final class TrainTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../..").standardized
     static let content = try! EngineContent(librariesJSON: Data(contentsOf: root.appendingPathComponent("spec/libraries.json")))
     static let records = RecordBag(file: try! BackupFile(contentsOf: root.appendingPathComponent("spec/backup-sample.json")))
@@ -66,6 +70,8 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(l.lifts[1].sets.count, n + 1)
         XCTAssertEqual(l.roundKg(108.6), 107.5)
         XCTAssertEqual(l.roundKg(5), 20)
+        // Only a barbell has a floor.
+        XCTAssertEqual(l.roundKg(10.5, barbell: false), 10)
         // Felt easy: every set done, 2 or more in reserve → nextkg at the next plate jump.
         l.lifts[0].rir = 2
         let nk = try! XCTUnwrap(l.nextKg(lift: 0, today: "2026-06-17"))
@@ -99,14 +105,15 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(s.string("type"), "strength"); XCTAssertEqual(s.string("workoutTag"), "full_body")
         XCTAssertEqual(s.number("durationMin"), 30); XCTAssertEqual(s.number("startedAt"), 1_781_643_600_000)
         let ex = s.objects("exercises")!
-        // The lifts not touched go in as the plan reads (repsPrefilled), as the web's Save does.
-        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
-        XCTAssertEqual(ex.map { $0.bool("repsPrefilled") ?? false }, [false, false, true, true])
+        // The lifts with nothing ticked were not done: left out (the old app saved them as planned).
+        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw"])
+        XCTAssertEqual(ex.map { $0.bool("repsPrefilled") ?? false }, [false, false])
+        XCTAssertEqual(out[0].value?.object?.object("details")?.objects("exercises")?.count, 4)
         XCTAssertEqual(ex[0].number("sets"), 4); XCTAssertEqual(ex[0].number("weight"), 107.5); XCTAssertEqual(ex[0].number("volume"), 2150)
         XCTAssertEqual(ex[0].object("effort")?.number("rir"), 2)
         // Read back through the typed view the Store's screens use.
         let v = try! XCTUnwrap(TrainingView(tr.value!))
-        XCTAssertEqual(v.exercises.count, 4)
+        XCTAssertEqual(v.exercises.count, 2)
         XCTAssertTrue(v.issues().isEmpty, "\(v.issues())")
         // Every set ticked (the web's Finish workout): 2,510 kg moved, as the web saves it. Barbell
         // Row has no history, so it opens at the bare bar (startingLoadFor), 3 × 6 × 20 = 360;
@@ -180,7 +187,13 @@ final class SessionDoneTests: XCTestCase {
         XCTAssertEqual(m.name, "Back Squat")
         XCTAssertEqual(m.sub, "125.5 kg est. max")
         XCTAssertEqual(m.delta, "+3 kg")
-        XCTAssertEqual(d.rows.last?.text, "89 \u{00B7} +3.6% on your trend")
+        // The page says it once: one row for the squat, none below.
+        let s = d.shown, b = try XCTUnwrap(s.rows.first { $0.kind == .best })
+        XCTAssertEqual([b.small, b.text, b.tag], ["Back Squat", "107.5 kg \u{00D7} 5 \u{00B7} 125.5 kg est. max", "+3 kg"])
+        XCTAssertFalse(s.moved.contains { $0.name == "Back Squat" }); XCTAssertEqual(s.moved.count, d.moved.count - 1)
+        // The web said 89, +3.6%: it added the reps in reserve logged today to a history without them. Weight for
+        // weight the squat rose 2.5 kg a week to 105 on 4 June, so 107.5 on the 17th is a best but a little under that line.
+        XCTAssertEqual(d.rows.last?.text, "26 \u{00B7} \u{2212}2.0% on your trend")
         XCTAssertEqual(d.rows.last?.band, "Settling in")
         XCTAssertEqual(d.week.map(\.letter).joined(), "MTWTFSS")
         XCTAssertEqual(d.week.map(\.done), [true, false, true, false, false, false, false])
@@ -189,19 +202,20 @@ final class SessionDoneTests: XCTestCase {
     }
 }
 
-/* How to: the cues, the mistake and the library's note, as the current app's lfTipsFor gives them. */
+/* How to: each library lift's own words, the fault as one line and the library's note. */
 final class HowToTests: XCTestCase {
     func testTips() {
         let c = TrainTests.content
         let sq = HowTo(name: "Back Squat", content: c)
         XCTAssertEqual(sq.title, "How to \u{00B7} Back Squat")
-        XCTAssertEqual(sq.cues.first, "Feet about shoulder width, toes slightly out.")
+        XCTAssertEqual(sq.cueTexts.first, "Bar on the upper back. Big breath in and brace before you move.")
+        XCTAssertEqual(sq.cues.map(\.phase), [.setup, .down, .up])
         XCTAssertNil(sq.why)
-        XCTAssertEqual(HowTo(name: "Barbell Row", content: c).bad, "Swinging the body to move the weight.")
+        XCTAssertEqual(HowTo(name: "Barbell Row", content: c).bad, "Standing up with each rep.")
         let mb = HowTo(name: "Medicine Ball Rotational Throw", content: c)
-        XCTAssertEqual(mb.cues.first, "Ribs down, pelvis tucked.")
+        XCTAssertEqual(mb.cueTexts.first, "Stand side on to a wall with the ball at the back hip.")
         XCTAssertTrue(mb.why?.hasPrefix("The only rotational power movement in th") ?? false)
-        XCTAssertEqual(HowTo(name: "90/90 External Rotation", content: c).cues.first, "Light enough to control the whole range.")
+        XCTAssertEqual(HowTo(name: "90/90 External Rotation", content: c).wordsId, "ninety_ninety_external_rotation")
         XCTAssertTrue(HowTo(name: "Goblet Squat", content: c).why?.hasPrefix("Front-loaded squat pattern") ?? false)
     }
 }

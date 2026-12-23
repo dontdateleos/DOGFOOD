@@ -58,6 +58,9 @@ extension RecoverScreen {
         let breathe = "A few minutes of slow breathing before bed helps you settle."
         let train = sessionDone ? nil : "Open Train"
         switch d.k {
+        case "unwell": return h("Rest today", "You said you feel unwell. Rest, or keep it very easy.", train, train == nil ? nil : .train)
+        case "strain": return h("Take it easy", "Your heart rate, breathing or temperature is off your normal. Rest is the fast way back.", train, train == nil ? nil : .train)
+        case "injury": return h("Mind the injury", "Work round it today. A mobility routine keeps the rest moving.", "Mobility", .mobility)
         case "sleep": return h("An earlier night", "Last night was short. " + bed, "Sleep", .sleep)
         case "sleepDebt": return h("Pay back sleep", "Short nights are adding up. 30 to 45 minutes extra a night for four nights pays most of it back.", "Sleep", .sleep)
         case "bedtime": return h("Your usual bedtime", "You went to bed late. " + bed, "Sleep", .sleep)
@@ -104,15 +107,22 @@ extension RecoverScreen {
         return p[0] * 60 + p[1]
     }
     static func clock(_ m: Double) -> String {
-        let r = Int(JS.round(m / 5) * 5), x = ((r % 1440) + 1440) % 1440
+        let r = Whole.int(JS.round(m / 5) * 5), x = ((r % 1440) + 1440) % 1440
         return String(format: "%02d:%02d", x / 60, x % 60)
+    }
+
+    /// When you fell asleep: Health's or your own time, else the wake time less the hours. Not from a guess.
+    static func bedTime(_ e: JSONObject, wake: Double) -> Double? {
+        if let b = clockMin(e["bedClock"]) { return b }
+        guard e.bool("sleepEst") != true, let h = e.number("durationHrs"), h > 1, h < 16 else { return nil }
+        return (wake - h * 60 + 1440).truncatingRemainder(dividingBy: 1440)
     }
 
     public static func timing(_ records: RecordBag, day: AppDay) -> Timing? {
         var beds: [Double] = [], wakes: [Double] = [], last: Double? = nil
         for i in 0..<14 {
             let d = Day.shift(day.today, -i)
-            guard let e = records.object("entry:\(d)"), let b = clockMin(e["bedClock"]), let w = clockMin(e["wakeClock"]) else { continue }
+            guard let e = records.object("entry:\(d)"), let w = clockMin(e["wakeClock"]), let b = bedTime(e, wake: w) else { continue }
             let bn = b < 720 ? b + 1440 : b
             if i == 0 { last = bn }
             beds.append(bn); wakes.append(w)
@@ -200,7 +210,7 @@ extension RecoverScreen {
             // decayed estimate only orders the rows).
             let rated = (o.string("confirmedOn") ?? o.string("date")).map { Day.between($0, day.today) } ?? 0
             let sub = rated <= 0 ? "Rated today" : "Rated " + (rated == 1 ? "yesterday" : "\(rated) days ago") + " \u{00B7} tap to check"
-            let last = Int(JS.round(o.number("initialSeverity") ?? sev))
+            let last = Whole.int(JS.round(o.number("initialSeverity") ?? sev))
             out.append(BodyRow(key: "injury:\(o.string("id") ?? part)", title: part, sub: sub, value: "\(last)/10", link: .injuryCheck))
         }
         if hurt.count > 3 { out[out.count - 1].sub += " \u{00B7} \(hurt.count - 3) more" }

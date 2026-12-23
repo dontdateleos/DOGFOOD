@@ -6,9 +6,12 @@ import StoreCore
    mergeHealthFuel and autoLogHealthRuns do it. The phone reads one object per local day (the
    HealthBridge's readDays fields: sleepHours, sleepingHR, restingHR, wakeAt, runs, weightKg,
    dietaryKcal, ...); this turns them into writes:
-   - entry:<day> gets what it has no value for yet (resting HR from the lowest half hour asleep,
-     breathing, steps, sleep, wake and bed time, temperature against your own 30 nights), and
-     Health's own fields (stages, runs, workouts, SpO2, mindful minutes) refreshed;
+   - entry:<day> gets resting HR (the lowest half hour asleep), breathing, steps, sleep, wake and
+     bed time, and temperature against your own 30 nights, and again whenever Health has more: a
+     watch sends a night in pieces. entry.fromHealth holds what Health last put there, so a value
+     that no longer matches is one you typed, and it stays. A guessed night (sleepEst) gives way.
+     Health's own fields (stages, runs, workouts, SpO2, mindful minutes, naps and the times awake
+     in the night) are always refreshed;
    - fuel:<day>.health holds the food and water a food app wrote, with when each food entry was
      logged (Pillars.effective adds a meal logged here only when Health has nothing near it);
    - bodymetrics:<day> gets the morning weigh-in unless you saved that day yourself;
@@ -64,16 +67,29 @@ public enum HealthMerge {
             let existing = bag.object("entry:\(date)") ?? JSONObject()
             var fill: [(String, JSONValue)] = []
             func missing(_ k: String) -> Bool { existing[k] == nil || existing[k] == .null }
-            func gap(_ k: String, _ v: JSONValue?) { if let v, missing(k) { fill.append((k, v)) } }
+            var from = existing.object("fromHealth") ?? JSONObject()
+            let guessed = existing.bool("sleepEst") == true
+            let old = existing.object("fromHealth") == nil && Self.cutShort(existing, now: d.number("sleepHours"))
+            /// Health's value, unless you typed one.
+            func gap(_ k: String, _ v: JSONValue?) {
+                guard let v else { return }
+                let same = existing[k].map(JSONWriter.compact), sleep = ["durationHrs", "wakeClock", "bedClock"].contains(k)
+                guard missing(k) || same == from[k].map(JSONWriter.compact) || sleep && guessed
+                        || old && (sleep || k == "restingHR" || k == "awakeMin") else { return }
+                if same != JSONWriter.compact(v) { fill.append((k, v)) }
+                from[k] = v
+            }
             func own(_ k: String, _ v: JSONValue?) { if let v, existing[k].map(JSONWriter.compact) != JSONWriter.compact(v) { fill.append((k, v)) } }
             gap("restingHR", num(d["sleepingHR"] ?? d["restingHR"], 0))
             own("sleepingHR", num(d["sleepingHR"], 1))
             gap("respiratoryRate", num(d["respiratoryRate"], 1))
-            gap("steps", num(d["steps"], 0))
-            gap("activeCalories", num(d["activeCalories"], 0))
+            // Never typed: the day's total so far.
+            own("steps", num(d["steps"], 0))
+            own("activeCalories", num(d["activeCalories"], 0))
             gap("durationHrs", num(d["sleepHours"], 2))
             gap("wakeClock", hhmm(d["wakeAt"]))
             gap("bedClock", hhmm(d["bedStart"]))
+            if guessed, d["sleepHours"] != nil { fill.append(("sleepEst", .null)) }
             own("hrNadirFrac", num(d["hrNadirFrac"], 2))
             let awake = ["wakeTimeOura", "wakeTimeGarmin", "awakeMin"].contains { !missing($0) }
             if !awake { gap("awakeMin", num(d["awakeMin"], 0)) }
@@ -88,13 +104,20 @@ public enum HealthMerge {
             }
             if let r = d["runs"]?.array, !r.isEmpty { own("appleRuns", .array(r)) }
             if let w = d["workouts"]?.array, !w.isEmpty { own("appleWorkouts", .array(w)) }
+            // Naps and the times awake in the night: Health's own, kept apart from the night's hours.
+            // A read that has the night but no longer has them takes them away.
+            for (field, from) in [(Naps.field, "naps"), ("sleepGaps", "sleepGaps")] {
+                if let a = d[from]?.array, !a.isEmpty { own(field, .array(a)) }
+                else if d["sleepHours"] != nil, existing[field] != nil { fill.append((field, .null)) }
+            }
             own("spo2", num(d["spo2"], 1))
             own("mindfulMin", num(d["mindfulMin"], 0))
             // Food and water from a food app.
             if let f = fuel(d, bag.object("fuel:\(date)"), nowMs: day.nowMs) { put("fuel:\(date)", .object(f)) }
             if !fill.isEmpty {
                 var e = existing
-                for (k, v) in fill { e[k] = v }
+                for (k, v) in fill { e[k] = k == "sleepEst" || v == .null ? nil : v }
+                if from.count > 0 { e["fromHealth"] = .object(from) }
                 e["date"] = .string(date)
                 put("entry:\(date)", .object(e))
                 out.changed.append(date)
@@ -102,7 +125,9 @@ public enum HealthMerge {
             // The scale.
             if case .number(let wn)? = d["weightKg"], wn.double > 20 {
                 let bm = bag.object("bodymetrics:\(date)")
-                if bm == nil || bm?.string("source") == "Apple Health" {
+                // Yours stays; a day that holds only your height or body fat still takes the scale's weight.
+                // A weigh-in you removed on the Weight page stays removed.
+                if bm?.bool(WeightPage.removedFlag) != true, bm == nil || bm?.string("source") == "Apple Health" || bm?.number("weight") == nil {
                     let prevHeight = bm?["height"].flatMap { $0 == .null ? nil : $0 } ?? latestHeight(bag, before: date)
                     let bf: JSONValue = { if case .number? = d["bodyFatPct"] { return num(d["bodyFatPct"], 1)! }; return bm?["bodyFat"] ?? .null }()
                     let rec = JSONObject([("date", .string(date)), ("height", prevHeight ?? .null), ("weight", num(d["weightKg"], 1)!),
@@ -116,17 +141,21 @@ public enum HealthMerge {
         }
         // Runs Health saw become logged runs.
         var sessions = bag.keys(prefix: "training:").compactMap { bag.object($0) }
+        let gone = Set(removedRuns(bag))
         for date in Array(NSOrderedSet(array: list.compactMap { $0.string("date") })) as! [String] {
             let runs = bag.object("entry:\(date)")?.objects("appleRuns") ?? []
             for r in runs {
                 guard let dur = r.number("durationMin"), dur > 0 else { continue }
                 let start = r.string("start")
+                if let start, gone.contains(start) { continue }     // you deleted it here
                 // Two runs that both came from Health are the same run only when they started at the
                 // same time (a morning and an evening run of the same length are two); a run logged
                 // here, with no start, is the same when its length is close.
                 let same = sessions.first { sn in
-                    guard sn.string("type") == "run" && sn.string("date") == date else { return false }
+                    guard sn.string("type") == "run" else { return false }
+                    // Its start says it is the same run, whatever day it falls on here (you flew west).
                     if let start, let hs = sn.string("healthStart"), !hs.isEmpty { return hs == start }
+                    guard sn.string("date") == date else { return false }
                     return sn.number("durationMin").map { abs($0 - dur) <= max(5, dur * 0.2) } ?? false
                 }
                 if let same {
@@ -158,6 +187,75 @@ public enum HealthMerge {
                 }
                 if date == day.today && bag["sessionSummary:\(date)"] == nil { put("sessionSummary:\(date)", .object(session)) }
             }
+        }
+        return out
+    }
+
+    /// The runs from Apple Health you deleted here, by when they started: they are still in Health,
+    /// and must not come back at the next check.
+    public static let removedKey = "settings:removedHealthRuns"
+    static func removedRuns(_ bag: RecordBag) -> [String] { bag.object(removedKey)?["starts"]?.array?.compactMap(\.string) ?? [] }
+    /// What deleting this session writes: the record gone, and a Health run remembered.
+    public static func deleting(_ key: String, records: RecordBag) -> [(key: String, value: JSONValue?)] {
+        var out: [(key: String, value: JSONValue?)] = [(key: key, value: nil)]
+        if let s = records.object(key)?.string("healthStart"), !s.isEmpty {
+            let list = (removedRuns(records).filter { $0 != s } + [s]).suffix(100)
+            out.append((key: removedKey, value: .object(JSONObject([("starts", .array(list.map { .string($0) }))]))))
+        }
+        return out
+    }
+
+    /// A night saved before fromHealth was kept, from the first piece of it a watch sent: the hours
+    /// are shorter than Health has now and not a figure anyone types (7.43, not 7.5).
+    static func cutShort(_ e: JSONObject, now: Double?) -> Bool {
+        guard let now, let h = e.number("durationHrs"), e.string("sleepSource") != nil, now > h + 0.1 else { return false }
+        return abs(h * 4 - (h * 4).rounded()) > 0.01 && abs(h * 100 - (h * 100).rounded()) < 0.0001
+    }
+
+    /// The night among everything slept from 6 pm to 6 pm: the longest stretch, and any other
+    /// that belongs to the night. A gap under 90 minutes is lying awake; a separate sleep that ends
+    /// before 9 pm or starts after 10 am is a nap, not when you went to bed or woke.
+    /// Seconds from midnight (the evening before is negative).
+    public static func night(_ spans: [(Double, Double)]) -> [(Double, Double)] {
+        var blocks: [[(Double, Double)]] = []
+        for s in spans.filter({ $0.1 > $0.0 }).sorted(by: { $0.0 < $1.0 }) {
+            if let end = blocks.last?.map(\.1).max(), s.0 - end < 5400 { blocks[blocks.count - 1].append(s) } else { blocks.append([s]) }
+        }
+        func from(_ b: [(Double, Double)]) -> Double { b.map(\.0).min() ?? 0 }
+        func to(_ b: [(Double, Double)]) -> Double { b.map(\.1).max() ?? 0 }
+        // The night when there was one, even beside a longer sleep in the day.
+        let nights = blocks.indices.filter { to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 && to(blocks[$0]) - from(blocks[$0]) >= 3 * 3600 }
+        guard let main = (nights.isEmpty ? Array(blocks.indices) : nights).max(by: { to(blocks[$0]) - from(blocks[$0]) < to(blocks[$1]) - from(blocks[$1]) }) else { return [] }
+        return blocks.indices.filter { $0 == main || to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 }.flatMap { blocks[$0] }
+    }
+
+    /// Sleep outside the night, after it ended: each stretch (pieces under 90 minutes apart are
+    /// one) with the seconds actually asleep in it. These are the naps; they are never part of the
+    /// night's hours. Seconds from midnight, as `night` has them.
+    public static func naps(_ spans: [(Double, Double)]) -> [(from: Double, to: Double, asleep: Double)] {
+        let kept = night(spans)
+        guard let nightEnd = kept.map(\.1).max() else { return [] }
+        let rest = spans.filter { s in s.1 > s.0 && s.0 >= nightEnd && !kept.contains { $0.0 == s.0 && $0.1 == s.1 } }.sorted { $0.0 < $1.0 }
+        var blocks: [[(Double, Double)]] = []
+        for s in rest {
+            if let end = blocks.last?.map(\.1).max(), s.0 - end < 5400 { blocks[blocks.count - 1].append(s) } else { blocks.append([s]) }
+        }
+        return blocks.map { b in (b.map(\.0).min()!, b.map(\.1).max()!, joined(b).reduce(0) { $0 + $1.1 - $1.0 }) }
+    }
+
+    /// The times awake inside a night: the gaps of two minutes or more between its stretches of
+    /// sleep, each as seconds from when the night began and how long it lasted.
+    public static func gaps(_ night: [(Double, Double)]) -> [(at: Double, secs: Double)] {
+        let j = joined(night)
+        guard let zero = j.first?.0 else { return [] }
+        return zip(j, j.dropFirst()).compactMap { a, b in b.0 - a.1 >= 120 ? (a.1 - zero, b.0 - a.1) : nil }
+    }
+
+    /// Spans in order with the overlapping ones made one.
+    static func joined(_ spans: [(Double, Double)]) -> [(Double, Double)] {
+        var out: [(Double, Double)] = []
+        for s in spans.filter({ $0.1 > $0.0 }).sorted(by: { $0.0 < $1.0 }) {
+            if let l = out.last, s.0 <= l.1 { out[out.count - 1].1 = max(l.1, s.1) } else { out.append(s) }
         }
         return out
     }
@@ -208,7 +306,7 @@ public enum HealthMerge {
     /// paceLabel: "5:30/km".
     public static func pace(_ km: Double, _ min: Double) -> String {
         guard km > 0, min > 0 else { return "" }
-        let t = Int(JS.round(min / km * 60))
+        let t = Whole.int(JS.round(min / km * 60))
         return "\(t / 60):" + String(format: "%02d", t % 60) + "/km"
     }
 

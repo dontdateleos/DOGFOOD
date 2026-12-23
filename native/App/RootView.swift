@@ -33,16 +33,20 @@ struct RootView: View {
     /// -PMTabDemo's corner square (TabDemo.swift).
     @State private var demoMark = false
 
-    var body: some View {
+    // In four pieces: whole, it takes the compiler longer than it will wait.
+    var body: some View { asked(started(over(stack))) }
+
+    /// The tabs, their bar and what slides over them.
+    private var stack: some View {
         let theme = app.theme
-        GeometryReader { geo in
+        return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
                 // While a page is dragged the band stays where it is and turns from this tab's colour
                 // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
                 let blend = bandBlend(width: geo.size.width + 28)
                 if let blend {
-                    BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
+                    BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + BandMetrics.solidEnd, fadeEnd: geo.safeAreaInsets.top + BandMetrics.fadeEnd)
                         .ignoresSafeArea(edges: .top).allowsHitTesting(false)
                 }
                 // The open tab and, while a page is dragged or settling, the one beside it (.tab-peek):
@@ -53,26 +57,7 @@ struct RootView: View {
                 // is the open one or beside it in a swipe: a tap then only shows it (no page built),
                 // and it keeps its scroll. The hidden ones glance (tabPeek: no writes, no builds) and
                 // take no taps; Settings goes over them without taking them down.
-                ZStack {
-                    ForEach(livePages, id: \.self) { t in
-                        let open = t == app.tab && !app.settingsOpen
-                        tabPage(t, top: geo.safeAreaInsets.top)
-                            // A glance: its models are looked up, never built, and it writes nothing.
-                            // The page swiped in stays one until it has landed, so what it
-                            // starts as the open tab (writes, goal check) waits for the slide,
-                            // as the web's activateTab runs as the page lands.
-                            .environment(\.tabPeek, !open || leftTab != nil)
-                            .environment(\.tabOpen, open)
-                            .environment(\.tabHidden, !drawn(t))
-                            .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
-                            .offset(x: pageX(t))
-                            .allowsHitTesting(open)
-                            .accessibilityHidden(!open)
-                    }
-                    if app.settingsOpen {
-                        SettingsView(topInset: geo.safeAreaInsets.top)
-                    }
-                }
+                pages(top: geo.safeAreaInsets.top)
                 .ignoresSafeArea(edges: .top)
                 .environment(\.bandOverride, blend)
                 .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
@@ -95,63 +80,23 @@ struct RootView: View {
                     ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : linesTab.rawValue), amp: app.contourAmp, mode: lines,
                                  shift: CGSize(width: 0, height: app.settingsOpen ? 0 : ContourScroll.shared.y))
                         .offset(x: contourX)
+                        .mask { LineMask(top: geo.safeAreaInsets.top + 44) }
                         .launchIn(.lines)
                 }
-                TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
-                    .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar)
+                TabBar(theme: theme, tab: app.tab, tabs: app.tabs) { pick($0) }.launchIn(.nav)
+                    .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar).accessibilityHidden(covered)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
-                if let s = app.sheet {
-                    SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
-                    SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
-                }
-                if let ts = app.trainSheet {
-                    SheetScrim { app.trainSheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
-                    TrainSheetHost(sheet: ts).transition(.sheet(reduce: reduce)).zIndex(2)
-                }
-                if let d = app.sessionDone {
-                    SessionDoneView(done: d, topInset: geo.safeAreaInsets.top)
-                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
-                                                                    removal: AnyTransition.opacity.animation(Motion.sheetOut.animation)))
-                        .zIndex(2.5)
-                }
-                if app.reviewOpen {
-                    WeekReviewView(topInset: geo.safeAreaInsets.top)
-                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
-                                                                    removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
-                        .zIndex(2.6)
-                }
-                if let p = app.trackPage {
-                    TrackListPage(page: p, topInset: geo.safeAreaInsets.top)
-                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
-                                                                    removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
-                        .zIndex(2.6)
-                }
-                // The first-launch import could not read the old app's data: a quiet note until
-                // closed (it is tried again at the next launch).
-                if app.toast == nil, let n = app.importNote {
-                    ToastPill(text: n, theme: theme) {
-                        Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper) }
-                            .buttonStyle(.studio).accessibilityLabel("Close")
-                    }
-                    .padding(.bottom, 90)
-                    .zIndex(3)
-                }
-                if let t = app.toast {
-                    ToastPill(text: t, theme: theme, speak: false) {
-                        if let u = app.toastUndo {
-                            Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
-                                .buttonStyle(.studio)
-                        }
-                    }
-                    .id(t)
-                    .padding(.bottom, 90)
-                    .zIndex(3)
-                }
+                covers(top: geo.safeAreaInsets.top)
             }
             // The bottom edge, not the keyboard: a sheet's Save stays above the keyboard.
             .ignoresSafeArea(.container, edges: .bottom)
         }
+    }
+
+    /// The layers over the whole frame, lowest first.
+    private func over(_ v: some View) -> some View {
+        v
         // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
         // the whole frame (the tab bar too) with the safe areas a full-screen page has.
         .overlay {
@@ -159,9 +104,28 @@ struct RootView: View {
                 if app.logOpen { LogSheetView().transition(.sheet(reduce: reduce)) }
             }
         }
+        // The short messages, over the log sheet too.
+        .overlay {
+            ZStack(alignment: .bottom) {
+                Color.clear.allowsHitTesting(false)
+                toasts(app.theme)
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
         .celebrationLayer(app)
         // Week in review opening itself on Sunday (WeekReviewAuto.swift).
         .weekReviewAuto(app)
+        // The moment screens: a new best, the day's Fuel, last night's Sleep (MomentView.swift).
+        .overlay {
+            GeometryReader { geo in
+                if let m = app.moment {
+                    MomentView(moment: m, done: app.momentDone, topInset: geo.safeAreaInsets.top)
+                        .transition(reduce ? AnyTransition.identity : AnyTransition.opacity)
+                }
+            }
+            .animation(reduce ? nil : Animation.easeOut(duration: 0.25), value: app.moment)
+        }
+        .moments(app)
         // The subscription gate: after the first run, the locked paywall over everything while
         // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).
         .overlay { SubscriptionGate() }
@@ -175,8 +139,16 @@ struct RootView: View {
         .overlay { if TabDemo.on { TabDemoMark(on: demoMark) } }
         .task { await runTabDemo() }
         #endif
-        .preferredColorScheme(theme.mode == .black ? .dark : .light)
+    }
+
+    /// What the app does as it opens and as the tab changes.
+    private func started(_ v: some View) -> some View {
+        v
+        .preferredColorScheme(app.theme.mode == .black ? .dark : .light)
+        .onChange(of: clockWords, initial: true) { StatusBarWords.show(clockWords) }
         .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
+        // A section switched off while its tab is open (Settings, a restore, the account): Train.
+        .onChange(of: app.tabs) { app.leaveClosedTab() }
         .task { await warmTabs() }
         .task {
             TapTracker.install()
@@ -191,6 +163,14 @@ struct RootView: View {
             let stale = ProgramMore.purgeStale(day: app.day, records: app.records, content: app.content)
             if !stale.isEmpty { app.write(stale, quiet: true) }
         }
+    }
+
+    /// The two questions that can come up anywhere.
+    private func asked(_ v: some View) -> some View {
+        v
+        .confirmationDialog("Clear the sample data?", isPresented: Binding(get: { app.askClear }, set: { app.askClear = $0 }), titleVisibility: .visible) {
+            Button("Clear sample data", role: .destructive) { app.clearSample() }
+        } message: { Text("Anything you logged on top of it goes too.") }
         .confirmationDialog("Back up to your account", isPresented: Binding(get: { app.cloudAsk != nil }, set: { if !$0 && app.cloudAsk != nil { app.cloudAsk = nil } }),
                             titleVisibility: .visible) {
             Button("Keep both (newest edit wins)") { Task { await app.answerCloudAsk(.merge) } }
@@ -199,12 +179,84 @@ struct RootView: View {
             Button("Not now", role: .cancel) { Task { await app.answerCloudAsk(nil) } }
         } message: {
             let a = app.cloudAsk
-            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Replace this phone keeps a copy of this phone first, so it can be undone.")
+            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Replacing this phone keeps a copy of it first, so it can be undone. Replacing your account deletes what it holds for good.")
         }
     }
 }
 
 extension RootView {
+    /// Every tab's page side by side, and Settings over them.
+    private func pages(top: CGFloat) -> some View {
+        ZStack {
+            ForEach(livePages, id: \.self) { t in
+                let open = t == app.tab && !app.settingsOpen
+                tabPage(t, top: top)
+                    // A glance: its models are looked up, never built, and it writes nothing.
+                    // The page swiped in stays one until it has landed, so what it
+                    // starts as the open tab (writes, goal check) waits for the slide,
+                    // as the web's activateTab runs as the page lands.
+                    .environment(\.tabPeek, !open || leftTab != nil)
+                    .environment(\.tabOpen, open)
+                    .environment(\.tabHidden, !drawn(t))
+                    .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
+                    .offset(x: pageX(t))
+                    .allowsHitTesting(open)
+                    .accessibilityHidden(!open || covered)
+            }
+            if app.settingsOpen {
+                SettingsView(topInset: top)
+            }
+        }
+    }
+
+    /// The sheets and the pages that slide in over the tabs.
+    @ViewBuilder private func covers(top: CGFloat) -> some View {
+        if let s = app.sheet {
+            SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
+            SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
+        }
+        if let ts = app.trainSheet {
+            SheetScrim { app.trainSheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
+            TrainSheetHost(sheet: ts).transition(.sheet(reduce: reduce)).zIndex(2)
+        }
+        if let d = app.sessionDone {
+            SessionDoneView(done: d, topInset: top)
+                .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                            removal: AnyTransition.opacity.animation(Motion.sheetOut.animation)))
+                .zIndex(2.5)
+        }
+        if app.reviewOpen {
+            WeekReviewView(topInset: top)
+                .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                            removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
+                .zIndex(2.6)
+        }
+        if let p = app.trackPage {
+            TrackListPage(page: p, topInset: top)
+                .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                            removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
+                .zIndex(2.6)
+        }
+    }
+
+    /// Something lies over the tabs: VoiceOver stays on it.
+    var covered: Bool {
+        app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
+    }
+
+    @ViewBuilder func toasts(_ theme: Theme) -> some View {
+        // The first-launch import could not read the old app's data: a quiet note until
+        // closed (it is tried again at the next launch).
+        if app.toast == nil, let n = app.importNote {
+            ToastPill(text: n, theme: theme) {
+                Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
+                    .buttonStyle(.studio).accessibilityLabel("Close")
+            }
+            .padding(.bottom, 90)
+        }
+        AppToast(app: app).padding(.bottom, 90)
+    }
+
     @ViewBuilder func tabPage(_ t: Tab, top: CGFloat) -> some View {
         switch t {
         case .train: TrainView(topInset: top)
@@ -222,14 +274,14 @@ extension RootView {
         !app.barCovered && !app.settingsOpen && app.buildPage == nil && app.trackPage == nil && Onboarding.isSetUp(app.records)
     }
 
-    private func index(_ t: Tab) -> Int { Tab.allCases.firstIndex(of: t) ?? 0 }
+    private func index(_ t: Tab) -> Int { app.tabs.firstIndex(of: t) ?? 0 }
 
     /// How far the open tab's page is drawn from its place (0 at rest).
     var swipeX: CGFloat { paging ? trackX + CGFloat(index(app.tab)) * pageW : 0 }
 
     /// The pages on the strip: every tab kept, the open one, and the one beside it while dragged
     /// or settling, in tab order (each keeps its identity by tab).
-    var livePages: [Tab] { Tab.allCases.filter { kept.contains($0) || drawn($0) } }
+    var livePages: [Tab] { app.tabs.filter { kept.contains($0) || drawn($0) } }
 
     /// Whether tab `t`'s page is drawn: the open tab (not under Settings), and the one beside it
     /// while dragged or settling.
@@ -247,7 +299,7 @@ extension RootView {
         // After the curtain has opened (launchToken) and the launch-in has played; 5 s at most.
         for _ in 0..<50 where app.launchToken == 0 { try? await Task.sleep(for: .milliseconds(100)) }
         try? await Task.sleep(for: .milliseconds(1000))
-        for t in Tab.allCases where !kept.contains(t) {
+        for t in app.tabs where !kept.contains(t) {
             while paging || app.settingsOpen { try? await Task.sleep(for: .milliseconds(300)) }
             // Drawn once, too faint to see, so its first frame is not the tap's either.
             warming = t; kept.insert(t)
@@ -286,8 +338,16 @@ extension RootView {
     }
 
     /// The tab the drag is heading for, if there is one that way.
+    /// The clock over what is at the very top: white on a colour, black on Plan's lime, the theme's own
+    /// on Settings' paper.
+    var clockWords: UIStatusBarStyle {
+        if app.logOpen || app.moment != nil || app.sessionDone != nil || app.reviewOpen { return .lightContent }
+        if app.settingsOpen { return .default }
+        return app.tab == .build ? .darkContent : .lightContent
+    }
+
     var peekTab: Tab? {
-        let order = Tab.allCases, at = index(app.tab), n = at + (swipeX < 0 ? 1 : -1)
+        let order = app.tabs, at = index(app.tab), n = at + (swipeX < 0 ? 1 : -1)
         return n >= 0 && n < order.count ? order[n] : nil
     }
 
@@ -301,11 +361,14 @@ extension RootView {
     }
 
     func dragChanged(dx: Double, dy: Double, start: CGPoint, width W: CGFloat) {
-        guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
-              !(app.ownSwipe?.contains(start) ?? false) else { return }
+        // Before set-up there is only Train: no swipe to the other tabs (the tab bar is hidden for the same reason).
+        guard Onboarding.isSetUp(app.records) else { return }
+        guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, app.moment == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
+              !(app.ownSwipe?.contains(start) ?? false), !(app.tab == .train && (app.todaySwipe?.contains(start) ?? false)),
+              !(app.tab == .train && app.trainWeek && (app.weekSwipe?.contains(start) ?? false)) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }
-        let order = Tab.allCases, at = index(app.tab)
+        let order = app.tabs, at = index(app.tab)
         pageW = W; paging = true
         trackX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count)) - CGFloat(at) * W
         if let n = peekTab { contourX = swipeX * 0.22; kept.insert(n) }
@@ -318,7 +381,7 @@ extension RootView {
     func dragEnded(dx: Double, velocity vel: Double, width W: CGFloat) {
         defer { swipeLock = nil; swipeOver = false }
         guard swipeLock == true else { return }
-        let order = Tab.allCases, at = index(app.tab)
+        let order = app.tabs, at = index(app.tab)
         let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
         // Going through, the lines start again for the new tab where they belong; springing back, they ease home.
         if contourX != 0 {
@@ -349,9 +412,19 @@ extension RootView {
         swipeBusy = true; swipeGen += 1
         let gen = swipeGen
         withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { trackX = -CGFloat(i) * pageW } completion: {
-            guard gen == swipeGen else { return }
-            paging = false; trackX = 0; held = nil; leftTab = nil; swipeBusy = false
+            finishSettle(gen)
         }
+        // If SwiftUI never calls the completion (nothing left to animate, or the animation was
+        // taken over), the swipe must not stay busy: that left later swipes doing nothing.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(ms) + 200))
+            finishSettle(gen)
+        }
+    }
+
+    private func finishSettle(_ gen: Int) {
+        guard gen == swipeGen, swipeBusy else { return }
+        paging = false; trackX = 0; held = nil; leftTab = nil; swipeBusy = false
     }
 
     #if DEBUG
@@ -420,6 +493,7 @@ struct BandBackground: View {
     private let own: Color
     private var color: Color { bandOverride ?? own }
     let paper: Color
+    private static let fade: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
     /// Solid down to here, paper from `fadeEnd` on.
     let solidEnd: CGFloat
     let fadeEnd: CGFloat
@@ -429,7 +503,11 @@ struct BandBackground: View {
     var body: some View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)
-            LinearGradient(colors: [color, paper], startPoint: .top, endPoint: .bottom).frame(height: fadeEnd - solidEnd)
+            // A long, soft fade: quicker at first, so the words under it read, then a slow tail.
+            // Lime into black goes quicker still: the page's light words start on it.
+            LinearGradient(stops: Self.fade.map { t in .init(color: color.opacity(pow(1 - t, own == Tab.build.band && app.theme.mode == .black ? 4 : 1.8)), location: t) }, startPoint: .top, endPoint: .bottom)
+                .background(paper)
+                .frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
         }
         .launchIn(.wash)
@@ -439,53 +517,71 @@ struct BandBackground: View {
     }
 }
 
-/// The row at the top of every tab: the mark, the date, the tab's number and name, settings.
-struct TabHeader: View {
+/// The row at the top of every tab, the same on each: its views (Nutrition, Hydration) or the date at
+/// the left, settings at the right. The tab bar names the tab.
+struct TabHeader<Left: View>: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
     let tab: Tab
-    let dateLine: String
-    /// On the full-strength band (the first run in Black): the date and tab number in dark ink, as
-    /// the old app's setup screen has them; the mark stays light.
-    var onBand = false
     /// The settings button; hidden while setting up (onboarding), so the first run stays on its questions.
     var settings = true
+    var height: CGFloat = BandMetrics.header
+    @ViewBuilder let left: () -> Left
     var body: some View {
-        let words = onBand ? Color(hex: 0x111111) : theme.ink
         ZStack(alignment: .topLeading) {
-            LogoMark().fill(theme.ink).frame(width: 29, height: 24).offset(x: 20, y: 11).accessibilityHidden(true)
-            Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(words).offset(x: 80, y: 15)
-                .accessibilityLabel(dateLine).accessibilityHidden(dateLine.isEmpty)
-            // Sample data on: "Sample data · Clear" under the date, on every tab.
-            if app.sampleOn { SampleBadge(words: words).offset(x: 80, y: 33) }
+            left().offset(x: gutter, y: 16)
+            // Sample data on: "Sample data · Clear" under the header's line, on every tab.
+            if app.sampleOn { SampleBadge(words: theme.ink).offset(x: gutter, y: 50) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        // The tab's name and settings are measured from the right edge (62 and 9 pt in at 390),
-        // so they sit at the edge on every width.
-        .overlay(alignment: .topTrailing) { trailing(words) }
+        .overlay(alignment: .topTrailing) { if settings { button } }
         // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
         .dynamicTypeSize(.large)
-        .frame(height: 58, alignment: .topLeading)
+        .frame(height: height, alignment: .topLeading)
     }
 
-    private func trailing(_ words: Color) -> some View {
-        ZStack(alignment: .topTrailing) {
-            Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
-                .frame(width: 228, alignment: .trailing).padding(.trailing, 62).offset(y: 12.5)
-                .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
-            if settings {
-            Button { app.settingsPath = []; app.settingsOpen = true } label: {
-                Circle().fill(theme.gear).frame(width: 34, height: 34)
-                    // A gear, so it reads apart from Change today's plan's sliders.
-                    .overlay(Image(systemName: "gearshape.fill").resizable().scaledToFit().foregroundStyle(Color.white).frame(width: 21, height: 21).accessibilityHidden(true))
-                    // A 44 pt target round the 34 pt button.
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio)
-            .accessibilityLabel("Settings")
-            .padding(.trailing, 9).offset(y: 1)
-            }
+    private var button: some View {
+        Button { app.settingsPath = []; app.settingsOpen = true } label: {
+            // Two lines in the back button's hairline circle (sliders are Change today's plan's).
+            Circle().strokeBorder(theme.ink, lineWidth: 1).frame(width: 38, height: 38)
+                .overlay(TwoLines().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 17, height: 6))
+                // A 44 pt target round it.
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("Settings")
+        .accessibilityIdentifier("settings-" + tab.label.lowercased())   // the tap check finds the page by it
+        .padding(.trailing, gutter - 3).offset(y: 1)
+    }
+}
+
+/// The settings icon: a line, and a shorter one under its right end.
+struct TwoLines: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.move(to: CGPoint(x: r.minX + r.width / 3, y: r.maxY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        return p
+    }
+}
+
+/// The mark and the name on one line (the owner's pick, 2026-12-22), from the launch screen's drawing.
+struct UptempoLogo: View {
+    private static let word: Path = CurtainArt.letters.reduce(into: Path()) { $0.addPath($1) }
+    private static let ink: CGRect = word.boundingRect
+    private let tall: CGFloat = 51
+    var body: some View {
+        HStack(alignment: .center, spacing: 13) {
+            LogoMark().frame(width: 64, height: 54)
+            NameShape(path: Self.word, ink: Self.ink).frame(width: tall * Self.ink.width / Self.ink.height, height: tall)
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Uptempo")
+    }
+    private struct NameShape: Shape {
+        let path: Path, ink: CGRect
+        func path(in r: CGRect) -> Path {
+            let k = r.height / ink.height
+            return path.applying(CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: r.minX - ink.minX * k, ty: r.minY - ink.minY * k))
         }
     }
 }
@@ -493,6 +589,8 @@ struct TabHeader: View {
 struct TabBar: View {
     let theme: Theme
     let tab: Tab
+    /// The tabs that are on (Settings › Sections): three to five, spread across the same margins.
+    let tabs: [Tab]
     let pick: (Tab) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     /// Each label's centre in the bar, so the dot sits under the open one.
@@ -505,19 +603,23 @@ struct TabBar: View {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
-                        ForEach(Tab.allCases) { t in
+                        ForEach(tabs) { t in
                             item(t)
-                            if t != Tab.allCases.last { Spacer(minLength: 0) }
+                            if t != tabs.last { Spacer(minLength: 0) }
                         }
                     }
                     .padding(.horizontal, gutter - pad)
                     // The dot glides to the open tab (320 ms).
                     Circle().fill(theme.ink).frame(width: 4.5, height: 4.5)
-                        .offset(x: dotX(geo.size.width) - 2.25, y: 28 + 14.5 + 17)
+                        .offset(x: dotX(geo.size.width) - 2.25, y: labelTop + 14.5 + 9)
+                        .allowsHitTesting(false)
                         .animation(reduce ? nil : Motion.navDot.animation, value: tab)
                         .accessibilityHidden(true)
                 }
                 .coordinateSpace(name: "tabbar")
+                // The whole bar takes taps: one between two words goes to the nearer.
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .named("tabbar")) { p in pick(nearest(p.x, width: geo.size.width)) }
             }
         }
         // Tab names stay at the default size; holding one shows it large (Large Content Viewer).
@@ -534,7 +636,7 @@ struct TabBar: View {
                     .animation(Motion.navLabel.animation, value: tab)
                     .modifier(NavPop(on: t == tab, tab: tab))
                     .fixedSize()
-                    .padding(.top, 28)
+                    .padding(.top, labelTop)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, pad)
@@ -547,11 +649,25 @@ struct TabBar: View {
         .accessibilityShowsLargeContentViewer()
     }
 
+    /// The words sit high in the bar, clear of the home indicator's strip at the bottom of the
+    /// screen, where iOS holds touches back for its own swipe (taps there were being lost).
+    private let labelTop: CGFloat = 12
+
+    /// The tab whose word is nearest across the bar.
+    private func nearest(_ x: CGFloat, width: CGFloat) -> Tab {
+        tabs.min { a, b in abs(mid(a, width) - x) < abs(mid(b, width) - x) } ?? tab
+    }
+    private func mid(_ t: Tab, _ width: CGFloat) -> CGFloat {
+        if let m = mids[t] { return m }
+        let i = CGFloat(tabs.firstIndex(of: t) ?? 0)
+        return width / CGFloat(tabs.count) * (i + 0.5)
+    }
+
     /// Under the open label; before the labels are measured, the middle of its fifth of the bar.
     private func dotX(_ width: CGFloat) -> CGFloat {
         if let m = mids[tab] { return m }
-        let i = CGFloat(Tab.allCases.firstIndex(of: tab) ?? 0)
-        let w = width / CGFloat(Tab.allCases.count)
+        let i = CGFloat(tabs.firstIndex(of: tab) ?? 0)
+        let w = width / CGFloat(tabs.count)
         return w * (i + 0.5)
     }
 }
@@ -599,5 +715,29 @@ struct DisclaimerCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
         }
+    }
+}
+
+/// The app's one-line message, with its Undo.
+struct AppToast: View {
+    let app: AppModel
+    var body: some View {
+        let theme = app.theme
+        if let t = app.toast {
+            ToastPill(text: t, theme: theme, speak: false) {
+                if let u = app.toastUndo {
+                    Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
+                        .buttonStyle(.studio)
+                }
+            }
+            .id(t)
+        }
+    }
+}
+
+extension View {
+    /// A full-screen page covers the app's own messages: this shows them over it.
+    func toastsOver(_ app: AppModel) -> some View {
+        overlay(alignment: .bottom) { AppToast(app: app).padding(.bottom, 24) }
     }
 }

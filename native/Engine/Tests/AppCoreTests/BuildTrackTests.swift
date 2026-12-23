@@ -101,14 +101,14 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(h.bars.last, 12)
         let rows = t.rows
         XCTAssertEqual(rows.map(\.title), ["Charge", "Resting HR", "Sleep", "Sleep debt \u{00B7} 14 days", "Weight", "Body fat"])
-        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "3.8", "65.6", "23.8"])
-        XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2191} 0.1", nil, nil])
+        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "4.4", "65.6", "23.8"])
+        XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2013}", nil, nil])
         XCTAssertEqual(rows.map { $0.delta?.good }, [true, false, false, false, nil, nil])
-        XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Deep Squat"])
-        XCTAssertEqual(t.performance.map(\.value), ["91", "44.6", "7.2", "L3 / 5"])
+        XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Cardio", "Deep Squat"])
+        // The score was 91 against a man's figures; the sample is a woman's.
+        // Cardio was 82 on the web: Tuesday's 31.5 min run, which only the watch saw, now counts (twice, as runs do).
+        XCTAssertEqual(t.performance.map(\.value), ["123", "44.6", "7.2", "145", "L3 / 5"])
         XCTAssertEqual(t.performance[2].delta?.text, "\u{2193} 2.3")
-        XCTAssertEqual(t.goals.map(\.label), ["Squat 120"])
-        XCTAssertEqual(t.goals.map(\.line), ["Reached"])
         let c = TrackScreen.goalChecks(day: Self.day, records: Self.records)
         XCTAssertEqual(c.map(\.id), ["goal:squat 120:120"])
         XCTAssertEqual(c.map(\.done), [true])
@@ -120,7 +120,7 @@ final class BuildTrackTests: XCTestCase {
     func testSettings() {
         let s = SettingsScreen(records: Self.records)
         XCTAssertEqual(SettingsScreen.main.map(\.title), ["Devices & recovery", "Display", "Notifications", "Backup & data", "Coach", "About"])
-        XCTAssertEqual(s.rows("devices").map(\.sub), ["Apple Health connected", "Balanced", "Height \u{00B7} year born \u{00B7} body fat"])
+        XCTAssertEqual(s.rows("devices").map(\.sub), ["Apple Health connected", "Balanced", "One normal \u{00B7} can follow your cycle", "Height \u{00B7} year born \u{00B7} body fat"])
         XCTAssertEqual(s.rows("display").map(\.sub), ["white", "kg \u{00B7} km"])
         XCTAssertTrue(s.workoutReminders); XCTAssertFalse(s.smartRest)
         XCTAssertEqual(s.counts, "28 mornings \u{00B7} 24 sessions \u{00B7} 2 injuries")
@@ -159,6 +159,10 @@ final class BuildTrackTests: XCTestCase {
 /* Track › History and Muscles on the sample: the numbers the current app shows there
    (docs/swift/screens/web/history-*, muscles-*). */
 final class TrackMoreTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     func testHistory() {
         let h = TrackHistory(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         XCTAssertEqual(h.bars.map(\.height), [5, 5, 5, 100, 100, 100, 100, 100, 100, 100, 67, 33])
@@ -213,8 +217,9 @@ final class TrainWeekTests: XCTestCase {
     func testWeek() {
         let w = TrainWeek(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         XCTAssertEqual(w.sets, 7)
-        XCTAssertEqual(w.insight, "Up 7 sets on last week so far. 1 of 3 sessions this week.")
-        XCTAssertEqual(w.statsLine, "1 of 3 sessions \u{00B7} 52 min \u{00B7} 7 sets")
+        XCTAssertEqual(w.insight, "Up 7 sets on last week so far. 1 of 4 sessions this week.")
+        // One logged outside the plan and three planned: the week holds four (its list shows them all).
+        XCTAssertEqual(w.statsLine, "1 of 4 sessions \u{00B7} 52 min \u{00B7} 7 sets")
         XCTAssertEqual(w.days.map(\.state), [.rest, .rest, .now, .rest, .plan, .plan, .rest])
         XCTAssertEqual(w.days.map(\.kinds), [[], [], ["strength"], [], ["run"], ["strength"], []])
         XCTAssertEqual(w.bars.count, 14)

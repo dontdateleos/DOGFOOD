@@ -54,7 +54,7 @@ struct PaywallView: View {
             if mode == .locked {
                 LockedPage(theme: theme) { content(theme) }
             } else {
-                SheetPage(theme: theme, band: settingsBand, title: Paywall.title, back: close) { content(theme) }
+                SheetPage(theme: theme, band: Tab.train.band, title: Paywall.title, back: close, swipeBack: false) { content(theme) }
             }
         }
         .task { await loadIfNeeded() }
@@ -219,7 +219,7 @@ struct PaywallView: View {
                 }
             }
             if app.sampleOn {
-                SubLink(title: "Clear sample data", theme: theme) { app.clearSample() }
+                SubLink(title: "Clear sample data", theme: theme) { app.askClear = true }
             }
         }
         .padding(.top, 24)
@@ -312,7 +312,7 @@ struct SubLink: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).studio(13, 500).underline().foregroundStyle(theme.ink).frame(minHeight: 44)
+            Text(title).studio(13, 500).underline().foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityLabel(title)
@@ -328,23 +328,16 @@ private struct LockedPage<Content: View>: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(Paywall.title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.ink)
+                    Text(Paywall.title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.on(.train).ink)
                         .padding(.leading, gutter + 1).padding(.top, 34)
                         .accessibilityAddTraits(.isHeader)
-                    Rule(theme: theme).padding(.top, 8)
+                        .bandTop(theme.band(.train), paper: theme.paper, inset: geo.safeAreaInsets.top)
+                        .padding(.bottom, 24)
                     content()
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 40)
                 }
                 .frame(minHeight: geo.size.height, alignment: .top)
-                .background(alignment: .top) {
-                    VStack(spacing: 0) {
-                        theme.bandOf(settingsBand).frame(height: geo.safeAreaInsets.top + 66)
-                        LinearGradient(colors: [theme.bandOf(settingsBand), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 62)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, -geo.safeAreaInsets.top)
-                }
             }
             .scrollIndicators(.hidden)
         }

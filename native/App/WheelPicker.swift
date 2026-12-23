@@ -4,7 +4,7 @@ import AppCore
 /* The old app's wheel picker (#wheelPickerSheet): a sheet with the field's name, a column of
    values 44 pt a row with the picked one between two hairlines and the unit beside it, a tick
    per row passed once a finger has moved it, and the value going back into the field when the
-   sheet closes (by the × or by swiping it away). The values are AppCore's Wheel. */
+   sheet closes (by the × or by swiping it away), if it was turned at all. The values are AppCore's Wheel. */
 
 struct WheelRequest: Identifiable {
     let id = UUID()
@@ -25,12 +25,13 @@ struct WheelPickerSheet: View {
         let theme = app.theme, w = request.wheel
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
+                Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.train).ink).accessibilityAddTraits(.isHeader)
                 Spacer()
-                CloseButton(theme: theme) { dismiss() }
+                CloseButton(theme: theme.on(.train)) { dismiss() }
             }
             .padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 14)
-            Rule(theme: theme)
+            .bandTop(theme.band(.train), paper: theme.paper, foot: 0, fade: 36)
+            .zIndex(1)
             ZStack {
                 ScrollView(.vertical) {
                     LazyVStack(spacing: 0) {
@@ -56,19 +57,17 @@ struct WheelPickerSheet: View {
                 // The band: two hairlines round the picked row, the unit to its right.
                 VStack(spacing: 0) {
                     Rule(theme: theme)
-                    HStack {
-                        Spacer()
-                        Text(w.unit.uppercased()).kicker().foregroundStyle(theme.ink)
-                            .frame(width: 80, alignment: .leading).padding(.leading, 40)
-                        Spacer()
-                    }
-                    .frame(height: rowH - 2)
+                    // Its left edge 42 pt right of the middle, clear of the widest number ("107.5").
+                    Text(w.unit.uppercased()).kicker().foregroundStyle(theme.ink).lineLimit(1)
+                        .frame(width: 90, alignment: .leading).offset(x: 42 + 45)
+                        .frame(maxWidth: .infinity).frame(height: rowH - 2)
                     Rule(theme: theme)
                 }
                 .padding(.horizontal, 2)
                 .allowsHitTesting(false)
             }
             .frame(height: rowH * 5)
+            .clipped()
             // VoiceOver: the wheel is one adjustable control (swipe up or down to change it).
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(w.title)
@@ -81,17 +80,11 @@ struct WheelPickerSheet: View {
             .padding(.horizontal, gutter).padding(.top, 36)
             Spacer(minLength: 0)
         }
-        .background(alignment: .top) {
-            VStack(spacing: 0) {
-                theme.band(.train).frame(height: 78)
-                LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 50)
-                Spacer(minLength: 0)
-            }
-        }
         .background(theme.paper)
         .onAppear { sel = w.start(request.field) }
         .onChange(of: sel) { _, _ in if touched { Haptics.play(.tick) } }
-        .onDisappear { if let i = sel { request.commit(w.fieldText(i)) } }
+        // Opened and closed untouched, it changes nothing (an empty box stays empty).
+        .onDisappear { if touched, let i = sel { request.commit(w.fieldText(i)) } }
     }
 }
 

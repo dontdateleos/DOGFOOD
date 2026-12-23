@@ -71,17 +71,12 @@ final class UptempoMarkTests: XCTestCase {
         XCTAssertTrue(sw.contains("static let names = [" + UptempoMark.lineNames.map { "\"\($0)\"" }.joined(separator: ", ") + "]"))
         XCTAssertTrue(sw.contains("static let closed = [" + UptempoMark.closed.map { $0 ? "true" : "false" }.joined(separator: ", ") + "]"))
         XCTAssertTrue(sw.contains("var minimumLineWidth: CGFloat = \(UptempoMark.minimumLineWidth)"))
-        // The current app's widget carries the same lines.
-        let widget = try Self.text("ios/App/DogfoodWidget/DogfoodWidget.swift")
-        XCTAssertEqual(try Self.groups(#"\n        "([-0-9. ]+)""#, widget).map { Self.numbers($0[0]) }, c.map(\.xy))
-        XCTAssertTrue(widget.contains("static let ink = CGRect(x: \(n(b.x)), y: \(n(b.y)), width: \(n(b.w)), height: \(n(b.h)))"))
         // The web app's one copy, its <symbol>, has the JSON's paths verbatim.
         let html = try Self.text("index.html")
         XCTAssertTrue(html.contains("<symbol id=\"upt-mark\" viewBox=\"\(n(b.x)) \(n(b.y)) \(n(b.w)) \(n(b.h))\">"))
         for l in c { XCTAssertTrue(html.contains("<path class=\"upt-\(l.name)\" d=\"\(l.d)\"/>"), l.name) }
         // The old three-leaf mark is gone from every copy.
         XCTAssertFalse(html.contains("skewX(-34)"))
-        XCTAssertFalse(widget.contains("tan(-34"))
         // The JS the launch images draw from reads the JSON.
         let js = try Self.text("tools/uptempo-mark.mjs")
         XCTAssertTrue(js.contains("./art/uptempo-contours.json"))
@@ -112,7 +107,7 @@ final class UptempoMarkTests: XCTestCase {
         let pad = (LaunchMotion.markStroke - UptempoMark.strokeWidth) / 2 * mb.w / UptempoMark.inkBounds.w
         XCTAssertGreaterThanOrEqual(mb.y, pad - 0.05)
         let baseline = try XCTUnwrap(json["baseline"] as? Double)
-        XCTAssertGreaterThan(baseline - 120 - (mb.y + mb.h + pad), 60)
+        XCTAssertGreaterThan(baseline - 179.7 - (mb.y + mb.h + pad), 60)
         // The mark box keeps the ink's shape, and is centred over the name.
         XCTAssertEqual(mb.h, mb.w * UptempoMark.inkBounds.h / UptempoMark.inkBounds.w, accuracy: 0.1)
         XCTAssertEqual(mb.x + mb.w / 2, LaunchMotion.lockupW / 2, accuracy: 0.05)
@@ -131,7 +126,7 @@ final class UptempoMarkTests: XCTestCase {
         XCTAssertTrue(html.contains("stroke-width=\"${MS}\""))
         let gaps = LaunchMotion.beatGapsMs.map { String(Int($0)) }.joined(separator: ", ")
         XCTAssertTrue(html.contains("const GAPS = [\(gaps)], BEAT = [\(Int(LaunchMotion.firstBeatMs))];"))
-        XCTAssertTrue(html.contains("EXIT = BEAT[4], GAP = \(LaunchMotion.gapLength);"))
+        // (The web curtain still redraws the whole mark; the Swift one draws it in, since 2026.12.21.)
         XCTAssertTrue(html.contains(letters[0]) && html.contains(letters[6]))
         // On an iPhone 14 (390 wide) the lockup is 225.65 pt across.
         XCTAssertEqual(LaunchMotion.lockupWidth(screenW: 390), 390 * 0.56 * 1.0332, accuracy: 1e-9)

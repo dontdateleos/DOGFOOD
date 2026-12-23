@@ -28,6 +28,8 @@ public struct FuelScreen {
     public let units: Units
     let days: [String]
     let week: [Pillars.Effective]
+    /// What finishes the day, from mid-afternoon (WhatFits).
+    public let fits: [WhatFits.Pick]
     let weekTargets: [Pillars.Targets]
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
@@ -38,6 +40,7 @@ public struct FuelScreen {
         firstDay = !records.keys(prefix: "fuel:").contains { k in
             let d = String(k.dropFirst(5)); return d.count == 10 && d < day.today }
         ea = p.energyAvail7()
+        fits = WhatFits(day: day, records: records, content: content).picks
         days = day.lastSevenDays
         week = days.map { p.eaten($0) }
         let todayT = scores.t
@@ -133,7 +136,12 @@ public struct FuelScreen {
                     Row(key: "targets", title: "Water target", sub: waterSub, value: nil)]
         }
         var out: [Row] = []
+        // No weight yet: the target is an average person's, so say so before anything else.
+        if targets.weight == nil && !targets.calOwn {
+            out.append(Row(key: "weight", title: "Add your weight", sub: "Until then the target is for an average person", value: nil))
+        }
         if let n = nudge { out.append(Row(key: "meal", title: n.t, sub: n.p, value: nil)) }
+        if let f = fits.first { out.append(Row(key: "fits", title: "What fits", sub: f.name + " \u{00B7} " + f.sub, value: nil)) }
         if let pl = planRow { out.append(pl) }
         if eff.healthCal > 0 {
             out.append(Row(key: "fromhealth", title: "From Apple Health",
@@ -152,7 +160,7 @@ public struct FuelScreen {
             if let on = health {
                 out.append(Row(key: "health", title: "Apple Health", sub: on ? "Food, water and weight" : "Bring in food, water and weight", value: on ? "On" : "Connect"))
             }
-            out.append(Row(key: "targets", title: "Your targets", sub: targetsSub(hydration: false), value: nil))
+            out.append(Row(key: "targets", title: "Your targets", sub: targetsSub(hydration: false) + learnedSub, value: nil))
         }
         return out
     }
@@ -174,13 +182,18 @@ public struct FuelScreen {
         let names = ["p": "Protein", "c": "Carbs", "f": "Fat"]
         return Macros(note: any ? "Logged today" : "Target split", parts: ["p", "c", "f"].map { k in
             let shown = any || (k == "p" && eff.hasProtein)
-            return .init(key: k, name: names[k]!, share: kc[k]! / tot, pct: Int(JS.round(100 * kc[k]! / tot)),
+            return .init(key: k, name: names[k]!, share: kc[k]! / tot, pct: Whole.int(JS.round(100 * kc[k]! / tot)),
                          grams: (shown ? "\(JS.str(JS.round(got[k]!))) of " : "") + "\(JS.str(JS.round(tg[k]!))) g")
         })
     }
 
     public func targetsSub(hydration: Bool) -> String {
         hydration ? toFixed(targets.water / 1000, 1) + " L a day" : "\(groupedNumber(targets.cal)) cal \u{00B7} \(JS.str(targets.protein)) g protein"
+    }
+    /// " · +150 from your weigh-ins", once the target has corrected itself.
+    var learnedSub: String {
+        guard targets.learned != nil, !targets.calOwn, targets.adj != 0 else { return "" }
+        return " \u{00B7} \(targets.adj > 0 ? "+" : "\u{2212}")\(groupedNumber(abs(targets.adj))) from your weigh-ins"
     }
     /// Water target's line: what training adds and why ("2.3 L + 0.9 L for your 95 min run at 24 °C").
     public var waterSub: String {
@@ -209,6 +222,31 @@ public struct FuelScreen {
 
     // MARK: Hydration, today
 
+    /// The figure on the band: today's, or the week's average.
+    public struct Hero: Equatable { public var label: String, figure: String, beside: String?, line: String, band: Band.Mark? }
+    /// Today: calories (or litres) over the target, what is left, then what the score says.
+    public func dayHero(hydration: Bool) -> Hero {
+        let say = status(hydration: hydration).p, mark = heroBand(hydration: hydration)
+        if hydration {
+            let left = targets.water - eff.water
+            let lead = left > 0 ? toFixed(left / 1000, 1) + " L left." : "Target met."
+            return Hero(label: "Water", figure: toFixed(eff.water / 1000, 1), beside: "/ " + toFixed(targets.water / 1000, 1) + " L", line: say.isEmpty ? lead : lead + " " + say, band: mark)
+        }
+        return Hero(label: "Calories", figure: calories, beside: calorieTarget, line: say.isEmpty ? calorieSub + "." : calorieSub + ". " + say, band: mark)
+    }
+    /// The last seven days: the average of the days logged over the average target.
+    public func weekHero(hydration: Bool) -> Hero {
+        // Days gone by that were logged, each against its own target; today only when it is all there is.
+        let at = days.indices.filter { (hydration ? week[$0].water : week[$0].cal) > 0 }
+        let past = at.filter { days[$0] != days.last }, use = past.isEmpty ? at : past
+        let vals = use.map { hydration ? week[$0].water / 1000 : week[$0].cal }
+        let goal = (use.isEmpty ? Array(days.indices) : use).map { hydration ? weekTargets[$0].water / 1000 : weekTargets[$0].cal }
+        let aim = goal.isEmpty ? (hydration ? targets.water / 1000 : targets.cal) : goal.reduce(0, +) / Double(goal.count)
+        let avg = vals.isEmpty ? nil : vals.reduce(0, +) / Double(vals.count)
+        func text(_ v: Double) -> String { hydration ? toFixed(v, 1) : groupedNumber(JS.round(v)) }
+        return Hero(label: (hydration ? "Water" : "Calories") + " \u{00B7} daily average", figure: avg.map(text) ?? "0", beside: "/ " + text(aim) + (hydration ? " L" : ""),
+                    line: vals.isEmpty ? "Fills in as you log." : "From \(vals.count) day\(vals.count == 1 ? "" : "s") logged of the last 7.", band: nil)
+    }
     public var waterTitle: String { "Water \u{00B7} target " + toFixed(targets.water / 1000, 1) + " L" }
     public var waterFraction: Double { min(1, eff.water / max(1, targets.water)) }
     public var waterDrunk: String { toFixed(eff.water / 1000, 1) + " L" }
@@ -219,6 +257,8 @@ public struct FuelScreen {
         guard let n = Day.number(d) else { return "" }
         return ["Th", "Fr", "Sa", "Su", "Mo", "Tu", "We"][((n % 7) + 7) % 7]
     }
+    /// The date of a bar in Week.
+    public func weekDate(_ i: Int) -> String? { days.indices.contains(i) ? days[i] : nil }
     public var weekLabels: [String] { days.map(Self.dayLetter) }
     public var weekBars: [Bars] {
         let cals = week.map(\.cal), ps = week.map { $0.hasProtein ? JS.round($0.protein) : 0 }, ws = week.map { $0.water / 1000 }

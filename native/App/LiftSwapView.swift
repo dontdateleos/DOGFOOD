@@ -44,6 +44,7 @@ struct LiftSwapView: View {
             Button(action: tap) {
                 Text(button.uppercased()).studio(11, 500, tracking: 1.4).foregroundStyle(theme.paper)
                     .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(theme.ink))
+                    .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
             }
             .buttonStyle(.studio)
         }
@@ -74,8 +75,9 @@ struct LiftSwapView: View {
             ForEach(rows) { r in
                 row(r.name, r.sub, "Use", theme) {
                     if let s = LiftSwap.swap(t, to: r.name, records: app.records, content: app.content) {
-                        app.write(s.writes)
-                        app.showToast(s.say)
+                        let before: [RecordWrite] = s.writes.map { w in (key: w.key, value: app.records[w.key]) }
+                        app.write(PlanKeep.marking(s.writes))
+                        app.showToast(s.say, undo: { [app] in app.write(before) })
                     }
                     dismiss()
                 }

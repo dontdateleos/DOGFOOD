@@ -28,8 +28,8 @@ export const markSVG = ({ fill = CREAM } = {}) => {
 };
 
 /* THE LOCKUP: the mark over UPTEMPO, as the launch screen draws it, in one set of units
-   (tools/art/uptempo-word.json, written by tools/uptempo-word.py: 1033.2 x 730, the name as
-   Unbounded 800 outlines, the mark's ink fitted into its box `mark`, centred over the name, stroked `stroke` wide).
+   (tools/art/uptempo-word.json, written by tools/uptempo-word.py: 1033.2 x 783.7, the name as
+   Archivo Bold Italic outlines, the mark's ink fitted into its box `mark`, centred over the name, stroked `stroke` wide).
    The launch images, the web curtain and the Swift curtain all draw this. */
 export const LOCKUP = JSON.parse(readFileSync(new URL('./art/uptempo-word.json', import.meta.url), 'utf8'));
 /** The lockup as SVG elements in LOCKUP units: the mark and the letters in cream, as the icon. */

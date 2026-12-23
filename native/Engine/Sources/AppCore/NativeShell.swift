@@ -50,7 +50,8 @@ extension JSONValue {
    Apple Health switches it off (settings:healthWrite = "off"). */
 public enum HealthWorkout {
     public static let settingKey = "settings:healthWrite"
-    public static let met: [String: Double] = ["strength": 5, "run": 9.8, "mobility": 2.5, "conditioning": 8, "walk": 3.5, "cycle": 7, "other": 5]
+    public static let met: [String: Double] = ["strength": 5, "run": 9.8, "mobility": 2.5, "conditioning": 8, "walk": 3.5, "cycle": 7, "other": 5,
+                                             "stairs": 9.3, "row": 7.3, "elliptical": 7, "swim": 8]
 
     public struct Workout: Equatable {
         public var id: String
@@ -66,6 +67,7 @@ public enum HealthWorkout {
 
     public static func kind(_ s: JSONObject) -> String {
         let t = (s.string("type") ?? "").lowercased()
+        if t == "cardio" { return CardioKind.of(s.string("machine")).health }
         if t == "strength" { return "strength" }
         if t == "run" { return "run" }
         if t == "mobility" { return "mobility" }
@@ -78,7 +80,7 @@ public enum HealthWorkout {
     static func sets(_ s: JSONObject) -> Int {
         (s.objects("exercises") ?? []).reduce(0) { n, e in
             let v = e["sets"]?.jsNumber ?? .nan
-            if v.isFinite, v != 0 { return n + Int(v) }
+            if v.isFinite, v != 0 { return n + Whole.int(v) }
             return n + (e["repsPerSet"]?.array?.count ?? 0)
         }
     }
@@ -114,7 +116,8 @@ public enum HealthWorkout {
         let started = s["startedAt"]?.jsNumber ?? .nan
         let start = (started > 0 && started < end && end - started <= dur * 60000 * 1.5 + 600000) ? started : end - dur * 60000
         let w = kg > 30 && kg < 250 ? kg : 75, hrs = (end - start) / 3_600_000
-        let kcal = kind == "run" && km != 0 ? km * w * 0.95 : (met[kind]! - 1) * w * hrs
+        let own = isCardio(s) ? s.number("kcal") ?? 0 : 0
+        let kcal = own > 0 ? own : kind == "run" && km != 0 ? km * w * 0.95 : (met[kind]! - 1) * w * hrs
         return Workout(id: key, kind: kind, startMs: start, endMs: end, kcal: JS.round(kcal), km: km != 0 ? JS.round(km * 100) / 100 : 0)
     }
 
@@ -159,7 +162,7 @@ public enum HealthWorkout {
         if n >= 5 && avg > 0 {
             o["avgHR"] = .number(avg); o["maxHR"] = .number(max); o["hrTries"] = nil
         } else {
-            o["hrTries"] = .number(Int((s.number("hrTries") ?? 0) + 1))
+            o["hrTries"] = .number(Whole.int((s.number("hrTries") ?? 0) + 1))
         }
         return o
     }
@@ -197,6 +200,8 @@ public struct BedtimeAdvice: Equatable {
     public var kind: String
     public var title: String
 
+    static func weekend(_ d: String) -> Bool { Day.weekdayMon0(d) >= 5 }
+
     public init?(day: AppDay, records: RecordBag, sr: Readiness.Result) {
         guard sr.available else { return nil }
         let series = sr.shownSeries
@@ -213,11 +218,7 @@ public struct BedtimeAdvice: Equatable {
             guard let h = a.first ?? nil else { return nil }
             return h * 60 + ((a.count > 1 ? a[1] : nil) ?? 0)
         }
-        func weekend(_ d: String) -> Bool {
-            var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
-            let w = cal.component(.weekday, from: Date(timeIntervalSince1970: day.midnightMs(d) / 1000))
-            return w == 1 || w == 7
-        }
+        func weekend(_ d: String) -> Bool { Self.weekend(d) }
         var pairs: [(h: Double, s: Double)] = [], wakes: [Double] = [], wakesSame: [Double] = [], over: [Double] = []
         for i in 0...60 {
             let d = Day.shift(day.today, -i)
@@ -244,10 +245,14 @@ public struct BedtimeAdvice: Equatable {
         pred = slope > 0 && r > 0.15 ? max(0, min(100, JS.round(ms + slope * (need - mh)))) : nil
         func clock(_ m: Double) -> String {
             // Whole minutes first, then hours and minutes: 419.5 is 07:00, never 06:60.
-            let t = ((Int(JS.round(m)) % 1440) + 1440) % 1440
+            let t = ((Whole.int(JS.round(m)) % 1440) + 1440) % 1440
             return String(format: "%02d:%02d", t / 60, t % 60)
         }
         self.bed = clock(bed); bedMin = bed; self.wake = clock(wake)
+        // A sleep plan for a flight is running: tonight's bedtime is the plan's, here too.
+        if let f = FlightPlan.active(records, day: day, usualBed: clock(bed)), let fb = MorningCheckIn.minutes(f.tonightBed) {
+            self.bed = f.tonightBed!; bedMin = Double(fb)
+        }
         self.need = need; self.overhead = JS.round(overhead)
         kind = hard.string("type") == "run" ? "run" : "lift"
         title = PlannedWeek.title(hard)
@@ -257,7 +262,7 @@ public struct BedtimeAdvice: Equatable {
 /* ---------- WHEN EACH REMINDER GOES OFF ---------- */
 public enum ReminderTimes {
     public static let bedtimeKey = "settings:bedtimeReminder", bedtimeLeadMin = 30.0
-    public static func bedtimeOn(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && records.object(bedtimeKey)?.bool("on") == true }
+    public static func bedtimeOn(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && Sections.recoverOn(records) && records.object(bedtimeKey)?.bool("on") == true }
 
     /// bedtimeRemindAt: half an hour before tonight's bedtime (a bedtime after midnight is
     /// tomorrow's clock), epoch ms.
@@ -265,6 +270,12 @@ public enum ReminderTimes {
         var at = day.midnightMs(day.today) + a.bedMin * 60000
         if a.bedMin < 12 * 60 { at += 86_400_000 }
         return at - bedtimeLeadMin * 60000
+    }
+    /// Half an hour before a bedtime on Recover ("22:35"), whatever tomorrow holds: epoch ms and its clock.
+    public static func tonight(bed: String, day: AppDay) -> (atMs: Double, clock: String)? {
+        guard let m = MorningCheckIn.minutes(bed) else { return nil }
+        let late = m < 12 * 60 ? m + 1440 : m
+        return (day.midnightMs(day.today) + Double(late) * 60000 - bedtimeLeadMin * 60000, MorningCheckIn.clock(late - Int(bedtimeLeadMin)))
     }
     /// The bedtime reminder's words.
     public static func bedtimeText(_ a: BedtimeAdvice) -> (title: String, body: String) {
@@ -301,7 +312,7 @@ public enum ReminderTimes {
         for i in 0..<7 {
             let d = Day.shift(day.today, i)
             let blocks = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") }.filter { ($0.string("type") ?? "rest") != "rest" }
-            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").isEmpty else { continue }
+            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").allSatisfy({ records.object($0).map(isCardio) ?? false }) else { continue }
             let at = day.midnightMs(d) + Double(workoutHour) * 3_600_000
             guard at > day.nowMs else { continue }
             let names = blocks.map(PlannedWeek.title)
@@ -344,6 +355,7 @@ public enum WidgetSnapshot {
         let day = r.day, t = day.today, records = r.records
         // Made-up numbers never go to the Home or Lock Screen: the widget says sample data is on.
         if SampleData.isOn(records) { return JSONObject([("day", .string(t)), ("sample", .bool(true))]) }
+        if !Sections.recoverOn(records) { return Sections.widget(day: day, records: records, content: r.content) }
         guard let ch = r.charge else { return JSONObject([("day", .string(t))]) }
         let shown = ch.charge
         var merged: [(label: String, pts: Double, n: Int)] = []
@@ -380,22 +392,22 @@ public enum WidgetSnapshot {
         }
         var o = JSONObject()
         o["day"] = .string(t)
-        o["charge"] = .number(Int(JS.round(shown)))
-        o["base"] = .number(Int(JS.round(shown + longPts)))
-        o["start"] = .number(Int(JS.round(ch.start)))
-        o["drain"] = .string(merged.map { "\($0.n > 1 ? $0.label + "s" : $0.label) \u{2212}\(JS.str($0.pts))" }.joined(separator: " \u{00B7} "))
+        o["charge"] = .number(Whole.int(JS.round(shown)))
+        o["base"] = .number(Whole.int(JS.round(shown + longPts)))
+        o["start"] = .number(Whole.int(JS.round(ch.start)))
+        o["drain"] = .string(merged.map { "\($0.n > 1 ? $0.label + "s" : $0.label) " + ($0.pts < 0 ? "+" + JS.str(-$0.pts) : "\u{2212}" + JS.str($0.pts)) }.joined(separator: " \u{00B7} "))
         o["session"] = .string(session)
         o["longFrom"] = .number(longFrom)
         o["longMax"] = .number(Int(Charge.longDayMax))
         if !nextLabel.isEmpty { o["nextLabel"] = .string(nextLabel) }
-        if nextCost > 0 { o["nextCost"] = .number(Int(nextCost)) }
+        if nextCost > 0 { o["nextCost"] = .number(Whole.int(nextCost)) }
         if !lastPerf.isEmpty { o["lastPerf"] = .string(lastPerf) }
         o["link"] = .string(link)
         if let a = bedtime { o["bedtime"] = .string("Bed by \(a.bed) for tomorrow\u{2019}s \(a.kind)") }
         o["bedtimeFrom"] = .number(day.midnightMs(t) + BedtimeAdvice.fromHour * 3_600_000)
         let wakeMs = day.midnightMs(t) + wakeH * 3_600_000
-        o["bedAt"] = .number(Int(JS.round(bedAt(records, day: day, wakeMs: wakeMs) / 60000)))
-        o["line"] = .array(line(ch, wakeMs: wakeMs, nowMs: day.nowMs).flatMap { [JSONValue.number(Int(JS.round($0.ms / 60000))), .number(Int(JS.round($0.v)))] })
+        o["bedAt"] = .number(Whole.int(JS.round(bedAt(records, day: day, wakeMs: wakeMs) / 60000)))
+        o["line"] = .array(line(ch, wakeMs: wakeMs, nowMs: day.nowMs).flatMap { [JSONValue.number(Whole.int(JS.round($0.ms / 60000))), .number(Whole.int(JS.round($0.v)))] })
         return o
     }
 
@@ -466,8 +478,8 @@ public struct BedtimeNote: Equatable {
         let past = a.bedMin >= BedtimeAdvice.fromHour * 60 && nowMin > a.bedMin
         time = (past ? "Past " : "Bed by ") + a.bed
         forecast = a.pred.map { "wake near \(JS.str($0))" }
-        let h = a.need, m = Int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
-        let needText = "\(Int(h.rounded(.down))) h" + (m != 0 ? " " + String(format: "%02d", m) : "")
+        let h = a.need, m = Whole.int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
+        let needText = "\(Whole.int(h.rounded(.down))) h" + (m != 0 ? " " + String(format: "%02d", m) : "")
         text = "Tomorrow is \(a.title). You need about \(needText) asleep, you usually wake at \(a.wake)"
             + (a.overhead != 0 ? " and spend about \(JS.str(a.overhead)) min of the night awake" : "") + "."
             + (past ? " Sooner is still better than later." : "")

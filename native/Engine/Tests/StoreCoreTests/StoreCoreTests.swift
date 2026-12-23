@@ -40,6 +40,25 @@ final class JSONTests: XCTestCase {
         }
     }
 
+    /// A file nested without end fails like any other bad file; it does not run the stack out.
+    func testNestingHasALimit() throws {
+        func nest(_ n: Int, _ open: String, _ close: String, _ mid: String) -> String {
+            String(repeating: open, count: n) + mid + String(repeating: close, count: n)
+        }
+        XCTAssertNoThrow(try JSONParser.parse(nest(60, "[", "]", "1")))
+        XCTAssertNoThrow(try JSONParser.parse(nest(64, "[", "]", "1")))
+        XCTAssertNoThrow(try JSONParser.parse(nest(32, "{\"a\":[", "]}", "1")))
+        XCTAssertThrowsError(try JSONParser.parse(nest(65, "[", "]", "1"))) { XCTAssertEqual(($0 as? JSONParseError)?.reason, "nested too deep") }
+        XCTAssertThrowsError(try JSONParser.parse(nest(33, "{\"a\":[", "]}", "1")))
+        XCTAssertThrowsError(try JSONParser.parse(String(repeating: "[", count: 100_000)))
+        XCTAssertThrowsError(try JSONParser.parse(String(repeating: "{\"a\":", count: 100_000)))
+        XCTAssertThrowsError(try JSONParser.parse(bytes: Array(String(repeating: "[", count: 100_000).utf8)))
+        XCTAssertThrowsError(try BackupFile(data: Data(String(repeating: "[", count: 100_000).utf8)))
+        // Wide is fine: the limit is on depth, not on how much there is.
+        let wide = "[" + Array(repeating: "[[1],{\"a\":[2]}]", count: 5000).joined(separator: ",") + "]"
+        XCTAssertEqual(try JSONParser.parse(wide).array?.count, 5000)
+    }
+
     func testKeyOrder() throws {
         let text = #"{"b":1,"10":2,"a":3,"2":4,"01":5,"4294967295":6,"4294967294":7}"#
         XCTAssertEqual(JSONWriter.compact(try JSONParser.parse(text)), text)

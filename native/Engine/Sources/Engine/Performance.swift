@@ -62,7 +62,7 @@ public enum Performance {
         }
         if ratios.isEmpty { return nil }
         let r = Signal.sum(ratios) / Double(ratios.count)
-        return Score(kind: "lift", score: max(1, min(99, Int(JS.round(100 * normalCdf(r / 0.03))))), pct: r, early: true, vsPlan: true)
+        return Score(kind: "lift", score: max(1, min(99, JS.int(JS.round(100 * normalCdf(r / 0.03))))), pct: r, early: true, vsPlan: true)
     }
 
     static func scored(_ o: Signal.Outcome, _ outs: [Signal.Outcome], date: String) -> Score {
@@ -76,7 +76,7 @@ public enum Performance {
             sd = max(0.03, (s == 0 || s.isNaN) ? 0.03 : s)
             early = false
         }
-        let score = max(1, min(99, Int(JS.round(100 * normalCdf((o.r - mean) / sd)))))
+        let score = max(1, min(99, JS.int(JS.round(100 * normalCdf((o.r - mean) / sd)))))
         return Score(kind: o.kind, score: score, pct: o.r, early: early)
     }
 

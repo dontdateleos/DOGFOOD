@@ -4,7 +4,7 @@ import StoreCore
 
 /* Train › Week (the old app's Studio Week view): this calendar week's sets against the same days
    last week (stTrainHero), sets a day for 14 days, the seven-day strip from the week board, one
-   line of totals (s2-wkstats), the training streak (moved here from Recover) and the Weekly focus row with done out of planned. A day is done
+   line of totals (s2-wkstats), the training streak (moved here from Recover) and the Weekly focus row. A day is done
    when a session on it has a Performance score (performanceForDates), as the old app's week board
    marks it; a session that could not be scored leaves the day as planned or rest. */
 public struct TrainWeek: Equatable {
@@ -19,9 +19,9 @@ public struct TrainWeek: Equatable {
     public var sessions: Int
     public var bars: [Int]
     public var days: [Day]
+    /// A card a session (SessionCards.swift).
+    public var cards: [Session]
     public var workouts: Int
-    public var planned: Int
-    public var done: Int
     public var minutes: Int
     public var weekSets: Int
     public var focusTitle: String
@@ -39,7 +39,7 @@ public struct TrainWeek: Equatable {
             guard parts.count >= 2, let rec = records.object(k) else { continue }
             let d = String(parts[1])
             let s = (rec.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
-            byDay[d, default: 0] += Int(s)
+            byDay[d, default: 0] += Whole.int(s)
             sess[d, default: 0] += 1
             all.append(rec)
         }
@@ -54,7 +54,6 @@ public struct TrainWeek: Equatable {
         let blocks = dates.map { d in ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") } }
         let programmed = blocks.contains { !$0.isEmpty }
         let names = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-        var pl = 0, dn = 0
         var out: [Day] = []
         let inp = readings?.inputs ?? Readings.inputs(day: day, records: records, content: content)
         let perf = Performance.forDates(dates, inp, plan: Readings.planLookup(records))
@@ -63,8 +62,6 @@ public struct TrainWeek: Equatable {
             let score = perf[d]?.last?.score
             let isDone = score != nil
             let none = b.isEmpty && !isDone
-            if !none || isDone { pl += 1 }
-            if isDone { dn += 1 }
             let kinds = b.map { blk -> String in
                 switch blk.string("type") {
                 case "run": return "run"
@@ -75,15 +72,16 @@ public struct TrainWeek: Equatable {
             let state: State = isDone ? .done : (d == t ? .now : (none ? .rest : .plan))
             out.append(Day(date: d, name: names[i], state: state, kinds: programmed || !b.isEmpty ? kinds : [], today: d == t, score: score))
         }
-        days = out; planned = pl; done = dn
+        days = out
+        cards = Session.list(dates, day: day, records: records, content: content)
         streak = RecoverScreen.trainStreakLine(records, day)
 
         var n = 0, mins = 0.0, ss = 0.0
         for sn in all where dates.contains(sn.string("date") ?? "") {
-            n += 1; mins += sn.number("durationMin") ?? 0
+            n += 1; mins += TrackHistory.minutes(sn, content).m
             ss += (sn.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
         }
-        workouts = n; minutes = Int(mins.rounded()); weekSets = Int(ss)
+        workouts = n + cards.filter { $0.state == .done && $0.timestamp == nil }.count; minutes = Whole.int(mins.rounded()); weekSets = Whole.int(ss)
 
         let p = PlanBridge.planner(records, content: content, today: t)
         if let bi = BuildScreen.blockInfo(p, records: records, date: t) { focusTitle = bi.title }
@@ -93,32 +91,28 @@ public struct TrainWeek: Equatable {
         }
     }
 
-    /// CELEBRATE: every planned day of this week has a session, said the day it happens (or the
-    /// day after). The Monday names the week (celebrated:week:<monday>).
+    /// CELEBRATE: every planned session of this week is done (WeekCount), said the day it happens
+    /// (or the day after). The Monday names the week (celebrated:week:<monday>).
     public static func weekDone(day: AppDay, records: RecordBag) -> String? {
         let t = day.today, ws = Engine.Day.weekStart(t)
-        let dates = (0..<7).map { Engine.Day.shift(ws, $0) }
-        let planned = Set(dates.filter { d in ["am", "pm"].contains { records["weekplan:\(d):\($0)"] != nil } })
-        var done = Set<String>()
-        for k in records.keys(prefix: "training:") {
-            let parts = k.split(separator: ":")
-            if parts.count >= 2, dates.contains(String(parts[1])) { done.insert(String(parts[1])) }
-        }
-        return Celebration.weekAllPlannedDone(planned: planned, done: done, today: t, yesterday: Engine.Day.shift(t, -1)) ? ws : nil
+        let w = WeekCount((0..<7).map { Engine.Day.shift(ws, $0) }, today: t, records: records)
+        guard w.allDone, let last = w.lastAnswered, last >= Engine.Day.shift(t, -1) else { return nil }
+        return ws
     }
 
     /// trainIns.
     public var insight: String {
         if sets == 0 && lastWeek == 0 { return "No sessions yet. Log one and this week adds up." }
-        let of = planned > sessions
-        let ns = "\(sessions)" + (of ? " of \(planned)" : "") + " session\((of ? planned : sessions) == 1 ? "" : "s") this week."
+        let planned = sessionsPlanned, of = planned > workouts
+        let ns = "\(workouts)" + (of ? " of \(planned)" : "") + " session\((of ? planned : workouts) == 1 ? "" : "s") this week."
         if sets == lastWeek { return "Same as last week so far. " + ns }
         return (sets > lastWeek ? "Up " : "Down ") + "\(abs(sets - lastWeek)) sets on last week so far. " + ns
     }
 
     /// The totals line: "1 of 3 sessions · 52 min · 7 sets".
     public var statsLine: String {
-        let of = planned > workouts
-        return "\(workouts)" + (of ? " of \(planned)" : "") + " session\((of ? planned : workouts) == 1 ? "" : "s") \u{00B7} \(minutes) min \u{00B7} \(weekSets) sets"
+        let planned = sessionsPlanned, of = planned > workouts
+        return "\(workouts)" + (of ? " of \(planned)" : "") + " session\((of ? planned : workouts) == 1 ? "" : "s")"
+            + (minutes > 0 ? " \u{00B7} \(minutes) min" : "") + (weekSets > 0 ? " \u{00B7} \(weekSets) sets" : "")
     }
 }

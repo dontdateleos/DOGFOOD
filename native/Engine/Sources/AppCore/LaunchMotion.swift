@@ -1,30 +1,24 @@
 import Foundation
 
-/* THE LAUNCH CURTAIN: "uptempo", the beat quickening. It starts on the launch image's picture (the
-   contour mark over UPTEMPO, cream on ink, same size and place), every line drawn. Then the lines are
-   redrawn one after another, inner ring, middle ring, outer arc, top arc: a gap opens at a line's
-   start, runs along it and closes at its end, so the line behind it is drawn afresh. Each redraw
-   starts sooner than the last (240, 180, 135 then 100 ms apart) with a light tick, and each runs until
-   the next begins, so it reads as one pass outward, speeding up. On the fifth beat the lockup shoots
-   off up and to the right and the ink opens behind it along a 15° lean, a volt edge leading, as the
-   first screen rises in. About 1.3 s. A tap skips it; Reduce Motion cross-fades instead. If the app
-   is slow to draw, the lines pulse in turn, inner to outer, until it is ready (CurtainClock).
-
-   Why redraw rather than draw in from nothing: the launch image iOS shows before the app runs is a
-   still picture, and the curtain's first frame must be that picture exactly or the screen jumps. A
-   launch image with the whole mark (the icon you just tapped, carried on) and lines that are only
-   ever whole or one travelling gap short keeps every frame continuous with it; drawing in from
-   nothing would need a launch image without the mark, and the mark would blink off at first frame
-   or never be seen when Reduce Motion is on. Deliberately not the web's curtain (PARITY.md).
+/* THE LAUNCH CURTAIN: "uptempo", drawn in. It starts on the launch image's picture: UPTEMPO, cream
+   on ink, the mark not there yet. Then the mark draws itself, line by line, inner ring, middle ring,
+   outer arc, top arc: each line traced from its start to its end over 300 ms, each starting sooner
+   than the last (240, 180, 135 ms apart) with a light tick, so the strokes overlap and quicken. When
+   the top arc is whole the lockup shoots off up and to the right and the ink opens behind it along
+   a 15° lean, a volt edge leading, as the first screen rises in. About 1.5 s. A tap skips it;
+   Reduce Motion cross-fades from the name to the app. If the app is slow to draw, the finished
+   lines breathe in turn until it is ready (CurtainClock).
+   (Until 2026.12.21 the launch image had the whole mark and the curtain redrew it with a travelling
+   gap; on the phone that read as a jitter, so the launch image lost the mark and the lines draw in.)
    All times in ms from the curtain's first frame. */
 public enum LaunchMotion {
     // MARK: the lockup, placed as the launch image places it
 
-    /// The lockup (tools/art/uptempo-word.json): 1033.2 × 730 in its own units, 1000 of which are
+    /// The lockup (tools/art/uptempo-word.json): 1033.2 × 783.7 in its own units, 1000 of which are
     /// 56 % of the screen's width; centred across, its middle 2 % of the height above the screen's.
     /// The launch image (tools/build-launch.mjs) places it by the same rule.
     public static let unitsShare = 0.56, lift = 0.02
-    public static let lockupW = 1033.2, lockupH = 730.0
+    public static let lockupW = 1033.2, lockupH = 783.7
     /// Where the mark's ink (UptempoMark.inkBounds) sits in the lockup, centred over the name, 1.7
     /// times the old mark's height so it holds its own over the heavy name; the letters are CurtainArt's.
     public static let markBox = (x: 223.85, y: 3.6, w: 585.5, h: 492.8)
@@ -34,11 +28,10 @@ public enum LaunchMotion {
     /// The lockup's width on a screen this wide, in points.
     public static func lockupWidth(screenW: Double) -> Double { screenW * unitsShare * lockupW / 1000 }
 
-    // MARK: 1 · the beats: each line redrawn, sooner each time
+    // MARK: 1 · the beats: each line drawn in, sooner each time
 
-    /// Line i (UptempoMark.lineNames: inner, middle, outer, top) is redrawn from beatMs(i): 140, 380,
-    /// 560, 695; the exit is the fifth beat, at 795. Each gap is three quarters of the one before
-    /// (240, 180, 135, 100): the tempo rising.
+    /// Line i (UptempoMark.lineNames: inner, middle, outer, top) starts drawing at beatMs(i): 140,
+    /// 380, 560, 695. Each gap is three quarters of the one before: the tempo rising.
     public static let firstBeatMs: Double = 140
     public static let beatGapsMs: [Double] = [240, 180, 135, 100]
     /// One beat per line.
@@ -46,23 +39,14 @@ public enum LaunchMotion {
     public static func beatMs(_ i: Int) -> Double {
         firstBeatMs + beatGapsMs.prefix(max(0, min(i, beatGapsMs.count))).reduce(0, +)
     }
-    /// When the lockup leaves if the app is ready: the beat after the last line's.
-    public static var exitMs: Double { beatMs(lineCount) }
-    /// A line's redraw lasts until the next beat.
-    public static func redrawMs(_ i: Int) -> Double { beatGapsMs[max(0, min(i, beatGapsMs.count - 1))] }
-    /// The gap is 42 % of the line long; its front runs from the line's start to 142 % (so the back,
-    /// redrawing, reaches the end), slow-fast-slow.
-    public static let gapLength = 0.42
-    public static let redrawCurve = CubicBezier(0.45, 0, 0.55, 1)
-    /// The gap in line i `t` ms into the curtain, as fractions of the line's length from its start
-    /// (from < to), or nil while the line is whole: before its beat, after its redraw, and at the
-    /// instants the gap is only opening or closing.
-    public static func gap(line i: Int, atMs t: Double) -> (from: Double, to: Double)? {
-        let u = (t - beatMs(i)) / redrawMs(i)
-        guard u > 0, u < 1 else { return nil }
-        let front = redrawCurve(u) * (1 + gapLength)
-        let from = max(0, front - gapLength), to = min(1, front)
-        return to > from ? (from, to) : nil
+    /// How long one line takes to draw.
+    public static let drawMs: Double = 300
+    public static let drawCurve = CubicBezier(0.3, 0, 0.2, 1)
+    /// When the lockup leaves if the app is ready: the top arc whole, and a breath after.
+    public static var exitMs: Double { beatMs(lineCount - 1) + drawMs + 60 }
+    /// How much of line i is drawn `t` ms into the curtain, 0 (none) to 1 (whole), from its start.
+    public static func drawn(line i: Int, atMs t: Double) -> Double {
+        drawCurve(min(1, max(0, (t - beatMs(i)) / drawMs)))
     }
     /// The haptic on each line's beat and the exit (a light impact), a little stronger each time.
     public static let beatIntensity: [Double] = [0.5, 0.62, 0.74, 0.87, 1]
@@ -85,7 +69,7 @@ public enum LaunchMotion {
     /// arc comes to rest just as the cycle ends). The exit waits for a cycle's end (all four at rest),
     /// and goes after 4 cycles whatever happens.
     public static let holdCycleMs: Double = 720
-    public static let holdWidth = 0.35
+    public static let holdWidth = 0.18
     public static let maxHoldCycles = 4
     public static func breath(line i: Int, holdMs t: Double) -> Double {
         guard t > 0 else { return 0 }

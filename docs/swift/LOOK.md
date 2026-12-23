@@ -1,0 +1,46 @@
+# The look ("Studio"), the name and the logo
+
+The owner picked all of this from mock-ups. Show a picture before changing any of it.
+
+## Colours
+
+Each tab has one of the owner's poster pairs, the same strength in both themes, White and Studio Black
+(`Tab.band` and `Tab.pop` in `native/App/Theme.swift`).
+
+| Tab | Band | Second colour |
+|---|---|---|
+| Train | violet 7D17F5 | yellow FAFE55 |
+| Fuel | orange E95428 | lime ABFA4F |
+| Recover | blue 3F8CF6 | yellow FAFE55 |
+| Plan | lime A9FC4F | blue 102DE1 |
+| Progress | magenta D739EE | mint 76F6CD |
+
+- Words on a band are white, black on Plan's lime (`theme.on(tab)`).
+- The second colour goes on the main buttons and on things that are already filled, never on empty space.
+- Outlined buttons on a band are white, black on lime. Buttons on the paper are black pills.
+- The band fades out slowly; a short fade was tried and turned down.
+- Settings has no colour. The paywall takes Train's.
+- The loud screens (New best, Fuel, Sleep, Session done, share card) are the poster itself: white words, the
+  picture and the main button in the second colour, the same in both themes (`Theme.moment`). The share
+  card's corner stays lime.
+
+## Layout
+
+- Inter at thin weights, a 22 pt side gutter, short labels, no icons on the cards.
+- Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
+  (`BandTop.swift`), never a one-off layout.
+- Train's sessions are cards, on Today and on Week (`PlanCard.swift`). The one you are on is lit in Train's
+  second colour. On Week a card shows the workout's name alone until it is tapped.
+- The contour lines drift slowly behind the page and stop at the cards.
+
+## Name and logo
+
+- Uptempo in text, UPTEMPO as the wordmark: Archivo Bold Italic, narrow, kept as outlines
+  (`tools/uptempo-word.py`). Cream on the launch screen, white beside the mark at the top of Train.
+- The mark is the owner's contour lines (inner ring, middle ring, outer arc, top arc), drawn once in
+  `tools/art/uptempo-contours.json`. `tools/contour-mark.py` writes the apps' copies and
+  `tools/uptempo-mark.mjs` reads it.
+- Cream #F3F0E8 on ink #0A0A0A for the icon and launch. Volt #D8FA36 is only for the widgets and the Live
+  Activity.
+- Icon and launch art come from `tools/build-icon.mjs` and `tools/build-launch.mjs`, into
+  `ios/App/App/Assets.xcassets`, which the Swift project uses.

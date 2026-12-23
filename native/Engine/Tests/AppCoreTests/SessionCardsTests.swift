@@ -1,0 +1,65 @@
+import XCTest
+import StoreCore
+import Engine
+@testable import AppCore
+
+/* The week's cards, the block's ring and the share card's stamp, on the made-up sample. */
+final class SessionCardsTests: XCTestCase {
+    static let day = RecoverFuelTests.day, records = RecoverFuelTests.records, content = RecoverFuelTests.content
+
+    func testWeekCards() {
+        let w = TrainWeek(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(w.cards.map(\.day), ["MON", "WED", "FRI", "SAT"])
+        XCTAssertEqual(w.cards.map(\.title), ["Lower", "Full body", "Easy run", "Tennis match"])
+        XCTAssertEqual(w.cards.map(\.state), [.done, .now, .ahead, .ahead])
+        XCTAssertEqual(w.cards.map(\.kind), ["strength", "strength", "run", "mobility"])
+        XCTAssertEqual(w.cards[0].left, "52 min")
+        XCTAssertEqual(w.cards[2].right, "8.5 km")
+        XCTAssertEqual(w.sessionsPlanned, 4)
+        XCTAssertNil(w.cards[1].timestamp)
+        XCTAssertEqual(w.cards[1].slot, "am")
+        XCTAssertEqual(w.cards[1].lines.first, TodayCard.Line(name: "Back Squat", dose: "5 \u{00D7} 3\u{2013}6"))
+        XCTAssertEqual(w.cards[2].lines.map(\.name), ["Distance", "Pace"])
+        XCTAssertEqual(w.cards[2].lines.map(\.dose), ["8.5 km", "6:11/km"])
+        XCTAssertFalse(w.cards[0].lines.isEmpty, "a logged session lists what was done")
+        XCTAssertFalse(w.cards[3].lines.isEmpty)
+    }
+
+    func testAnEmptyWeekHasNoCards() {
+        let w = TrainWeek(day: Self.day, records: RecordBag([]), content: Self.content)
+        XCTAssertEqual(w.cards, [])
+        XCTAssertEqual(w.sessionsPlanned, 0)
+    }
+
+    func testAMissedDayAndASessionOffThePlan() throws {
+        func j(_ s: String) throws -> JSONValue { try JSONParser.parse(s) }
+        let r = RecordBag([(key: "weekplan:2026-06-15:am", value: try j(#"{"type":"run","details":{"runType":"tempo"}}"#)),
+                           (key: "weekplan:2026-06-16:am", value: try j(#"{"type":"run","details":{"runType":"easy"}}"#)),
+                           (key: "training:2026-06-16:1", value: try j(#"{"type":"cardio","machine":"bike","date":"2026-06-16","timestamp":1,"durationMin":30}"#)),
+                           (key: "training:2026-06-16:2", value: try j(#"{"type":"mobility","date":"2026-06-16","timestamp":2}"#))])
+        let w = TrainWeek(day: Self.day, records: r, content: Self.content)
+        XCTAssertEqual(w.cards.map(\.state), [.missed, .done, .done], "the bike stands for Tuesday's run")
+        let ring = BlockRing(starts: ["2026-06-15", "2026-06-22"], day: Self.day, records: r)
+        XCTAssertEqual(ring.marks, [.missed, .done, .done, .open, .open, .open])
+        XCTAssertNil(ring.next)
+    }
+
+    func testBlockRing() {
+        let b = BlockPage(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(b.ring.done, b.ring.marks.filter { $0 == .done }.count)
+        XCTAssertGreaterThan(b.ring.done, 0)
+        XCTAssertEqual(b.ring.marks.filter { $0 == .next }.count, 1)
+        XCTAssertEqual(b.ring.next?.title, "Full body")
+        XCTAssertEqual(b.ring.next?.day, "Today")
+        XCTAssertEqual(b.ring.marks.firstIndex(of: .next).map { $0 + 1 }, b.ring.next?.number)
+        XCTAssertEqual(b.ring.marks.last, .open, "week 5 is not planned yet")
+        print("ring", b.ring.done, "of", b.ring.marks.count)
+    }
+
+    func testShareStamp() {
+        let c = ShareCard(seed: 1, amp: 1, label: "New best", big: "x", lines: []).stamped(day: Self.day, records: Self.records)
+        XCTAssertEqual(c.kind, "best")
+        XCTAssertEqual(c.date, "Wednesday 17 Jun")
+        XCTAssertGreaterThan(c.number, 20)
+    }
+}

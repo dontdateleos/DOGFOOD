@@ -1,14 +1,14 @@
 # The Swift app (native/) on GitHub's Macs. Two jobs:
 #  - engine: builds the Engine package and runs its tests, which check every answer against the
 #    files in spec/.
-#  - screens: generates the Xcode project (XcodeGen), builds Pacemade (with its widget) for the simulator,
+#  - screens: generates the Xcode project (XcodeGen), builds Uptempo (with its widget) for the simulator,
 #    opens each screen on an iPhone 14 (390 x 844 points, the web reference shots' size) with the
 #    made-up sample on 2026-06-17 07:30 Brisbane, in White and Studio Black, and keeps the
 #    screenshots as an artifact (native-screens). Copies at 780 wide are printed into the log too.
 # Runs on any push that touches native/ or spec/, on any branch, and by hand. Nothing is signed
 # or uploaded anywhere.
 # The screens job (about 60 shots, the slowest part) runs only when asked: the pushed commit's
-# message contains [shots], or the workflow is started by hand. Engine and release run every time.
+# message contains [shots] (all) or [shot train fuel] (those only), or the workflow is started by hand. Engine and release run every time.
 # A third job, tabs, records the tab switches on the simulator ([tabs] or [shots]).
 # Runs queue rather than cancel: a push waits for the run in progress to finish, and only the
 # newest waiting push runs after it (GitHub drops older waiting ones).
@@ -24,7 +24,7 @@ permissions:
   contents: read
 jobs:
   engine:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
         working-directory: native/Engine
         run: |
           set -o pipefail
-          swift test 2>&1 | tee ../../engine-test.log | tail -120
+          swift test 2>&1 | tee ../../engine-test.log | tail -120 || { echo "FAILURES:"; grep -E "error:|' failed \\(" ../../engine-test.log | head -80; exit 1; }
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,9 +46,11 @@ jobs:
           path: engine-test.log
 
   screens:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
-    runs-on: macos-15
-    timeout-minutes: 45
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[shot ')
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      PUSHED: ${{ github.event.head_commit.message }}
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner
@@ -65,12 +67,12 @@ jobs:
         working-directory: native
         run: |
           set -o pipefail
-          xcodebuild -project Pacemade.xcodeproj -scheme Pacemade -configuration Debug \
+          xcodebuild -project Uptempo.xcodeproj -scheme Uptempo -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|warning: .*(App/|AppCore)|BUILD" | tail -80
       - name: Open each screen on an iPhone 14 and take a picture
         run: |
-          APP=$(find native/build/Build/Products -name "Pacemade.app" -path "*iphonesimulator*" | head -1)
+          APP=$(find native/build/Build/Products -name "Uptempo.app" -path "*iphonesimulator*" | head -1)
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r, key=lambda x: [int(p) for p in x['version'].split('.')])[-1]['identifier'])")
           DEV=$(xcrun simctl create "Screens iPhone 14" com.apple.CoreSimulator.SimDeviceType.iPhone-14 "$RT")
           echo "simulator $DEV on $RT"
@@ -80,8 +82,12 @@ jobs:
           # A first launch on a fresh simulator can take longer than the 6 s below: warm it up once.
           xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
+          SCREENS="launch train log loglifts loghero rest fuel fuelplus hydration mealplus mealfood mealpick recover build planmid planlow track settings settingsfoot backup program block onboarding meal water fueltargets mealtype mealscan mealday why checkin trainweek history muscles bodyguide bodymetrics health account about programmore confetti confettilate done howto howtomore addlift addliftfind howtosetup howtofault howtofront appearance goaledit review allworkouts metric metricweight workout workoutedit lift lifts blocks trainrows dayopts injurycheck injurylog quicklog loglong logreps logother logmenu logrun traincardio logcardio cardio logstretch blockweek weight legal privacy runstart strength mobility skillsheet sharecard assessment recoversleep recovermore goalreached notifications watchmatch lasttime testdue largetext sampledemo paywall coach momentbest momentfuel momentsleep sharebest fuelweek recoverweek trainlines tracklines buildlines logafter logsession musclesopen weightchart weighttap running firsthave firstgoal trainwhy welcomeback logwhy sections sectionsoff trainnorecover tracknorecover settingsnorecover notifnorecover replanpreview lockedday daylengths racecountdown afterrace longrun sleepweek recovernap napwhy cyclesetting flightsheet flightplan"
+          # [shot name name] in the commit message: those screens only.
+          SOME=$(printf '%s' "$PUSHED" | grep -oE '\[shot [a-z ]+\]' | head -1 | sed -E 's/^\[shot |\]$//g') || true
+          if [ -n "$SOME" ]; then SCREENS="$SOME"; fi
           for THEME in white black; do
-            for SCREEN in launch train log loglifts loghero rest fuel fuelplus hydration mealplus mealfood mealpick recover build planmid planlow track settings settingsfoot backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account about programmore confetti confettilate done howto howtomore addlift addliftfind appearance goaledit review allworkouts metric metricweight workout workoutedit lift lifts blocks trainrows dayopts injurycheck injurylog logother logmenu logrun logstretch blockweek weight legal privacy runstart strength mobility skillsheet sharecard assessment recoversleep recovermore goalreached notifications watchmatch lasttime testdue largetext sampledemo paywall coach; do
+            for SCREEN in $SCREENS; do
               xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
               # onboarding: no sample and a store that is not kept, so the first run shows; sampledemo:
               # the same, then Try with sample data as a tap would load it (the badge in the header).
@@ -90,27 +96,41 @@ jobs:
                 -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen $SCREEN > /dev/null
               sleep 6
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
+              # A slow Mac may still be opening the app: a near-black picture is tiny. Wait and take it again.
+              for TRY in 1 2 3 4 5; do
+                sips -Z 1688 "native-screens/$SCREEN-$THEME.png" --out try.png >/dev/null
+                [ "$(stat -f%z try.png)" -gt 60000 ] && break
+                sleep 4; xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
+                sleep 2; xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
+              done
+              rm -f try.png
+              # The artifact store may be out of reach for whoever reads this run, so every shot is also
+              # printed, 780 wide, as it is taken: a run cut short keeps what it had.
+              sips -Z 1688 "native-screens/$SCREEN-$THEME.png" --out half.png >/dev/null
+              echo "----- SCREENSHOT native-screens/$SCREEN-$THEME BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT native-screens/$SCREEN-$THEME END -----"
+              rm -f half.png
+              xcrun simctl spawn "$DEV" launchctl list | grep -q com.touringgroup.dogfood || echo "NOT RUNNING after $SCREEN $THEME"
             done
+          # A crash behind any of them: the reason and the top of its report.
+          find ~/Library/Logs/DiagnosticReports -name "*.ips" -mmin -60 2>/dev/null | while read -r F; do
+            if grep -q com.touringgroup.dogfood "$F"; then echo "CRASH REPORT $F"; head -c 6000 "$F"; echo; fi
+          done
           done
           # The studio intro (StudioSplash.swift), held on a few of its frames (-PMCurtainMs).
-          for MS in 0 120 220 400 560 720 900 1100 1325 1500 1700 1800 1900 2000 2100 2200 2300; do
+          if [ -z "$SOME" ]; then for MS in 0 120 220 400 560 720 900 1100 1325 1500 1700 1800 1900 2000 2100 2200 2300; do
             xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
             xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMNow 2026-06-17T07:30:00+10:00 \
               -PMTimeZone Australia/Brisbane -PMTheme white -PMScreen splash -PMCurtainMs $MS > /dev/null
             sleep 5
             xcrun simctl io "$DEV" screenshot "native-screens/splash-$(printf %04d $MS).png"
-          done
-          # The artifact store may be out of reach for whoever reads this run, so every shot is also
-          # printed here, 780 wide like the web reference shots.
-          for f in native-screens/*.png; do
-            sips -Z 1688 "$f" --out half.png >/dev/null
-            echo "----- SCREENSHOT ${f%.png} BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT ${f%.png} END -----"
-          done
-          rm -f half.png
+            sips -Z 1688 "native-screens/splash-$(printf %04d $MS).png" --out half.png >/dev/null
+            echo "----- SCREENSHOT native-screens/splash-$(printf %04d $MS) BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT native-screens/splash-$(printf %04d $MS) END -----"
+          done; fi
       # The exercise figures' contact sheets (FigureSheet.swift): the app draws every figure into
       # Documents/figures, 6 pages per theme; printed here like the shots, under figures/, for
       # tools/screens-from-log.py (it writes them into docs/swift/screens/figures/).
       - name: Draw the figure contact sheets
+        if: "!contains(env.PUSHED, '[shot ')"
         run: |
           DEV=$(xcrun simctl list devices | grep "Screens iPhone 14" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
           mkdir -p native-screens/figures
@@ -142,7 +162,7 @@ jobs:
   # and the strips are printed into the log like the screenshots (under tabs/).
   tabs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[tabs]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -160,12 +180,12 @@ jobs:
         working-directory: native
         run: |
           set -o pipefail
-          xcodebuild -project Pacemade.xcodeproj -scheme Pacemade -configuration Debug \
+          xcodebuild -project Uptempo.xcodeproj -scheme Uptempo -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|BUILD" | tail -40
       - name: Record the tab switches
         run: |
-          APP=$(find native/build/Build/Products -name "Pacemade.app" -path "*iphonesimulator*" | head -1)
+          APP=$(find native/build/Build/Products -name "Uptempo.app" -path "*iphonesimulator*" | head -1)
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r, key=lambda x: [int(p) for p in x['version'].split('.')])[-1]['identifier'])")
           DEV=$(xcrun simctl create "Tabs iPhone 14" com.apple.CoreSimulator.SimDeviceType.iPhone-14 "$RT")
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
@@ -213,7 +233,7 @@ jobs:
   # before the fix (-PMOldPress, a TapGesture beside each button), which should fail.
   taps:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[taps]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -235,13 +255,13 @@ jobs:
           echo "simulator $DEV on $RT"
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           set -o pipefail
-          xcodebuild build-for-testing -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
+          xcodebuild build-for-testing -project Uptempo.xcodeproj -scheme TapCheck -destination "id=$DEV" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../taps-build.log | grep -E "error:|BUILD|SUCCEEDED|FAILED" | tail -30
           set +e
           # The old buttons first (expected to fail), then the buttons as they are, which the job needs to pass.
           for RUN in before now; do
             if [ $RUN = before ]; then export TEST_RUNNER_TAPCHECK_OLD=1; else unset TEST_RUNNER_TAPCHECK_OLD; fi
-            xcodebuild test-without-building -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
+            xcodebuild test-without-building -project Uptempo.xcodeproj -scheme TapCheck -destination "id=$DEV" \
               -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO > ../taps-$RUN.log 2>&1
             CODE=$?
             grep -E "Test Case|error:|Testing failed|TEST |Reason|Underlying" ../taps-$RUN.log | grep -v "^ *export " | tail -40
@@ -263,7 +283,7 @@ jobs:
     # before testflight.yml (app = swift) signs and uploads it. Built twice, as that workflow can build
     # it: with the widget extension (the App Group set up), and without it (the widget's lines in
     # project.yml deleted, DOGFOOD_WIDGET=0).
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -278,12 +298,12 @@ jobs:
         working-directory: native
         run: |
           set -o pipefail
-          xcodebuild build -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
+          xcodebuild build -project Uptempo.xcodeproj -scheme Uptempo -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build-release CODE_SIGNING_ALLOWED=NO 2>&1 | tail -40
-          APP=$(find build-release/Build/Products/Release-iphoneos -maxdepth 1 -name "Pacemade.app" | head -1)
-          test -d "$APP/PlugIns/PacemadeWidget.appex" || { echo "::error::the widget is not embedded in the app"; exit 1; }
+          APP=$(find build-release/Build/Products/Release-iphoneos -maxdepth 1 -name "Uptempo.app" | head -1)
+          test -d "$APP/PlugIns/UptempoWidget.appex" || { echo "::error::the widget is not embedded in the app"; exit 1; }
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/PlugIns/PacemadeWidget.appex/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/PlugIns/UptempoWidget.appex/Info.plist"
           test -f "$APP/AppIcon60x60@2x.png" || ls "$APP" | head -40
           test -f "$APP/backup-sample.json" || { echo "::error::the made-up sample (Try with sample data) is not in the Release build"; exit 1; }
       - name: Build Release for iPhone without the widget (unsigned)
@@ -295,13 +315,13 @@ jobs:
           s = open("project.yml").read()
           s, n = re.subn(r"\n[ \t]*# widget:begin\n.*?\n[ \t]*# widget:end", "", s, flags=re.S)
           assert n == 3, n
-          assert "target: PacemadeWidget" not in s and "PacemadeWidget:" not in s and "application-groups" not in s
+          assert "target: UptempoWidget" not in s and "UptempoWidget:" not in s and "application-groups" not in s
           open("project.yml", "w").write(s)
           PY
           xcodegen generate
-          xcodebuild build -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
+          xcodebuild build -project Uptempo.xcodeproj -scheme Uptempo -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build-alone CODE_SIGNING_ALLOWED=NO 2>&1 | tail -20
-          APP=$(find build-alone/Build/Products/Release-iphoneos -maxdepth 1 -name "Pacemade.app" | head -1)
+          APP=$(find build-alone/Build/Products/Release-iphoneos -maxdepth 1 -name "Uptempo.app" | head -1)
           if [ -d "$APP/PlugIns" ]; then echo "::error::a widget is embedded"; exit 1; fi
 
   # The launch curtain (job curtain): runs on [curtain] or [shots] in the commit message, or by hand.
@@ -310,7 +330,7 @@ jobs:
   # docs/swift/screens/curtain/; tools/curtain-sheet.py makes the contact sheet).
   curtain:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[curtain]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -328,12 +348,12 @@ jobs:
         working-directory: native
         run: |
           set -o pipefail
-          xcodebuild -project Pacemade.xcodeproj -scheme Pacemade -configuration Debug \
+          xcodebuild -project Uptempo.xcodeproj -scheme Uptempo -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|BUILD" | tail -40
       - name: Film the launch curtain
         run: |
-          APP=$(find native/build/Build/Products -name "Pacemade.app" -path "*iphonesimulator*" | head -1)
+          APP=$(find native/build/Build/Products -name "Uptempo.app" -path "*iphonesimulator*" | head -1)
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r, key=lambda x: [int(p) for p in x['version'].split('.')])[-1]['identifier'])")
           DEV=$(xcrun simctl create "Curtain iPhone 14" com.apple.CoreSimulator.SimDeviceType.iPhone-14 "$RT")
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b

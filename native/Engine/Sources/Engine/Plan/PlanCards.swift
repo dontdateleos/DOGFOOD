@@ -108,7 +108,7 @@ extension Plan.Planner {
         guard runs.count >= 2, let last = runs.last else { return nil }
         let ld = last["date"].text
         if dayDiff(ld, today) > cn("LONGEST_RUN_FLAG_WINDOW_DAYS_FRESH") { return nil }
-        let since = shift(ld, -Int(cn("LONGEST_RUN_LOOKBACK_DAYS")))
+        let since = shift(ld, -JS.int(cn("LONGEST_RUN_LOOKBACK_DAYS")))
         let prior = runs.dropLast().filter { $0["date"].text >= since && $0["date"].text < ld }
         guard let longest = prior.map({ $0["distanceKm"].number }).max() else { return nil }
         let km = last["distanceKm"].number
@@ -118,7 +118,7 @@ extension Plan.Planner {
 
     /// checkRunIntensityShare: hard running over 35% of the last two weeks' running time (three runs or more).
     func checkRunIntensityShare() -> Double? {
-        let since = shift(today, -Int(cn("RUN_INTENSITY_WINDOW_DAYS")))
+        let since = shift(today, -JS.int(cn("RUN_INTENSITY_WINDOW_DAYS")))
         let runs = allSessions().filter { $0["type"] == "run" && $0["date"].text >= since && $0["durationMin"].number > 0 }
         if Double(runs.count) < cn("RUN_INTENSITY_MIN_RUNS") { return nil }
         let hardTypes = c("VALIDATOR_QUALITY_RUN_TYPES").strs.filter { $0 != "long" }
@@ -144,6 +144,7 @@ extension Plan.Planner {
     /// baseline, HRV down three days running, under six hours' sleep, a heavy leg day or a
     /// condensed session yesterday.
     func checkHardSessionReadiness(_ entry: PV, fmt: (Double, Int) -> String) -> (runType: String, slot: String, reasons: [String])? {
+        if recoveryOff { return nil }
         var type: String? = nil, slot = ""
         let hard = c("HARD_RUN_TYPES").strs
         for sl in ["am", "pm"] {
@@ -231,7 +232,7 @@ extension Plan.Planner {
             out.append("Nothing missed.")
         }
         let pos = getBlockPosition(dates[0])
-        let title = isDeloadPosition(pos.weekInBlock, pos.length)
+        let title = isDeloadPosition(pos.weekInBlock, pos)
             ? "Deload week closed \u{00B7} block \(pos.blocksCompleted + 1)"
             : "Week \(pos.weekInBlock) of \(pos.length) closed \u{00B7} block \(pos.blocksCompleted + 1)"
         return Review(title: title, signals: out)
@@ -241,7 +242,7 @@ extension Plan.Planner {
     func blockReviewCard() -> Review? {
         if Day.weekdayMon0(today) != 6 { return nil }
         let pos = getBlockPosition(today)
-        if !isDeloadPosition(pos.weekInBlock, pos.length) { return nil }
+        if !isDeloadPosition(pos.weekInBlock, pos) { return nil }
         let weeks = (-(pos.length - 1)...0).map { weekDatesForOffset($0) }
         let inBlock = Set(weeks.flatMap { $0 })
         let all = allSessions()
@@ -297,7 +298,7 @@ extension Plan.Planner {
         if age < 0 || Double(age) < cn("MOBILITY_RETEST_FLOOR_DAYS") { return nil }
         var reasons: [String] = []
         let pos = getBlockPosition(today)
-        if Day.weekdayMon0(today) == 6 && isDeloadPosition(pos.weekInBlock, pos.length) {
+        if Day.weekdayMon0(today) == 6 && isDeloadPosition(pos.weekInBlock, pos) {
             reasons.append("Last day of a deload \u{2014} rested, and on the \(pos.length)-week rhythm the block already runs.")
         }
         let moved = (currentGoals(today)?["skillGoals"].arr ?? []).filter { sg in
@@ -327,7 +328,7 @@ extension Plan.Planner {
         let early = pos.started && getBlockConfig().early[pos.start].truthy
         guard pos.started && !early else { return (false, nil, pos.start) }
         let n = pos.weekInBlock + 1
-        if n == pos.length && isDeloadPosition(pos.length, pos.length) { return (true, nil, pos.start) }
+        if n == pos.length && isDeloadPosition(pos.length, pos) { return (true, nil, pos.start) }
         if Double(n) >= cn("BLOCK_LENGTH_MIN") && n < pos.length { return (false, n, pos.start) }
         return (false, nil, pos.start)
     }

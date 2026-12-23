@@ -57,6 +57,9 @@ public enum Figures {
         let rules: [(NSRegularExpression, String)]
         var cache: [String: String?] = [:]
         var fits: [String: String] = [:]
+        /// FigureForms.swift: how strongly an id's fault is posed, and the front views' boxes.
+        var faultGains: [String: Double] = [:]
+        var frontFits: [String: String] = [:]
         let lock = NSLock()
 
         public init(json data: Data) throws {
@@ -202,6 +205,20 @@ public enum Figures {
         let c = (t + offset).truncatingRemainder(dividingBy: sweep * 2) / sweep
         let k = c < 1 ? c : 2 - c
         return ease(min(1, max(0, (k - 0.12) / 0.76)))
+    }
+    /// Where a loop is t seconds after it began, played at `speed` (0.5: half speed): k, and whether
+    /// the figure is on its way back. A screen that shows where in the rep a figure is (a track, the
+    /// cue for this part) works it out with this from the same start time the figure was given.
+    public static func loop(at t: Double, speed: Double = 1) -> (k: Double, returning: Bool) {
+        let x = max(0, t) * speed
+        return (k(at: x), x.truncatingRemainder(dividingBy: sweep * 2) >= sweep)
+    }
+    /// The time into a loop at which a figure going out (or coming back) is at k: where to start
+    /// the clock from so that play carries on from a place chosen by hand.
+    public static func time(forK k: Double, returning: Bool = false) -> Double {
+        let e = min(1, max(0, k)), x = e < 0.5 ? (e / 2).squareRoot() : 1 - ((1 - e) / 2).squareRoot()
+        let c = 0.12 + 0.76 * x
+        return (returning ? 2 - c : c) * sweep
     }
     /// The web redraws a moving figure at most every 66 ms.
     public static let frame = 0.066

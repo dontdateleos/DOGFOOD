@@ -178,9 +178,8 @@ public enum CoachSync {
 public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
                                 "training_setup": "Training setup", "injury_add": "New injury"]
-    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "bodyweightMobility": "bool",
-                                              "useSupersets": "bool", "useDropSets": "bool", "finishers": "bool", "runnerLift": "bool", "growth": "bool",
-                                              "availableDays": "days"]
+    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
+                                              "availableDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
     public struct Change {
@@ -194,7 +193,22 @@ public enum CoachChange {
         public var bad: String?
     }
 
-    static func okDate(_ d: String?) -> Bool { d?.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil }
+    /// A real calendar date and nothing else ("2026-99-99" or a date with a line break after it is not one).
+    static func okDate(_ d: String?) -> Bool { d.map { KeyCatalog.isRealDate($0) } ?? false }
+
+    /// The rows kept as waiting: not the ones already answered, twenty at most, and none bigger than a change
+    /// can be. The coach's note is cut to the longest text the app keeps.
+    public static func keep(_ rows: [JSONObject], answered: Set<String>) -> String {
+        var out: [JSONValue] = []
+        for var r in rows where !answered.contains(r.string("id") ?? "") {
+            if case .string(let n)? = r["note"], n.count > PersonalSync.maxText { r["note"] = .string(String(n.prefix(PersonalSync.maxText))) }
+            if JSONWriter.compact(.object(r)).utf8.count > maxRowBytes { continue }
+            out.append(.object(r))
+            if out.count == 20 { break }
+        }
+        return JSONWriter.compact(.array(out))
+    }
+    static let maxRowBytes = 64_000
     static func num(_ v: JSONValue?) -> Double? { v?.lenientNumber.flatMap { $0.isFinite ? $0 : nil } }
     static func show(_ v: JSONValue?) -> String { v.map { $0 == .null ? "\u{2014}" : JSONWriter.compact($0) } ?? "\u{2014}" }
 
@@ -290,7 +304,7 @@ public enum CoachChange {
         default:
             bad = "Unknown change type"
         }
-        return Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? type, note: p.string("note") ?? "", lines: L, writes: W, bad: bad)
+        return Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? String(type.prefix(60)), note: String((p.string("note") ?? "").prefix(PersonalSync.maxText)), lines: L, writes: W, bad: bad)
     }
 }
 

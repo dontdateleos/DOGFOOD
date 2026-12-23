@@ -107,14 +107,21 @@ enum NativeBridge {
     /// The day the Low Charge note last went (device state: notifications are this phone's).
     static let lowChargeDayKey = "pm.lowChargeDay"
 
-    /// Pull to refresh on Recover and Fuel: Apple Health read now (waiting out a read already
+    /// Pull to refresh on every tab: Apple Health read now (waiting out a read already
     /// under way), then Charge, the widget and the reminders from what came in.
     static func pullRefresh(_ app: AppModel) async {
         let h = HealthReader.shared
         var waited = 0
         while h.busy && waited < 40 { try? await Task.sleep(for: .milliseconds(250)); waited += 1 }
-        if let say = await h.sync(app, days: 3) { app.showToast(say) }
+        let said = await h.sync(app, days: 3)
+        // The coach's plan and the backup too, so a pull on any tab brings everything in.
+        await app.coachRun(force: true)
+        let backed = await app.backupRun()
         refresh(app, now: true)
+        // The spinner can sit under a tab's band, so the pull always says it finished.
+        app.showToast(said ?? (h.connected && h.lastFailed ? "Apple Health could not be read. Try again in a moment."
+                               : !backed && app.backupOffline ? "Up to date. No connection for the backup."
+                               : !backed && !app.backupMessage.isEmpty ? "Up to date, but not backed up. See Settings \u{203A} Account." : "Up to date"))
     }
 
     static var sharedDefaults: UserDefaults { UserDefaults(suiteName: WidgetSnapshot.group) ?? .standard }
@@ -137,12 +144,21 @@ enum NativeBridge {
     }
 
     static func open(_ link: DeepLink, app: AppModel) {
-        app.sheet = nil
+        // Before set-up a link opens nothing: the first run stays where it is, on Train.
+        guard Onboarding.isSetUp(app.records) else {
+            if app.tab != .train { app.tab = .train }
+            return
+        }
+        // Whatever lies over the tabs goes, so the link is never opened behind it (a session being
+        // logged stays: it is what you are doing).
+        app.sheet = nil; app.trainSheet = nil; app.trackPage = nil; app.buildPage = nil
+        app.settingsOpen = false; app.settingsPath = []; app.reviewOpen = false; app.sessionDone = nil
         switch link {
         case .recover:
-            app.switchTab(.recover)
+            app.switchTab(.recover); app.recoverOpens += 1
         case .today, .session, .review:
             app.switchTab(.train)
+            if link == .today { app.trainWeek = false }
             if link == .review {
                 // The week in review over Train's Week, as the old app opened it 450 ms on.
                 app.trainWeek = true; app.markFresh()
@@ -227,11 +243,35 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     func scheduleBedtime(_ a: BedtimeAdvice?, records: RecordBag, day: AppDay) async {
         guard ReminderTimes.bedtimeOn(records) else { cancel("bedtime"); return }
         cancel("bedtime")
+        // Tonight's was already asked for on Recover: one is enough.
+        if Self.tonightSet(day.today) != nil { return }
         guard let a else { return }
         let at = ReminderTimes.bedtime(a, day: day)
         guard at > Date().timeIntervalSince1970 * 1000 else { return }
         let t = ReminderTimes.bedtimeText(a)
         await schedule(id: "bedtime", title: t.title, body: t.body, atMs: at, link: "today")
+    }
+
+    private static let tonightKey = "pm.bedTonight"
+    static func clearTonight() { UserDefaults.standard.removeObject(forKey: tonightKey) }
+    /// The clock tonight's own reminder is set for ("22:05"), if it is.
+    static func tonightSet(_ today: String) -> String? {
+        let p = (UserDefaults.standard.string(forKey: tonightKey) ?? "").split(separator: "|").map(String.init)
+        return p.count == 2 && p[0] == today ? p[1] : nil
+    }
+    /// Remind me, beside Tonight on Recover: tonight's bedtime, once. A second tap takes it back.
+    func remindTonight(bed: String, day: AppDay) async -> String {
+        if Self.tonightSet(day.today) != nil {
+            cancel("bedtimeTonight"); UserDefaults.standard.removeObject(forKey: Self.tonightKey)
+            return "Reminder off"
+        }
+        guard let t = ReminderTimes.tonight(bed: bed, day: day), t.atMs > Date().timeIntervalSince1970 * 1000 + 1000 else { return "It is nearly bedtime already" }
+        let r = await permission(ask: true)
+        guard r.granted else { return r.denied ? "Notifications are off for Uptempo: turn them on in the iPhone\u{2019}s Settings" : "No reminder set" }
+        cancel("bedtime")
+        guard await schedule(id: "bedtimeTonight", title: "Bed by \(bed)", body: "Half an hour to go.", atMs: t.atMs, link: "today") else { return "No reminder set" }
+        UserDefaults.standard.set("\(day.today)|\(t.clock)", forKey: Self.tonightKey)
+        return "Reminder set for \(t.clock)"
     }
 
     /// The "Remind me at hh:mm" offer: asks, and on yes switches the bedtime reminder on and

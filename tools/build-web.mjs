@@ -1,7 +1,7 @@
 /* Copies the web app into www/, the folder Capacitor bundles into the iPhone app.
    The app is one file plus its icons, manifest, service worker and launch images; everything
    else in the repo (tools, spec, the native project itself) stays out of the bundle.
-   Run: node tools/build-web.mjs   (or npm run ios:sync, which also copies it into Xcode) */
+   Run: node tools/build-web.mjs */
 import { cpSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

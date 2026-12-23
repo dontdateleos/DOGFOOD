@@ -89,6 +89,10 @@ final class HealthWriter {
         case "conditioning": return .highIntensityIntervalTraining
         case "walk": return .walking
         case "cycle": return .cycling
+        case "stairs": return .stairClimbing
+        case "row": return .rowing
+        case "elliptical": return .elliptical
+        case "swim": return .swimming
         default: return .mixedCardio
         }
     }
@@ -177,7 +181,7 @@ final class HealthWriter {
 
     /// Asks Health to say when sleep, heart rate, weight, steps or workouts change; each change is
     /// read (three days) and the widget is handed the new Charge, at most once a minute (new sleep
-    /// always). Started at launch (PacemadeApp.init), so a background wake is heard: with the
+    /// always). Started at launch (UptempoApp.init), so a background wake is heard: with the
     /// background-delivery entitlement, Health wakes the app as soon as sleep arrives and the Low
     /// Charge note can go while the app is closed (NativeBridge.refresh). iOS is told the wake is
     /// done once, always: when the read and the note are through, or after 25 s, or at once on an error.

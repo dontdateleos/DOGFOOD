@@ -75,7 +75,7 @@ public struct Units: Equatable, Sendable {
     /// "5:30/km", "8:51/mi"; nil without both.
     public func pace(km: Double?, minutes: Double?) -> String? {
         guard let km, km > 0, let minutes, minutes > 0 else { return nil }
-        let t = Int(paceSeconds(perKm: JS.round(minutes / km * 60)))
+        let t = Whole.int(paceSeconds(perKm: JS.round(minutes / km * 60)))
         return "\(t / 60):" + String(format: "%02d", t % 60) + perD
     }
 
@@ -114,13 +114,15 @@ public struct Units: Equatable, Sendable {
     public func jumpKg(_ kgJump: Double) -> Double { lb ? (kgJump >= 5 ? 10 : 5) * Self.kgPerLb : kgJump }
 
     /// "20 kg bar + 25 + 15 + 2.5 each side" for a barbell weight; in lb "45 lb bar + 45 + 25
-    /// each side". `minPlate` is in kg (the smallest plate the jump allows).
+    /// each side". `minPlate` is in kg (the smallest plate the jump allows). Nil when they can't make it.
     public func plates(_ kg: Double, minPlate: Double) -> String? {
         let bar = lb ? 45.0 : 20.0, total = lb ? (shownWeight(kg) * 2).rounded() / 2 : kg
         let set: [Double] = lb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
         let least = lb ? (minPlate >= 2.5 ? 5 : 2.5) : minPlate
         var side = (total - bar) / 2, out: [String] = []
         if side > 0 { for p in set where p >= least { while side >= p - 1e-9 { out.append(JS.str(p)); side -= p } } }
+        // Plates that do not add up to the weight say nothing.
+        if side > 0.001 { return nil }
         return out.isEmpty ? (total > 0 && total <= bar ? "Bar only" : nil) : "\(JS.str(bar)) \(w) bar + " + out.joined(separator: " + ") + " each side"
     }
 
@@ -158,7 +160,7 @@ public struct Units: Equatable, Sendable {
         if mi && t.range(of: "km", options: .caseInsensitive) != nil {
             // Paces: "5:30/km", "5:30 /km", "6 min/km".
             t = Self.sub(t, #"(\d+):(\d{2})(\s?)/\s?km\b"#) { g in
-                let s = Int(JS.round((Double(g[1])! * 60 + Double(g[2])!) * Self.kmPerMi))
+                let s = Whole.int(JS.round((Double(g[1])! * 60 + Double(g[2])!) * Self.kmPerMi))
                 return "\(s / 60):" + String(format: "%02d", s % 60) + g[3] + "/mi"
             }
             t = Self.sub(t, #"(\d+(?:\.\d+)?)(\s?)min/km\b"#) { g in Self.round1(Double(g[1])! * Self.kmPerMi) + g[2] + "min/mi" }

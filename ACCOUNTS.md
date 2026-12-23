@@ -1,8 +1,8 @@
 # Accounts: the plan
 
-The first plan, kept for its reasons and Apple's rules on health data. Optional account backup has since been
-built in the Swift app (`native/App/CloudBackupRun.swift`, `SyncClient.swift`, `Sync/`); where this differs, the
-code and the privacy policy are right.
+Built in December 2026 as Settings › Account & backup, with email and password sign-in and the backup
+encrypted on the phone. This is the plan from before it, kept for its ground rules, which still hold;
+where it describes the code it means the old web app.
 
 ## What an account is for
 

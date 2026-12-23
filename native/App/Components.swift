@@ -10,18 +10,6 @@ struct LogoMark: Shape {
     func path(in r: CGRect) -> Path { ContourMarkShape().path(in: r) }
 }
 
-/// The settings button's sliders, viewBox 24 × 24.
-struct SlidersIcon: Shape {
-    func path(in r: CGRect) -> Path {
-        let s = r.width / 24
-        func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: r.minX + x * s, y: r.minY + y * s, width: w * s, height: h * s) }
-        var p = Path()
-        for y in [5, 10.8, 16.6] as [CGFloat] { p.addRoundedRect(in: rr(2, y, 20, 2.4), cornerSize: CGSize(width: 1.2 * s, height: 1.2 * s)) }
-        for (x, y) in [(8, 6.2), (16, 12), (9, 17.8)] as [(CGFloat, CGFloat)] { p.addEllipse(in: rr(x - 3.2, y - 3.2, 6.4, 6.4)) }
-        return p
-    }
-}
-
 /// The session-type icons on the Strength / Run / Mobility pills, viewBox 24 × 24.
 struct TypeIcon: View {
     let type: String
@@ -119,20 +107,30 @@ struct PillButton: View {
     let title: String
     let theme: Theme
     var size: PillSize = .standard
+    /// The side padding: less where three share a row.
+    var pad: CGFloat = 22
     let action: () -> Void
     private var maxWidth: CGFloat? { size.fullWidth ? .infinity : nil }
     var body: some View {
         Button(action: action) {
             Text(title.uppercased())
                 .studio(size.textSize, 500, tracking: size.tracking)
-                .foregroundStyle(theme.paper)
-                .padding(.horizontal, 22)
+                .foregroundStyle(theme.pillWords).lineLimit(1)
+                .padding(.horizontal, pad)
                 .frame(maxWidth: maxWidth)
                 .frame(height: size.height)
-                .background(Capsule().fill(theme.ink))
+                .background(Capsule().fill(theme.pill).aboveLines())
+                .tapArea(max(0, (44 - size.height) / 2))
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel(title)
+    }
+}
+
+extension View {
+    /// More room for the finger above and below, without changing the layout (inside a button's label).
+    func tapArea(_ extra: CGFloat) -> some View {
+        padding(.vertical, extra).contentShape(Rectangle()).padding(.vertical, -extra)
     }
 }
 
@@ -202,7 +200,7 @@ struct ChipLabel: View {
             .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 36)
             .background(Capsule().fill(back))
             .overlay(Capsule().strokeBorder(edge, lineWidth: edgeWidth))
-            .contentShape(Capsule())
+            .tapArea(4)
     }
 }
 

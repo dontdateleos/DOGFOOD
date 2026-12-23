@@ -165,7 +165,7 @@ extension LogSheet.Lift {
         guard i >= 0, i < lastReps.count else { return nil }
         let r = JS.str(lastReps[i])
         if let w = lastKgAt(i), w > 0 { return "Last \(units.weightNumber(w)) \u{00D7} \(r)" }
-        return "Last \(r) reps"
+        return "Last \(r) \(repUnit)"
     }
 
     /// The lift's head: "Last time 97.5 kg × 5, 5, 5, 4, 4".
@@ -175,7 +175,7 @@ extension LogSheet.Lift {
         let ws = lastReps.indices.map { lastKgAt($0) ?? 0 }
         let top = ws.max() ?? 0
         var head: String
-        if top <= 0 { head = "Last time \(reps.joined(separator: ", ")) reps" }
+        if top <= 0 { head = "Last time \(reps.joined(separator: ", ")) \(repUnit)" }
         else if Set(ws).count == 1 { head = "Last time \(units.weight(top)) \u{00D7} \(reps.joined(separator: ", "))" }
         else { head = "Last time " + zip(ws, reps).map { "\(units.weightNumber($0)) \u{00D7} \($1)" }.joined(separator: ", ") }
         // The aim line above already says today's change ("↑ +2.5 vs last"), so no second one here.
@@ -271,7 +271,7 @@ public struct TestDue: Equatable {
     /// Each logged set of the lift: (reps, kg), from the per-set lists when there are any.
     static func sets(_ e: JSONObject) -> [(reps: Double, kg: Double)] {
         guard e.bool("repsPrefilled") != true else { return [] }
-        let rs = (e.numbers("repsPerSet") ?? []).isEmpty ? Array(repeating: e.number("reps") ?? 0, count: max(1, Int(e.number("sets") ?? 1))) : e.numbers("repsPerSet")!
+        let rs = (e.numbers("repsPerSet") ?? []).isEmpty ? Array(repeating: e.number("reps") ?? 0, count: Whole.int(e.number("sets") ?? 1, 1...LogSheet.mostSets)) : e.numbers("repsPerSet")!
         let ws = (e.numbers("weightPerSet") ?? []).isEmpty ? [e.number("weight") ?? 0] : e.numbers("weightPerSet")!
         return rs.enumerated().map { ($0.element, ws[min($0.offset, ws.count - 1)]) }
     }
@@ -374,7 +374,7 @@ public struct TestDue: Equatable {
     }
     static func dayWord(_ d: String, today: String) -> String {
         let n = Day.between(today, d)
-        return n == 0 ? "today" : n == 1 ? "tomorrow" : Day.names[Day.weekdayMon0(d)]
+        return n == 0 ? "today" : n == 1 ? "tomorrow" : (n >= 7 ? "next " : "") + Day.names[Day.weekdayMon0(d)]
     }
 }
 

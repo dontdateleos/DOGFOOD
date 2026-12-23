@@ -2,8 +2,7 @@ import Foundation
 import Engine
 
 /* MORE EXERCISES, for logging and looking up (the owner's ask, 2026-12-23): the ones people do that
-   the plan's library does not have, with how-to in our own words, and lift by lift how-to for the
-   library's main ones (the lists in tools/exercises; tools/exercises-build.mjs makes the app's
+   the plan's library does not have, with how-to in our own words (the list in tools/exercises; tools/exercises-build.mjs makes the app's
    Resources/exercises.json). The planner never sees these: a plan is still drawn from the library
    alone, so adding one here changes nobody's plan. */
 public struct ExerciseCatalog {
@@ -15,19 +14,16 @@ public struct ExerciseCatalog {
             LibraryExercise(name: name, area: area, secondaryArea: secondaryArea, movement: movement, equipment: equipment, aliases: aliases)
         }
     }
-    public struct How: Decodable, Equatable { public var cues: [String], bad: String }
-    private struct File: Decodable { var exercises: [Item]; var cues: [String: How] }
+    private struct File: Decodable { var exercises: [Item] }
 
     public let items: [Item]
-    /// How-to for the library's own lifts, by id.
-    public let cues: [String: How]
     private let byName: [String: Int]
 
-    public init() { items = []; cues = [:]; byName = [:] }
+    public init() { items = []; byName = [:] }
     /// From the app's exercises.json; an unreadable file adds nothing.
     public init(json: Data) {
-        let f = (try? JSONDecoder().decode(File.self, from: json)) ?? File(exercises: [], cues: [:])
-        items = f.exercises; cues = f.cues
+        let f = (try? JSONDecoder().decode(File.self, from: json)) ?? File(exercises: [])
+        items = f.exercises
         var by: [String: Int] = [:]
         for (i, x) in f.exercises.enumerated() { for n in [x.name] + x.aliases where by[LibraryGuess.norm(n)] == nil { by[LibraryGuess.norm(n)] = i } }
         byName = by
@@ -60,7 +56,7 @@ public extension EngineContent {
 
 /* LIFTS WE DON'T HAVE (off unless switched on in Settings › Backup & data). When someone adds a lift by
    typing a name the app does not know, the name alone can be sent, so the ones asked for often can be
-   looked at and added: no account, no sets, weights, day or time (Sync/supabase-6.sql keeps a name and
+   looked at and added: no account, no sets, weights, day or time (Sync/supabase-7.sql keeps a name and
    a count). This decides whether a typed name is worth sending, and tidies it. */
 public enum LiftWanted {
     /// UserDefaults: true when the owner of the phone has switched it on.

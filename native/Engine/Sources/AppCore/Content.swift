@@ -19,7 +19,7 @@ public struct EngineContent {
     /// ("libraries"), key order kept. Constants are .undef without the constants file.
     public let planConstants: Plan.V
     public let planLibraries: Plan.V
-    /// More exercises for logging and looking up, and lift by lift how-to; the planner never reads it.
+    /// More exercises for logging and looking up; the planner never reads it.
     public let catalog: ExerciseCatalog
     /// SR_COMPONENT_LABELS: what each part of the score is called (empty without the constants).
     public var componentLabels: [String: String] {

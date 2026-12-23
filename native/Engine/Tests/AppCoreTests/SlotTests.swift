@@ -7,7 +7,7 @@ import StoreCore
 /* Two sessions on one day, against spec/golden-slots.json: the made-up sample with an upper-body
    lift added in today's evening slot. Each case changes a few records on top of the sample, then
    asks which session each way in finds (findLoggedSession, todaysBlockAnySlot, freeSlotOn, the
-   floating button and the strip), or opens one slot in the log sheet and saves it, and must write
+   floating button), or opens one slot in the log sheet and saves it, and must write
    exactly what the old app wrote. The web's answers come from the running app (tools/spec-cases.js
    via tools/spec-dump.mjs), never by hand. */
 final class SlotTests: XCTestCase {
@@ -57,13 +57,10 @@ final class SlotTests: XCTestCase {
         let card = Self.today(r, type: "strength")
         XCTAssertEqual(card.block != nil ? card.slot : nil, s(w["typeSlot"]), "\(name) getTodaysBlockAndSlotForType", file: file, line: line)
         XCTAssertEqual(Today.freeSlot(r, date: Self.T), s(w["freeSlot"]), "\(name) freeSlotOn", file: file, line: line)
-        XCTAssertEqual(card.fabSlot, s(w["anySlot"]) ?? s(w["freeSlot"]), "\(name) the floating button's slot", file: file, line: line)
+        XCTAssertEqual(card.slot, s(w["anySlot"]) ?? s(w["freeSlot"]), "\(name) the floating button's slot", file: file, line: line)
         let fab = w.object("fab")!
         XCTAssertEqual(TrainMore.fabWord(card), fab.string("word"), "\(name) fab word", file: file, line: line)
         XCTAssertEqual(TrainMore.holdArmed(card), fab.bool("armed"), "\(name) hold armed", file: file, line: line)
-        // The strip only shows once logging has started or a lift is saved; before that the web's
-        // (hidden) strip reads "Swipe down to log workout".
-        XCTAssertEqual(TrainMore.strip(card) ?? "Swipe down to log workout", w.string("strip"), "\(name) strip", file: file, line: line)
         // The log sheet opened on each slot edits that slot's own session.
         for sl in ["am", "pm"] where r.object("weekplan:\(Self.T):\(sl)")?.string("type") == "strength" {
             XCTAssertEqual(Self.today(r, slot: sl).loggedKey, s(f[sl]), "\(name) sheet on \(sl)", file: file, line: line)
@@ -79,7 +76,7 @@ final class SlotTests: XCTestCase {
 
     // MARK: Save on one slot
 
-    func checkSaves(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+    func checkSaves(_ name: String, partly: Bool = false, reps: [String: Double] = [:], kg: [String: Double] = [:], file: StaticString = #filePath, line: UInt = #line) {
         let c = Self.cases(name), r = Self.records(c)
         for s in (c["saves"]?.array ?? []).compactMap(\.object) {
             let want = s.object("writes")!
@@ -89,13 +86,20 @@ final class SlotTests: XCTestCase {
             // The morning score the web recorded with the session (its own readiness model).
             let ms = want.first { $0.key.hasPrefix("training:") }?.value.string
                 .flatMap { try? JSONParser.parse($0).object?.number("morningScore") }
-            checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: want, "\(name) \(slot)", file: file, line: line)
+            checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: Self.now(want, partly: partly, reps: reps, kg: kg), "\(name) \(slot)", file: file, line: line)
         }
     }
-    func testSaveEvening() { checkSaves("save evening") }
-    func testSaveEveningAgain() { checkSaves("save evening again") }
-    func testSaveMorningAfterEvening() { checkSaves("save morning after evening") }
-    func testSaveEveningMorningRun() { checkSaves("save evening, morning run") }
+    /// The web's writes with the lifts nobody ticked as this app saves them (WebLifting).
+    static func now(_ want: JSONObject, partly: Bool = false, reps: [String: Double] = [:], kg: [String: Double] = [:]) -> JSONObject {
+        var o = want
+        for m in want { if let v = m.value.string.flatMap({ try? JSONParser.parse($0) }) { o[m.key] = .string(WebLifting.now(v, partly: partly, reps: reps, kg: kg).description) } }
+        return o
+    }
+    /// Bench Press: 6 × 77.5 last time, so 7 × 77.5; the old app wrote 5 × 75, eased for a Charge of 12.
+    func testSaveEvening() { checkSaves("save evening", reps: ["Bench Press": 7], kg: ["Bench Press": 77.5]) }
+    func testSaveEveningAgain() { checkSaves("save evening again", partly: true) }
+    func testSaveMorningAfterEvening() { checkSaves("save morning after evening", reps: ["Back Squat": 6]) }
+    func testSaveEveningMorningRun() { checkSaves("save evening, morning run", reps: ["Bench Press": 7], kg: ["Bench Press": 77.5]) }
 
     /// The old code: the card's Today (no slot) took the first lift, so saving "the evening"
     /// overwrote the morning's record. A slot given is the slot saved.
@@ -114,10 +118,10 @@ final class SlotTests: XCTestCase {
         let c = Self.cases("hold to log"), r = Self.records(c)
         let card = Self.today(r)
         XCTAssertTrue(TrainMore.holdArmed(card))
-        let t = Self.today(r, slot: TrainMore.fabTarget(card)!.slot)
+        let t = Self.today(r, slot: card.slot)
         let want = c.object("writes")!
         let ms = want.first { $0.key.hasPrefix("training:") }?.value.string.flatMap { try? JSONParser.parse($0).object?.number("morningScore") }
-        checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: want, "hold to log")
+        checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: Self.now(want, reps: ["Back Squat": 6]), "hold to log")
     }
 
     func checkSkip(_ name: String, type: String) {

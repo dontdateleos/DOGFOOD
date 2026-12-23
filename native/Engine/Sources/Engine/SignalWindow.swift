@@ -21,9 +21,11 @@ public struct SignalEntry: Decodable {
     public var wakeClock: String?, bedClock: String?
     /// Runs and other workouts Apple Health recorded that morning's day (appleRuns, appleWorkouts).
     public var appleRuns: [HealthWorkout]?, appleWorkouts: [HealthWorkout]?
+    /// The watch or ring the night came from.
+    public var sleepSource: String?
     public init() {}
     enum K: String, CodingKey {
-        case appleRuns, appleWorkouts
+        case appleRuns, appleWorkouts, sleepSource
         case durationHrs, wakeTimeOura, wakeTimeGarmin, awakeMin, restingHR, respiratoryRate, temperatureDeviation, spo2
         case hrvApple, hrvGarmin, hrvOura, unwell, alcohol, tagStress, tagTravel, tagCaffeine, steps, hrNadirFrac, wakeClock, bedClock
     }
@@ -37,6 +39,7 @@ public struct SignalEntry: Decodable {
         // typeof x === 'string' in the app: a number here is not a clock.
         wakeClock = try? c.decodeIfPresent(String.self, forKey: .wakeClock)
         bedClock = try? c.decodeIfPresent(String.self, forKey: .bedClock)
+        sleepSource = c.str(.sleepSource)
         appleRuns = HealthWorkout.list(c, .appleRuns); appleWorkouts = HealthWorkout.list(c, .appleWorkouts)
     }
     /// awakeOf: the ring, then the watch, then Health's sleep stages.
@@ -182,6 +185,15 @@ public struct SignalInputs {
     public mutating func useGuess(_ g: LibraryGuess) { guess = { n in g(n).map { ($0.exerciseId, $0.primary) } } }
     /// The calendar day the app thinks is today (todayStr), for an age from the birth year.
     public var today: String
+    /// The app's own rules where they part from the web app's (the web's answers are still checked
+    /// without them): a night with nothing recorded counts as your usual, not as perfect; a new
+    /// watch is lined up with the old one; jet lag goes the short way round and wears off; cool skin
+    /// or slow breathing is not strain; a very steady heart rate does not make one beat matter; small
+    /// shifts in the strain check hold the score back less.
+    public var ownRules = false
+    /// The first day of each period, oldest first: only filled when the person has turned on a
+    /// normal that follows the cycle (Cycle). Empty: one baseline, as before.
+    public var cycleStarts: [String] = []
     public var library: ExerciseLibrary
     public init(today: String, library: ExerciseLibrary) { self.today = today; self.library = library }
 }
@@ -216,6 +228,9 @@ public struct SignalWindow {
     public var observedNights: Int
     public var windowNights: Int
     public var completeness: Double
+    /// Each day's training, every session in units of your typical one of its kind.
+    public var loadByDate: [String: Double] = [:]
+    public var ownRules = false
 
     /// The part the illness radar reads.
     public var illnessWindow: Illness.Window {
@@ -238,6 +253,9 @@ public enum Signal {
     public static let debtDays = 14, debtDecay = 0.9, debtRepay = 0.5, debtHPerZ = 6.0, debtMaxZ = 0.5
     public static let runAreas = ["quads_knees", "hamstrings", "calves", "glutes", "ankles"]
     public static let e1rmRirCap = 4.0, e1rmMaxReps = 10.0
+
+    /// A time-zone difference in hours the short way round the world: 23 ahead is 1 behind.
+    public static func shortWay(_ hours: Double) -> Double { hours > 12 ? hours - 24 : hours < -12 ? hours + 24 : hours }
 
     // MARK: small statistics, as the app writes them
 
@@ -276,7 +294,8 @@ public enum Signal {
 
     /// normaliseChannel.
     static func normalise(_ values: [Double?], log: Bool = false, mask: [Bool]? = nil, twoSided: Bool = false,
-                          upperOnly: Bool = false, negativeOnly: Bool = false, invert: Bool = false, deadband: Double? = nil) -> SignalChannel {
+                          upperOnly: Bool = false, negativeOnly: Bool = false, invert: Bool = false, deadband: Double? = nil,
+                          leastSpread: Double? = nil) -> SignalChannel {
         guard values.contains(where: { $0 != nil && !$0!.isNaN }) else { return .off }
         let t: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : (log ? Foundation.log($0) : $0) } }
         let tObs = t.enumerated().compactMap { i, v in v != nil && !(mask?[i] ?? false) ? v : nil }
@@ -288,6 +307,7 @@ public enum Signal {
             let s = (tObs.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(max(1, tObs.count - 1))).squareRoot()
             sigma = (s == 0 || s.isNaN) ? nil : s
         }
+        if let least = leastSpread { sigma = max(sigma ?? 0, least) }
         guard let sigma, let mu, !tObs.isEmpty else { var c = SignalChannel.off; c.n = tObs.count; return c }
         let last = t.last { $0 != nil }!!
         let rho = lag1Autocorr(tObs)
@@ -325,11 +345,11 @@ public enum Signal {
         return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last, zAcute: last, available: true, zSeries: series, zAcuteSeries: series)
     }
     /// bandedChannel: anything inside the band reads zero; each `scale` beyond it one unit down.
-    static func banded(_ values: [Double?], band: Double, scale: Double, mask: [Bool], centre: Double? = nil) -> SignalChannel {
+    static func banded(_ values: [Double?], band: Double, scale: Double, mask: [Bool], centre: Double? = nil, upper: Bool = false) -> SignalChannel {
         let obs = values.enumerated().compactMap { i, v in v != nil && !v!.isNaN && !mask[i] ? v : nil }
         guard obs.count >= 5 else { var c = SignalChannel.off; c.n = obs.count; return c }
         let mu = centre ?? JS.median(obs)!
-        let shaped: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : max(-clampZ, -max(0, abs($0 - mu) - band) / scale) } }
+        let shaped: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : max(-clampZ, -max(0, (upper ? $0 - mu : abs($0 - mu)) - band) / scale) } }
         let last = shaped.last { $0 != nil } ?? nil
         let M = min(1, Double(obs.count) / 14)
         return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last ?? 0, zAcute: last ?? 0, available: true, zSeries: shaped, zAcuteSeries: shaped)
@@ -348,7 +368,7 @@ public enum Signal {
         return max(lastNightMinZ, min(lastNightMaxZ, (h - need) / lastNightScaleH))
     }
     /// sleepDebtOf: `hrs` newest first.
-    static func sleepDebt(_ hrs: [Double?], _ need: Double) -> (debt: Double, n: Int, z: Double)? {
+    public static func sleepDebt(_ hrs: [Double?], _ need: Double) -> (debt: Double, n: Int, z: Double)? {
         var wSum = 0.0
         for i in 0..<debtDays { wSum += pow(debtDecay, Double(i)) }
         let scale = Double(debtDays) / wSum
@@ -366,7 +386,7 @@ public enum Signal {
     // MARK: load
 
     /// setHrRefs: resting from the last 30 mornings, maximum from age (Tanaka) else 190.
-    static func hrRefs(_ entries: [SignalEntry?], birthYear: Double?, today: String) -> (rest: Double, max: Double)? {
+    public static func hrRefs(_ entries: [SignalEntry?], birthYear: Double?, today: String) -> (rest: Double, max: Double)? {
         let rest = JS.median(entries.suffix(30).compactMap { e in e?.restingHR.flatMap { $0 > 30 ? $0 : nil } })
         var mx: Double? = nil
         if let y = birthYear, y > 1900 { let age = (Double(today.prefix(4)) ?? y) - y; if age > 10 && age < 100 { mx = 208 - 0.7 * age } }
@@ -390,7 +410,7 @@ public enum Signal {
     }
     /// outsideWorkouts: Health workouts that are not a logged session or a Health run recorded twice
     /// (overlapping more than half the shorter of the two).
-    static func outsideWorkouts(_ entries: [SignalEntry?], _ sessions: [TrainingRecord]) -> [(date: String, workout: HealthWorkout)] {
+    public static func outsideWorkouts(_ entries: [SignalEntry?], _ sessions: [TrainingRecord]) -> [(date: String, workout: HealthWorkout)] {
         func over(_ as_: Double, _ ae: Double, _ bs: Double, _ be: Double) -> Bool { min(ae, be) - max(as_, bs) > 0.5 * min(ae - as_, be - bs) }
         func endOf(_ start: Double, _ w: HealthWorkout) -> Double {
             if let e = HealthWorkout.parseMs(w.end), e != 0 { return e }
@@ -399,10 +419,11 @@ public enum Signal {
         var out: [(String, HealthWorkout)] = []
         for e in entries {
             guard let e, let ws = e.appleWorkouts else { continue }
+            let copies = cardioCopies(ws, of: sessions.filter { $0.type == "cardio" && $0.date == e.date }.map(\.session))
             let runs: [(Double, Double)] = (e.appleRuns ?? []).compactMap { r in r.startMs.map { ($0, endOf($0, r)) } }
-            for w in ws {
-                var dup = false
-                if let s0 = w.startMs {
+            for (k, w) in ws.enumerated() {
+                var dup = copies.contains(k)
+                if !dup, let s0 = w.startMs {
                     let e0 = endOf(s0, w)
                     dup = sessions.contains { sn in
                         guard sn.date == e.date, let se = sn.session.timestamp, se > 0 else { return false }
@@ -414,6 +435,35 @@ public enum Signal {
             }
         }
         return out
+    }
+    /* The watch's copy of each cardio session logged here, by index into the day's workouts. The clock
+       decides where both have one and they overlap; a session written up hours later is matched by its
+       length instead (within 10 minutes or a third) and by kind. Each session takes one workout. */
+    public static func cardioCopies(_ ws: [HealthWorkout], of logged: [Session]) -> Set<Int> {
+        var used = Set<Int>()
+        for s in logged {
+            let min = (s.durationMin ?? 0).nanToZero
+            let end = s.timestamp ?? 0, start = (s.startedAt ?? 0) > 0 ? s.startedAt! : end - min * 60000
+            let free = ws.indices.filter { !used.contains($0) && cardioWatchKinds.contains(ws[$0].kind ?? "") }
+            func overlap(_ k: Int) -> Double {
+                guard end > 0, let a = ws[k].startMs else { return 0 }
+                let b = HealthWorkout.parseMs(ws[k].end) ?? a + (ws[k].durationMin ?? 0).nanToZero * 60000
+                let shared = Swift.min(end, b) - Swift.max(start, a)
+                return shared > 0.5 * Swift.min(end - start, b - a) ? shared : 0
+            }
+            func like(_ k: Int) -> Bool {
+                guard let d = ws[k].durationMin, abs(d - min) <= Swift.max(10, min / 3) else { return false }
+                return s.machine == nil || watchKind(s.machine!) == nil || ws[k].kind == watchKind(s.machine!) || ws[k].kind == "other"
+            }
+            if let k = free.max(by: { overlap($0) < overlap($1) }), overlap(k) > 0 { used.insert(k) }
+            else if let k = free.filter(like).min(by: { abs(ws[$0].durationMin! - min) < abs(ws[$1].durationMin! - min) }) { used.insert(k) }
+        }
+        return used
+    }
+    static let cardioWatchKinds: Set<String> = ["cycle", "swim", "cardio", "conditioning", "walk", "other", "sport"]
+    /// What Apple Health calls a machine logged here; nil: any kind.
+    static func watchKind(_ machine: String) -> String? {
+        ["bike": "cycle", "swim": "swim", "incline": "walk", "stairs": "cardio", "rower": "cardio", "elliptical": "cardio"][machine]
     }
     /// loadUnits: each item over the median of its type in the 60 days before it.
     static func loadUnits(_ items: [(date: String, type: String, raw: Double)]) -> [Double] {
@@ -544,7 +594,7 @@ public enum Signal {
     /// blockTimeline / getBlockPosition, for blocks whose type no goal sets.
     public static func blockPosition(_ date: String, anchor: String, _ inp: SignalInputs) -> (weekInBlock: Int, blocksCompleted: Int) {
         let days = Day.between(anchor, Day.weekStart(date))
-        var rest = max(0, Int((Double(days) / 7).rounded(.down)))
+        var rest = max(0, JS.int((Double(days) / 7).rounded(.down)))
         var cum = 0, i = 0
         while true {
             let start = Day.shift(anchor, cum * 7)
@@ -556,6 +606,35 @@ public enum Signal {
         return (rest + 1, i)
     }
     static let blockLengthDefault = Readiness.blockLengthDefault
+
+    /* LIKE WITH LIKE. A lift's best set is compared with sets of the same rep band (heavy 1-6, volume
+       7-12), because an estimated max from 5 reps and one from 10 differ at the same strength; with
+       fewer than three of its band nearby, with every session. Reps in reserve count only when today
+       and most of those sessions logged them: tapped once in a while they moved the score, not you. */
+    static let heavyRepMax = 6.0
+    static let rirShare = 0.6
+    struct LiftDay { var date: String
+        /// Best estimated max by band (0 heavy, 1 volume), without and with the logged reserve.
+        var plain: [Double?] = [nil, nil], rir: [Double?] = [nil, nil]
+        var bestBand: Int { (plain[0] ?? 0) >= (plain[1] ?? 0) ? 0 : 1 }
+        var bestPlain: Double { max(plain[0] ?? 0, plain[1] ?? 0) }
+        var bestRir: Double? { rir[0] == nil && rir[1] == nil ? nil : max(rir[0] ?? 0, rir[1] ?? 0) }
+    }
+    /// How the lift went that day over its usual: 0.02 is 2% above. Nil: nothing to compare with.
+    static func liftResult(_ day: LiftDay, _ all: [LiftDay], _ normalAt: ([(date: String, v: Double)]?, String) -> Double?) -> Double? {
+        let lo = Day.shift(day.date, -60), hi = Day.shift(day.date, 60)
+        let near = all.filter { $0.date != day.date && $0.date >= lo && $0.date <= hi }
+        let b = day.bestBand
+        let sameBand = near.filter { $0.plain[b] != nil }
+        let (ref, band) = sameBand.count >= 3 ? (sameBand, Optional(b)) : (near, nil)
+        func plain(_ d: LiftDay) -> Double { band.flatMap { d.plain[$0] } ?? d.bestPlain }
+        func rir(_ d: LiftDay) -> Double? { band != nil ? d.rir[band!] : d.bestRir }
+        let withRir = ref.filter { rir($0) != nil }
+        let useRir = rir(day) != nil && withRir.count >= 3 && Double(withRir.count) >= rirShare * Double(ref.count)
+        let pts = useRir ? withRir.map { (date: $0.date, v: rir($0)!) } : ref.map { (date: $0.date, v: plain($0)) }
+        guard let n0 = normalAt(pts, day.date), n0 != 0, !n0.isNaN else { return nil }
+        return (useRir ? rir(day)! : plain(day)) / n0 - 1
+    }
 
     /// performanceOutcomes. `entry(i)` is the morning on record for day i of `dates`, nil for none.
     static func performanceOutcomes(_ sessions: [TrainingRecord], dates: [String], entry: (Int) -> SignalEntry?,
@@ -581,10 +660,12 @@ public enum Signal {
         func push(_ date: String, _ kind: String, _ r: Double) {
             if let i = idxOf[date], present(i), r.isFinite { out.append(Outcome(i: i, date: date, kind: kind, r: max(-0.3, min(0.3, r)))) }
         }
-        var lifts: [String: [(date: String, v: Double)]] = [:]
-        var liftSessions: [(date: String, names: [(String, Double)])] = []
+        var lifts: [String: [LiftDay]] = [:]
+        var liftSessions: [(date: String, names: [(String, LiftDay)])] = []
         var paceByType: [String: [(date: String, v: Double)]] = [:]
-        var eff: [(date: String, v: Double)] = []
+        // Speed per heartbeat by kind of run: a tempo is not an easy run done well. "" is a run only
+        // Health saw, whose kind nobody knows; those are compared with each other.
+        var eff: [String: [(date: String, v: Double)]] = [:]
         var runMeas: [(date: String, effV: Double?, type: String?, paceV: Double?)] = []
         var loggedRunDates = Set<String>()
         func hrFor(_ date: String, _ durMin: Double) -> HealthWorkout? {
@@ -596,7 +677,7 @@ public enum Signal {
         }
         for sn in sessions where !sn.date.isEmpty {
             if sn.type == "strength" {
-                var names: [(String, Double)] = []
+                var names: [(String, LiftDay)] = []
                 for ex in sn.exercises {
                     if ex.repsPrefilled && !ex.weightTyped { continue }
                     // performanceSkipped (local deloads not ported)
@@ -604,7 +685,7 @@ public enum Signal {
                     if let sw = skipWeeks, sw.contains(Day.weekStart(sn.date)) { continue }
                     let ws: [Double?] = (ex.weightPerSet?.isEmpty == false) ? ex.weightPerSet! : [ex.weight]
                     let reps: [Double?] = (ex.repsPerSet?.isEmpty == false) ? ex.repsPerSet!.map { $0 } : [ex.reps]
-                    var best: Double? = nil
+                    var best = LiftDay(date: sn.date)
                     let lf = loadFactor(ex, inp)
                     let bw = lf != 0 ? inp.bodyweight(sn.date) : nil
                     for (k, rp) in reps.enumerated() {
@@ -612,19 +693,21 @@ public enum Signal {
                         let added = (pick ?? 0).isNaN ? 0 : (pick ?? 0), n = rp ?? 0
                         let w = lf != 0 ? ((bw ?? 0) > 0 ? bw! * lf + added : 0) : added
                         if !(w > 0) || !(n >= 1 && n <= 12) { continue }
-                        if let v = e1RM(w, n, ex.loggedRir), v != 0, best == nil || v > best! { best = v }
+                        let band = n <= heavyRepMax ? 0 : 1
+                        if let v = e1RM(w, n, nil), v != 0 { best.plain[band] = max(best.plain[band] ?? 0, v) }
+                        if let r = ex.loggedRir, let v = e1RM(w, n, r), v != 0 { best.rir[band] = max(best.rir[band] ?? 0, v) }
                     }
-                    guard let b = best else { continue }
+                    guard best.bestPlain > 0 else { continue }
                     let name = JS.trimLower(ex.name ?? "")
-                    lifts[name, default: []].append((sn.date, b))
-                    names.append((name, b))
+                    lifts[name, default: []].append(best)
+                    names.append((name, best))
                 }
                 if !names.isEmpty { liftSessions.append((sn.date, names)) }
             } else if sn.type == "run", let km = sn.session.distanceKm, km > 0, let mins = sn.session.durationMin, mins > 0 {
                 loggedRunDates.insert(sn.date)
                 var effV: Double? = nil
-                if let hr = hrFor(sn.date, mins) { effV = (km / mins) / hr.avgHR!; eff.append((sn.date, effV!)) }
                 let type = (sn.session.runType ?? "").isEmpty ? "run" : sn.session.runType!
+                if let hr = hrFor(sn.date, mins) { effV = (km / mins) / hr.avgHR!; eff[type, default: []].append((sn.date, effV!)) }
                 let paceV = mins / km
                 paceByType[type, default: []].append((sn.date, paceV))
                 runMeas.append((sn.date, effV, type, paceV))
@@ -636,18 +719,38 @@ public enum Signal {
             for r in runs {
                 guard let km = r.distanceKm, km > 0, let mins = r.durationMin, mins > 0, let hr = r.avgHR, hr > 0 else { continue }
                 let v = (km / mins) / hr
-                eff.append((d, v)); runMeas.append((d, v, nil, nil))
+                eff["", default: []].append((d, v)); runMeas.append((d, v, nil, nil))
             }
         }
         for ls in liftSessions {
             var rs: [Double] = []
-            for (name, v) in ls.names { if let n0 = normalAt(lifts[name], ls.date), n0 != 0, !n0.isNaN { rs.append(v / n0 - 1) } }
+            for (name, v) in ls.names { if let r = liftResult(v, lifts[name] ?? [], normalAt) { rs.append(r) } }
             if !rs.isEmpty { push(ls.date, "lift", sum(rs) / Double(rs.count)) }
         }
         for m in runMeas {
-            if let v = m.effV, let n0 = normalAt(eff, m.date), n0 != 0, !n0.isNaN { push(m.date, "run", v / n0 - 1); continue }
+            if let v = m.effV, let n0 = normalAt(eff[m.type ?? ""], m.date), n0 != 0, !n0.isNaN { push(m.date, "run", v / n0 - 1); continue }
             if let p = m.paceV, let t = m.type, let n0 = normalAt(paceByType[t], m.date), n0 != 0, !n0.isNaN { push(m.date, "run", n0 / p - 1) }
         }
+        return out
+    }
+
+    /// Nights from another watch or ring moved by the gap between the two devices' middles, so a new
+    /// one that reads four beats higher is not four beats of strain.
+    static func oneDevice(_ entries: [SignalEntry?]) -> [SignalEntry?] {
+        guard let now = entries.last(where: { $0?.sleepSource != nil })??.sleepSource else { return entries }
+        let others = Set(entries.compactMap { $0?.sleepSource }).subtracting([now])
+        guard !others.isEmpty else { return entries }
+        var out = entries
+        func line(_ f: WritableKeyPath<SignalEntry, Double?>) {
+            let mine = entries.compactMap { e in e?.sleepSource == now ? e?[keyPath: f] : nil }
+            guard let m = JS.median(mine) else { return }
+            for o in others {
+                let theirs = entries.compactMap { e in e?.sleepSource == o ? e?[keyPath: f] : nil }
+                guard theirs.count >= 3, let t = JS.median(theirs) else { continue }
+                for i in out.indices where out[i]?.sleepSource == o { out[i]![keyPath: f] = out[i]![keyPath: f].map { $0 + m - t } }
+            }
+        }
+        line(\.restingHR); line(\.respiratoryRate); line(\.spo2)
         return out
     }
 
@@ -656,7 +759,10 @@ public enum Signal {
     public static func build(asOf: String, span: Int = baseDays, _ inp: SignalInputs) -> SignalWindow {
         let need = sleepNeed(inp.sleepNeedLearned)
         let dates = (0..<span).map { Day.shift(asOf, -(span - 1 - $0)) }
-        let entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
+        var entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
+        if inp.ownRules { entries = oneDevice(entries) }
+        // A normal that follows the cycle: each half compared with the same half (off without start dates).
+        if inp.ownRules, let cycle = Cycle.model(inp.cycleStarts) { entries = Cycle.aligned(entries, dates: dates, cycle) }
         let n = dates.count
         let presentCount = entries.filter { $0 != nil }.count
         func pick(_ f: (SignalEntry) -> Double?) -> [Double?] { entries.map { $0.flatMap(f) } }
@@ -687,6 +793,12 @@ public enum Signal {
             if raw > 0 { items.append((sn.date, sn.type, raw)) }
         }
         for r in healthRuns { let raw = runLoad(r, refs); if raw > 0 { items.append((r.date, "run", raw)) } }
+        // Cardio logged here, minutes x effort as Charge counts it, in the same pool as the watch's rides
+        // and classes so it does not matter which of the two recorded it. (The web app left it out.)
+        for sn in sessions where !sn.date.isEmpty && sn.type == "cardio" {
+            let raw = Charge.cardioLoad(sn.session, hrRefs: refs)
+            if raw > 0 { items.append((sn.date, "ext", raw)) }
+        }
         // Rides, classes, strength and sport a watch or ring recorded, that you did not log here.
         for w in outsideWorkouts(entries, sessions) { let raw = extRawLoad(w.workout, refs); if raw > 0 { items.append((w.date, "ext", raw)) } }
         for (it, u) in zip(items, loadUnits(items)) { loadByDate[it.date] = (loadByDate[it.date] ?? 0) + u }
@@ -810,7 +922,7 @@ public enum Signal {
             }
             for (a, list) in hist {
                 let v = list.filter { $0 > 0 }.sorted()
-                if v.count >= 5 { capOf[a] = v[min(v.count - 1, Int((0.9 * Double(v.count)).rounded(.down)))] }
+                if v.count >= 5 { capOf[a] = v[min(v.count - 1, JS.int((0.9 * Double(v.count)).rounded(.down)))] }
             }
         }
         let localSeries: [Double?] = dates.map { d in
@@ -828,6 +940,13 @@ public enum Signal {
             var change: (at: String, h: Double)? = nil
             for k in 1..<known.count where inp.tzLog[known[k]] != inp.tzLog[known[k - 1]] {
                 change = (known[k], abs(inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60)
+                if inp.ownRules {
+                    // The short way round. The clock moves about an hour a day after flying east,
+                    // an hour and a half after flying west (Eastman and Burgess 2009).
+                    let by = shortWay((inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60)
+                    let days = Double(Day.between(known[k], d)), left = max(0, abs(by) - days * (by > 0 ? 1 : 1.5))
+                    change = (d, left)
+                }
             }
             guard let c = change else { return nil }
             let left = max(0, c.h - Double(Day.between(c.at, d)))
@@ -901,7 +1020,7 @@ public enum Signal {
         }()
         let channels: [String: SignalChannel] = [
             "hrv": hrv,
-            "rhr": hrv.available ? normalise(rhrSeries, mask: mask, twoSided: true) : normalise(rhrSeries, mask: mask, upperOnly: true),
+            "rhr": hrv.available ? normalise(rhrSeries, mask: mask, twoSided: true) : normalise(rhrSeries, mask: mask, upperOnly: true, leastSpread: inp.ownRules ? 1.5 : nil),
             "load": normalise(loadSeries, mask: mask, invert: true),
             "fitFatigue": normalise(ffSeries, mask: mask),
             "activity": normalise(activitySeries, mask: mask, invert: true),
@@ -913,8 +1032,8 @@ public enum Signal {
             "form": normalise(formSeries, mask: mask),
             "sleep": absolute(pick { lastNightZ($0.durationHrs, need) }),
             "wake": normalise(pick { $0.awake }, invert: true),
-            "resp": banded(pick { $0.respiratoryRate }, band: 1.0, scale: 1.0, mask: mask),
-            "temp": banded(pick { $0.temperatureDeviation }, band: 0.20, scale: 0.30, mask: mask, centre: 0),
+            "resp": banded(pick { $0.respiratoryRate }, band: 1.0, scale: 1.0, mask: mask, upper: inp.ownRules),
+            "temp": banded(pick { $0.temperatureDeviation }, band: 0.20, scale: 0.30, mask: mask, centre: 0, upper: inp.ownRules),
             "regularity": regularity,
         ]
         let firstIdx = entries.firstIndex { $0 != nil }
@@ -923,6 +1042,6 @@ public enum Signal {
                             trainHour: trainHour, hrRefs: refs, wakeMinutes: wakeMin, drinkMask: drinkMask, unwellMask: unwellMask, baselineMask: mask,
                             planKind: planKind, planAreas: planAreas, drankLastNight: drinkMask[n - 1],
                             observedNights: presentCount, windowNights: possible,
-                            completeness: min(1, Double(presentCount) / Double(possible)))
+                            completeness: min(1, Double(presentCount) / Double(possible)), loadByDate: loadByDate, ownRules: inp.ownRules)
     }
 }

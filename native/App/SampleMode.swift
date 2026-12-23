@@ -43,7 +43,7 @@ extension AppModel {
         guard sampleOn else { return }
         let w = SampleData.clearWrites(records)
         settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil
-        reviewOpen = false; sheet = nil; trainSheet = nil; logOpen = false; sessionDone = nil
+        reviewOpen = false; sheet = nil; trainSheet = nil; logOpen = false; sessionDone = nil; moment = nil; momentDone = nil
         trainWeek = false; tab = .train
         write(w)
         NativeBridge.refresh(self, now: true)
@@ -59,7 +59,7 @@ struct SampleBadge: View {
         HStack(spacing: 6) {
             Text("SAMPLE DATA").studio(10.5, 500, tracking: 0.9).foregroundStyle(words.opacity(0.75))
             Text("\u{00B7}").studio(10.5, 500).foregroundStyle(words.opacity(0.75))
-            Button { app.clearSample() } label: {
+            Button { app.askClear = true } label: {
                 LinkLabel("Clear").foregroundStyle(words)
                     .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
             }

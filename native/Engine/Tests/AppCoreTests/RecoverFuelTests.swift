@@ -39,7 +39,8 @@ final class RecoverFuelTests: XCTestCase {
         let t = p.targets()
         XCTAssertEqual(t.cal, 2000); XCTAssertEqual(t.water, 2300); XCTAssertEqual(t.protein, 140)
         XCTAssertEqual(t.weight, 65.6); XCTAssertEqual(t.rmr, 1365); XCTAssertEqual(t.sessionKcal, 262)
-        XCTAssertEqual(t.maint, 2150); XCTAssertEqual(t.floor, 1500); XCTAssertEqual(t.adj, -150)
+        XCTAssertEqual(t.maint, 2150); XCTAssertEqual(t.floor, 1750);        // 1,500 and the day's 262 of training (the web left training out)
+        XCTAssertEqual(t.adj, -150)
         XCTAssertEqual(t.fat, 56); XCTAssertEqual(t.carbs, 234)
         XCTAssertEqual(t.dayType, "heavy"); XCTAssertEqual(t.dayLabel, "heavy lift day")
         let s = p.scores()
@@ -55,15 +56,15 @@ final class RecoverFuelTests: XCTestCase {
         let h = s.hero(.charge)
         XCTAssertEqual(h.title, "Charge"); XCTAssertEqual(h.figure, "12 / 100"); XCTAssertEqual(h.button, "See why")
         XCTAssertEqual(h.band, Band.Mark(k: "low", label: "Low"))
-        XCTAssertEqual(s.gauge, RecoverScreen.Gauge(value: 12, on: 6, normal: "Your normal ~50", normalAt: 50))
+        XCTAssertEqual(s.gauge, RecoverScreen.Gauge(value: 12, on: 6, normal: "Your normal ~50", normalAt: 50, normalTick: 25))
         XCTAssertEqual(s.insight(.charge), "An easy session or rest.")
         XCTAssertEqual(s.rows(.charge), [
             .init(key: "sleep", icon: "moon", title: "Sleep score", sub: "7 h last night", value: "80"),
             .init(key: "rhr", icon: "heart", title: "Resting heart rate", sub: "This morning", value: "53 bpm"),
-            .init(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "If you sleep 7 h 45, bed by 22:40", value: "~51")])
+            .init(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "If you sleep 7 h 45, bed by 22:35", value: "~51")])
         XCTAssertEqual(s.writes.map(\.key), ["chargeWoke:2026-06-17", "settings:sleepNeed"])
         let w = s.week(.charge)!
-        XCTAssertEqual(w.note, "Average 19")
+        XCTAssertEqual(w.note, "Your normal 43 to 58")      // the range drawn behind the bars; the average is on the band
         XCTAssertEqual(w.text, ["29", "15", "12", "", "", "", ""])
         XCTAssertEqual(w.labels, ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])
     }
@@ -72,9 +73,9 @@ final class RecoverFuelTests: XCTestCase {
         let s = RecoverScreen(day: Self.day, records: Self.records, content: Self.content)
         XCTAssertEqual(s.hero(.sleep).figure, "7 h")
         XCTAssertEqual(s.insight(.sleep), "A little under a full night.")
-        XCTAssertEqual(s.rows(.sleep).map(\.title), ["Sleep timing", "Tonight", "Your sleep need", "Training and sleep score"])
-        XCTAssertEqual(s.rows(.sleep).map(\.sub), ["Fills in after 5 timed nights \u{00B7} 1 of 5", "Bed by 22:40 for 7 h 45", "Still learning from your nights", "Training 71% of your usual week"])
-        XCTAssertEqual(s.rows(.sleep).last?.value, "95")
+        XCTAssertEqual(s.rows(.sleep).map(\.title), ["Sleep timing", "Tonight", "Your sleep need", "Training and sleep score", "Flying soon?"])
+        XCTAssertEqual(s.rows(.sleep).map(\.sub), ["Fills in after 5 timed nights \u{00B7} 1 of 5", "Bed by 22:35 for 7 h 45", "Still learning from your nights", "Training 126% of your usual week", "A sleep plan for the time change"])
+        XCTAssertEqual(s.rows(.sleep).first { $0.key == "balance" }?.value, "91")
         XCTAssertEqual(RecoverScreen.Chip.allCases, [.charge, .sleep])
         // The training streak moved to Train's Week.
         XCTAssertEqual(RecoverScreen.trainStreakLine(Self.records, Self.day), "No streak yet \u{00B7} 1 more session this week starts one")
@@ -100,8 +101,8 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(w[0].labels, ["Th", "Fr", "Sa", "Su", "Mo", "Tu", "We"])
         XCTAssertEqual(w[0].text, ["", "", "", "", "", "1,890", "250"])
         XCTAssertEqual(w[1].text, ["", "", "", "", "", "112 g", ""])
-        XCTAssertEqual(w[2].note, "1.0 L avg")
-        XCTAssertEqual(w[2].text, ["", "", "", "", "", "1.8 L", "0.3 L"])
+        XCTAssertEqual(w[2].note, "1.8 L avg")    // water here and in Health add up (the web took the larger)
+        XCTAssertEqual(w[2].text, ["", "", "", "", "", "3.3 L", "0.3 L"])
     }
 
     func testRestTimer() {
@@ -112,17 +113,17 @@ final class RecoverFuelTests: XCTestCase {
         var after = l
         after.lifts[1].sets[0].done = true
         XCTAssertEqual(after.restNext?.name, "Medicine Ball Rotational Throw")
-        XCTAssertEqual(after.restNext?.line, "Set 2 of 3 \u{00B7} 1 reps")
+        XCTAssertEqual(after.restNext?.line, "Set 2 of 3 \u{00B7} 1 rep")
         var t = RestTimer(seconds: 90, nowMs: 0)
         XCTAssertEqual(t.clock(0), "1:30"); XCTAssertEqual(t.totalText, "1:30"); XCTAssertEqual(t.ticksOn(0), 50)
         XCTAssertEqual(t.clock(500), "1:30"); XCTAssertEqual(t.clock(45_000), "0:45"); XCTAssertEqual(t.ticksOn(45_000), 25)
         t.addThirty()
         XCTAssertEqual(t.totalText, "2:00"); XCTAssertEqual(t.clock(0), "2:00")
         XCTAssertFalse(t.running(120_000))
-        // Smart rest on: a main lift on a strength day rests 4 min, isolation 75 s, failure adds 30 s.
-        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: "strength", main: true, smartRest: true, content: Self.content), 240)
-        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: nil, main: false, smartRest: true, content: Self.content), 180)
-        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: 0, focus: "hypertrophy", main: false, smartRest: true, content: Self.content), 180)
+        // Smart rest on: as planned (RestTable): a main lift on a strength day rests 3 min, isolation 75 s, failure adds 30 s.
+        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: "strength", main: true, smartRest: true, content: Self.content), 180)
+        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: nil, main: false, smartRest: true, content: Self.content), 120)
+        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: 0, focus: "hypertrophy", main: false, smartRest: true, content: Self.content), 150)
         XCTAssertEqual(RestTimer.seconds(name: "Lateral Raise", rir: nil, focus: nil, main: false, smartRest: true, content: Self.content), 75)
     }
 }

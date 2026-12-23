@@ -15,6 +15,7 @@ public enum LowChargeMorning {
 
     public static func isOn(_ records: RecordBag) -> Bool {
         if SampleData.isOn(records) { return false }      // never from sample data
+        if !Sections.recoverOn(records) { return false }  // no Charge without Recover
         guard let v = records[key], v != .null else { return true }
         return v.lenientBool ?? true
     }
@@ -41,6 +42,7 @@ public enum LowChargeMorning {
         "fitFatigue": "a heavy week", "form": "sessions below your trend", "localFatigue": "muscles still recovering",
         "activity": "a busy day on your feet", "rhrTrend": "resting heart rate up", "rhrAcute": "high resting heart rate",
         "hrvTrend": "HRV below normal", "hrvAcute": "low HRV", "illnessCh": "body under strain", "circadian": "training soon after waking",
+        "unwell": "you said you feel unwell", "strain": "body under strain", "injury": "an injury",
         "nadir": "heart rate settling late", "jetLag": "jet lag", "hydration": "low morning weight"]
     static let load: Set<String> = ["fitFatigue", "form", "localFatigue", "activity"]
 
@@ -52,7 +54,7 @@ public enum LowChargeMorning {
         case "fitFatigue", "form": return "An easy day helps most."
         case "localFatigue": return "Mobility instead of load helps most."
         case "rhrTrend", "rhrAcute", "hrvTrend", "hrvAcute", "nadir": return "A few minutes of slow breathing before bed helps most."
-        case "illnessCh": return "An easy day and rest help most."
+        case "illnessCh", "unwell", "strain", "injury": return "An easy day and rest help most."
         case "activity": return "Keeping today\u{2019}s walking easy helps most."
         case "circadian": return "Training later in the day helps most."
         case "jetLag": return "Morning daylight helps most."
@@ -106,7 +108,7 @@ public enum LowChargeMorning {
         let slept = (records.object("entry:\(day.today)")?.number("durationHrs") ?? 0) > 0
         guard due(charge: s.charge, early: r.early, sessionDone: r.sessionDone, sleptLastNight: slept, hour: Int(day.hour),
                   today: day.today, lastSent: lastSent, on: isOn(records)), let c = s.charge else { return nil }
-        let t = text(charge: c, drivers: ChargeWhy.drivers(r.sr), session: s.session, bed: s.plan.bed)
+        let t = text(charge: c, drivers: ChargeWhy.driversNow(r), session: s.session, bed: s.plan.bed)
         return Note(id: id, title: t.title, body: t.body)
     }
 }

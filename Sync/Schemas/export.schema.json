@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://dogfood.local/schemas/export.schema.json",
-  "title": "Dogfood export (file drop)",
+  "title": "Uptempo export (file drop)",
   "description": "Written only by the app into export.json. Daily health summaries only — never raw HealthKit or Oura samples. Must not be written to iCloud. schema_version 1.",
   "type": "object",
   "required": [
@@ -197,7 +197,7 @@
         },
         "slug": {
           "type": "string",
-          "description": "Existing Dogfood exerciseId (snake_case). Include for every library movement that already has one."
+          "description": "Existing Uptempo exerciseId (snake_case). Include for every library movement that already has one."
         },
         "name": {
           "type": "string"

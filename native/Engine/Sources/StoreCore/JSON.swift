@@ -151,6 +151,17 @@ public enum JSONParser {
         let bytes: [UInt8]
         let keyOrder: KeyOrder
         var i = 0
+        /// How many objects and arrays are open. A file nested deeper than `maxDepth` is refused, so a long run of
+        /// "[" cannot run the stack out.
+        var depth = 0
+        static let maxDepth = 64
+
+        mutating func nested(_ body: (inout Parser) throws -> JSONValue) throws -> JSONValue {
+            depth += 1
+            defer { depth -= 1 }
+            if depth > Parser.maxDepth { throw fail("nested too deep") }
+            return try body(&self)
+        }
 
         mutating func document() throws -> JSONValue {
             skipWS()
@@ -169,8 +180,8 @@ public enum JSONParser {
         mutating func value() throws -> JSONValue {
             guard i < bytes.count else { throw fail("unexpected end") }
             switch bytes[i] {
-            case UInt8(ascii: "{"): return try object()
-            case UInt8(ascii: "["): return try array()
+            case UInt8(ascii: "{"): return try nested { try $0.object() }
+            case UInt8(ascii: "["): return try nested { try $0.array() }
             case UInt8(ascii: "\""): return .string(try string())
             case UInt8(ascii: "t"): try literal("true"); return .bool(true)
             case UInt8(ascii: "f"): try literal("false"); return .bool(false)

@@ -5,6 +5,12 @@ import Foundation
    and the frozen "today". Functions keep the app's names so each can be read against the JS. */
 extension Plan {
     public final class Planner {
+        /// The old web app's rules, as the spec's golden plans record them. The app leaves this off:
+        /// since 2026-12-21 it plans by the audit's fixes (docs/swift/WORKOUT-AUDIT.md). Tests that
+        /// check the port against spec/ turn it on.
+        public var webRules = false
+        /// Recover is switched off (AppCore Sections): the plan reads nothing of sleep, heart rate or Charge.
+        public var recoveryOff = false
         public let K: Plan.V                 // constants.json "constants"
         public let L: Plan.V                 // libraries.json "libraries"
         let lib: PV                      // EXERCISE_LIBRARY, in the app's key order
@@ -23,8 +29,6 @@ extension Plan {
         var _timeLibrary: ExerciseLibrary? = nil
         /// _spineAltRotation (module state in the app; one planner here).
         var spineAltRotation = 0
-        /// _localDeloadCheck: today's localised-deload map, checked once a day.
-        var localDeloadCheck: (day: String, map: PV)? = nil
         /// lastWeekUndo (offerWeekUndo): what the last week change replaced, { key, value (raw text or null), date? }.
         public internal(set) var lastWeekUndo: [(key: String, value: String?, date: String?)] = []
 
@@ -69,9 +73,12 @@ extension Array {
 }
 
 enum PlanRX {
-    nonisolated(unsafe) static var cache: [String: NSRegularExpression] = [:]
+    nonisolated(unsafe) private static var cache: [String: NSRegularExpression] = [:]
+    /// Plans are worked out on several threads at once, so the cache is read and written under this.
+    private static let lock = NSLock()
     static func get(_ p: String, _ i: Bool) -> NSRegularExpression {
         let key = (i ? "i:" : "c:") + p
+        lock.lock(); defer { lock.unlock() }
         if let r = cache[key] { return r }
         let r = try! NSRegularExpression(pattern: p, options: i ? [.caseInsensitive] : [])
         cache[key] = r
@@ -105,8 +112,8 @@ extension Plan.Planner {
     func utcMs(_ d: String) -> Double { Double(Day.lenientNumber(d) ?? 0) * 864e5 }
     /// localDateFrom(d).getTime(): midnight in Brisbane (UTC+10, no daylight saving).
     func localMs(_ d: String) -> Double { Double(Day.lenientNumber(d) ?? 0) * 864e5 - 36e6 }
-    func weekIndexLocal(_ d: String) -> Int { Int((localMs(d) / (7 * 864e5)).rounded(.down)) }
-    func weeksBetween(_ a: String, _ b: String) -> Int { Int(((utcMs(b) - utcMs(a)) / (7 * 864e5)).rounded(.down)) }
+    func weekIndexLocal(_ d: String) -> Int { JS.int((localMs(d) / (7 * 864e5)).rounded(.down)) }
+    func weeksBetween(_ a: String, _ b: String) -> Int { JS.int(((utcMs(b) - utcMs(a)) / (7 * 864e5)).rounded(.down)) }
     /// (new Date(todayStr) - new Date(d)) / day
     func daysAgo(_ d: String) -> Double { Double(Day.between(d, today)) }
 
@@ -162,14 +169,14 @@ extension Plan.Planner {
     // MARK: block anchor and position
     struct BlockConfig { var length: Int; var anchor: String; var blockIndex: Int; var started: Bool; var auto: Bool; var lengths: [Int]; var early: PV }
     func getBlockConfig() -> BlockConfig {
-        let bmin = Int(cn("BLOCK_LENGTH_MIN")), bmax = Int(cn("BLOCK_LENGTH_MAX")), bdef = Int(cn("BLOCK_LENGTH_DEFAULT"))
+        let bmin = JS.int(cn("BLOCK_LENGTH_MIN")), bmax = JS.int(cn("BLOCK_LENGTH_MAX")), bdef = JS.int(cn("BLOCK_LENGTH_DEFAULT"))
         var length = bdef, anchor: String? = nil, blockIndex = 0, auto = true, lengths: [Int] = [], early: PV = [:]
         if let cfg = sget("settings:blockConfig"), cfg.isObj {
-            if cfg["length"].truthy { let p = cfg["length"].number; length = min(bmax, max(bmin, p.isNaN || p == 0 ? bdef : Int(p))) }
+            if cfg["length"].truthy { let p = cfg["length"].number; length = min(bmax, max(bmin, p.isNaN || p == 0 ? bdef : JS.int(p))) }
             if let a = cfg["anchor"].str, !a.isEmpty { anchor = weekStartFor(a) }
             if cfg["blockIndex"].truthy { blockIndex = cfg["blockIndex"].int0 }
             auto = cfg["auto"] != .bool(false)
-            if cfg["lengths"].isArr { lengths = cfg["lengths"].arr.map { $0.number }.filter { $0 >= Double(bmin) && $0 <= Double(bmax) }.map { Int($0) } }
+            if cfg["lengths"].isArr { lengths = cfg["lengths"].arr.map { $0.number }.filter { $0 >= Double(bmin) && $0 <= Double(bmax) }.map { JS.int($0) } }
             if cfg["early"].isObj { early = cfg["early"] }
             if cfg["auto"].isUndef, let a = anchor {
                 let done = max(0, weeksBetween(a, weekStartFor(today))) / length
@@ -194,8 +201,8 @@ extension Plan.Planner {
         sset("settings:blockConfig", ["length": PV(cur.length), "anchor": .str(cur.anchor), "blockIndex": PV(cur.blockIndex), "auto": .bool(cur.auto), "lengths": PV(lengths.map(Double.init)), "early": cur.early])
     }
     func weeksForBlockType(_ t: String?) -> Int {
-        if let t, c("BLOCK_TYPES")[t]["weeks"].truthy { return Int(c("BLOCK_TYPES")[t]["weeks"].number) }
-        return Int(cn("BLOCK_LENGTH_DEFAULT"))
+        if let t, c("BLOCK_TYPES")[t]["weeks"].truthy { return JS.int(c("BLOCK_TYPES")[t]["weeks"].number) }
+        return JS.int(cn("BLOCK_LENGTH_DEFAULT"))
     }
     struct Span { var i: Int; var start: String; var weeks: Int; var type: String? }
     func blockTimeline(_ date: String?) -> (cfg: BlockConfig, spans: [Span], rest: Int) {
@@ -239,14 +246,32 @@ extension Plan.Planner {
         return (cfg, spans, rest)
     }
     func cn_str(_ name: String) -> String { c(name).str ?? "" }
-    struct BlockPos { var length: Int; var started: Bool; var blocksCompleted: Int; var weekInBlock: Int; var prevLength: Int?; var auto: Bool; var start: String }
+    struct BlockPos { var length: Int; var started: Bool; var blocksCompleted: Int; var weekInBlock: Int; var prevLength: Int?; var auto: Bool; var start: String; var chainDeload = false }
     func getBlockPosition(_ date: String?) -> BlockPos {
         let t = blockTimeline(date)
         let cur = t.spans.last!
         return BlockPos(length: cur.weeks, started: t.cfg.started, blocksCompleted: t.spans.count - 1, weekInBlock: t.rest + 1,
-                        prevLength: t.spans.count > 1 ? t.spans[t.spans.count - 2].weeks : nil, auto: t.cfg.auto, start: cur.start)
+                        prevLength: t.spans.count > 1 ? t.spans[t.spans.count - 2].weeks : nil, auto: t.cfg.auto, start: cur.start,
+                        chainDeload: chainDeloadDue(t.spans))
     }
     func isDeloadPosition(_ w: Int, _ len: Int) -> Bool { w == len && Double(len) > cn("BLOCK_CHAIN_MAX_WEEKS") }
+    /// The same for a block in its place on the timeline. Short blocks (3 weeks and under) chain
+    /// without a lighter week in the old app; since 2026-12-21 a short block ends on a deload once
+    /// five or more weeks have gone by without one (so two 3-week blocks: a deload in week 6).
+    func isDeloadPosition(_ w: Int, _ pos: BlockPos) -> Bool {
+        if isDeloadPosition(w, pos.length) { return true }
+        return !webRules && w == pos.length && pos.chainDeload
+    }
+    func chainDeloadDue(_ spans: [Span]) -> Bool {
+        var since = 0, due = false
+        for sp in spans {
+            if Double(sp.weeks) > cn("BLOCK_CHAIN_MAX_WEEKS") { since = 0; due = false; continue }
+            since += sp.weeks
+            due = since >= 5
+            if due { since = 0 }
+        }
+        return due
+    }
     func volumeWaveNote(_ w: Int, _ deload: Bool, _ len: Int) -> String? {
         if deload { return nil }
         if w == 1 { return "Week 1 of \(len) — baseline planned volume for this block." }
@@ -280,10 +305,13 @@ extension Plan.Planner {
     func equipmentPrefs() -> (bodyweightAll: Bool, bodyweightMobility: Bool) {
         guard let s = setup() else { return (false, false) }
         let all = s["bodyweightAll"].truthy
-        return (all, all || s["bodyweightMobility"].truthy)
+        return (all, all || (webRules && s["bodyweightMobility"].truthy))   // the mobility-only box was cut (2026-12-21)
     }
     func timeEfficiencyPrefs() -> (supersets: Bool, dropSets: Bool) {
         guard let s = setup() else { return (false, false) }
+        // Both boxes were cut (2026-12-21): a day over its time pairs accessories by itself, and
+        // drop sets are not planned. A value saved before is not read.
+        if !webRules { return (false, false) }
         return (s["useSupersets"].truthy, s["useDropSets"].truthy)
     }
     // getInjuryMovementFlags and applyInjurySafety live in Injury.swift.
@@ -308,7 +336,7 @@ extension Plan.Planner {
 
     func rotationIndexFor(_ date: String) -> Int {
         let pos = getBlockPosition(date)
-        return Int((utcMs(pos.start) / (7 * 864e5)).rounded(.down))
+        return JS.int((utcMs(pos.start) / (7 * 864e5)).rounded(.down))
     }
-    func rotationTurnIndex(_ weekIdx: Int) -> Int { Int((Double(weekIdx) / max(1, exrefRotationWeeks)).rounded(.down)) }
+    func rotationTurnIndex(_ weekIdx: Int) -> Int { JS.int((Double(weekIdx) / max(1, exrefRotationWeeks)).rounded(.down)) }
 }

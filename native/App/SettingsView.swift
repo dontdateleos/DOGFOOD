@@ -16,7 +16,6 @@ struct SettingsView: View {
     @AppStorage(FoodWanted.key) private var foodNames = false
     @AppStorage(LiftWanted.key) private var liftNames = false
     let topInset: CGFloat
-    @State private var toast: String? = nil
     @State private var importing = false
     @State private var confirmFresh = false
     @State private var email = ""
@@ -24,7 +23,6 @@ struct SettingsView: View {
     @State private var bmHeight = ""
     @State private var bmFat = ""
     @State private var bmYear = ""
-    @State private var bmNote: String? = nil
     @State private var accountMsg = ""
     /// Account & backup's Change password form, open, and its new password.
     @State private var changingPassword = false
@@ -53,6 +51,7 @@ struct SettingsView: View {
             case "": mainPage(theme)
             case "devices", "display", "about": rowsPage(page, s, theme)
             case "notifications": notifications(s, theme)
+            case "sections": sectionsPage(theme)
             case "backup": backup(s, theme)
             case "appearance": AppearancePage(topInset: topInset, back: close)
             case "coach": CoachPage(topInset: topInset, back: close)
@@ -60,6 +59,7 @@ struct SettingsView: View {
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)
+            case "cycle": cyclePage(theme)
             case "account": account(theme)
             case "push": choice(page, "How hard to push", SettingsScreen.goalProfiles.map { ($0.key, $0.label) }, s.goalProfile, theme) { v in
                 app.write([("settings:goalProfile", .string(v))]) }
@@ -68,7 +68,6 @@ struct SettingsView: View {
         }
         // An opened section slides 44 pt in from the side it opens to (340 ms).
         .sectionSlide(depth: app.settingsPath.count)
-        .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .overlay { if restoring { BusyOverlay(text: "Restoring\u{2026}", theme: theme) } }
         // A backup file to restore.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
@@ -81,20 +80,20 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { restoreURL = nil }
         } message: { Text(RestoreUndo.message) }
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
-            Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
+            Button("Erase everything", role: .destructive) { if app.startFresh() { app.settingsPath = []; show("Started fresh") } else { show("Could not erase. Nothing was deleted.") } }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
         .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign out", role: .destructive) {
-                SyncClient.shared.signOut(); app.backupMessage = ""; app.backupOffline = false; app.backupLocked = false
+                SyncClient.shared.signOut(); app.coachForget(); app.backupMessage = ""; app.backupOffline = false; app.backupLocked = false
                 accountMsg = ""; changingPassword = false
                 show("Signed out. Your data stays on this phone.")
             }
         } message: { Text("Backup stops until you sign in again with your password. Nothing on this phone is deleted.") }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) {
-                Task {
-                    do { try await SyncClient.shared.deleteAccount(); accountMsg = ""; show("Account deleted") }
-                    catch { accountMsg = (error as? SyncError)?.text ?? error.localizedDescription }
+                once {
+                    do { try await SyncClient.shared.deleteAccount(); app.coachForget(); accountMsg = ""; show("Account deleted") }
+                    catch { show("Account not deleted. " + ((error as? SyncError)?.text ?? error.localizedDescription)) }
                 }
             }
         } message: { Text("This permanently deletes your account and every backup of your data on our server. The data on this phone is not touched.") }
@@ -108,7 +107,17 @@ struct SettingsView: View {
     #endif
     @State private var healthDetails = false
 
-    private func close() { if app.settingsPath.isEmpty { app.settingsOpen = false } else { app.settingsPath.removeLast() } }
+    private func close() {
+        if app.settingsPath.isEmpty || (app.settingsShortcut && app.settingsPath.count == 1) {
+            app.settingsOpen = false; app.settingsShortcut = false; app.settingsPath = []
+        } else { app.settingsPath.removeLast() }
+    }
+    /// One at a time: a second tap while the account is being asked does nothing.
+    private func once(_ run: @escaping () async -> Void) {
+        guard !signingIn else { return }
+        signingIn = true
+        Task { await run(); signingIn = false }
+    }
     private func open(_ p: String) { app.settingsPath.append(p) }
     /// A switch that sends only a name we lack: a tick, what it is, and what goes.
     private func growRow(_ title: String, _ sub: String, _ on: Binding<Bool>, _ theme: Theme) -> some View {
@@ -128,8 +137,7 @@ struct SettingsView: View {
     }
 
     private func show(_ t: String) {
-        toast = t
-        Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
+        app.showToast(t)
     }
 
     private func page<C: View>(_ title: String, subtitle: String? = nil, _ theme: Theme, @ViewBuilder _ c: @escaping () -> C) -> some View {
@@ -144,9 +152,9 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).
                 if app.sampleOn {
-                    ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.clearSample() }
+                    ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.askClear = true }
                 }
-                ForEach(SettingsScreen.main) { r in
+                ForEach(Sections.mainRows(app.records)) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
                 // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
@@ -195,6 +203,7 @@ struct SettingsView: View {
         let r = app.records
         let bedOn = ReminderTimes.bedtimeOn(r)
         let recapOn = ReminderTimes.weekRecapOn(r)
+        let recoverOn = Sections.recoverOn(r)
         return page("Notifications", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
@@ -209,29 +218,34 @@ struct SettingsView: View {
                         NativeBridge.refresh(app, now: true)
                     }
                 }
-                Rule(theme: theme).padding(.top, 22)
-                toggle("Low Charge mornings", "Only on low mornings.", s.lowChargeMornings, theme) {
-                    // On by default. Turning it on asks for notifications, as the reminders do; it
-                    // stays on either way, and goes out once they are allowed (LowChargeMorning).
-                    let want = !s.lowChargeMornings
-                    Task {
-                        let p = await askIf(want)
-                        app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
-                        if !want { Reminders.shared.cancel(LowChargeMorning.id) }
-                        show(!want ? "Low Charge mornings off" : p.denied ? Self.deniedLine : "Low Charge mornings on")
+                // Charge's two notes only while Recover is on (Settings › Sections).
+                if recoverOn {
+                    Rule(theme: theme).padding(.top, 22)
+                    toggle("Low Charge mornings", "Only on low mornings.", s.lowChargeMornings, theme) {
+                        // On by default. Turning it on asks for notifications, as the reminders do; it
+                        // stays on either way, and goes out once they are allowed (LowChargeMorning).
+                        let want = !s.lowChargeMornings
+                        Task {
+                            let p = await askIf(want)
+                            app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
+                            if !want { Reminders.shared.cancel(LowChargeMorning.id) }
+                            show(!want ? "Low Charge mornings off" : p.denied ? Self.deniedLine : "Low Charge mornings on")
+                        }
                     }
                 }
-                Rule(theme: theme).padding(.top, 22)
-                toggle("Bedtime reminder", "Half an hour before bedtime, before a hard day.", bedOn, theme) {
-                    let want = !bedOn
-                    Task {
-                        let p = await askIf(want)
-                        let on = want && p.granted
-                        let o = JSONObject([("on", .bool(on)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])
-                        app.write([(key: ReminderTimes.bedtimeKey, value: .object(o))])
-                        if !on { Reminders.shared.cancel("bedtime") }
-                        show(on ? "Bedtime reminder on" : p.denied ? Self.deniedLine : "Bedtime reminder off")
-                        NativeBridge.refresh(app, now: true)
+                if recoverOn {
+                    Rule(theme: theme).padding(.top, 22)
+                    toggle("Bedtime reminder", "Half an hour before bedtime, before a hard day.", bedOn, theme) {
+                        let want = !bedOn
+                        Task {
+                            let p = await askIf(want)
+                            let on = want && p.granted
+                            let o = JSONObject([("on", .bool(on)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])
+                            app.write([(key: ReminderTimes.bedtimeKey, value: .object(o))])
+                            if !on { Reminders.shared.cancel("bedtime") }
+                            show(on ? "Bedtime reminder on" : p.denied ? Self.deniedLine : "Bedtime reminder off")
+                            NativeBridge.refresh(app, now: true)
+                        }
                     }
                 }
                 Rule(theme: theme).padding(.top, 22)
@@ -248,6 +262,44 @@ struct SettingsView: View {
             }
             .padding(.horizontal, gutter).padding(.top, 48)
             .task { notifStatus = await Reminders.shared.permission(ask: false) }
+        }
+    }
+
+    // MARK: Your normal (CycleNormal): a baseline that follows the cycle, off unless turned on
+
+    private func cyclePage(_ theme: Theme) -> some View {
+        let r = app.records, on = CycleNormal.isOn(r)
+        return page("Your normal", theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
+                toggle(CycleNormal.title, CycleNormal.note, on, theme) { cycleTap(on) }
+                if let st = CycleNormal.status(r, today: app.day.today) {
+                    Text(st).studio(13.5, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                }
+                Rule(theme: theme).padding(.top, 22)
+                Text(CycleNormal.explain).studio(13.5, 400).lineSpacing(2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
+                if let c = CycleNormal.chart(r, today: app.day.today) { CycleChartView(theme: theme, chart: c).padding(.top, 30) }
+                Text(CycleNormal.privacy).studio(13.5, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
+            }
+            .padding(.horizontal, gutter).padding(.top, 48)
+        }
+    }
+
+    /// On: Apple Health is asked for cycle days (only now), then they are read. Off: the dates kept go.
+    private func cycleTap(_ on: Bool) {
+        if on {
+            app.write([CycleNormal.set(on: false, records: app.records)])
+            show("Your normal no longer follows your cycle")
+            return
+        }
+        // Never into sample data: there is no cycle of yours to read there.
+        guard !SampleData.isOn(app.records) else { show("Clear the sample data first"); return }
+        once {
+            let h = HealthReader.shared
+            guard await h.connectCycle() else { show(h.message ?? "Apple Health is not available on this device."); return }
+            app.write([CycleNormal.set(on: true, records: app.records)])
+            await h.readCycle(app)
+            show(CycleNormal.learned(app.records) ? "Your normal follows your cycle" : "On. Still learning your cycle")
         }
     }
 
@@ -290,7 +342,7 @@ struct SettingsView: View {
     private func toggle(_ title: String, _ note: String, _ on: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: tap) {
-                HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(13, 500).foregroundStyle(theme.ink) }
+                HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(13, 500).foregroundStyle(theme.ink); Spacer(minLength: 0) }.frame(minHeight: 24).tapArea(10)
             }
             .buttonStyle(.studio).accessibilityAddTraits(on ? [.isSelected] : []).padding(.top, 14)
             Text(note).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 26)
@@ -308,7 +360,7 @@ struct SettingsView: View {
                             if saved { app.lastExportMs = app.day.nowMs; show("Backup saved") }
                             else { show("Not saved as a file: tap Export again and choose Save to Files") }
                         }
-                    }
+                    } else { show("Could not make the backup file. Try again.") }
                 }
                 .padding(.top, 16)
                 Text(sentenceCase(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs))).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
@@ -327,7 +379,10 @@ struct SettingsView: View {
                 // The same for lifts added by typing a name the app does not know (AppCore LiftWanted).
                 growRow("Help grow the exercise list", "Sends only the names of lifts it doesn\u{2019}t have yet", $liftNames, theme)
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
-                    UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
+                    // This phone only (no Universal Clipboard), gone after ten minutes.
+                    UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: s.diagnostics(version: app.version, day: app.day)]],
+                                                  options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    show("Diagnostics copied")
                 }
                 Rule(theme: theme)
                 // What Start fresh would delete, on its own line, then the button in the red: never cut short.
@@ -434,11 +489,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 formRow("Height (cm)", theme) {
-                    TextField("", text: $bmHeight).keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
+                    TextField("", text: $bmHeight).accessibilityLabel("Height, centimetres").keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                 }
                 formRow("Year born", theme) {
                     TextField("", text: $bmYear, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
-                        .keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
+                        .accessibilityLabel("Year born").keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                         .onChange(of: bmYear) { birthYearTyped(r, today: today) }
                 }
                 .padding(.top, 4)
@@ -448,20 +503,23 @@ struct SettingsView: View {
                         Button("Female") { app.write([("settings:strengthStandardSex", .string("female"))]) }
                     } label: {
                         HStack { Text(std == "female" ? "Female" : "Male").studio(16.5, 500); Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)) }
-                            .foregroundStyle(theme.ink)
+                            .foregroundStyle(theme.ink).contentShape(Rectangle())
                     }
+                    .accessibilityLabel("Strength standard").accessibilityValue(std == "female" ? "Female" : "Male")
                 }
                 .padding(.top, 4)
                 Text("Sets a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 formRow("Body fat %", theme) {
-                    TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
+                    TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35))).accessibilityLabel("Body fat, percent")
                         .keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                 }
                 .padding(.top, 8)
-                Text(bmNote ?? BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                Text(BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 PillButton(title: "Save", theme: theme) {
                     guard let w = BodyMetrics.save(height: bmHeight, bodyFat: bmFat, records: r, today: today) else { show("Enter your height"); return }
-                    app.write([w]); bmNote = nil; show("Body metrics updated")
+                    let y = bmYear.trimmingCharacters(in: .whitespaces), now = Int(today.prefix(4)) ?? 2026
+                    if !y.isEmpty, !(1900...(now - 10)).contains(Int(y) ?? 0) { show("Enter a year from 1900 to \(now - 10)"); return }
+                    app.write([w]); show("Body metrics updated")
                 }
                 .padding(.top, 18)
             }
@@ -529,9 +587,9 @@ struct SettingsView: View {
                             Image(systemName: writeOn ? "checkmark.square.fill" : "square").font(.system(size: 16, weight: .light))
                             Text("Send my workouts to Apple Health (counts toward Activity rings)").studio(13.5, 400).multilineTextAlignment(.leading)
                         }
-                        .foregroundStyle(theme.ink).contentShape(Rectangle())
+                        .foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                     }
-                    .buttonStyle(.studio)
+                    .buttonStyle(.studio).accessibilityAddTraits(writeOn ? [.isSelected] : [])
                     if HealthWriter.shared.denied {
                         Text("Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     }
@@ -615,9 +673,9 @@ struct SettingsView: View {
                                 .studio(12, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 6)
                             HStack(spacing: 8) {
                                 OutlinePill(title: "Start new backup", theme: theme, tint: theme.bad) {
-                                    Task {
+                                    once {
                                         await app.startNewBackup()
-                                        show(app.backupMessage.isEmpty ? "New backup started" : "Could not back up")
+                                        if !app.backupMessage.isEmpty { show("Could not back up") }
                                     }
                                 }
                                 small("Not now", theme) { lockNotNow = true }
@@ -633,7 +691,7 @@ struct SettingsView: View {
                             if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                             HStack(spacing: 8) {
                                 small("Save new password", theme) {
-                                    Task {
+                                    once {
                                         if let m = await c.changePassword(current: password, new: newPassword) { accountMsg = m; return }
                                         password = ""; newPassword = ""; accountMsg = ""; changingPassword = false
                                         await app.backupRun()
@@ -654,7 +712,7 @@ struct SettingsView: View {
                         accountField("Password", $password, secure: true, theme).padding(.top, 8)
                         if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                         small("Unlock backup", theme) {
-                            Task {
+                            once {
                                 if let m = await c.unlock(password: password) { accountMsg = m; return }
                                 password = ""; accountMsg = ""
                                 await app.backupRun()
@@ -666,7 +724,8 @@ struct SettingsView: View {
                 } else {
                     accountField("Email", $email, secure: false, theme)
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
-                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
+                    // "Account created. Confirm it…" is good news: ink, not red.
+                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(accountMsg.hasPrefix("Account created") ? theme.ink : theme.bad).padding(.top, 8) }
                     HStack(spacing: 0) {
                         PillButton(title: signingIn ? "Signing in\u{2026}" : "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                             .disabled(signingIn)
@@ -679,7 +738,7 @@ struct SettingsView: View {
                         .disabled(signingIn)
                     }
                     .padding(.top, 20)
-                    Button { Task { await forgotPassword() } } label: {
+                    Button { once { await forgotPassword() } } label: {
                         LinkLabel("Forgot password?").foregroundStyle(theme.ink)
                     }
                     .buttonStyle(.studio).padding(.top, 14)
@@ -721,7 +780,7 @@ struct SettingsView: View {
                 if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).textContentType(kind) }
                 else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username) }
             }
-            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 42)
+            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 44).accessibilityLabel(ph)
             Rule(theme: theme)
         }
     }
@@ -845,7 +904,7 @@ struct SettingsView: View {
     private func small(_ t: String, _ theme: Theme, tint: Color? = nil, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(t).studio(13, 500).foregroundStyle(tint ?? theme.ink).padding(.horizontal, 14).frame(height: 34)
-                .overlay(Capsule().strokeBorder(tint ?? theme.ink.opacity(0.5), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(tint ?? theme.ink.opacity(0.5), lineWidth: 1)).tapArea(5)
         }
         .buttonStyle(.studio)
     }
@@ -868,5 +927,54 @@ struct BusyOverlay: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/* Settings › Sections: Fuel and Recover, each switched off by someone who does not plan to use it
+   (AppCore Sections; SectionsApp.swift does the flip). Train, Plan and Progress have no switch. */
+extension SettingsView {
+    func sectionsPage(_ theme: Theme) -> some View {
+        let fuel = Sections.fuelOn(app.records), recover = Sections.recoverOn(app.records)
+        return page(Sections.title, theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
+                toggle("Fuel", Sections.fuelNote, fuel, theme) { app.setFuelSection(!fuel) }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Recover", Sections.recoverNote, recover, theme) { app.setRecoverSection(!recover) }
+                Rule(theme: theme).padding(.top, 22)
+                Text(Sections.keepNote).studio(13, 500).foregroundStyle(theme.dim)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 22)
+            }
+            .padding(.horizontal, gutter).padding(.top, 48)
+        }
+    }
+}
+
+/// Resting heart rate over four weeks as dots, on a band that steps with the cycle (CycleNormal.Chart).
+struct CycleChartView: View {
+    let theme: Theme
+    let chart: CycleNormal.Chart
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("RESTING HEART RATE \u{00B7} FOUR WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            GeometryReader { geo in plot(geo.size.width, 96) }.frame(height: 96)
+            Text("The band is your normal, which moves with the cycle.").studio(13.5, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(chart.spoken)
+    }
+
+    private func plot(_ w: CGFloat, _ h: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(chart.bands.enumerated()), id: \.offset) { _, b in
+                Rectangle().fill(theme.ink.opacity(0.22))
+                    .frame(width: max(1, w * CGFloat(b.to - b.from)), height: max(4, h * CGFloat(b.hi - b.lo)))
+                    .offset(x: w * CGFloat(b.from), y: h * CGFloat(1 - b.hi))
+            }
+            ForEach(Array(chart.dots.enumerated()), id: \.offset) { _, d in
+                Circle().fill(theme.ink).frame(width: 5, height: 5).offset(x: w * CGFloat(d.x) - 2.5, y: h * CGFloat(1 - d.y) - 2.5)
+            }
+        }
+        .frame(width: w, height: h, alignment: .topLeading)
     }
 }

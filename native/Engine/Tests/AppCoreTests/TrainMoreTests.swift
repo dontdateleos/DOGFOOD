@@ -8,6 +8,10 @@ import StoreCore
    (2026-06-17 07:30 Brisbane). Expected values are what the current app shows or writes there
    (each day option run through the old app's own functions on the same sample). */
 final class TrainMoreTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let root = TrainTests.root
     static let content = try! EngineContent(librariesJSON: Data(contentsOf: root.appendingPathComponent("spec/libraries.json")),
                                             constantsJSON: Data(contentsOf: root.appendingPathComponent("spec/constants.json")))
@@ -24,7 +28,6 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(TrainMore.alertRow(t), .init(title: "\u{2212}1 rep", sub: "You accepted this today", meta: ""))
         XCTAssertEqual(TrainMore.fabWord(t), "Resume")
         XCTAssertFalse(TrainMore.holdArmed(t))
-        XCTAssertEqual(TrainMore.strip(t), "Swipe down to resume logging")
     }
 
     func testChargeOfSample() {
@@ -167,7 +170,7 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(o.message, "Trimmed to the main lifts")
         XCTAssertEqual(keys(o)["weekplan:2026-06-17:am"], "strength|full_body|Back Squat")
         o = TrainMore.dayAction(.skip, date: "2026-06-17", day: d, records: r, content: c, charge: 12)!
-        XCTAssertEqual(o.message, "Skipped today \u{2014} undo is available in Weekly")
+        XCTAssertEqual(o.message, "Full body skipped")
         XCTAssertEqual(keys(o), ["weekplan:2026-06-17:am": String?.none, "planned_session:2026-06-17": String?.none])
     }
 }

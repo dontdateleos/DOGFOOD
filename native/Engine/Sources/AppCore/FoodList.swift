@@ -123,7 +123,7 @@ public struct FoodList: Sendable {
    checked and added for everyone: no account, no amounts, no day or time go with it. This decides
    whether a typed name is worth sending at all, and tidies it: amounts and numbers come off, and
    anything that reads as a meal or a person's own dish ("lunch", "mum's lasagne", "my usual") is
-   never sent. The server keeps a name and how often it was asked for (Sync/supabase-5.sql). */
+   never sent. The server keeps a name and how often it was asked for (Sync/supabase-6.sql). */
 public enum FoodWanted {
     /// UserDefaults: true when the owner of the phone has switched it on.
     public static let key = "foodNames"

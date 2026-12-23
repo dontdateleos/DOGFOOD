@@ -43,8 +43,14 @@ public enum PlanBridge {
         return s
     }
 
+    /// Tests against the old app's recorded plans turn this on (Planner.webRules). The app never does.
+    nonisolated(unsafe) public static var webRules = false
+
     public static func planner(_ records: RecordBag, content: EngineContent, today: String) -> Plan.Planner {
-        Plan.Planner(constants: content.planConstants, libraries: content.planLibraries, stored: stored(records), today: today)
+        let p = Plan.Planner(constants: content.planConstants, libraries: content.planLibraries, stored: stored(records), today: today)
+        p.webRules = webRules
+        p.recoveryOff = !Sections.recoverOn(records)
+        return p
     }
 
     /// What the planner wrote or deleted, against the records it started from. A value the

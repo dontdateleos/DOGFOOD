@@ -25,7 +25,7 @@ public struct ModelStamp: Equatable, Comparable, Sendable {
     /// Minutes since 1970.
     public var minute: Int
     public init(version: Int, day: AppDay) {
-        self.version = version; today = day.today; minute = Int((day.nowMs / 60_000).rounded(.down))
+        self.version = version; today = day.today; minute = Whole.int((day.nowMs / 60_000).rounded(.down))
     }
     public static func < (a: ModelStamp, b: ModelStamp) -> Bool { (a.version, a.minute) < (b.version, b.minute) }
 }

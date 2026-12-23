@@ -13,170 +13,22 @@
 # And once, in App Store Connect → Apps → + → New App: iOS, "Dogfood", bundle ID
 # com.touringgroup.dogfood. The first run registers that bundle ID and stops to say so if the
 # app isn't there yet.
-# Run it with app = swift for the Swift app (native/), which replaces the Capacitor app as
-# version 2.0 and imports its data on first launch; app = web for the Capacitor app as before.
+# Run it with app = swift for the app (native/). The old web app in its shell is retired: it can no
+# longer be built or sent from here.
 name: Send to TestFlight
 on:
   workflow_dispatch:
     inputs:
       app:
-        description: "swift (native/, version 2.0), web (the Capacitor app), or status (only reads what App Store Connect says about the latest builds; uploads nothing)"
+        description: "swift (the app, version 2.0), or status (only reads what App Store Connect says about the latest builds; uploads nothing)"
         type: choice
-        options: [swift, web, status]
+        options: [swift, status]
         default: swift
 concurrency: testflight
 # Read-only token: no job here writes to the repo.
 permissions:
   contents: read
 jobs:
-  upload:
-    if: inputs.app == 'web'
-    # Jobs that hold the Apple key run in the "testflight" environment: add required reviewers to it
-    # (repo Settings › Environments) so no run on any branch can use the key without an approval.
-    environment: testflight
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check the Apple secrets are set
-        env:
-          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          miss=""; for v in TEAM:APPLE_TEAM_ID KEY_ID:ASC_KEY_ID ISSUER:ASC_ISSUER_ID P8:ASC_KEY_P8; do
-            n=${v%%:*}; [ -z "${!n}" ] && miss="$miss ${v#*:}"; done
-          if [ -n "$miss" ]; then echo "::error::Missing repo secrets:$miss (see the top of .github/workflows/testflight.yml)"; exit 1; fi
-          grep -q "BEGIN PRIVATE KEY" <<<"$P8" || { echo "::error::ASC_KEY_P8 should be the whole .p8 file, BEGIN and END lines included"; exit 1; }
-      - name: Ask Apple whether it accepts the key
-        env:
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          node - <<'JS'
-          const { KEY_ID, ISSUER, P8 } = process.env;
-          const b64u = b => Buffer.from(b).toString("base64url");
-          console.log(`Key ID: ${KEY_ID.trim().length} characters · Issuer ID: ${ISSUER.trim().length} characters (Apple's are 10 and 36)`);
-          (async () => {
-            let key; try { key = require("crypto").createPrivateKey(P8.trim()); }
-            catch { console.log("::error::ASC_KEY_P8 isn't a readable key. Paste the whole .p8 file again, BEGIN and END lines included."); process.exit(1); }
-            const now = Math.floor(Date.now() / 1000);
-            const head = b64u(JSON.stringify({ alg:"ES256", kid:KEY_ID.trim(), typ:"JWT" })), body = b64u(JSON.stringify({ iss:ISSUER.trim(), iat:now, exp:now + 600, aud:"appstoreconnect-v1" }));
-            const sig = require("crypto").sign("sha256", Buffer.from(`${head}.${body}`), { key, dsaEncoding:"ieee-p1363" });
-            const r = await fetch("https://api.appstoreconnect.apple.com/v1/apps?limit=50&fields[apps]=bundleId,name", { headers:{ Authorization:`Bearer ${head}.${body}.${b64u(sig)}` } });
-            const j = await r.json().catch(() => ({}));
-            if (r.status === 401) { console.log("::error::Apple didn't accept the key (401). Check that ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 all belong to the same Team Key in App Store Connect → Users and Access → Integrations."); process.exit(1); }
-            if (r.status === 403) { console.log("::error::Apple knows the key but it isn't allowed to do this (403). Use a Team Key with the Admin role."); process.exit(1); }
-            if (!r.ok) { console.log(`::error::App Store Connect answered ${r.status}: ${JSON.stringify(j).slice(0, 300)}`); process.exit(1); }
-            // The log is public: say only that the key works, not which apps it can see.
-            console.log("The key works.");
-            if (!(j.data || []).some(a => a.attributes.bundleId === "com.touringgroup.dogfood")) console.log("::warning::No app with the bundle id com.touringgroup.dogfood in App Store Connect yet; the next step registers the id and then asks you to make the app.");
-          })();
-          JS
-      - name: Use the newest Xcode on the runner
-        run: |
-          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
-          sudo xcode-select -s "$X"; xcodebuild -version
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci
-      - name: Build the page into the app
-        run: npm run ios:sync
-      - name: Make this run's signing certificate and profile
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          GITHUB_RUN_NUMBER: ${{ github.run_number }}
-        run: node tools/asc-sign.mjs make
-      - name: Archive, signed for the App Store
-        env:
-          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
-        run: |
-          set -o pipefail
-          # the app target signs by hand with this run's profile; set in the project file rather
-          # than on the command line, which would reach the Swift packages too and stop the build
-          # The widget goes in only when asc-sign found the App Group on both ids (DOGFOOD_WIDGET=1);
-          # otherwise the app builds alone, as it did before the widget, without the group entitlement.
-          python3 - <<'PY'
-          import os, re
-          p = "ios/App/App.xcodeproj/project.pbxproj"; s = open(p).read()
-          def manual(cid, profile):
-              global s
-              m = re.search(re.escape(cid) + r" /\* (Debug|Release) \*/ = \{.*?\n\t\t\};", s, re.S)
-              blk = m.group(0); assert "CODE_SIGN_STYLE = Automatic;" in blk, cid
-              s = s.replace(blk, blk.replace("CODE_SIGN_STYLE = Automatic;",
-                  'CODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
-                  f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{profile}";'))
-          for cid in ["504EC3171FED79650016851F", "504EC3181FED79650016851F"]: manual(cid, os.environ["ASC_PROFILE_NAME"])
-          if os.environ.get("DOGFOOD_WIDGET") == "1":
-              for cid in ["D0F00D000000000000000C09", "D0F00D000000000000000C10"]: manual(cid, os.environ["ASC_WIDGET_PROFILE_NAME"])
-              print("building with the widget")
-          else:
-              for line in ["\t\t\t\tD0F00D000000000000000C06 /* PBXTargetDependency */,\n",
-                           "\t\t\t\tD0F00D000000000000000C05 /* Embed Foundation Extensions */,\n"]:
-                  assert s.count(line) == 1, line; s = s.replace(line, "")
-              s = s.replace("CODE_SIGN_ENTITLEMENTS = App/AppWithWidget.entitlements;", "CODE_SIGN_ENTITLEMENTS = App/App.entitlements;")
-              print("building without the widget (App Group not set up yet)")
-          open(p, "w").write(s)
-          # HealthKit background delivery only when this run's profile carries it (asc-sign).
-          if os.environ.get("DOGFOOD_HEALTH_BG") != "1":
-              for e in ["ios/App/App/App.entitlements", "ios/App/App/AppWithWidget.entitlements"]:
-                  t = open(e).read()
-                  t = t.replace("\t<key>com.apple.developer.healthkit.background-delivery</key>\n\t<true/>\n", "")
-                  assert "background-delivery" not in t, e
-                  open(e, "w").write(t)
-              print("building without HealthKit background delivery")
-          PY
-          # every upload needs a build number higher than the last; this workflow's run count is
-          BUILD=$((100 + ${{ github.run_number }}))
-          echo "build $BUILD"
-          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Dogfood.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
-            OTHER_CODE_SIGN_FLAGS="--keychain $DOGFOOD_KEYCHAIN" | tail -60
-      - name: Upload to App Store Connect
-        env:
-          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          set -o pipefail
-          printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
-          WIDGET_PROFILE=""
-          if [ "$DOGFOOD_WIDGET" = "1" ]; then WIDGET_PROFILE="<key>com.touringgroup.dogfood.widget</key><string>$ASC_WIDGET_PROFILE_NAME</string>"; fi
-          cat > "$RUNNER_TEMP/export.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>manual</string>
-            <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key><dict><key>com.touringgroup.dogfood</key><string>$ASC_PROFILE_NAME</string>$WIDGET_PROFILE</dict>
-            <key>uploadSymbols</key><true/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Dogfood.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -40
-          echo "::notice::Uploaded. It appears in TestFlight once Apple has processed it, usually 10-20 minutes."
-      - name: Remove the temporary keychain
-        if: always()
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node tools/asc-sign.mjs cleanup
-      - name: Forget the key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
   swift:
     # The Swift app as the next build of the current app: same id, version 2.0, build 1000 + run
     # number, the widget only with the App Group. (It was testflight-native.yml; it moved here
@@ -184,15 +36,17 @@ jobs:
     if: inputs.app == 'swift'
     env:
       BUNDLE_ID: com.touringgroup.dogfood
-      APP_NAME: Dogfood
+      APP_NAME: Uptempo
       PROFILE_TAG: Swift
     # Jobs that hold the Apple key run in the "testflight" environment: add required reviewers to it
     # (repo Settings › Environments) so no run on any branch can use the key without an approval.
     environment: testflight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check the Apple secrets are set
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
@@ -237,6 +91,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Before any key exists on the runner: nothing fetched from outside runs beside it.
+      - name: Install XcodeGen
+        run: brew install xcodegen
       - name: Make this run's signing certificate and profiles
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -247,7 +104,6 @@ jobs:
       - name: Make the Xcode project, with or without the widget
         working-directory: native
         run: |
-          brew install xcodegen
           if [ "$DOGFOOD_WIDGET" = "1" ]; then
             echo "building with the widget"
           else
@@ -256,7 +112,7 @@ jobs:
           s = open("project.yml").read()
           s, n = re.subn(r"\n[ \t]*# widget:begin\n.*?\n[ \t]*# widget:end", "", s, flags=re.S)
           assert n == 3, n
-          assert "target: PacemadeWidget" not in s and "PacemadeWidget:" not in s and "application-groups" not in s
+          assert "target: UptempoWidget" not in s and "UptempoWidget:" not in s and "application-groups" not in s
           open("project.yml", "w").write(s)
           PY
             echo "building without the widget (App Group not set up yet)"
@@ -284,7 +140,7 @@ jobs:
           # command line it would reach the Engine package's targets too and stop the build.
           python3 - <<'PY'
           import os, re
-          p = "Pacemade.xcodeproj/project.pbxproj"; s = open(p).read()
+          p = "Uptempo.xcodeproj/project.pbxproj"; s = open(p).read()
           def manual(bundle_id, profile):
               global s
               blocks = [m.group(0) for m in re.finditer(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;.*?\n\t\t\};", s, re.S)
@@ -304,15 +160,15 @@ jobs:
               manual(os.environ["BUNDLE_ID"] + ".widget", os.environ["ASC_WIDGET_PROFILE_NAME"])
           open(p, "w").write(s)
           PY
-          xcodebuild archive -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+          xcodebuild archive -project Uptempo.xcodeproj -scheme Uptempo -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Uptempo.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
             OTHER_CODE_SIGN_FLAGS="--keychain $DOGFOOD_KEYCHAIN" | tail -60
       - name: Check the archive's version and build number before sending it
         run: |
           BUILD=$((1000 + ${{ github.run_number }}))
           n=0
-          for P in "$RUNNER_TEMP"/Pacemade.xcarchive/Products/Applications/*.app/Info.plist "$RUNNER_TEMP"/Pacemade.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist; do
+          for P in "$RUNNER_TEMP"/Uptempo.xcarchive/Products/Applications/*.app/Info.plist "$RUNNER_TEMP"/Uptempo.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist; do
             [ -f "$P" ] || continue; n=$((n+1))
             V=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$P"); B=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$P")
             echo "$P: $V ($B)"
@@ -343,7 +199,7 @@ jobs:
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Uptempo.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -40

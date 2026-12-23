@@ -19,7 +19,7 @@ final class TrackPagesTests: XCTestCase {
 
     func testChargeDetail() {
         let d = detail(.charge, .daily)
-        XCTAssertEqual(d.spoken, "Charge over 55 points: 57, 43, 64, 60, 66, 55, 59, 46, 60, 56, 60, 56, 53, 49, 54, 40, 53, 49, 50, 39, 44, 29, 51, 47, 47, 43, 46, 42, 47, 33, 36, 32, 44, 33, 37, 23, 26, 22, 35, 31, 41, 37, 50, 46, 51, 47, 58, 54, 60, 43, 29, 15, 15, 1, 12")
+        XCTAssertEqual(d.spoken, "Charge, 21 May to 17 Jun: from 57 to 12, low 0, high 66")
         XCTAssertEqual(d.big, "12 / 100")
         XCTAssertEqual(d.delta, TrackScreen.Delta(text: "\u{2191} 1.3", good: true))
         XCTAssertEqual(d.captions, ["Charge \u{00B7} vs last week"])
@@ -28,9 +28,9 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(c.ticks.map(\.y), [10, 51.5, 93, 134.5, 176])
         XCTAssertEqual(c.labels.map { "\($0.text)@\($0.x):\($0.anchor)" },
                        ["23 May@63.8:middle", "28 May@112.8:middle", "1 Jun@165.1:middle", "6 Jun@214.1:middle", "10 Jun@266.5:middle", "17 Jun@338.0:end"])
-        XCTAssertEqual(Array(c.line.prefix(4)).map { [$0.x, $0.y] }, [[34, 47.8], [41.3, 79.3], [45.3, 32], [52.5, 41]])
+        XCTAssertEqual(Array(c.line.prefix(4)).map { [$0.x, $0.y] }, [[34, 48], [41.3, 79.4], [45.3, 32.3], [52.5, 41.3]])
         let w = detail(.charge, .weekly)
-        XCTAssertEqual(w.spoken, "Charge over 5 points: 61.5, 53.4, 44, 45.9, 18.7")
+        XCTAssertEqual(w.spoken, "Charge, 18 May to 15 Jun: from 61.5 to 18.7, low 18.7, high 61.5")
         let wc = w.chart(width: 346)!
         XCTAssertEqual(wc.ticks.map(\.text), ["67", "53", "40", "27", "14"])
         XCTAssertEqual(wc.labels.map(\.text), ["18 May", "25 May", "1 Jun", "8 Jun", "15 Jun"])
@@ -49,28 +49,28 @@ final class TrackPagesTests: XCTestCase {
 
     func testOtherDetails() {
         let hr = detail(.restingHR, .daily)
-        XCTAssertEqual(hr.spoken, "Resting HR over 28 points: 51, 51, 53, 53, 51, 53, 52, 52, 51, 52, 53, 52, 52, 52, 51, 52, 52, 52, 51, 51, 53, 52, 51, 51, 52, 52, 54, 53")
+        XCTAssertEqual(hr.spoken, "Resting HR, 21 May to 17 Jun: from 51 to 53, low 51, high 54")
         XCTAssertEqual(hr.big, "53"); XCTAssertEqual(hr.unit, "bpm")
         let hc = hr.chart(width: 346)!
         XCTAssertEqual(hc.ticks.map(\.text), ["54.4", "53.4", "52.5", "51.6", "50.6"])
         XCTAssertEqual(hc.labels.map(\.text), ["21 May", "26 May", "31 May", "5 Jun", "10 Jun", "17 Jun"])
-        XCTAssertEqual(detail(.restingHR, .weekly).spoken, "Resting HR over 5 points: 52, 52, 51.9, 51.6, 53")
+        XCTAssertEqual(detail(.restingHR, .weekly).spoken, "Resting HR, 18 May to 15 Jun: from 52 to 53, low 51.6, high 53")
         let sl = detail(.sleepHrs, .weekly)
-        XCTAssertEqual(sl.spoken, "Sleep over 5 points: 7.8, 7.5, 7.6, 7.6, 7.2")
+        XCTAssertEqual(sl.spoken, "Sleep, 18 May to 15 Jun: from 7.8 to 7.2, low 7.2, high 7.8")
         XCTAssertNil(sl.delta)
         XCTAssertEqual(sl.chart(width: 346)!.ticks.map(\.text), ["7.8", "7.6", "7.5", "7.3", "7.1"])
         let debt = detail(.sleepDebt, .daily)
         XCTAssertEqual(debt.captions, ["Sleep debt over the last 14 days", "Hours of sleep owed against 7.75 h a night. A long night pays back half. Still learning your need."])
-        XCTAssertEqual(debt.chart(width: 346)!.ticks.map(\.text), ["4", "3", "2", "1", "0"])
-        XCTAssertEqual(detail(.sleepDebt, .weekly).spoken, "Sleep debt over 5 points: 0.1, 1.4, 2.6, 3, 3.5")
+        XCTAssertEqual(debt.chart(width: 346)!.ticks.map(\.text), ["5", "4", "2", "1", "0"])
+        XCTAssertEqual(detail(.sleepDebt, .weekly).spoken, "Sleep debt, 18 May to 15 Jun: from 0.2 to 3.7, low 0.2, high 3.7")
         let wt = detail(.weight, .daily), wc = wt.chart(width: 346)!
-        XCTAssertEqual(wt.spoken, "Weight over 3 points: 66.4, 65.9, 65.6")
+        XCTAssertEqual(wt.spoken, "Weight, 19 Mar to 14 Jun: from 66.4 to 65.6, low 65.6, high 66.4")
         XCTAssertEqual(wc.ticks.map(\.text), ["66.5", "66.2", "66.0", "65.7", "65.4"])
         XCTAssertEqual(wc.labels.map { "\($0.text)@\($0.x)" }, ["19 Mar@34.0", "18 May@243.7", "14 Jun@338.0"])
         XCTAssertEqual(wc.gaps.count, 2)
         XCTAssertEqual(detail(.weight, .weekly).chart(width: 346)!.labels.map(\.text), ["16 Mar", "18 May", "8 Jun"])
         let bf = detail(.bodyFat, .daily), bc = bf.chart(width: 346)!
-        XCTAssertEqual(bf.spoken, "Body fat % over 2 points: 24.5, 23.8")
+        XCTAssertEqual(bf.spoken, "Body fat %, 19 Mar to 14 Jun: from 24.5 to 23.8, low 23.8, high 24.5")
         XCTAssertNotNil(bf.note)
         XCTAssertEqual(bc.ticks.map(\.text), ["31", "27", "23", "19", "16"])
         XCTAssertEqual(bc.line.map { [$0.x, $0.y] }, [[34, 77.8], [338, 85.7]])
@@ -82,7 +82,7 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(w.stats.map { "\($0.value) \($0.label)" }, ["52 min Duration", "7 Sets", "4,200 kg moved"])
         XCTAssertEqual(w.heading, "Lifts \u{00B7} vs last time")
         XCTAssertEqual(w.rows.map { "\($0.name) | \($0.detail) | \($0.vs ?? "")" },
-                       ["Back Squat | 4 \u{00D7} 5 \u{00B7} 105 kg | same as last time", "Farmer Carry | 3 \u{00D7} 1 \u{00B7} 32 kg | first time"])
+                       ["Back Squat | 4 \u{00D7} 5 \u{00B7} 105 kg | same as last time", "Farmer Carry | 3 \u{00D7} 1 \u{00B7} 32, 32, 30 kg \u{00B7} best 40 m | first time"])
         XCTAssertEqual(w.notes, "Felt good \u{2014} 5/5 & no pain")
         let push = WorkoutPage(records: Self.records, date: "2026-05-02", timestamp: nil)!
         XCTAssertEqual(push.stats.map(\.value), ["7", "2,670"])
@@ -121,7 +121,7 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(LiftPage(day: Self.day, records: Self.records, key: "romanian deadlift").big, "98.2")
         let fc = LiftPage(day: Self.day, records: Self.records, key: "farmer carry")
         XCTAssertEqual(fc.big, "32"); XCTAssertNil(fc.chip); XCTAssertNil(fc.chart); XCTAssertTrue(fc.prs.isEmpty)
-        XCTAssertEqual(fc.recent.map { "\($0.left) \($0.right)" }, ["15 Jun 32 kg \u{00D7} 1, 1, 1"])
+        XCTAssertEqual(fc.recent.map { "\($0.left) \($0.right)" }, ["15 Jun 32, 32, 30 kg \u{00B7} 40 m"])
     }
 
     func testLiftsAndBlocks() {

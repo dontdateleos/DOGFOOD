@@ -78,7 +78,7 @@ extension Plan.Planner {
         var undo: [(key: String, value: String?, date: String?)] = []
         var before = Set<String>()
         var lastWeek = -1
-        let maxW = Int(cn("PROGRAM_WEEKS_MAX") > 0 ? cn("PROGRAM_WEEKS_MAX") : 8)
+        let maxW = JS.int(cn("PROGRAM_WEEKS_MAX") > 0 ? cn("PROGRAM_WEEKS_MAX") : 8)
         if offset < maxW {
             for w in offset..<maxW {
                 for date in weekDatesForOffset(w) {
@@ -87,6 +87,7 @@ extension Plan.Planner {
                     for slot in ["am", "pm"] {
                         let key = "weekplan:\(date):\(slot)"
                         guard let v = sget(key) else { continue }
+                        if !webRules && (v["details"]["yours"].truthy || v["details"]["planSessionId"].truthy) { continue }
                         undo.append((key, v.json, date)); before.insert(key)
                         sdel(key); lastWeek = w
                     }
@@ -95,8 +96,8 @@ extension Plan.Planner {
             }
         }
         if lastWeek < 0 { return undo }
-        var opt = Options(); opt.fromWeek = offset
-        _ = generateMultiWeekProgram(lastWeek + 1, "auto", opt)
+        var opt = keptOptions(); opt.fromWeek = offset
+        _ = generateMultiWeekProgram(lastWeek + 1, keptSplit(), opt)
         for w in offset...lastWeek {
             for date in weekDatesForOffset(w) {
                 for slot in ["am", "pm"] {

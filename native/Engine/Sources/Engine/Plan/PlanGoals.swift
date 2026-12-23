@@ -27,8 +27,12 @@ extension Plan.Planner {
             let dates = weekDatesForOffset(w)
             let pos = getBlockPosition(dates[0])
             let weekNum = pos.weekInBlock
-            let isDeload = isDeloadPosition(weekNum, pos.length)
-            if isDeload {
+            // An easy week chosen by hand is planned easy too (the old app only said so).
+            let byHand = !webRules && !isDeloadPosition(weekNum, pos) && deloadByHand(dates[0])
+            let isDeload = isDeloadPosition(weekNum, pos) || byHand
+            if byHand {
+                // Its mark stays as it is.
+            } else if isDeload {
                 sset("weekmeta:\(dates[0])", ["deload": true, "auto": true])
             } else if let m = sget("weekmeta:\(dates[0])") {
                 let ahead = dates[0] > weekStartFor(today)
@@ -45,14 +49,29 @@ extension Plan.Planner {
         return out
     }
 
+    /// This week marked easy by hand: ticked in Program, taken from Train's card, or pulled forward.
+    func deloadByHand(_ monday: String) -> Bool {
+        guard let m = sget("weekmeta:\(monday)"), m["deload"].truthy else { return false }
+        return m["manual"].truthy || m["pulled"].truthy || (!m["auto"].truthy && monday <= weekStartFor(today))
+    }
+
+    /// The split and the mobility choice kept with the setup, for a replan that is not Generate's.
+    public func keptSplit() -> String { webRules ? "auto" : (setup()?["split"].str ?? "auto") }
+    public func keptOptions() -> Options {
+        var o = Options()
+        if !webRules, setup()?["includeMobility"] == .bool(false) { o.includeMobility = false }
+        return o
+    }
+
     func generateProgramFromGoals(_ week: [String], _ volumeWaveNote: String?, _ blockPhaseIn: String?, _ splitOverride: String?, _ options: Options) -> PV {
         // warmMobilityTargets: the assessment scores (none stored in what the port supports).
         var blockPhase = blockPhaseIn
         if blockPhase == nil {   // a deload week comes in as null and resolves to 'deload' here
             let pos = getBlockPosition(week[0])
-            let dl = isDeloadPosition(pos.weekInBlock, pos.length)
+            let byHand = !webRules && !isDeloadPosition(pos.weekInBlock, pos) && deloadByHand(week[0])
+            let dl = isDeloadPosition(pos.weekInBlock, pos) || byHand
             blockPhase = dl ? "deload" : blockPhaseFor(pos.weekInBlock, dl, pos.length)
-            if dl { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
+            if dl && !byHand { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
         }
         let includeStrength = options.includeStrength, includeMobility = options.includeMobility, includeRunning = options.includeRunning
         guard let setup = setup(), setup["availableDays"].count > 0 else { return ["error": "no-setup"] }
@@ -72,8 +91,8 @@ extension Plan.Planner {
         if daysLeft == 0 { return ["weekPassed": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
         let athlete = getAthleteState(goalList)
         currentExperience = athlete.experience
-        var plan = determineHybridPlan(goalList, daysLeft, setup["sessionLength"], athlete.capacityExperience)
-        if plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
+        var plan = determineHybridPlan(goalList, daysLeft, weekLength(setup), athlete.capacityExperience)
+        if webRules, plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
         let BT = c("BLOCK_TYPES")
         let liftCap: Double? = blockType.flatMap { BT[$0]["maxLiftDays"].truthy ? BT[$0]["maxLiftDays"].number : nil }
         if plan != nil, let cap = liftCap, plan!["strengthSessions"].number > cap { plan = plan!.with(["strengthSessions": PV(cap)]) }
@@ -88,6 +107,16 @@ extension Plan.Planner {
             metconDays = min(metconWanted, plan!["strengthSessions"].number - 2)
             plan = plan!.with(["strengthSessions": PV(plan!["strengthSessions"].number - metconDays)])
         }
+        // Sessions kept through a replan (a coach's, or ones you moved or swapped) are part of the week.
+        if !webRules, let p = plan {
+            let kept = week.filter { $0 >= today }.flatMap { d in ["am", "pm"].compactMap { sget("weekplan:\(d):\($0)") } }
+                .filter { $0["details"]["yours"].truthy || $0["details"]["planSessionId"].truthy }
+            let lifts = Double(kept.filter { $0["type"] == "strength" }.count), runs = Double(kept.filter { $0["type"] == "run" }.count)
+            if lifts + runs > 0, p["strengthSessions"].number + p["runningSessions"].number > 0 {
+                plan = p.with(["strengthSessions": PV(max(0, p["strengthSessions"].number - lifts)), "runningSessions": PV(max(0, p["runningSessions"].number - runs))])
+                if plan!["strengthSessions"].number + plan!["runningSessions"].number == 0 { return ["weekFull": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
+            }
+        }
         let hasMobilityGoal = goalList.contains { $0["type"] == "mobility" }
         if plan != nil {
             if !includeStrength { plan = plan!.with(["strengthSessions": 0]) }
@@ -99,6 +128,8 @@ extension Plan.Planner {
             let training = (p["runnerLift"].truthy ? 0 : p["strengthSessions"].number) + p["runningSessions"].number
             if Double(weekDaysLeft) - training - 1 >= 1 {
                 mobilityDayWanted = 1
+            } else if !webRules && splitOverride == "ppl" && p["strengthSessions"].number >= 6 {
+                // Push, pull, legs twice round needs its sixth day: legs would drop to once a week.
             } else if training >= 4 {
                 mobilityDayWanted = 1
                 plan = p["strengthSessions"].number >= p["runningSessions"].number
@@ -112,7 +143,7 @@ extension Plan.Planner {
                 let top = goalList[0]
                 let mobilityIsTop = top["type"] == "mobility" && !top["isMaintenance"].truthy
                 let empty = getAvailableEmptyDates(week)
-                let n = min(empty.count, Int(cn("MOBILITY_ONLY_MAX_SESSIONS")))
+                let n = min(empty.count, JS.int(cn("MOBILITY_ONLY_MAX_SESSIONS")))
                 let placed = generateMobilityProgram(n, Array(empty.prefix(n)), mobilityIsTop ? "goalpursuit" : "development")
                 return ["plan": ["emphasis": "mobility-only"], "goalsUsed": .arr(goalList.map { $0["type"] }), "mobilityPlaced": PV(placed), "mobilityHandled": true]
             }
@@ -127,14 +158,14 @@ extension Plan.Planner {
         let topGoalTypeForSplit = goalList.first?["type"].str
         let emptyDates = getAvailableEmptyDates(week)
         var splitType = splitOverride ?? "auto"
-        let sessionLength: Double = { let v = parseIntJS(setup["sessionLength"]); return v.isNaN || v == 0 ? 45 : v }()
+        let sessionLength: Double = { let v = parseIntJS(weekLength(setup)); return v.isNaN || v == 0 ? 45 : v }()
         let splitAuto = splitOverride == nil || splitOverride == "auto"
         result["splitAuto"] = .bool(splitAuto)
         if splitAuto {
             var basis = p["strengthSessions"].number
             let fullDays = setup["availableDays"].count
             if fullDays > 0 && p["runningSessions"].number == 0,
-               let full = determineHybridPlan(goalList, fullDays, setup["sessionLength"], athlete.capacityExperience),
+               let full = determineHybridPlan(goalList, fullDays, weekLength(setup), athlete.capacityExperience),
                full["strengthSessions"].number > basis {
                 basis = min(full["strengthSessions"].number, liftCap ?? full["strengthSessions"].number)
             }
@@ -148,21 +179,21 @@ extension Plan.Planner {
         var strengthDatesArePlain = true   // strengthDates === emptyDates in the app
         let runTierForSlots = suggestRunTier() ?? "base"
         let flipUL = p["strengthSessions"].number > 0 && !p["runnerLift"].truthy && splitType == "upper_lower"
-            && Int(p["strengthSessions"].number) % 2 == 1 && weekIndexLocal(week[0]) % 2 == 1
+            && JS.int(p["strengthSessions"].number) % 2 == 1 && weekIndexLocal(week[0]) % 2 == 1
         func flipTag(_ t: String) -> String { t == "upper" ? "lower" : (t == "lower" ? "upper" : t) }
         if p["strengthSessions"].number > 0 && p["runningSessions"].number > 0 && !p["runnerLift"].truthy {
             let te = timeEfficiencyPrefs()
             let density = (te.supersets ? cn("SUPERSET_STRESS_MULTIPLIER") : 1) * (te.dropSets ? cn("DROPSET_STRESS_MULTIPLIER") : 1)
-            var strengthSlots = buildStrengthSlots(Int(p["strengthSessions"].number), splitType, sessionLength, density)
+            var strengthSlots = buildStrengthSlots(JS.int(p["strengthSessions"].number), splitType, sessionLength, density)
             if flipUL {
                 for i in strengthSlots.indices {
                     let tag = flipTag(strengthSlots[i]["tag"].text)
                     strengthSlots[i]["tag"] = .str(tag)
-                    strengthSlots[i]["stressType"] = .str(stressTypeForSlot(tag, Int(p["strengthSessions"].number), i))
-                    strengthSlots[i]["stressWeight"] = PV(planR10(estimateSessionStressWeight(tag, Int(p["strengthSessions"].number), i, sessionLength) * density))
+                    strengthSlots[i]["stressType"] = .str(stressTypeForSlot(tag, JS.int(p["strengthSessions"].number), i))
+                    strengthSlots[i]["stressWeight"] = PV(planR10(estimateSessionStressWeight(tag, JS.int(p["strengthSessions"].number), i, sessionLength) * density))
                 }
             }
-            let rs = buildRunSlots(runTierForSlots, Int(p["runningSessions"].number), blockType)
+            let rs = buildRunSlots(runTierForSlots, JS.int(p["runningSessions"].number), blockType)
             let placement = assignSlotsWithAdjacency(emptyDates, strengthSlots, rs.slots, setup["multiSessionOk"].truthy)
             strengthDates = placement.strengthDates
             strengthDatesArePlain = false
@@ -176,14 +207,14 @@ extension Plan.Planner {
             result["droppedSessions"] = PV(placement.droppedCount)
             result["runGoalNote"] = PV(rs.goalNote)
         }
-        if flipUL && strengthDateTags == nil { strengthDateTags = splitTags("upper_lower", Int(p["strengthSessions"].number)).map(flipTag) }
+        if flipUL && strengthDateTags == nil { strengthDateTags = splitTags("upper_lower", JS.int(p["strengthSessions"].number)).map(flipTag) }
         // With days to spare the lifts take the days that are not a game's eve (lift-only path), in date order.
         if p["strengthSessions"].number > 0 && !gameEve.isEmpty && strengthDatesArePlain {
-            let n = Int(p["strengthSessions"].number)
+            let n = JS.int(p["strengthSessions"].number)
             strengthDates = Array((emptyDates.filter { !gameEve.contains($0) } + emptyDates.filter { gameEve.contains($0) }).prefix(n)).sorted()
         }
         if p["strengthSessions"].number > 0 && !gameEve.isEmpty {
-            let tags = strengthDateTags ?? splitTags(splitType, Int(p["strengthSessions"].number))
+            let tags = strengthDateTags ?? splitTags(splitType, JS.int(p["strengthSessions"].number))
             let moved = keepHeavyOffRoundEve(tags, Array(strengthDates.prefix(tags.count)), gameEve)
             strengthDateTags = moved.tags
             if moved.stuck {
@@ -198,20 +229,20 @@ extension Plan.Planner {
             }
         }
         if p["strengthSessions"].number > 0 && !p["runnerLift"].truthy {
-            let focusSequence = distributeSessionFocuses(goalList, Int(p["strengthSessions"].number), blockPhase, blockType)
-            let gen = generateStrengthProgram(Int(p["strengthSessions"].number), splitType, includeMobility, strengthDates, volumeWaveNote,
+            let focusSequence = distributeSessionFocuses(goalList, JS.int(p["strengthSessions"].number), blockPhase, blockType)
+            let gen = generateStrengthProgram(JS.int(p["strengthSessions"].number), splitType, includeMobility, strengthDates, volumeWaveNote,
                                               focusSequence, comboDates, strengthDateTags, blockPhase, blockType)
             result["liftPlaced"] = PV(gen.placed)
             result["splitLabel"] = PV(gen.splitLabel)
             result["splitType"] = .str(splitType)
             result["focusSequence"] = PV(focusSequence)
         }
-        var runCount = Int(p["runningSessions"].number)
+        var runCount = JS.int(p["runningSessions"].number)
         if p["runnerLift"].truthy && p["strengthSessions"].number > 0 && !setup["multiSessionOk"].truthy {
             let tplR = L["RUN_PLAN_TEMPLATES"][runTierForSlots]
-            let runs = min(tplR.truthy ? Int(tplR["runsPerWeek"].number) : runCount, runCount, emptyDates.count)
+            let runs = min(tplR.truthy ? JS.int(tplR["runsPerWeek"].number) : runCount, runCount, emptyDates.count)
             let spare = min(runCount, emptyDates.count) - runs
-            let need = Int(p["strengthSessions"].number) - max(0, spare)
+            let need = JS.int(p["strengthSessions"].number) - max(0, spare)
             if need > 0 && runs >= 4 { runCount = runs - 1 }
         }
         if p["runningSessions"].number > 0 {
@@ -220,11 +251,11 @@ extension Plan.Planner {
             result["runGoalNote"] = result["runGoalNote"].or(PV(gen.goalNote))
         }
         if p["runnerLift"].truthy && p["strengthSessions"].number > 0 {
-            result["runnerLiftPlaced"] = PV(placeRunnerLifts(Int(p["strengthSessions"].number), week, setup["multiSessionOk"].truthy, gameEve))
+            result["runnerLiftPlaced"] = PV(placeRunnerLifts(JS.int(p["strengthSessions"].number), week, setup["multiSessionOk"].truthy, gameEve))
         }
         if metconDays > 0 {
             var free = getAvailableEmptyDates(week).filter { !gameEve.contains($0) }
-            let weekIdx = Int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
+            let weekIdx = JS.int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
             let bw = equipmentPrefs().bodyweightAll
             let mflags = injuryMovementFlags()
             var k = 0
@@ -283,10 +314,10 @@ extension Plan.Planner {
     }
     func capacityDaysFor(_ exp: String?, _ days: Int) -> Int {
         guard let exp, c("ATHLETE_MAX_DAYS_BY_EXPERIENCE")[exp].num != nil else { return days }
-        return min(days, Int(c("ATHLETE_MAX_DAYS_BY_EXPERIENCE")[exp].number))
+        return min(days, JS.int(c("ATHLETE_MAX_DAYS_BY_EXPERIENCE")[exp].number))
     }
     func getAthleteState(_ goalList: [PV]) -> Athlete {
-        let since = shift(today, -Int(cn("ATHLETE_HISTORY_DAYS")))
+        let since = shift(today, -JS.int(cn("ATHLETE_HISTORY_DAYS")))
         let sessions = allSessions()
         let weeks = Set(sessions.filter { $0["type"] == "strength" && $0["date"].text >= since }.map { weekStartFor($0["date"].text) }).count
         let experience = experienceFromWeeks(weeks)
@@ -367,8 +398,11 @@ extension Plan.Planner {
     }
 
     func recommendedSplit(_ strengthSessions: Double, _ goalType: String?, _ habit: String?) -> (split: String, why: String) {
-        let n = Int(max(0, strengthSessions))
-        let habitMin = habit == "full_body" ? 1 : habit == "upper_lower" ? Int(cn("HABIT_UPPER_LOWER_MIN_DAYS")) : 3
+        let n = JS.int(max(0, strengthSessions))
+        // Push/pull/legs is kept as a habit only from 5 lifting days (2026-12-21; the old app: 3).
+        // On 3 or 4 days it trains each muscle about once a week, and a 3-day week can go by with
+        // no leg day at all (docs/swift/WORKOUT-AUDIT.md, finding 1).
+        let habitMin = habit == "full_body" ? 1 : habit == "upper_lower" ? JS.int(cn("HABIT_UPPER_LOWER_MIN_DAYS")) : webRules ? 3 : 5
         if let h = habit, ["full_body", "upper_lower", "ppl"].contains(h), n >= habitMin, !(h == "ppl" && goalType == "strength") {
             return (h, "it is the split you have been training, and it fits \(n) lifting days")
         }
@@ -413,7 +447,7 @@ extension Plan.Planner {
         var counts = liftGoals.indices.map { max(0, jsRoundD(Double(count) * weights[$0] / total)) }
         counts[0] += Double(count) - counts.reduce(0, +)
         var seq: [String] = []
-        for (i, g) in liftGoals.enumerated() { for _ in 0..<max(0, Int(counts[i])) { seq.append(focusOf(g, i)) } }
+        for (i, g) in liftGoals.enumerated() { for _ in 0..<max(0, JS.int(counts[i])) { seq.append(focusOf(g, i)) } }
         let top = liftGoals[0]
         if !top["isMaintenance"].truthy && topFocus != "strength" {
             // A tight timeline biases the top goal's last session to strength, unless the target area's load is already up.
@@ -424,7 +458,7 @@ extension Plan.Planner {
                     if tags.truthy && tags["primary"].truthy, let ratio = areaLoadRatio(tags["primary"].text), ratio > 1.3 { loadSafe = false }
                 }
                 if loadSafe && !seq.isEmpty {
-                    let last = Int(counts[0]) - 1
+                    let last = JS.int(counts[0]) - 1
                     if last >= 0 && last < seq.count { seq[last] = "strength" }
                 }
             }
@@ -433,6 +467,14 @@ extension Plan.Planner {
             seq = seq.map { _ in topFocus }
         } else if blockPhase == "accumulation" && count > 1 && topFocus != "hypertrophy" && !(blockType.map { BT[$0]["powerLead"].truthy } ?? false) {
             seq[seq.count - 1] = "hypertrophy"
+        }
+        // A strength goal keeps heavy days in every block (2026-12-21; audit finding 2): at least
+        // one lifting day in three is planned for strength, whatever the block's own focus, since
+        // heavy loads are what build maximal strength.
+        if !webRules && liftGoals[0]["type"] == "strength" && !liftGoals[0]["isMaintenance"].truthy {
+            let want = JS.int((Double(seq.count) / 3).rounded(.up))
+            var i = 0
+            while seq.filter({ $0 == "strength" }).count < want && i < seq.count { seq[i] = "strength"; i += 1 }
         }
         return seq
     }

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://dogfood.local/schemas/plan.schema.json",
-  "title": "Dogfood training plan (file drop)",
+  "title": "Uptempo training plan (file drop)",
   "description": "A full training block written by the assistant into plan.json. schema_version 1. The app must refuse files with _example=true, must not write this file, and must never apply a plan until the user accepts it.",
   "type": "object",
   "required": [
@@ -100,7 +100,7 @@
         "Sat",
         "Sun"
       ],
-      "description": "Matches Dogfood settings:trainingSetup.availableDays."
+      "description": "Matches Uptempo settings:trainingSetup.availableDays."
     },
     "reps": {
       "type": "object",
@@ -191,7 +191,7 @@
         },
         "slug": {
           "type": "string",
-          "description": "Dogfood's existing exerciseId (e.g. incline_press). Required whenever the movement already exists in the app so imports do not create duplicates."
+          "description": "Uptempo's existing exerciseId (e.g. incline_press). Required whenever the movement already exists in the app so imports do not create duplicates."
         },
         "name": {
           "type": "string"
@@ -341,7 +341,7 @@
         },
         "tag": {
           "type": "string",
-          "description": "Dogfood workoutTag, e.g. push, pull, legs, upper, lower, full_body."
+          "description": "Uptempo workoutTag, e.g. push, pull, legs, upper, lower, full_body."
         },
         "focus": {
           "type": "string",
@@ -523,7 +523,7 @@
         "length_weeks": {
           "type": "integer",
           "minimum": 1,
-          "description": "Dogfood currently uses 3-week blocks; 4 also appears in settings:blockConfig."
+          "description": "Uptempo currently uses 3-week blocks; 4 also appears in settings:blockConfig."
         },
         "weeks": {
           "type": "array",

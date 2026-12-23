@@ -1,5 +1,5 @@
 // Builds native/App/Resources/exercises.json from tools/exercises/new.txt (exercises the plan
-// library lacks) and tools/exercises/cues.txt (how-to for lifts it has). Our own words, for
+// library lacks; the library's own lifts have theirs in HowToWords*.swift). Our own words, for
 // logging and looking up: the planner never reads it. Fails on anything out of shape.
 //   node tools/exercises-build.mjs          write the file
 //   node tools/exercises-build.mjs --check  fail if the file is not what the sources make
@@ -34,13 +34,9 @@ for (const r of rows("new.txt")) {
     if (known.has(n)) bad.push(`${name}: "${n}" is already the library's ${known.get(n)}`);
     if (seen.has(n)) bad.push(`${name}: "${n}" is already ${seen.get(n)}`); seen.set(n, name); }
   out.push({ name, aliases, area, secondaryArea: second, movement, equipment, level: +level, cues: cues(how, name), bad: mistake(wrong, name) }); }
-const byId = {};
-for (const r of rows("cues.txt")) { const [id, how, wrong] = r;
-  if (r.length !== 3) bad.push(`${id}: ${r.length} columns`); if (!LIB[id]) bad.push(`${id}: not in the library`); if (byId[id]) bad.push(`${id}: twice`);
-  byId[id] = { cues: cues(how, id), bad: mistake(wrong, id) }; }
 if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
-const json = JSON.stringify({ exercises: out, cues: byId }) + "\n", path = root + "native/App/Resources/exercises.json";
+const json = JSON.stringify({ exercises: out }) + "\n", path = root + "native/App/Resources/exercises.json";
 if (process.argv.includes("--check")) { let now = ""; try { now = readFileSync(path, "utf8"); } catch {}
   if (now !== json) { console.error("exercises.json is out of date: node tools/exercises-build.mjs"); process.exit(1); } }
 else writeFileSync(path, json);
-console.log(`${out.length} exercises, how-to for ${Object.keys(byId).length} of the library's ${Object.keys(LIB).length}, ${json.length} bytes`);
+console.log(`${out.length} exercises, ${json.length} bytes`);

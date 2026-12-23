@@ -26,7 +26,7 @@ struct MobilityAssessmentView: View {
         let theme = app.theme
         let m = MobilityAssessment(day: app.day, records: app.records, content: app.content)
         let d = draft ?? m.draft
-        SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: { back(m) }) {
+        SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: { back(m) }, swipeBack: false) {
             VStack(alignment: .leading, spacing: 0) {
                 note(MobilityAssessment.note, theme).padding(.top, 16).padding(.bottom, 12)
                 Rule(theme: theme)
@@ -75,7 +75,7 @@ struct MobilityAssessmentView: View {
 
     /// A domain's lane: its name, five cells filled to the score, and the statement ticked.
     private func lane(_ l: MobilityAssessment.Lane, _ theme: Theme, tap: @escaping () -> Void) -> some View {
-        Button { Haptics.play(.tick); tap() } label: {
+        Button { tap() } label: {
             VStack(spacing: 0) {
                 // The name and the five cells, then what the rung says on its own line, in full.
                 VStack(alignment: .leading, spacing: 2) {
@@ -111,7 +111,6 @@ struct MobilityAssessmentView: View {
             ForEach(texts.indices, id: \.self) { lvl in
                 let chosen = d.scores[l.domain] == lvl
                 Button {
-                    Haptics.play(.tick)
                     withAnimation(Motion.collapse.animation) { draft = m.rate(d, lvl) }
                 } label: {
                     HStack(alignment: .center, spacing: 14) {
@@ -154,7 +153,11 @@ struct MobilityAssessmentView: View {
             TextField("", text: text)
                 .font(Inter.font(16, 500)).keyboardType(.decimalPad).padding(.horizontal, 10)
                 .frame(height: 44).overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
-                .onChange(of: text.wrappedValue) { _, v in changed(v) }
+                .onChange(of: text.wrappedValue) { _, v in
+                    // The boxes being filled as the sheet opens is not a change.
+                    let shown: String = draft.map { MobilityAssessment.ktwText($0, left: label == "Left") } ?? v
+                    if v != shown { changed(v) }
+                }
                 .accessibilityLabel("\(label), cm")
             Text("CM").kicker().opacity(0.7)
         }
@@ -216,7 +219,6 @@ struct MobilityAssessmentView: View {
 
     private func commit(_ m: MobilityAssessment, _ d: MobilityAssessment.Draft) {
         app.write(m.save(d))
-        result = MobilityAssessment.savedText
         Haptics.play(.success)
         app.showToast("Assessment saved")
         close()

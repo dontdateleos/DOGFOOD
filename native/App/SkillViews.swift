@@ -108,14 +108,9 @@ struct SkillPageView: View {
         let sg = SkillBoard.goals(ex, content: app.content) + SkillBoard.goals(mob, content: app.content)
         let r = GoalSave.save(Goals.board(day: app.day, records: app.records), skillGoals: sg, day: app.day, records: app.records, content: app.content)
         if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); dirty = true; return }
-        app.write(r.writes)
         result = r.result
         Haptics.play(.success)
-        app.showToast(r.toasts[0])
-        if r.toasts.count > 1 {
-            let t = r.toasts[1]
-            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
-        }
+        app.saveGoals(r)
     }
 
     private func lane(_ b: SkillBoard, _ l: SkillBoard.Lane, _ theme: Theme) -> some View {
@@ -170,15 +165,14 @@ struct SkillSheet: View {
                     HStack(spacing: 14) {
                         Text(sheet.title).studio(30, 300, tracking: -1.5).lineLimit(1).minimumScaleFactor(0.7)
                         if !sheet.tier.isEmpty {
-                            Text(sheet.tier).studio(30, 300, tracking: -1.5).padding(.horizontal, 10).lineBox(42)
-                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+                            Text(sheet.tier).studio(13, 500).padding(.horizontal, 10).lineBox(24)
+                                .overlay(Capsule().strokeBorder(theme.on(.build).line, lineWidth: 1))
                         }
                         Spacer(minLength: 8)
-                        CloseButton(theme: theme, action: close).accessibilityLabel("Close")
+                        CloseButton(theme: theme.on(.build), action: close).accessibilityLabel("Close")
                     }
-                    .foregroundStyle(theme.ink).padding(.horizontal, gutter).frame(height: 80)
+                    .foregroundStyle(theme.on(.build).ink).padding(.horizontal, gutter).frame(height: 80)
                     .background(theme.bandOf(Tab.build.band))
-                    Rule(theme: theme)
                     ScrollView {
                         content(theme).padding(.horizontal, gutter).padding(.bottom, 40)
                     }

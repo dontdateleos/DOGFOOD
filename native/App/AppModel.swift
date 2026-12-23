@@ -23,6 +23,10 @@ final class AppModel {
     /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
     var restDemo = false
     var themeOverride: StudioMode? = nil
+    /// Today's plan on Train, while they can still swipe on.
+    @ObservationIgnored var todaySwipe: CGRect? = nil
+    /// The week's cards on Train: they swipe on their own, so the tab swipe keeps off them.
+    @ObservationIgnored var weekSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false
     var settingsPath: [String] = []
@@ -32,6 +36,8 @@ final class AppModel {
     var planTab = 0
     /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
     var skillFromPlan = false
+    /// Goals opened from Program: closing it goes back there.
+    var goalsFromProgram = false
     var skillOpen: String? = nil
     /// Practise on a mobility skill: the stretch log opens with this skill row at the top.
     var stretchSeed: JSONObject? = nil
@@ -93,6 +99,9 @@ final class AppModel {
     var rain: ConfettiRain.Run? = nil
     /// The Session done page, after a session is saved.
     var sessionDone: SessionDone? = nil
+    /// A moment screen (MomentView.swift), and the Session done page that follows a new best.
+    var moment: Moment? = nil
+    var momentDone: SessionDone? = nil
     /// Week in review, over everything.
     var reviewOpen = false
     /// A sheet drawn inside a tab that covers the tab bar too (Body's skill sheet).
@@ -111,17 +120,47 @@ final class AppModel {
     @ObservationIgnored var srNow: Readiness.Result?
     /// Train's session-type pills: the type picked today (nil: the plan's).
     var trainType: String? = nil
+    /// The day `trainType` was picked on.
+    @ObservationIgnored private var trainDay: String? = nil
+    /// The injury check card whose sheet is open: answered when the sheet saves.
+    var injuryCard: TrainMore.Card? = nil
+    /// What the injury just logged replaced, for Undo after its plan question.
+    @ObservationIgnored var injuryUndo: [RecordWrite] = []
+    /// The machine picked under Train's Cardio pill, for the log sheet to open on.
+    var cardioMachine: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
+    /// Quick log's note, kept while the app is open so closing the sheet loses nothing.
+    var quickNote: String = UserDefaults.standard.string(forKey: "train:quickNote") ?? "" {
+        didSet { UserDefaults.standard.set(quickNote.isEmpty ? nil : quickNote, forKey: "train:quickNote") }
+    }
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
+    var logCardDemo: String? = nil
     var logMenuDemo = false
+    var logWheelDemo = false
     /// Screenshots: the whole app at the largest text size it follows (largetext).
     var largeTextDemo = false
     /// Screenshots: a run's form typed in, a stretch session's first stretch done.
     var formDemo = false
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
+    /// The curtain has opened, been tapped away or (Reduce Motion) faded.
+    var launched = false
+    /// Clear sample data was tapped: the question is RootView's.
+    var askClear = false
+    /// Settings opened straight on a page from Train: Back goes back there.
+    var settingsShortcut = false
+    /// The first run: Get started was tapped (the first screen gives way to the questions).
+    var firstRunStarted = false
+    /// The first screen's "Weights in", once tapped (nil: as the phone's region has it).
+    var firstRunLb: Bool? = nil
+    /// The first screen opened Account: once data arrives, Settings closes and Train shows.
+    var firstRunDoor = false
+    /// Screenshots: the first screen with its account-or-backup choice open.
+    var firstRunHaveDemo = false
+    /// A reminder or the widget opened Recover: it shows Charge, today, whatever it showed last.
+    var recoverOpens = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
     @ObservationIgnored var ownSwipe: CGRect? = nil
 
@@ -158,6 +197,10 @@ final class AppModel {
         // over from WebKit's files (read from a copy, never changed), once.
         // Not while sample data is on: the old app's history is never mixed into the made-up one.
         if failure == nil && !launch.inMemory && !launch.sample && !Self.sampleStored(ctx) { importNote = Self.importOldApp(ctx, today: launch.clock.day.today) }
+        // Long after that import worked, the old app's own files go: they still hold its old login.
+        if failure == nil && !launch.inMemory && !launch.sample && StoreImporter(context: ctx).oldAppFilesDue() { Self.removeOldAppFiles() }
+        Self.tidyFiles()
+        canUndoRestore = FileManager.default.fileExists(atPath: Self.restoreUndoURL.path)
         #if DEBUG
         if launch.sample, let url = Bundle.main.url(forResource: "backup-sample", withExtension: "json"),
            let file = try? BackupFile(contentsOf: url) {
@@ -178,14 +221,40 @@ final class AppModel {
         if let s = launch.screen {
             switch s {
             case "log": logOpen = true; logStage = .warmup
-            case "loglifts": logOpen = true; logStage = .lifts
+            // The lift card with its line saying where today's weight came from.
+            case "loglifts", "logwhy": logOpen = true; logStage = .lifts
+            // Train's plan with a why line under each lift (the sample as it is).
+            case "trainwhy": tab = .train
+            // Back after 24 days off: the sample without its last lifting sessions (made-up data).
+            case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
+            // The contour lines on (the sample has them off).
+            case "trainlines", "weeklines", "tracklines", "buildlines":
+                tab = s == "trainlines" || s == "weeklines" ? .train : s == "tracklines" ? .track : .build
+                trainWeek = s == "weeklines"
+                write([(key: "studio:contours", value: .string("on"))], quiet: true)
+            // A lift with every set in, and the whole session's card.
+            case "logafter", "logsession": logOpen = true; logStage = .lifts; logCardDemo = s
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog
+            // A full day (8 lifts, 26 sets): everything still inside the screen; and the reps wheel on it.
+            case "loglong", "logreps":
+                let names = ["Lat Pulldown", "Barbell Row", "Seated Cable Row", "Face Pull", "Reverse Fly", "Bicep Curl", "Hammer Curl", "Hanging Leg Raise"]
+                let ex: [JSONValue] = names.enumerated().map { i, n in
+                    .object(JSONObject([("name", .string(n)), ("sets", .number(Double(i % 4 == 0 ? 4 : 3))), ("repLow", .number(Double(8))), ("repHigh", .number(Double(12))), ("coachKg", .number(Double(61)))]))
+                }
+                let block = JSONObject([("type", .string("strength")), ("details", .object(JSONObject([("workoutTag", .string("pull")), ("exercises", .array(ex))])))])
+                write([(key: "weekplan:\(day.today):am", value: .object(block)), (key: "logdraft:\(day.today):am", value: nil)], quiet: true)
+                logWheelDemo = s == "logreps"; logOpen = true; logStage = .lifts
+            case "quicklog": quickNote = QuickLog.demo; trainSheet = .quickLog
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
+            // The Cardio pill with its machines, the stair climber's form, and Progress › Cardio (made-up sessions).
+            case "traincardio": trainType = "run"
+            case "logcardio": write(CardioDemo.writes(day: day), quiet: true); trainType = "cardio"; cardioMachine = "stairs"; logOpen = true
+            case "cardio": write(CardioDemo.writes(day: day), quiet: true); tab = .track; trackPage = "cardio"
             case "logstretch": trainType = "mobility"; logOpen = true; formDemo = true
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
@@ -194,6 +263,18 @@ final class AppModel {
             case "paywall": tab = .train
             case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]
             case "program": tab = .build; buildPage = .program
+            // Plan's second group, on made-up records (AppCore PlanDemo): a length for each day and a
+            // locked day on Program, a replan held to be read, a half marathon 47 days off (the
+            // countdown, and the goal page's long run) and one run yesterday (the question).
+            case "daylengths": write(PlanDemo.lengths(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program
+            case "lockedday": write(PlanDemo.locked(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program
+            case "replanpreview":
+                let demo = PlanDemo.replan(day: day, records: records, content: content)
+                write(demo.now, quiet: true); tab = .build
+                offerReplan(demo.held, host: .plan)
+            case "racecountdown": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build
+            case "longrun": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .goal
+            case "afterrace": write(PlanDemo.runner(raceIn: -1, day: day, records: records, content: content), quiet: true); tab = .build
             case "programmore": tab = .build; buildPage = .program; programMore = true
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
             // Settings › About › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).
@@ -214,6 +295,13 @@ final class AppModel {
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its Edit (the log sheet on it), Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
             case "metricweight": tab = .track; trackPage = "metric:weight"
+            // The Weight page at its chart, and with a day tapped (three months of made-up weigh-ins);
+            // Progress › Running (eight weeks of made-up runs with heart rate).
+            case "weightchart", "weighttap":
+                let demo = ProgressDemo.weighIns(day: day), keep = Set(demo.map { $0.key })
+                let gone: [RecordWrite] = records.keys(prefix: "bodymetrics:").filter { !keep.contains($0) }.map { (key: $0, value: nil) }
+                write(gone + demo, quiet: true); tab = .track; trackPage = "metric:weight"
+            case "running": write(ProgressDemo.runs(day: day), quiet: true); tab = .track; trackPage = "running"
             case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
             case "workoutedit":
                 tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
@@ -222,6 +310,8 @@ final class AppModel {
             case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
             case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
             case "onboarding": tab = .train
+            case "firsthave": tab = .train; firstRunHaveDemo = true
+            case "firstgoal": tab = .train; firstRunStarted = true
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
             case "meal", "mealfood", "mealpick": tab = .fuel; sheet = .meal
@@ -231,17 +321,31 @@ final class AppModel {
                 write(FuelDemo.writes(records: records, day: day), quiet: true)
                 if s == "mealplus" { sheet = .meal }
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
-            case "recoversleep", "recovermore": tab = .recover
+            case "mealtype", "mealscan": tab = .fuel; sheet = .meal
+            case "mealday": tab = .fuel; sheet = .mealOn(Day.shift(day.today, -1))
+            case "fueltargets": tab = .fuel; sheet = .targets
+            case "recovermore": tab = .recover
+            // Sleep with last night as one bar (made-up bed and wake times, AppCore RecoverDemo); its week.
+            case "recoversleep": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true)
+            case "sleepweek": tab = .recover; write(RecoverDemo.shortWeek(records: records, day: day), quiet: true)
+            // A nap after a short night: the Nap row on Charge, and See why with the nap and a run.
+            case "recovernap": tab = .recover; write(RecoverDemo.nap(records: records, day: day), quiet: true)
+            case "napwhy": tab = .recover; write(RecoverDemo.napAndRun(records: records, day: day), quiet: true); sheet = .why
             // Recover at the largest text size the app follows (RootType in Theme.swift).
             case "largetext": tab = .recover; largeTextDemo = true
             case "why": tab = .recover; sheet = .why
+            // Recover › Sleep › Flying soon?: the sheet with London typed in; then a plan running (made-up, RecoverDemo).
+            case "flightsheet": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true); sheet = .flight
+            case "flightplan": tab = .recover; write(RecoverDemo.flight(records: records, day: day), quiet: true)
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
-            case "howto": tab = .train; sheet = .howTo("Back Squat")
+            case "howto", "howtosetup", "howtofault", "howtofront": tab = .train; sheet = .howTo("Back Squat")
             case "howtomore": tab = .train; sheet = .howTo("Machine Row")
             case "addlift", "addliftfind": logOpen = true; logStage = .lifts
-            case "trainweek": tab = .train; trainWeek = true
+            case "trainweek", "weekopen": tab = .train; trainWeek = true
+            case "fuelweek": tab = .fuel
+            case "recoverweek": tab = .recover
             case "history": tab = .track; trackView = "history"
-            case "muscles": tab = .track; trackView = "muscles"
+            case "muscles", "musclesopen": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
             // Plan's Skills tab and its Body tab.
             case "planmid": tab = .build; planTab = 1
@@ -260,6 +364,10 @@ final class AppModel {
             case "lasttime": logOpen = true; logStage = .lifts
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
+            // Settings › Devices & recovery › Your normal: Follow my cycle on, with made-up cycles (AppCore RecoverDemo).
+            case "cyclesetting":
+                tab = .build; settingsOpen = true; settingsPath = ["devices", "cycle"]
+                write(RecoverDemo.cycle(records: records, day: day), quiet: true)
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
             case "coach": tab = .build; settingsOpen = true; settingsPath = ["coach"]
             // The celebration rain on Train, seeded by the fixed clock as the web's is, held at
@@ -269,14 +377,26 @@ final class AppModel {
                 rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: s == "confetti" ? 600 : 1300)
             // The Session done page: every set of today's session ticked and saved, as the web shot
             // does with Finish workout.
-            case "done":
+            case "done", "sharebest":
+                if s == "sharebest" { write(MomentDemo.best(records: records, day: day), quiet: true) }
                 tab = .train
                 var l = LogSheet(today)
                 for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
                 let sr = Readings(day: day, records: records, content: content).sr
                 write(l.saveRecords(nowMs: day.nowMs, morningScore: sr.available ? sr.shown : nil))
                 sessionDone = SessionDone(day: day, records: records, content: content, charge: chargeNow)
-            default: tab = Tab(rawValue: s) ?? .train
+            // The moment screens, from the sample's own numbers (the best is a heavier squat today).
+            case "momentbest":
+                tab = .train
+                write(MomentDemo.best(records: records, day: day), quiet: true)
+                momentDone = SessionDone(day: day, records: records, content: content, charge: chargeNow)
+                moment = Moment(bestIn: records, content: content, day: day)
+            case "momentfuel":
+                tab = .fuel
+                write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
+                moment = Moment(fuel: FuelScreen(day: MomentDemo.evening(day), records: records, content: content))
+            case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
+            default: if !openSectionsShot(s) { tab = Tab(rawValue: s) ?? .train }
             }
         }
     }
@@ -317,10 +437,33 @@ final class AppModel {
         }
     }
 
+    /// The old app's own storage (WebKit's files and their logs): its records and its old login, removed for good.
+    private static func removeOldAppFiles() {
+        guard let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        for u in StoreImporter.oldAppLeftovers(library: lib) { try? FileManager.default.removeItem(at: u) }
+    }
+
+    /// Plain copies of the data that have outstayed their use: a restore's undo copy after a week, and any
+    /// backup the share sheet left in the temporary folder (the app was closed while it was up).
+    private static func tidyFiles() {
+        let fm = FileManager.default
+        let undo = restoreUndoURL
+        if fm.fileExists(atPath: undo.path) {
+            let at = (try? fm.attributesOfItem(atPath: undo.path))?[.modificationDate] as? Date
+            if RestoreUndo.expired(writtenAt: at, now: Date()) { try? fm.removeItem(at: undo) }
+        }
+        let tmp = fm.temporaryDirectory
+        for name in (try? fm.contentsOfDirectory(atPath: tmp.path)) ?? [] where RestoreUndo.isExportLeftover(name) {
+            try? fm.removeItem(at: tmp.appendingPathComponent(name))
+        }
+    }
+
     /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
     /// `landed`: a swipe brought the page in under the finger, already drawn, so none of that plays
     /// on it, nor on a chip picked in the next 2.2 s (the web's __noIntroUntil).
     func switchTab(_ t: Tab, landed: Bool = false) {
+        // A tab that is switched off (a reminder's or the widget's link) opens Train instead.
+        let t = tabs.contains(t) ? t : .train
         let from: String = settingsOpen ? "settings" : tab.rawValue, prev = tab
         settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil; reviewOpen = false
         guard from != t.rawValue else { return }
@@ -342,10 +485,14 @@ final class AppModel {
         }
     }
     /// Session done comes up half a second after a save (the web's setTimeout(show, 500)).
-    func showSessionDone() {
+    /// `saved`: the training record just written, so the page is about that session.
+    func showSessionDone(_ saved: String? = nil) {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(Motion.doneShowMs)))
-            self.sessionDone = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow)
+            let done = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow, saved: saved)
+            // A new best in the session just saved has its own screen first.
+            if let done, let best = Moment(bestIn: self.records, content: self.content, day: self.day, saved: saved) { self.momentDone = done; self.moment = best }
+            else { self.sessionDone = done }
         }
     }
     func closeSessionDone() { sessionDone = nil }
@@ -421,6 +568,52 @@ final class AppModel {
         }
     }
 
+    /// A goals or skills save: the goals written and said in one line. When they ask for another
+    /// week, the days ahead are not written: the replan is shown first (ReplanPreviewView, on the
+    /// page named by `host`) and written only if taken. True when a replan was offered.
+    @discardableResult
+    func saveGoals(_ r: GoalSave.Saved, host: ReplanOffer.Host = .plan, after: (() -> Void)? = nil) -> Bool {
+        write(r.goalWrites)
+        let first = r.toasts.first ?? "Goals saved"
+        if r.rebuilt > 0, !r.planWrites.isEmpty, offerReplan(r.planWrites, host: host, after: after) {
+            showToast(first)
+            return true
+        }
+        if r.result.contains("target") { showToast(r.result, long: true) }     // "2 targets set from your recent training."
+        else { showToast(first) }
+        return false
+    }
+
+    /// A replan held until it has been read: what it would change, and who shows it.
+    var replanOffer: ReplanOffer? = nil
+
+    /// False, with nothing held or written, when the replan would leave every day as it is.
+    @discardableResult
+    func offerReplan(_ writes: [(key: String, value: JSONValue?)], host: ReplanOffer.Host, use: (() -> Void)? = nil, after: (() -> Void)? = nil) -> Bool {
+        let preview = ReplanPreview(day: day, records: records, writes: writes)
+        guard preview.changed > 0 else { return false }
+        replanOffer = ReplanOffer(host: host, preview: preview, writes: writes, use: use, after: after)
+        return true
+    }
+
+    /// "Use this week" writes what was shown, with Undo; "Keep what I have" drops it.
+    func settleReplan(use: Bool) {
+        guard let o = replanOffer else { return }
+        replanOffer = nil
+        if use, let own = o.use { own() }
+        else if use {
+            let before: [(key: String, value: JSONValue?)] = o.writes.map { (key: $0.key, value: records[$0.key]) }
+            write(o.writes)
+            let n = o.preview.changed
+            showToast(n == 1 ? "1 day replanned" : "\(n) days replanned", undo: { [weak self] in
+                self?.write(before); self?.showToast("Put back as it was")
+            }, long: true)
+        } else { showToast("Your week stays as it was") }
+        if let a = o.after {
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(450)); a() }
+        }
+    }
+
     /// About's line: "2026.11.30 · build 412".
     var versionLine: String {
         let i = Bundle.main.infoDictionary
@@ -450,6 +643,8 @@ final class AppModel {
     func importBackup(_ url: URL) -> String {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        // A file far bigger than any backup is not read at all.
+        if RestoreUndo.refuses(bytes: (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize) { return RestoreUndo.tooBig }
         let file: BackupFile
         do { file = try BackupFile(contentsOf: url) } catch { return "That file is not a backup" }
         let before = records
@@ -468,8 +663,13 @@ final class AppModel {
 
     /// Everything here as the undo copy (Restore, Replace this phone with my account). false: no copy.
     func keepUndoCopy() -> Bool {
-        do { try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic) }
+        // Readable only while the phone is unlocked, and never part of an iCloud or computer backup.
+        do { try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: [.atomic, .completeFileProtection]) }
         catch { return false }
+        var copy = Self.restoreUndoURL
+        var keep = URLResourceValues()
+        keep.isExcludedFromBackup = true
+        try? copy.setResourceValues(keep)
         canUndoRestore = true
         return true
     }
@@ -494,13 +694,15 @@ final class AppModel {
     }
 
     /// Start fresh: every record deleted.
-    func startFresh() {
+    @discardableResult
+    func startFresh() -> Bool {
         let ctx = container.mainContext
-        try? ctx.delete(model: StoredRecord.self)
-        try? ctx.save()
+        do { try ctx.delete(model: StoredRecord.self); try ctx.save() } catch { ctx.rollback(); reload(); return false }
         // The first-launch import never brings the old app's data back after this, and an undo
         // copy from a restore goes with everything else.
         try? StoreImporter(context: ctx).noteStartFresh()
+        // The old app's own files go too: Start fresh leaves nothing of the old data, or its login, behind.
+        Self.removeOldAppFiles()
         try? FileManager.default.removeItem(at: Self.restoreUndoURL)
         canUndoRestore = false
         reload()
@@ -512,10 +714,17 @@ final class AppModel {
         // Device state that belonged to the old data (Health's last read, the last export).
         let d = UserDefaults.standard
         for k in ["pm.healthLastSync", "pm.healthWeightSeen", "pm.lastExport"] { d.removeObject(forKey: k) }
+        quickNote = ""
         // And the coach's bookkeeping (signed out, nothing more is sent).
-        coachTask?.cancel(); coachKeys = nil; coachMessage = ""
-        saveCoach(PersonalSync.State())
+        coachForget()
         afterReplace()
+        return true
+    }
+
+    /// Signed out or the account deleted: its coach goes from this phone too.
+    func coachForget() {
+        coachTask?.cancel(); coachKeys = nil; coachMessage = ""; coachCardHidden = false
+        saveCoach(PersonalSync.State())
     }
 
     /// Everything on the phone replaced (Restore, Start fresh): a session in progress, its rest and
@@ -526,6 +735,7 @@ final class AppModel {
         logOpenedAt = [:]
         LiveSession.end()
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        Reminders.clearTonight()
         NativeBridge.refresh(self, now: true)
         Reminders.shared.scheduleWeekRecap(records)
     }
@@ -544,6 +754,9 @@ final class AppModel {
         recordsVersion += 1
         if byUser { models.floor = recordsVersion }
         Haptics.enabled = records.string("settings:haptics") != "off"
+        // Nothing set up any more (Start fresh, an undone restore): only Train is there, so no other tab stays
+        // open behind the first run, where neither the tab bar nor a swipe could leave it.
+        if tab != .train, !MotionShots.still, !Onboarding.isSetUp(records) { tab = .train; buildPage = nil; trackPage = nil; reviewOpen = false }
         refreshModels(recordsChanged: true)
     }
 
@@ -553,6 +766,8 @@ final class AppModel {
     /// read beside their models (Charge, the contour swell, the bedtime note), then every kept model:
     /// the open tab's first, the rest after. Nothing here runs on the main thread but the landing.
     func refreshModels(recordsChanged: Bool = false, also: [String] = []) {
+        // A new day opens on what it holds, not on the kind picked yesterday.
+        if trainDay != day.today, !logOpen { if trainDay != nil { trainType = nil }; trainDay = day.today }
         let d = day, recs = records, content = content, v = recordsVersion
         let stamp = ModelStamp(version: v, day: d)
         if !recordsChanged, let r = refreshStamp, r >= stamp {
@@ -614,7 +829,7 @@ final class AppModel {
     /// The keys a tab shows (built first in a pass).
     static func tabKeys(_ t: Tab, trainType: String?, trainWeek: Bool, trackView: String) -> [String] {
         switch t {
-        case .train: return trainWeek ? ["trainWeek"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")"]
+        case .train: return trainWeek ? ["trainWeek"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")", "today:", "today:strength", "today:run", "today:mobility"]
         case .fuel: return ["fuel"]
         case .recover: return ["recover"]
         case .build: return ["build"]
@@ -638,9 +853,21 @@ final class AppModel {
         activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 // Today's time zone for jet lag, and old today-only records out (AppCore DayOpen).
+                // Before that, a session left unfinished on an earlier day is saved to its day.
+                self?.saveUnfinished()
                 if let s = self { let w = DayOpen.writes(day: s.day, records: s.records); if !w.isEmpty { s.write(w, quiet: true) } }
                 self?.refreshModels()
             }
+        }
+    }
+    /// Sets ticked on an earlier day and never finished: saved there, with Undo (UnfinishedSession).
+    private func saveUnfinished() {
+        guard !logOpen, let f = UnfinishedSession.find(day: day, records: records, content: content) else { return }
+        write(f.writes)
+        // After the launch curtain, so the Undo can be seen.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(2500))
+            self?.showToast(f.say, undo: { [weak self] in self?.write(f.undo) })
         }
     }
     @ObservationIgnored private var clockTask: Task<Void, Never>? = nil
@@ -682,6 +909,7 @@ final class AppModel {
         return models.current(key, version: recordsVersion, as: T.self)
     }
     /// The inputs as they stand, for a model built where it is asked for.
+    func momentInputs() -> ModelInputs { modelInputs() }
     private func modelInputs() -> ModelInputs {
         ModelInputs(day: day, records: records, content: content, version: recordsVersion,
                     reusing: models.current("readings", version: recordsVersion, as: Readings.self),
@@ -730,6 +958,7 @@ final class AppModel {
         models.register("readings") { $0.readings }
         models.register("trainPrompts", build: Self.buildTrainPrompts)
         models.register("today:", build: Self.buildToday(nil))
+        for k in TodayCard.kinds { models.register("today:" + k, build: Self.buildToday(k)) }
         models.register("trainRows:", build: Self.buildTrainRows(nil))
         // The week board reads the day and the readiness inputs, not the minute.
         models.register("trainWeek", clockFree: true, build: Self.buildTrainWeek)
@@ -754,8 +983,12 @@ final class AppModel {
     var trainWeekModel: TrainWeek { model("trainWeek", keep: true, Self.buildTrainWeek) }
     /// Today's session: the records part kept per records version and minute (it reads the whole
     /// history), this morning's Charge and readiness laid on as they stand.
-    var today: Today {
-        let type = trainType
+    var today: Today { today(trainType) }
+    /// Today's plan for each kind of session.
+    var todayCards: [TodayCard] {
+        TodayCard.all([today("strength"), today(Cardio.pillType(records, today: day.today)), today("mobility")])
+    }
+    private func today(_ type: String?) -> Today {
         var t = model("today:\(type ?? "")", keep: true, Self.buildToday(type))
         t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t
     }
@@ -776,7 +1009,7 @@ final class AppModel {
     /// charge or readiness: those are today's).
     var logToday: Today {
         let d = logDate ?? day.today
-        if d == day.today && logSlot == nil { return today }
+        if d == day.today && logSlot == nil && logType == nil { return today }
         var t = Today(day: AppDay(today: d, nowMs: day.nowMs, timeZone: day.timeZone), records: records, content: content,
                       sessionType: logType ?? trainType, slot: logSlot, editing: logEditKey)
         t.learned = learned
@@ -792,6 +1025,13 @@ final class AppModel {
     }
     /// The full countdown folded to the log bar.
     var logRestClosed = false
+    /// When a set was last logged from the log bar or the Lock Screen: a second press within half a
+    /// second is the same press (AppCore LockLog.isRepeat).
+    @ObservationIgnored var setLoggedAt = Date.distantPast
+    /// Sets logged from the Lock Screen (LockSession.swift): an open log sheet reads its draft again
+    /// at each, and its log bar goes to `lockUp`, the set the Lock Screen shows next.
+    var lockLogged = 0
+    @ObservationIgnored var lockUp: (day: String, slot: String, lift: Int?, set: Int?)? = nil
     /// A rest length picked from the presets: every set's rest uses it from then on.
     var logRestPicked: Double? = nil
     /// When each session's sheet was first opened ("date|slot"): its clock before the first set.
@@ -799,14 +1039,21 @@ final class AppModel {
     var logOpenedAt: [String: Date] = [:]
     @ObservationIgnored private var restEndTask: Task<Void, Never>? = nil
     static let restNoteId = "restEnd"
+    static let restAskedKey = "restNotifyAsked"
 
     private func restChanged() {
         restEndTask?.cancel(); restEndTask = nil
         Reminders.shared.cancel(Self.restNoteId)
         guard let r = logRest else { logRestClosed = false; return }
-        let nowMs = Date().timeIntervalSince1970 * 1000
+        let nowMs = clock.now.timeIntervalSince1970 * 1000
         // In the background, the notification; in the app it is not shown (Reminders.willPresent).
-        Task { await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session") }
+        // The first rest ever asks to allow them, once: without it a locked phone stays silent.
+        let ask: Bool = clock.fixed == nil && !UserDefaults.standard.bool(forKey: Self.restAskedKey)
+        if ask { UserDefaults.standard.set(true, forKey: Self.restAskedKey) }
+        Task {
+            if ask { _ = await Reminders.shared.permission(ask: true); guard logRest == r else { return } }
+            await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session")
+        }
         let left = max(0, r.leftMs(nowMs))
         restEndTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(Int(left)))
@@ -823,17 +1070,31 @@ final class AppModel {
     /// Where the log opens: the lifts once the warm-up is marked done, a set is ticked, or there is no
     /// warm-up; else the warm-up.
     func firstLogStage() -> LogStage {
-        let s = LogSheet(logToday)
+        let t = logToday
+        // A run, a stretch session and a machine open on their form.
+        guard t.sessionType == "strength" else { return .lifts }
+        let s = LogSheet(t)
         if s.warmup == nil { return .lifts }
-        if records.object("prepDone:\(day.today):warmup") != nil { return .lifts }
+        if LogSheet.prepDone(records, list: "warmup", date: day.today, slot: s.today.day.today == day.today ? s.today.slot : today.slot) { return .lifts }
         for l in s.lifts {
             if l.sets.contains(where: { $0.done }) { return .lifts }
         }
         return .warmup
     }
-    /// The floating button and the strip (openLogFromAnywhere): today's session of the card's kind,
-    /// else any session today, else a free slot.
-    func openLogAnySlot() { logDate = nil; logType = nil; logSlot = today.fabSlot; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
+    /// The floating button, the widget and the reminders: the session Train shows.
+    func openLogAnySlot() { openLog() }
+    /// A machine's form. Train keeps the kind it shows until the session is saved.
+    func openCardio(_ machine: String) {
+        logDate = nil; logType = "cardio"; logSlot = nil; logEditKey = nil
+        cardioMachine = machine
+        logStage = .lifts; logOpen = true
+    }
+    /// A session of today's saved: Train goes to what is still to do, else stays on the kind done.
+    func trainAfterSave(_ type: String) {
+        let next = Today(day: day, records: records, content: content)
+        if next.block != nil, next.anyLoggedKey == nil { trainType = nil }
+        else { trainType = type == "run" || type == "cardio" ? Cardio.pillType(records, today: day.today) : type }
+    }
     /// One day's one slot (the day options' Edit and Add a session).
     func openLog(date: String, slot: String) {
         logDate = date; logSlot = slot; logEditKey = nil
@@ -859,8 +1120,6 @@ final class AppModel {
         logOpen = true
     }
     func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
-    /// Edit or add a session on a day: Build's plan for the week.
-    func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 
     /// studio:mode as the old app stored it, unless a launch argument says otherwise.
     /// kg or lb, km or miles (settings:units): every weight and distance shown or typed goes
@@ -875,8 +1134,14 @@ final class AppModel {
     /// account backup unless they came from the account. `quiet`: a change the app makes on its own
     /// (Apple Health, a write a screen keeps as it is drawn, a rule): the screens keep their models
     /// until the background pass lands, rather than building them on the main thread.
-    func write(_ changes: [(key: String, value: JSONValue?)], fromAccount: Bool = false, quiet: Bool = false) {
+    func write(_ given: [(key: String, value: JSONValue?)], fromAccount: Bool = false, quiet: Bool = false) {
         guard storeError == nil else { return }      // a store that would not open is never written
+        // One write a key, the last one given: a delete and then a set of the same key in one
+        // batch would otherwise set the row just deleted, and the set would be lost.
+        var lastAt: [String: Int] = [:]
+        for (i, c) in given.enumerated() { lastAt[c.key] = i }
+        var changes: [(key: String, value: JSONValue?)] = []
+        for (i, c) in given.enumerated() where lastAt[c.key] == i { changes.append(c) }
         let before = records
         let ctx = container.mainContext
         // Only the records written are fetched (a long history is thousands of rows).

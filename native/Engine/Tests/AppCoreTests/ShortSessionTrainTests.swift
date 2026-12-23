@@ -23,7 +23,7 @@ final class ShortSessionTrainTests: XCTestCase {
     }
 
     func testRowsFollowTheShortLengths() {
-        for (len, warm, cool) in [("45", 5.0, 5.0), ("30", 4.0, 4.0), ("20", 3.0, 3.0)] {
+        for (len, warm, cool) in [("45", 4.0, 3.0), ("30", 2.0, 4.0), ("20", 2.0, 3.0)] {
             let t = Self.today(length: len), l = LogSheet(t)
             let w = try! XCTUnwrap(TrainMore.warmupRow(t, l), len), c = try! XCTUnwrap(TrainMore.cooldownRow(t, l), len)
             let wm = try! XCTUnwrap(Self.minutes(w.meta), w.meta), cm = try! XCTUnwrap(Self.minutes(c.meta), c.meta)
@@ -32,14 +32,13 @@ final class ShortSessionTrainTests: XCTestCase {
             XCTAssertGreaterThan(cm, 0)
             if ProcessInfo.processInfo.environment["SHORT_DUMP"] != nil { print("TRAIN \(len): warm-up \(w.meta) (\(w.sub)) · cooldown \(c.meta) (\(c.sub))") }
         }
-        // 60, as the sample is: unchanged.
+        // 60: the general warm-up is 4 min (2026-12-21; the old app allowed 10 with its cool-down).
         let t = Self.today(length: "60"), l = LogSheet(t)
-        XCTAssertEqual(TrainMore.warmupRow(t, l)?.meta, "~6 min")
+        XCTAssertEqual(TrainMore.warmupRow(t, l)?.meta, "~4 min")
         XCTAssertEqual(TrainMore.cooldownRow(t, l)?.meta, "~9 min")
     }
 
-    /// The session's minutes at 45 count the cool-down: the same lifts estimate 5 min more than
-    /// warm-up + lifts alone.
+    /// The session's minutes at 45 count the cool-down on top of the warm-up.
     func testEstimateCountsTheCooldown() throws {
         let t = Self.today(length: "45")
         let blk = try XCTUnwrap(t.block.flatMap { RecordBag.decode(.object($0), as: Block.self) })

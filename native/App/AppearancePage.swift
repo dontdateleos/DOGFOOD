@@ -52,6 +52,21 @@ struct AppearancePage: View {
                 }
                 .buttonStyle(.studio).padding(.top, 6)
                 .accessibilityAddTraits(intro ? .isSelected : [])
+                // Only the moments whose section is on (Settings › Sections); with neither, no switch.
+                if let label = Sections.momentsLabel(app.records) {
+                Button {
+                    app.write([(Moment.settingKey, .string(s.moments ? "off" : "on"))])
+                } label: {
+                    HStack(spacing: 18) {
+                        TickCircle(on: s.moments, theme: theme)
+                        Text(label).studio(15, 500, tracking: -0.3).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 4)
+                .accessibilityAddTraits(s.moments ? .isSelected : [])
+                }
             }
             .padding(.horizontal, gutter).padding(.top, 48)
         }
@@ -74,7 +89,7 @@ struct AppearancePage: View {
                     Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1)
                 }
             }
-            .accessibilityLabel(label)
+            .accessibilityLabel(label).accessibilityValue(opts.first { $0.0 == now }?.1 ?? now)
         }
         .frame(height: 48)
     }

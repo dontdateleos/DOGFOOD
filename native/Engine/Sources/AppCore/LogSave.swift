@@ -8,8 +8,10 @@ import StoreCore
    runs on them.
    - A lift with sets ticked holds what the ticks wrote (write(): reps and weights joined by commas).
    - A lift read back from the draft and not touched since holds the draft's strings.
-   - A lift not touched holds the plan (prefillPlanned / plannedFillFor), marked as planned: Save
-     logs it as it reads, with repsPrefilled.
+   - A lift not touched holds what its card shows, marked as planned (repsPrefilled). It is saved
+     only when nothing at all was ticked (the session logged as planned): once a set is ticked, or
+     the session was saved before, a lift with none ticked was not done and is left out. (The old
+     app saved those too.)
    Then: the week's block takes the session's lifts (saveBlockPlanEdits), planned_session follows
    it (syncPlannedSessionMirror), the session is written, a session that turned out to be another
    day's kind moves the week (reconcileLoggedSession), a typed-over lift is noted
@@ -42,28 +44,16 @@ extension LogSheet {
         return out
     }
 
-    /// plannedFillFor: the plan's sets, the bottom of its range, and last time's weight (moved by
-    /// today's Charge, or 20% lighter for an injury), else the plan's coachKg, else the bare bar.
-    public func plannedFill(_ l: Lift) -> (sets: Double?, reps: Double?, weight: Double?) {
-        let src = l.fromPlan ? l.exercise : JSONObject()
-        let h = Self.lastTime(l.name, today)
-        let sets = src.number("sets") ?? h?.sets
-        let reps = src.number("repLow") ?? h?.reps
-        var weight = h?.weight ?? src.number("coachKg") ?? Self.startingLoad(l.name, content: today.content)
-        if let hw = h?.weight, hw > 0, weight == hw,
-           let a = TrainMore.chargeAdjust("lift", charge: today.charge, learned: today.learned), a.adj != 0 {
-            weight = TrainMore.chargeWeight(hw, adj: a.adj)
+    /// What a lift not ticked is logged with: its work sets as the card shows them, or, for a draft
+    /// that left a box empty, as they would open today. Today's Charge does not move the weight: it
+    /// is advice, and a weight moved for one day must not become the next session's base.
+    public func plannedFill(_ l: Lift) -> (sets: Double?, reps: String, weight: String) {
+        let rows = (l.draftBoxes != nil ? l.openSets : l.sets).filter { !$0.warm }
+        func box(_ v: [Double?]) -> String {
+            guard v.contains(where: { $0 != nil }), let f = v.first else { return "" }
+            return v.allSatisfy { $0 == f } ? Self.fmt(f) : v.map(Self.fmt).joined(separator: ",")
         }
-        if let hw = h?.weight, hw > 0, weight != nil {
-            var wx = Warmup.Exercise(exerciseId: src.string("exerciseId"), name: l.name, area: src.string("area"),
-                                     secondaryArea: src.string("secondaryArea"), movement: src.string("movement"))
-            wx.repLow = src.number("repLow"); wx.repHigh = src.number("repHigh")
-            if src.bool("isSkillWork") != true,
-               Warmup.injuryLighterFor(wx, today.injuryFlags, library: today.content.library, guess: today.content.guess) != nil {
-                weight = Warmup.injuryLighterKg(hw)
-            }
-        }
-        return (sets, reps, weight)
+        return (rows.isEmpty ? l.exercise.number("sets") : Double(rows.count), box(rows.map(\.reps)), box(rows.map(\.weight)))
     }
 
     /// The three boxes of a lift as the web holds them, and which were filled by the plan.
@@ -81,10 +71,12 @@ extension LogSheet {
         if let d = l.draftBoxes, l.sets == l.restoredSets {
             // The draft read back first; the plan then fills only the boxes it left empty.
             b.sets = d.sets; b.reps = d.reps; b.weight = d.weight
+            // A saved lift read back has no gaps: an empty box there means none.
+            if l.savedMarks != nil { return b }
             let f = plannedFill(l)
             if b.sets.isEmpty, let v = f.sets { b.sets = JS.str(v); b.planned[0] = true }
-            if b.reps.isEmpty, let v = f.reps { b.reps = JS.str(v); b.planned[1] = true }
-            if b.weight.isEmpty, let v = f.weight { b.weight = JS.str(v); b.planned[2] = true }
+            if b.reps.isEmpty, !f.reps.isEmpty { b.reps = f.reps; b.planned[1] = true }
+            if b.weight.isEmpty, !f.weight.isEmpty { b.weight = f.weight; b.planned[2] = true }
             return b
         }
         if !done.isEmpty {
@@ -96,20 +88,29 @@ extension LogSheet {
         }
         let f = plannedFill(l)
         if let v = f.sets { b.sets = JS.str(v); b.planned[0] = true }
-        if let v = f.reps { b.reps = JS.str(v); b.planned[1] = true }
-        if let v = f.weight { b.weight = JS.str(v); b.planned[2] = true }
+        if !f.reps.isEmpty { b.reps = f.reps; b.planned[1] = true }
+        if !f.weight.isEmpty { b.weight = f.weight; b.planned[2] = true }
         return b
     }
 
+    /// A box's numbers, one a set. A set with nothing in it (a dash, or 0) keeps its place as 0, so the
+    /// others stay on their own sets (the old app dropped it and they slid along); none at all is [].
     static func numbers(_ s: String) -> [Double] {
-        s.split(whereSeparator: { ", \t\n/\u{2013}\u{2014}-".contains($0) }).compactMap { Double($0) }.filter { $0.isFinite && $0 > 0 }
+        var out: [Double] = []
+        for part in s.split(separator: ",") {
+            let p = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            if ["\u{2013}", "\u{2014}", "-"].contains(p) { out.append(0); continue }
+            out += p.split(whereSeparator: { " \t\n/\u{2013}\u{2014}-".contains($0) }).compactMap { Double($0) }.filter { $0.isFinite && $0 >= 0 }
+        }
+        return out.contains { $0 > 0 } ? out : []
     }
     /// parseRepsInput / parseWeightInput.
     static func parseReps(_ s: String) -> (reps: Double, perSet: [Double]?) {
         let p = numbers(s.trimmingCharacters(in: .whitespaces))
         if p.isEmpty { return (0, nil) }
         if p.count == 1 { return (p[0], nil) }
-        return (JS.round(p.reduce(0, +) / Double(p.count) * 10) / 10, p)
+        let typed = p.filter { $0 > 0 }
+        return (JS.round(typed.reduce(0, +) / Double(typed.count) * 10) / 10, p)
     }
     static func parseWeight(_ s: String) -> (weight: Double, perSet: [Double]?) {
         let p = numbers(s.trimmingCharacters(in: .whitespaces))
@@ -226,11 +227,15 @@ extension LogSheet {
         // again, as the web's does.
         let saved = today.editKey.flatMap { today.records.object($0)?.objects("exercises") } ?? []
         let savedRows = saved.isEmpty ? [] : Self.loggedRows(today)
+        // Something was ticked, or the session is already saved: only the lifts with a set ticked.
+        let partly = today.loggedKey != nil || lifts.contains(where: Self.hasDone)
         for (i, l) in lifts.enumerated() {
             let name = l.name.trimmingCharacters(in: .whitespaces)
-            guard !name.isEmpty else { continue }
+            guard !name.isEmpty, !partly || Self.hasDone(l) else { continue }
             let b = boxes(i)
             let tg = tags(l)
+            // A saved lift not touched since keeps what its save said of it.
+            let marks = l.sets == l.restoredSets ? l.savedMarks : nil
             if let d = l.draftBoxes, l.sets == l.restoredSets, let j = savedRows.lastIndex(where: { Today.histKey($0.string("name") ?? "") == Today.histKey(name) }),
                j < saved.count, Today.histKey(saved[j].string("name") ?? "") == Today.histKey(name),
                savedRows[j].string("sets") == d.sets, savedRows[j].string("reps") == d.reps, savedRows[j].string("weight") == d.weight,
@@ -241,7 +246,7 @@ extension LogSheet {
                 total += saved[j].number("volume") ?? 0
                 continue
             }
-            let repsPrefilled = b.planned[1]
+            let repsPrefilled = b.planned[1] || marks?.bool("repsPrefilled") == true
             let r = Self.parseReps(b.reps)
             var w = Self.parseWeight(b.weight)
             let setsEntered = Double(b.sets.trimmingCharacters(in: .whitespaces)) ?? 0
@@ -257,7 +262,7 @@ extension LogSheet {
             }
             let volume = resultUnit != nil ? 0 : Self.pairedVolume(r.perSet, r.reps, sets, w.perSet, w.weight)
             var effort: JSONValue = .null
-            if let rp = r.perSet, rp.count >= 2, let f = rp.first, f > 0 {
+            if let rp = r.perSet?.filter({ $0 > 0 }), rp.count >= 2, let f = rp.first, f > 0 {
                 let drop = (f - rp.last!) / f
                 let lv = drop >= 0.25 ? ("near_failure", "close to failure") : drop >= 0.1 ? ("moderate", "moderate effort") : ("submaximal", "well short of failure")
                 effort = .object(JSONObject([("level", .string(lv.0)), ("label", .string(lv.1)), ("dropPct", .number(JS.round(drop * 100))),
@@ -274,7 +279,7 @@ extension LogSheet {
             func nums(_ a: [Double]?) -> JSONValue { a.map { .array($0.map { .number($0) }) } ?? .null }
             var pairs: [(String, JSONValue)] = []
             if repsPrefilled { pairs.append(("repsPrefilled", .bool(true))) }
-            if repsPrefilled, !b.weight.isEmpty, !b.planned[2] { pairs.append(("weightTyped", .bool(true))) }
+            if repsPrefilled, marks != nil ? marks!.bool("weightTyped") == true : !b.weight.isEmpty && !b.planned[2] { pairs.append(("weightTyped", .bool(true))) }
             if let st = b.setTypes, st.contains("d") || st.contains("f") { pairs.append(("setTypes", .string(st))) }
             pairs += [
                 ("name", .string(name)), ("sets", .number(sets)), ("reps", .number(r.reps)), ("repsPerSet", nums(r.perSet)),
@@ -282,13 +287,23 @@ extension LogSheet {
                 ("area", .string(tg.area)), ("secondaryArea", .string(tg.secondary)), ("movement", .string(tg.movement)),
                 ("volume", .number(volume)), ("primaryVolume", .number(tg.secondary.isEmpty ? volume : volume * split.primary)),
                 ("secondaryVolume", .number(tg.secondary.isEmpty ? 0 : volume * split.secondary)),
-                ("exerciseId", id.map(JSONValue.string) ?? .null), ("toFailure", .bool(false)), ("wasReintroSet", .bool(false)),
+                ("exerciseId", id.map(JSONValue.string) ?? .null), ("toFailure", .bool(false)), ("wasReintroSet", .bool(Self.usedComeback(l, w.weight))),
             ]
             if let u = resultUnit { pairs.append(("result", result.map { .number($0) } ?? .null)); pairs.append(("resultUnit", .string(u))) }
             exercises.append(.object(JSONObject(pairs)))
             total += volume
         }
         return (exercises, total, doneAreas, any)
+    }
+
+    static func hasDone(_ l: Lift) -> Bool { l.sets.contains { $0.done && !$0.warm } }
+    /// Lifted at the lighter weight Train gave for coming back from a break (or less than last time),
+    /// not back at the old one: the next session works out from it as a comeback set.
+    static func usedComeback(_ l: Lift, _ kg: Double) -> Bool {
+        // Asked for the old weight after a break and lifted less: that is a comeback set all the same.
+        if l.asBeforeBreak { return kg > 0 && kg < (l.lastWeight.max() ?? 0) - 0.01 }
+        guard l.comeback, kg > 0, let to = l.target else { return false }
+        return kg <= l.units.liftKg(to) + 0.01 || kg < (l.lastWeight.max() ?? 0)
     }
 
     /// inferDoneTag: the kind of day the areas you entered make, when it is clearly not the planned one.
@@ -319,14 +334,38 @@ extension LogSheet {
         return s
     }
 
-    /// Save: every record the web's Save writes for a lift session.
-    public func saveRecords(nowMs: Double, morningScore: Double? = nil) -> [(key: String, value: JSONValue?)] {
+    /// When this session was started, from logging:<date>. The record holds the day's latest start
+    /// ("at", what Train reads) and each session's own ("am", "pm"), so a morning session left
+    /// unsaved does not hand its start to the evening's. With "at" alone (older), either's.
+    public static func startedAt(_ records: RecordBag, date: String, slot: String) -> Double? {
+        guard let o = records.object("logging:\(date)") else { return nil }
+        if let v = o.number(slot) { return v }
+        return o["am"] == nil && o["pm"] == nil ? o.number("at") : nil
+    }
+    /// The first set ticked: this session's start, beside the other's.
+    static func startWrite(_ records: RecordBag, date: String, slot: String, nowMs: Double) -> RecordWrite? {
+        guard startedAt(records, date: date, slot: slot) == nil else { return nil }
+        var o = records.object("logging:\(date)") ?? JSONObject()
+        o["at"] = .number(nowMs); o[slot] = .number(nowMs)
+        return ("logging:\(date)", .object(o))
+    }
+    /// Saved: this session's start goes, the other one's stays.
+    static func startClear(_ records: RecordBag, date: String, slot: String) -> RecordWrite {
+        let other = slot == "pm" ? "am" : "pm"
+        guard let v = records.object("logging:\(date)")?.number(other) else { return ("logging:\(date)", nil) }
+        return ("logging:\(date)", .object(JSONObject([("at", .number(v)), (other, .number(v))])))
+    }
+
+    /// Save: every record the web's Save writes for a lift session. `live`: the records as they are
+    /// now, for the start written since the sheet opened. `moveWeek`: a session that turned out to be
+    /// another day's kind may move the week.
+    public func saveRecords(nowMs: Double, morningScore: Double? = nil, live: RecordBag? = nil, moveWeek: Bool = true) -> [(key: String, value: JSONValue?)] {
         let t = today.day.today, slot = today.slot
         let rec = today.records
         // A correction (Progress' Edit) leaves the day's live session alone, and writes the week's
         // block only over a plan of its own kind (never a new block, never another kind's).
         let editing = today.editKey != nil
-        let clear: [RecordWrite] = editing ? [("logdraft:\(t):\(slot)", nil)] : [("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)]
+        let clear: [RecordWrite] = editing ? [("logdraft:\(t):\(slot)", nil)] : [Self.startClear(live ?? rec, date: t, slot: slot), ("logdraft:\(t):\(slot)", nil)]
         let planBefore = rec.object("weekplan:\(t):\(slot)")
         var block = planBlock()
         var writes: [RecordWrite] = editing && today.block == nil ? [] : [("weekplan:\(t):\(slot)", .object(block))]
@@ -355,7 +394,7 @@ extension LogSheet {
         s["notes"] = .string(logged?.string("notes") ?? "")
         s["exercises"] = .array(Self.keepSavedFields(ex.exercises, saved: logged?.objects("exercises") ?? []))
         s["totalVolume"] = .number(ex.total)
-        if !editing, let st = today.startedAtMs {
+        if !editing, let st = Self.startedAt(live ?? rec, date: t, slot: slot) {
             let mins = JS.round((nowMs - st) / 60000)
             if mins >= 4 && mins <= 240 { s["durationMin"] = .number(mins) }
             s["startedAt"] = .number(st)
@@ -386,9 +425,9 @@ extension LogSheet {
 
         // reconcileLoggedSession: a session that turned out to be another kind of day.
         var swapped = false
-        if !editing, let planned = d.string("workoutTag"), !planned.isEmpty {
+        if !editing, moveWeek, let planned = d.string("workoutTag"), !planned.isEmpty {
             let horizon = Day.shift(t, 7)
-            let loggedSlots = Set(rec.keys(prefix: "training:").compactMap { rec.object($0) }.map { "\($0.string("date") ?? ""):\($0.string("slot") ?? "am")" })
+            let loggedSlots = Set(rec.keys(prefix: "training:").compactMap { rec.object($0) }.filter { !isCardio($0) }.map { "\($0.string("date") ?? ""):\($0.string("slot") ?? "am")" })
             var upcoming: [(date: String, slot: String, raw: JSONObject, tag: String)] = []
             var dd = Day.shift(t, 1)
             while dd <= horizon {
@@ -441,6 +480,7 @@ extension LogSheet {
             guard var o = v.object else { return v }
             let k = Today.histKey(o.string("name") ?? "")
             guard let old = saved.last(where: { Today.histKey($0.string("name") ?? "") == k }) else { return v }
+            if let r = old["wasReintroSet"], !r.isNull { o["wasReintroSet"] = r }
             for f in old.keys where o[f] == nil && !sheetOwned.contains(f) { o[f] = old[f] }
             // Drop and failure sets kept while the sets are as saved (the boxes read back untouched).
             if o["setTypes"] == nil, let st = old["setTypes"], o["repsPerSet"] == old["repsPerSet"], o["weightPerSet"] == old["weightPerSet"], o["sets"] == old["sets"] { o["setTypes"] = st }
@@ -448,19 +488,21 @@ extension LogSheet {
         }
     }
 
-    /// logdraft:<date>:<slot> (collectLogDraft): every lift's boxes as typed (a box the plan filled
-    /// counts as empty), and logging:<date> on the first set.
-    public func draftRecords(nowMs: Double) -> [(key: String, value: JSONValue?)] {
+    /// logdraft:<date>:<slot>: the old app's rows (collectLogDraft: every lift's boxes as typed, a box
+    /// the plan filled counting as empty), and beside them the sheet itself, ticked or not
+    /// (draftSheet). logging:<date> goes with the first set ticked, not before.
+    public func draftRecords(nowMs: Double, live: RecordBag? = nil) -> [(key: String, value: JSONValue?)] {
         let t = today.day.today
         var out: [(String, JSONValue?)] = []
-        if today.startedAtMs == nil && today.editKey == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
+        if today.editKey == nil, lifts.contains(where: { $0.sets.contains { $0.done } }),
+           let w = Self.startWrite(live ?? today.records, date: t, slot: today.slot, nowMs: nowMs) { out.append(w) }
         let rows: [JSONValue] = lifts.indices.map { i in
             let b = boxes(i)
             func typed(_ v: String, _ p: Bool) -> JSONValue { .string(p ? "" : v) }
             return .object(JSONObject([("name", .string(lifts[i].name)), ("sets", typed(b.sets, b.planned[0])), ("reps", typed(b.reps, b.planned[1])),
                                        ("weight", typed(b.weight, b.planned[2])), ("fail", .bool(false)), ("rir", .string(lifts[i].rir.map(String.init) ?? ""))]))
         }
-        out.append(("logdraft:\(t):\(today.slot)", .object(JSONObject([("rows", .array(rows)), ("runMin", .string(""))]))))
+        out.append(("logdraft:\(t):\(today.slot)", .object(JSONObject([("rows", .array(rows)), ("runMin", .string("")), ("sheet", .object(draftSheet(nowMs: nowMs)))]))))
         return out
     }
 }

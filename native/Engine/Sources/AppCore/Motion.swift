@@ -1,4 +1,5 @@
 import Foundation
+import StoreCore
 
 /* MOTION: the current app's timings, curves and sequencing, in one place, so the SwiftUI app
    (native/App/Motion*.swift) moves as the web does and the numbers can be checked on Linux.
@@ -146,7 +147,7 @@ public enum Motion {
     public static let trackCountUpMs: Double = 600
     /// The Charge gauge's ticks fill in step with its count-up.
     public static let gaugeMs: Double = 800
-    public static func gaugeTicks(_ n: Int, atMs t: Double) -> Int { Int((Double(n) * CubicBezier.outCubic(t / gaugeMs)).rounded(.down)) }
+    public static func gaugeTicks(_ n: Int, atMs t: Double) -> Int { Whole.int((Double(n) * CubicBezier.outCubic(t / gaugeMs)).rounded(.down)) }
     /// Bars grow from the baseline: 560 ms, starting 200 ms in, min(18, 400 / count) ms apart.
     public static let bars = MotionTiming(560, .calm)
     public static func barDelayMs(_ i: Int, of n: Int) -> Double { 200 + Double(max(i, 0)) * min(18, 400 / Double(max(1, n))) }

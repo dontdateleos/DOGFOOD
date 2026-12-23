@@ -68,12 +68,13 @@ final class CoachPlanSafetyTests: XCTestCase {
         var (bag, key) = Self.accepted(start: "2026-06-15", weekday: "Thu")
         let other = bag.keys(prefix: "weekplan:").compactMap { bag.object($0) }.first { $0.string("type") == "strength" && $0.object("details")?.string("planSessionId") == nil }!
         for k in bag.keys(prefix: "weekplan:") where k != key && k >= "weekplan:2026-06-17" && k < "weekplan:2026-06-22" { bag.set(k, nil) }
-        bag.set("weekplan:2026-06-21:am", .object(other))
+        // Two of the app's own at the end of the week, with today under way.
+        bag.set("weekplan:2026-06-20:am", .object(other)); bag.set("weekplan:2026-06-21:am", .object(other))
         let r = ProgramMore.rebalance(day: OddDataTests.day, records: bag, content: OddDataTests.content)
         XCTAssertFalse(r.isError, r.message)
         var after = bag
         for w in r.writes { after.set(w.key, w.value) }
         XCTAssertEqual(after[key], bag[key])
-        XCTAssertNil(after["weekplan:2026-06-21:am"])   // the app's own session moved to the first open day
+        XCTAssertNotEqual(after.keys(prefix: "weekplan:2026-06-2").sorted(), bag.keys(prefix: "weekplan:2026-06-2").sorted())   // the app's own spread out
     }
 }

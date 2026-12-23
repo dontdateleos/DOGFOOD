@@ -6,6 +6,10 @@ import XCTest
    runs generateMultiWeekProgram(2, "auto") at the frozen clock, and must give back the same
    weeks and write the same weekplan blocks as the app did. */
 final class PlanTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let golden: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/golden-plan.json")))
     static let constants: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/constants.json")))["constants"]
     static let libraries: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/libraries.json")))["libraries"]
@@ -38,6 +42,7 @@ final class PlanTests: XCTestCase {
         var stored: [String: Plan.V] = [:]
         for k in c["stored"].keys { stored[k] = c["stored"][k] }
         let p = Plan.Planner(constants: constants, libraries: libraries, stored: stored, today: today)
+        p.webRules = true   // spec/ records the old app
         let weeks = p.generateMultiWeekProgram(numWeeks, "auto")
         let wv: Plan.V = .arr(weeks.map { w in
             ["weekNum": Plan.V(w.weekNum), "isDeload": .bool(w.isDeload), "blockPhase": Plan.V(w.blockPhase), "weekStart": .str(w.weekStart), "result": w.result]
@@ -86,6 +91,7 @@ final class PlanTests: XCTestCase {
         let lifts = have.filter { $0["block"]["type"] == "strength" }
         XCTAssertEqual(lifts.map { $0["block"]["details"]["exercises"].count }, counts, name)
         let p = Plan.Planner(constants: Self.constants, libraries: Self.libraries, stored: [:], today: Self.today)
+        p.webRules = true
         for l in lifts {
             let est = p.estimateDuration(l["block"], sessionLength: length) ?? 999
             XCTAssertLessThanOrEqual(est, length, "\(name) \(l["date"].text): \(est) min")

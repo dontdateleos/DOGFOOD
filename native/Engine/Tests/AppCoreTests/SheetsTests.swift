@@ -64,8 +64,8 @@ final class SheetsTests: XCTestCase {
         XCTAssertEqual(w.band?.label, "Low")
         XCTAssertEqual(w.rows, [.init(icon: "sleep", label: "Woke with", value: "12")])
         XCTAssertEqual(w.up, [])
-        XCTAssertEqual(w.down.map(\.label), ["Training load high", "Muscles still recovering"])
-        XCTAssertEqual(w.down.map { ChargeWhy.points($0.pts) }, ["\u{2212}10", "\u{2212}5"])
+        XCTAssertEqual(w.down.map(\.label), ["Training load high", "Muscles still recovering", "Sessions below your trend", "Everything else"])
+        XCTAssertEqual(w.down.map { ChargeWhy.points($0.pts) }, ["\u{2212}17", "\u{2212}9", "\u{2212}8", "\u{2212}4"])
         XCTAssertNil(w.tagNote)
         XCTAssertTrue(w.hasWhy)
     }
@@ -173,7 +173,7 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(BodyMetrics.note(r, today: "2026-06-17"), "Updated 14 Jun. Weight is logged in Plan \u{203A} Weight.")
         XCTAssertNil(BodyMetrics.save(height: "", bodyFat: "", records: r, today: "2026-06-17"))
         let w = BodyMetrics.save(height: "170", bodyFat: "23.8", records: r, today: "2026-06-17")
-        XCTAssertEqual(w?.value.map(JSONWriter.compact), "{\"date\":\"2026-06-17\",\"height\":170,\"weight\":\(JSONWriter.compact(l!["weight"]!)),\"bodyFat\":23.8}")
+        XCTAssertEqual(w?.value.map(JSONWriter.compact), "{\"date\":\"2026-06-17\",\"height\":170,\"weight\":null,\"bodyFat\":23.8}")   // not a weigh-in
         XCTAssertEqual(r.string("settings:birthYear"), "1990")
     }
 }
@@ -183,8 +183,8 @@ final class RecoverRecapTests: XCTestCase {
         let s = RecoverScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         let c = s.recap(.charge)!, sl = s.recap(.sleep)!
         XCTAssertEqual(c.rows.map(\.value), ["Training load balanced +7", "Sessions below your trend \u{2212}8"])
-        XCTAssertEqual(c.tip, "An easy week usually turns this around.")
-        XCTAssertEqual(sl.rows.first?.value, "0 of 3")
+        XCTAssertEqual(c.tip, "Recent sessions came in under your trend. An easy week usually turns this around.")
+        XCTAssertEqual(sl.rows.first?.value, "2 of 3")
     }
 }
 

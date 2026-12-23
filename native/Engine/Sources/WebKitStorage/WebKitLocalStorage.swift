@@ -73,6 +73,25 @@ public enum WebKitLocalStorage {
         return matched.sorted { modified($0) > modified($1) } + rest
     }
 
+    /// Every file the old app's storage left under a Library folder: each candidate with the "-wal" and "-shm"
+    /// beside it. They hold the old app's records and its old login, so Start fresh removes them, and so does
+    /// a launch long enough after the import (`leftoversDue`). The app does the removing.
+    public static func leftovers(library: URL) -> [URL] { withSiblings(candidates(library: library)) }
+
+    /// Each database followed by its write-ahead log and shared-memory file, whether or not they exist.
+    public static func withSiblings(_ files: [URL]) -> [URL] {
+        files.flatMap { f in [f, URL(fileURLWithPath: f.path + "-wal"), URL(fileURLWithPath: f.path + "-shm")] }
+    }
+
+    /// How long the old app's files stay after they were imported, in days.
+    public static let keepDays = 30.0
+    /// Whether the old app's files may go at this launch: only after an import that worked (its time), and
+    /// only once `keepDays` have passed since. Never before an import.
+    public static func leftoversDue(importedAt: Date?, now: Date) -> Bool {
+        guard let at = importedAt else { return false }
+        return now.timeIntervalSince(at) >= keepDays * 86_400
+    }
+
     /// The newest write to a database: the file or its write-ahead log.
     static func modified(_ url: URL) -> Date {
         let fm = FileManager.default

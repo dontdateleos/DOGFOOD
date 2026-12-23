@@ -25,7 +25,7 @@ public enum Readiness {
     public static let hrvAcuteDamp = 0.5, formInThresh = 0.75, tanhK = 0.8
     public static let minCompleteness = 0.40, minMaturity = 0.30
     public static let stdK = 0.25, stdMinDays = 8, stdPriorSig = 0.2, stdPriorN = 5.0, stdMinSig = 0.08
-    public static let learnMinSessions = 12, learnFullAt = 60.0, learnMaxShift = 0.6
+    public static let learnMinSessions = 12
     public static let injurySevereBlock = 5.0
     public static let blockLengthDefault = 4
 
@@ -46,9 +46,15 @@ public enum Readiness {
     /// sleepDebtZ, as it stood on day i (the last day when nil).
     static func sleepDebtZ(_ win: SignalWindow, _ i: Int? = nil) -> Double? {
         let end = i.map { $0 + 1 } ?? win.entries.count
-        let hrs = win.entries[max(0, end - Signal.debtDays)..<end].reversed().map { $0?.durationHrs }
+        var hrs = win.entries[max(0, end - Signal.debtDays)..<end].reversed().map { $0?.durationHrs }
+        if win.ownRules, hrs.contains(where: { $0 != nil }), let usual = JS.median(win.entries.compactMap { $0?.durationHrs }) {
+            // Nights before the first one on record stay out.
+            let first = win.entries.firstIndex { $0?.durationHrs != nil } ?? 0
+            for k in hrs.indices where hrs[k] == nil && end - 1 - k > first { hrs[k] = usual }
+        }
         return Signal.sleepDebt(Array(hrs), win.sleepNeed)?.z
     }
+    public static func sleepDebtNow(_ win: SignalWindow) -> Double? { sleepDebtZ(win) }
     /// circadianZ: hours since waking at the hour you usually train.
     static func circadianZ(_ win: SignalWindow, _ i: Int) -> Double? {
         guard let th = win.trainHour, let wm = win.wakeMinutes[i] else { return nil }
@@ -135,7 +141,6 @@ public enum Readiness {
         let denom = (dx2 * dy2).squareRoot()
         return denom == 0 ? 0 : num / denom
     }
-    static func jsSign(_ x: Double) -> Double { x.isNaN ? .nan : (x > 0 ? 1 : (x < 0 ? -1 : 0)) }
 
     // MARK: learning
 
@@ -149,8 +154,75 @@ public enum Readiness {
         public var calib: [String: Calib]
         public var n: Int
     }
-    /// learnWeights: each session's outcome against the components that morning, moving each
-    /// weight a little way from its prior. Nil (use the priors) when there is too little.
+    /// One session: how it went (spreads from its kind's mean, and as a fraction of your trend)
+    /// and every input's reading that morning.
+    typealias Pair = (y: Double, r: Double, kind: String, parts: Parts)
+    /// fitWeights' starting belief: a session goes `priorEffect` spreads better per point of the
+    /// weighted reading, each input's share known to within `priorSpread` of itself.
+    static let priorEffect = 1.2, priorSpread = 1.0
+    static let calibFolds = 5
+    /// Before any sessions: 1% better or worse per ten points of score, known to within 1%.
+    public static let per10Prior = 0.01, per10PriorSpread = 0.01
+
+    /// The weights that best explain how your sessions went, starting from the priors and moving as
+    /// far as the evidence carries them (a Bayesian linear fit; all inputs at once, so two that
+    /// move together share the credit). None goes below 0; the total stays what it was.
+    /// This replaced the web app's rule, which shrank every input it had data for unless that input
+    /// alone lined up strongly with the sessions, and so favoured inputs with little data: on
+    /// simulated people it followed the truth less well than not learning at all.
+    static func fitWeights(_ pairs: [Pair], _ base: [String: Double]) -> [String: Double] {
+        let ks = keys.filter { k in pairs.reduce(0) { $0 + (has($1.parts, k) ? 1 : 0) } >= learnMinSessions }
+        let m = ks.count, total = ks.reduce(0) { $0 + base[$1]! }
+        guard m > 0, total > 0 else { return base }
+        let mid = ks.map { k -> Double in let v = pairs.compactMap { has($0.parts, k) ? $0.parts[k] : nil }; return Signal.sum(v) / Double(v.count) }
+        // (X'X + prior precision) b = X'y + prior precision x prior mean, by Gauss-Jordan.
+        var a = [[Double]](repeating: [Double](repeating: 0, count: m + 1), count: m)
+        for i in 0..<m {
+            let b0 = priorEffect * base[ks[i]]! / total, sd = max(1e-6, priorSpread * b0)
+            a[i][i] = 1 / (sd * sd); a[i][m] = b0 / (sd * sd)
+        }
+        let my = pairs.reduce(0) { $0 + $1.y } / Double(pairs.count)
+        for p in pairs {
+            let x = ks.indices.map { has(p.parts, ks[$0]) ? p.parts[ks[$0]]! - mid[$0] : 0 }
+            for i in 0..<m {
+                for j in 0..<m { a[i][j] += x[i] * x[j] }
+                a[i][m] += x[i] * (p.y - my)
+            }
+        }
+        for i in 0..<m {
+            let d = a[i][i]
+            for j in i...m { a[i][j] /= d }
+            for r in 0..<m where r != i {
+                let f = a[r][i]
+                if f != 0 { for j in i...m { a[r][j] -= f * a[i][j] } }
+            }
+        }
+        let fit = a.map { max(0, $0[m]) }, sum = Signal.sum(fit)
+        guard sum > 0, sum.isFinite else { return base }
+        var out = base
+        for i in 0..<m { out[ks[i]] = fit[i] * total / sum }
+        return out
+    }
+    /// How sessions move with the score: the slope, started from per10Prior and moved by the
+    /// evidence, never below 0. The score's own scale is stdK over the spread of `z`.
+    static func calibrate(z zs: [Double], raw xs: [Double], y ys: [Double]) -> Calib? {
+        let n = Double(ys.count)
+        guard ys.count >= 3 else { return nil }
+        let mx = Signal.sum(xs) / n, my = Signal.sum(ys) / n, mz = Signal.sum(zs) / n
+        var szz = 0.0, szy = 0.0, syy = 0.0
+        for i in ys.indices { let a = zs[i] - mz, b = ys[i] - my; szz += a * a; szy += a * b; syy += b * b }
+        guard szz > 0 else { return nil }
+        let seen = szy / szz, noise = max(1e-12, (syy - seen * szy) / (n - 2))
+        let weight = szz / noise
+        let perZ = 5 * stdK / (szz / n).squareRoot()      // tens of score points per unit of z
+        let trust = 1 / ((per10PriorSpread * perZ) * (per10PriorSpread * perZ))
+        let slope = max(0, (seen * weight + per10Prior * perZ * trust) / (weight + trust))
+        return Calib(r: JS.round(pearson(zs, ys) * 100) / 100, n: ys.count, mx: JS.round(mx * 100) / 100, mz: mz, zSlope: slope,
+                     per10: JS.round(slope / perZ * 10000) / 10000)
+    }
+
+    /// learnWeights: what the last year's sessions say each input is worth to you (fitWeights),
+    /// and how much sessions move with the score. Nil (use the priors) when there is too little.
     public static func learnWeights(asOf date: String, _ inp: SignalInputs) -> Learned? { learnState(asOf: date, inp).learned }
     /// How each session of the last year went against the others of its kind (lift, run), in
     /// spreads from that kind's mean: the outcomes learnWeights reads, for SleepNeed's training test.
@@ -170,15 +242,15 @@ public enum Readiness {
         }
         return out
     }
-    /// learnWeights and, when it gives nil, how many sessions it had (the "6 so far" the
-    /// settings readout shows: _learnedCache.n; 0 where the app leaves it unset).
-    public static func learnState(asOf date: String, _ inp: SignalInputs) -> (learned: Learned?, n: Int) {
+    /// Each scored session of the last year beside that morning's readings; none (and how many there
+    /// were) while there are too few.
+    static func pairs(asOf date: String, _ inp: SignalInputs) -> (pairs: [Pair], n: Int) {
         let sessions = inp.sessions
         let win = Signal.build(asOf: date, span: 365, inp)
         var idxOf: [String: Int] = [:]; for (i, d) in win.dates.enumerated() { idxOf[d] = i }
         let raw = Signal.performanceOutcomes(sessions, dates: win.dates, entry: { win.entries[$0] }, idxOf: idxOf,
                                              skipWeeks: Signal.skipWeeks(sessions, inp), inp)
-        if raw.count < learnMinSessions { return (nil, raw.count) }
+        if raw.count < learnMinSessions { return ([], raw.count) }
         var outcomes: [(i: Int, kind: String, r: Double, y: Double)] = []
         for kind in ["lift", "run"] {
             let these = raw.filter { $0.kind == kind }
@@ -189,54 +261,39 @@ public enum Readiness {
             guard sd != 0, !sd.isNaN else { continue }
             for o in these { outcomes.append((o.i, kind, o.r, max(-3, min(3, (o.r - m) / sd)))) }
         }
-        if outcomes.count < learnMinSessions { return (nil, outcomes.count) }
-        let paired = outcomes.map { o in (y: o.y, r: o.r, kind: o.kind, parts: components(win, o.i, debt: sleepDebtZ(win, o.i))) }
-
-        func learnFrom(_ pairs: [(y: Double, r: Double, kind: String, parts: Parts)], _ base: [String: Double]) -> [String: Double] {
-            var learned: [String: Double] = [:]
-            for k in keys {
-                let pts = pairs.filter { has($0.parts, k) }
-                if pts.count < learnMinSessions { learned[k] = base[k]!; continue }
-                let xs = pts.map { $0.parts[k]! }, ys = pts.map(\.y)
-                let r = pearson(xs, ys)
-                let rho = Signal.lag1Autocorr(xs)
-                let nEff = max(2, Signal.effectiveN(pts.count, rho))
-                let se = (1 - r * r) / (nEff - 1).squareRoot()
-                let shrunk = jsSign(r) * max(0, abs(r) - se)
-                let lambda = min(1, nEff / learnFullAt) * learnMaxShift
-                let factor = 1 + lambda * (max(0, shrunk) * 2 - 1)
-                learned[k] = max(0, base[k]! * factor)
-            }
-            let total = keys.reduce(0) { $0 + learned[$1]! }
-            let priorTotal = keys.reduce(0) { $0 + base[$1]! }
-            if total > 0 { for k in keys { learned[k] = learned[k]! * priorTotal / total } }
-            return learned
-        }
-        let all = learnFrom(paired, prior)
+        if outcomes.count < learnMinSessions { return ([], outcomes.count) }
+        let paired: [Pair] = outcomes.map { o in (y: o.y, r: o.r, kind: o.kind, parts: components(win, o.i, debt: sleepDebtZ(win, o.i))) }
+        return (paired, paired.count)
+    }
+    /// learnWeights and, when it gives nil, how many sessions it had (the "6 so far" the
+    /// settings readout shows: _learnedCache.n; 0 where the app leaves it unset).
+    public static func learnState(asOf date: String, _ inp: SignalInputs) -> (learned: Learned?, n: Int) {
+        let (paired, n) = pairs(asOf: date, inp)
+        if paired.count < learnMinSessions { return (nil, n) }
+        let all = fitWeights(paired, prior)
         var byKind: [String: [String: Double]] = [:]
         for kind in ["lift", "run"] {
             let these = paired.filter { $0.kind == kind }
-            if these.count >= learnMinSessions { byKind[kind] = learnFrom(these, kindPriors(kind)) }
+            if these.count >= learnMinSessions { byKind[kind] = fitWeights(these, kindPriors(kind)) }
         }
         let budget = keys.filter { k in paired.contains { has($0.parts, k) } }.reduce(0) { $0 + prior[$1]! }
         var calib: [String: Calib] = [:]
         for kind in ["lift", "run"] {
             let these = paired.filter { $0.kind == kind }
             if these.count < learnMinSessions || budget == 0 { continue }
-            let W = byKind[kind] ?? kindPriors(kind)
-            let xs = these.map { rawFrom($0.parts, maturity: 1, W, budget: budget).raw }
-            let zs = these.map { rawFrom($0.parts, maturity: 1, W, budget: budget).z }
-            let ys = these.map(\.r)
-            let mx = Signal.sum(xs) / Double(xs.count), my = Signal.sum(ys) / Double(ys.count)
-            var sxx = 0.0, sxy = 0.0
-            for (k, x) in xs.enumerated() { sxx += (x - mx) * (x - mx); sxy += (x - mx) * (ys[k] - my) }
-            if sxx == 0 { continue }
-            let r = pearson(xs, ys)
-            let mz = Signal.sum(zs) / Double(zs.count)
-            var szy = 0.0, szz = 0.0
-            for (k, z) in zs.enumerated() { szy += (z - mz) * (ys[k] - my); szz += (z - mz) * (z - mz) }
-            calib[kind] = Calib(r: JS.round(r * 100) / 100, n: these.count, mx: JS.round(mx * 100) / 100, mz: mz, zSlope: szz != 0 ? szy / szz : nil,
-                                per10: JS.round(sxy / sxx * 10 * 10000) / 10000)
+            // Each session is scored with weights learned from the others only (five turns), so the
+            // calibration never marks its own homework.
+            var zs = [Double](repeating: 0, count: these.count), xs = zs
+            for f in 0..<calibFolds {
+                let rest = these.enumerated().filter { $0.offset % calibFolds != f }.map(\.element)
+                let W = rest.count >= learnMinSessions ? fitWeights(rest, kindPriors(kind)) : kindPriors(kind)
+                for i in stride(from: f, to: these.count, by: calibFolds) {
+                    let q = rawFrom(these[i].parts, maturity: 1, W, budget: budget)
+                    zs[i] = q.z; xs[i] = q.raw
+                }
+            }
+            guard let c = calibrate(z: zs, raw: xs, y: these.map(\.r)) else { continue }
+            calib[kind] = c
         }
         let l = Learned(weights: all, byKind: byKind, calib: calib, n: paired.count)
         return (l, l.n)
@@ -278,6 +335,9 @@ public enum Readiness {
     }
 
     public static func compute(asOf date: String, _ inp: SignalInputs) -> Result {
+        compute(asOf: date, inp, learned: learnWeights(asOf: date, inp))
+    }
+    static func compute(asOf date: String, _ inp: SignalInputs, learned found: Learned?) -> Result {
         let win = Signal.build(asOf: date, inp)
         let n = win.dates.count
         let debtZ = sleepDebtZ(win)
@@ -289,7 +349,7 @@ public enum Readiness {
             default: return win.channels[k] != nil ? k : nil
             }
         }
-        var learned = learnWeights(asOf: date, inp)
+        var learned = found
         let kind = win.planKind
         let W: [String: Double]? = {
             if let l = learned, let k = kind, let w = l.byKind[k] { return w }
@@ -297,8 +357,19 @@ public enum Readiness {
             if let k = kind { return learned?.byKind[k] ?? kindPriors(k) }
             return nil
         }()
-        let partsSeries: [Parts?] = (0..<n).map { i in win.entries[i] == nil ? nil : components(win, i, debt: i == n - 1 ? debtZ : sleepDebtZ(win, i)) }
-        let partsToday = partsSeries[n - 1] ?? components(win, n - 1, debt: debtZ)
+        var partsSeries: [Parts?] = (0..<n).map { i in win.entries[i] == nil ? nil : components(win, i, debt: i == n - 1 ? debtZ : sleepDebtZ(win, i)) }
+        var partsToday = partsSeries[n - 1] ?? components(win, n - 1, debt: debtZ)
+        if win.ownRules {
+            // Left out, a reading would count as a perfect one: it stands at your own middle instead.
+            var mid: Parts = [:]
+            for k in ["sleep", "rhrTrend", "rhrAcute", "illnessCh", "nadir", "bedtime", "activity"] {
+                let v = partsSeries.compactMap { $0?[k] }.filter { !$0.isNaN }
+                if v.count >= 7, let m = JS.median(v) { mid[k] = m }
+            }
+            func filled(_ p: Parts) -> Parts { var q = p; for (k, m) in mid where !has(p, k) { q[k] = m }; return q }
+            partsSeries = partsSeries.map { $0.map(filled) }
+            partsToday = filled(partsToday)
+        }
         var budget = 0.0
         var measured: [String] = []
         for (k, w) in weights where partsSeries.contains(where: { $0.map { has($0, k) } ?? false }) { budget += w; measured.append(k) }
@@ -334,7 +405,8 @@ public enum Readiness {
 
         let illness = Illness.radar(win.illnessWindow)
         let unwell = win.entries[n - 1].map { e in (e.unwell ?? 0).isNaN ? 0 : (e.unwell ?? 0) } ?? 0
-        let gated = Illness.scoreGate(radarFiring: illness.firing, unwell: unwell, severeInjury: inp.injurySeverities.contains { $0 >= injurySevereBlock })
+        let gated = Illness.scoreGate(radarFiring: illness.firing, unwell: unwell, severeInjury: inp.injurySeverities.contains { $0 >= injurySevereBlock },
+                                       mild: win.ownRules && Illness.isMild(win.illnessWindow, illness))
         let gate = gated.gate
 
         let adaptCal = kind.flatMap { learned?.calib[$0] }

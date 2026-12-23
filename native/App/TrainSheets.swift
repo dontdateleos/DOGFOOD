@@ -24,32 +24,31 @@ struct StudioSheetFrame<Content: View>: View {
         let theme = app.theme
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    if compact {
-                        Text(title).studio(22, 300, tracking: -0.44).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                let on = theme.on(.train)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        if compact {
+                            Text(title).studio(22, 300, tracking: -0.44).foregroundStyle(on.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        Spacer()
+                        CloseButton(theme: on, action: close)
                     }
-                    Spacer()
-                    CloseButton(theme: theme, action: close)
+                    // Full height, the button clears the status bar.
+                    .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
+                    if !compact {
+                        // Beside the close button on a card sheet, so it stops short of it.
+                        Text(title).studio(titleSize, 300, tracking: titleSize < 40 ? -1.5 : -1.2).foregroundStyle(on.ink).lineLimit(2).minimumScaleFactor(0.7)
+                            .padding(.trailing, gap > 0 ? 56 : 0)
+                            .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
+                    }
                 }
-                // Full height, the button clears the status bar.
-                .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
-                if !compact {
-                    Text(title).studio(titleSize, 300, tracking: titleSize < 40 ? -1.5 : -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                        .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
-                }
-                Rule(theme: theme).padding(.top, titleSize < 40 ? 11 : 14).padding(.bottom, 10)
+                .bandTop(theme.band(.train), paper: theme.paper, foot: 8, fade: 90, bleed: gutter)
+                .padding(.bottom, 34)
                 content()
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, gutter).padding(.bottom, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(alignment: .top) {
-                VStack(spacing: 0) {
-                    theme.band(.train).frame(height: (gap > 0 ? 90 : geo.safeAreaInsets.top + 90))
-                    LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
-                    Spacer(minLength: 0)
-                }
-            }
             .background(theme.paper)
             .padding(.top, gap)
         }
@@ -69,6 +68,9 @@ struct PickListSheet: View {
     let close: () -> Void
     /// Swap lift: each row has Pin beside Use, as the web's s3-pinb (settings:pinnedExercises).
     var pinnable = false
+    /// Swap: a pick is used in place of a lift, not added; `more` is found by the search only.
+    var using = false
+    var more: [Item] = []
     @State private var q = ""
 
     private var pinned: [String] { app.records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [] }
@@ -92,15 +94,15 @@ struct PickListSheet: View {
                     .padding(.vertical, 8)
                     .onAppear { if FoodStore.shot == "addliftfind" { q = "smith" } }
             }
-            let shown = q.isEmpty ? items : items.filter { $0.title.localizedCaseInsensitiveContains(q) || ExerciseCatalog.matches($0.title + " " + $0.also, q) }
+            let shown = q.isEmpty ? items : (items + more).filter { $0.title.localizedCaseInsensitiveContains(q) || ExerciseCatalog.matches($0.title + " " + $0.also, q) }
             let typed = q.trimmingCharacters(in: .whitespaces)
             // Add a lift takes any name, as the web's free-typed row: one not in the library goes in as typed.
-            if search, !typed.isEmpty, !items.contains(where: { $0.title.caseInsensitiveCompare(typed) == .orderedSame }) {
+            if search, !typed.isEmpty, !(items + more).contains(where: { $0.title.caseInsensitiveCompare(typed) == .orderedSame }) {
                 Button { pick(Item(id: typed, title: typed, sub: "")) } label: {
                     HStack {
-                        Text("Add \u{201C}\(typed)\u{201D}").studio(16, 500).foregroundStyle(theme.ink)
+                        Text((using ? "Use" : "Add") + " \u{201C}\(typed)\u{201D}").studio(16, 500).foregroundStyle(theme.ink)
                         Spacer()
-                        Text("ADD").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                        Text(using ? "USE" : "ADD").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                     }
                     .frame(minHeight: 56).contentShape(Rectangle())
                 }
@@ -118,7 +120,7 @@ struct PickListSheet: View {
                                     if !it.sub.isEmpty { Text(it.sub).studio(12, 400).foregroundStyle(theme.dim) }
                                 }
                                 Spacer()
-                                Text(search ? "ADD" : "USE").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                                Text(search && !using ? "ADD" : "USE").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                                 if pinnable { Spacer().frame(width: 64) }
                             }
                             .frame(minHeight: 56).contentShape(Rectangle())
@@ -132,6 +134,7 @@ struct PickListSheet: View {
                                         .padding(.horizontal, 8).frame(height: 26)
                                         .background(Capsule().fill(on ? theme.ink : .clear))
                                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                                        .padding(.vertical, 9).padding(.leading, 6).contentShape(Rectangle()).padding(.vertical, -9).padding(.leading, -6)
                                 }
                                 .buttonStyle(.studio)
                                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -199,11 +202,17 @@ struct InjuryCheckSheet: View {
             PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme, size: .wide) {
                 let r = TrainMore.saveInjuryCheck(items, picks: picks, flags: flags, records: app.records, day: app.day)
                 app.write(r.writes)
+                // Opened from its card on Train: the card is answered now.
+                if let c = app.injuryCard {
+                    app.write(TrainMore.decide(c, accepted: true, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(),
+                                               records: app.records, content: app.content))
+                }
                 close()
                 app.showToast(r.toast)
             }
             .padding(.top, 22)
         }
+        .onDisappear { app.injuryCard = nil }
         .onAppear {
             picks = items.map(\.last)
             flags = items.map { $0.chips.filter(\.on).map(\.key) }
@@ -349,7 +358,6 @@ struct DayOptionsSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(o.now.enumerated()), id: \.offset) { _, n in
                     HStack(spacing: 10) {
-                        Text(n.kind == nil ? (n.title == "Not training" ? "\u{00D7}" : "\u{2013}") : WeekGlyphText.mark(n.kind!)).studio(18, 500)
                         Text(n.title).studio(30, 300, tracking: -0.45)
                         if let s = n.slot { Text(s).studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim) }
                     }
@@ -359,7 +367,6 @@ struct DayOptionsSheet: View {
             .padding(.vertical, 10)
             if let n = o.note {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "bolt").font(.system(size: 18, weight: .semibold)).accessibilityHidden(true)
                     Text(n).studio(16, 400).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink)
@@ -372,7 +379,6 @@ struct DayOptionsSheet: View {
                     ForEach(o.rows, id: \.key) { r in
                         Button { tapRow(r, o) } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: Self.icon[r.key] ?? "circle").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 8) {
                                         Text(r.title).studio(17, 500)
@@ -392,7 +398,7 @@ struct DayOptionsSheet: View {
                                 VStack(alignment: .leading, spacing: 0) {
                                     ForEach(Array(r.subs.enumerated()), id: \.offset) { _, s in
                                         Button { act(s) } label: {
-                                            Text(s.label).studio(15, 400).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 42).contentShape(Rectangle())
+                                            Text(s.label).studio(15, 400).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 16).contentShape(Rectangle())
                                         }
                                         .buttonStyle(.studio)
                                     }
@@ -403,7 +409,7 @@ struct DayOptionsSheet: View {
                     }
                     if o.startAsPlanned {
                         PillButton(title: "Start as planned", theme: theme, size: .wide) {
-                            close(); app.openLogAnySlot()
+                            close(); startPlanned()
                         }
                         .padding(.top, 18)
                     }
@@ -414,12 +420,10 @@ struct DayOptionsSheet: View {
         }
     }
 
-    static let icon = ["trim": "scissors", "move": "arrow.right", "swap": "arrow.left.arrow.right", "edit": "pencil", "skip": "xmark"]
-
     private func moveStrip(_ o: TrainMore.DayOptions, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("MOVE TO").studio11dim(theme)
-            HStack(spacing: 6) {
+            HStack(spacing: o.strip.count > 6 ? 4 : 6) {
                 ForEach(o.strip, id: \.date) { c in
                     Button { move(to: c.date) } label: {
                         VStack(spacing: 2) {
@@ -432,7 +436,9 @@ struct DayOptionsSheet: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(c.isSelf ? theme.ink : .clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.line, lineWidth: 1))
                         .opacity(c.disabled && !c.isSelf ? 0.4 : 1)
+                        .contentShape(Rectangle())
                     }
+                    .accessibilityLabel(ProgramMore.dateWords(c.date, today: app.day.today) + (c.isSelf ? ", this session" : c.marks.isEmpty ? ", free" : ", has a session"))
                     .buttonStyle(.studio)
                     .disabled(c.disabled)
                 }
@@ -444,11 +450,15 @@ struct DayOptionsSheet: View {
 
     private func typePick(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("WHAT DID YOU DO?").studio11dim(theme)
+            // A day still ahead is planned (a machine is not: it is logged on its day).
+            let ahead: Bool = date > app.day.today
+            let kinds: [(String, String)] = ahead ? [("strength", "Lift"), ("run", "Run"), ("mobility", "Stretch")]
+                : [("strength", "Lifted"), ("run", "Ran"), ("cardio", "Cardio"), ("mobility", "Stretched")]
+            Text(ahead ? "WHAT WILL YOU DO?" : "WHAT DID YOU DO?").studio11dim(theme)
             HStack(spacing: 8) {
-                ForEach([("strength", "Lifted"), ("run", "Ran"), ("mobility", "Stretched")], id: \.0) { t in
+                ForEach(kinds, id: \.0) { t in
                     Button { place(t.0) } label: {
-                        Text(t.1).studio(15, 500).foregroundStyle(theme.ink)
+                        Text(t.1).studio(15, 500).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 48)
                             .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                             .contentShape(Capsule())
@@ -457,20 +467,35 @@ struct DayOptionsSheet: View {
                 }
             }
         }
-        .padding(.leading, 42).padding(.bottom, 14)
+        .padding(.leading, 16).padding(.bottom, 14)
     }
 
     /// placeBlock, then the editor: today opens the log sheet on the new session.
     private func place(_ type: String) {
         guard let slot = addSlot else { return }
-        app.write(LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records))
-        app.showToast(TrainMore.scheduledToast(type))
+        // Cardio other than a run is not planned: its form, on that day.
+        if type == "cardio" { Haptics.play(.tick); close(); app.openLog(date: date, slot: slot, type: "cardio"); return }
+        let w = LogSheet.withMirrors(PlanKeep.marking([TrainMore.placeBlock(date: date, slot: slot, type: type)]), records: app.records)
+        let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
+        app.write(w)
+        app.showToast(TrainMore.scheduledToast(type), undo: { app.logOpen = false; app.write(before) })
         Haptics.play(.tick)
         close()
         // placeBlock then openBlockEditor(date, slot, block): the sheet on the session just placed,
         // in its own slot (a second session does not open the first).
         app.openLog(date: date, slot: slot)
         if type == "strength" { app.logStage = .lifts }
+    }
+
+    /// The first session planned that day and not yet logged.
+    private func startPlanned() {
+        for s in ["am", "pm"] {
+            guard let type = app.records.object("weekplan:\(date):\(s)")?.string("type"),
+                  Today.findLoggedSession(app.records, date: date, slot: s, type: type) == nil else { continue }
+            app.openLog(date: date, slot: s)
+            return
+        }
+        app.openLogAnySlot()
     }
 
     private func tapRow(_ r: TrainMore.DayOptions.OptRow, _ o: TrainMore.DayOptions) {
@@ -485,9 +510,7 @@ struct DayOptionsSheet: View {
             close()
             // The log sheet logs today, so today's sessions open there, on the picked session.
             // Another day opens there too, on that day's session (openBlockEditor(date, slot, block)).
-            if let slot = s.slot, app.records.object("weekplan:\(date):\(slot)") != nil {
-                app.openLog(date: date, slot: slot)
-            } else { app.openBuildDay(date) }
+            if let slot = s.slot { app.openLog(date: date, slot: slot) }
             return
         }
         guard let out = TrainMore.dayAction(s.act, date: date, slot: s.slot, sessionType: app.trainType, day: app.day, records: app.records, content: app.content, charge: app.chargeNow) else { return }
@@ -512,7 +535,7 @@ enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
 }
 
-enum TrainSheet: Equatable { case dayOptions(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer) }
+enum TrainSheet: Equatable { case dayOptions(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog }
 
 struct TrainSheetHost: View {
     @Environment(AppModel.self) private var app
@@ -523,6 +546,7 @@ struct TrainSheetHost: View {
         case .injuryCheck: InjuryCheckSheet(items: TrainMore.injuryItems(app.records)) { app.trainSheet = nil }
         case .injuryLog: InjuryLogSheet { app.trainSheet = nil }
         case .injuryPlan(let o): InjuryPlanSheet(offer: o) { app.trainSheet = nil }
+        case .quickLog: QuickLogSheet { app.trainSheet = nil }
         }
     }
 }
@@ -533,7 +557,6 @@ struct InjuryLogSheet: View {
     @Environment(AppModel.self) private var app
     let close: () -> Void
     @State private var form = InjuryLog.Form(today: "")
-    @State private var wheel: WheelRequest? = nil
 
     var body: some View {
         let theme = app.theme
@@ -599,7 +622,6 @@ struct InjuryLogSheet: View {
                 .padding(.top, 12)
         }
         .onAppear { if form.date.isEmpty { form.date = app.day.today } }
-        .wheelPicker($wheel)
     }
 
     private func ask(_ q: String, _ theme: Theme) -> some View {
@@ -613,7 +635,7 @@ struct InjuryLogSheet: View {
                     Text(a.label.uppercased()).kicker().foregroundStyle(on ? theme.paper : theme.ink)
                         .padding(.horizontal, 19).frame(height: 44)
                         .background(Capsule().fill(on ? theme.ink : .clear))
-                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -631,6 +653,7 @@ struct InjuryLogSheet: View {
     private func add() {
         let r = InjuryLog.save(form, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded())
         if let e = r.error { app.showToast(e); Haptics.play(.warning); return }
+        let before: [RecordWrite] = r.writes.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(r.writes)
         Haptics.play(.success)
         close()
@@ -639,8 +662,9 @@ struct InjuryLogSheet: View {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 320_000_000)
             if let o = InjuryLog.offer(part: part, records: app.records, content: app.content, today: app.day.today) {
+                app.injuryUndo = before
                 app.trainSheet = .injuryPlan(o)
-            } else { app.showToast(InjuryLog.nothingToast) }
+            } else { app.showToast(InjuryLog.nothingToast, undo: { app.write(before) }) }
         }
     }
 }
@@ -658,11 +682,13 @@ struct InjuryPlanSheet: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Update your plan?".uppercased()).kicker().foregroundStyle(theme.ink)
+                    Text("Update your plan?".uppercased()).kicker().foregroundStyle(theme.on(.train).ink)
                     Spacer()
-                    CloseButton(theme: theme, action: close)
+                    CloseButton(theme: theme.on(.train), action: close)
                 }
                 .padding(.top, 9)
+                .bandTop(theme.band(.train), paper: theme.paper, foot: 4, fade: 50, bleed: gutter)
+                .padding(.bottom, 20)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(offer.text).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8).padding(.bottom, 12)
@@ -695,25 +721,28 @@ struct InjuryPlanSheet: View {
                 }
             }
             .padding(.horizontal, gutter)
-            .background(alignment: .top) {
-                VStack(spacing: 0) {
-                    theme.band(.train).frame(height: 36)
-                    LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 30)
-                    Spacer(minLength: 0)
-                }
-            }
             .background(theme.paper)
             .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
         }
+    }
+
+    /// Takes back the injury just logged.
+    private var undoInjury: () -> Void {
+        let before = app.injuryUndo
+        return { app.write(before) }
     }
 
     /// apply: the swaps go in; ok: the lifts only go lighter; no: unchanged (Close says nothing).
     private func finish(_ a: String) {
         close()
         switch a {
-        case "apply": app.write(offer.writes); app.showToast(offer.appliedToast)
-        case "ok": app.showToast(InjuryLog.Offer.gotItToast)
-        default: app.showToast(InjuryLog.Offer.notNowToast)
+        case "apply":
+            // Undo takes the swaps back; the injury stays logged.
+            let before: [RecordWrite] = offer.writes.map { (key: $0.key, value: app.records[$0.key]) }
+            app.write(offer.writes)
+            app.showToast(offer.appliedToast, undo: { app.write(before) })
+        case "ok": app.showToast(InjuryLog.Offer.gotItToast, undo: undoInjury)
+        default: app.showToast(InjuryLog.Offer.notNowToast, undo: undoInjury)
         }
     }
 }

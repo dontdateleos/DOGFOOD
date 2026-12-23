@@ -2,7 +2,7 @@ import SwiftUI
 import AppCore
 
 /* SESSION DONE: the page right after a session is saved (the current app's #s2done.dn2). The
-   whole screen is the tab colour in White and in Black alike, so its ink is #111 in both. The
+   whole screen is Train's bright pair (Theme.moment), swapped in Black. The
    headline in the banner with candy falling behind it, the session in big thin figures, hairline
    rows, what today moved, this week as seven dots, Share and Done fixed at the bottom.
    Motion as the web's: the page slides in from the right (400 ms), the title hops four times
@@ -18,11 +18,11 @@ struct SessionDoneView: View {
     /// The intro is over (title hop, count-up, rows, the shake): the page stops redrawing every
     /// frame and only the candy in the banner keeps falling, on its own clock.
     @State private var introDone = false
-    private let ink = Color(hex: 0x111111)
-    private let light = Color(hex: 0xF3F1EC)
+    private var ink: Color { app.theme.moment(.train).words }
+    private var light: Color { app.theme.moment(.train).ground }
 
     var body: some View {
-        let tone = Tab.train.band
+        let tone = app.theme.moment(.train).ground
         TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still || introDone)) { ctx in
             let ms = pageMs(ctx.date)
             ZStack(alignment: .bottom) {
@@ -44,7 +44,12 @@ struct SessionDoneView: View {
                 buttons.padding(.horizontal, gutter).padding(.bottom, 24)
             }
         }
+        .swipeBack { app.closeSessionDone() }
         .onAppear { start = Date(); Haptics.play(.success) }
+        #if DEBUG
+        // -PMScreen sharebest: the session's share card, as Share draws it.
+        .overlay { if UserDefaults.standard.string(forKey: "PMScreen") == "sharebest" { ShareCardPreview(card: .done(done, today: app.day.today)) } }
+        #endif
         .task {
             try? await Task.sleep(for: .seconds(Self.introSeconds))
             introDone = true
@@ -65,11 +70,6 @@ struct SessionDoneView: View {
         let h = 206 + topInset
         let hop = reduce ? (dy: 0.0, sx: 1.0, sy: 1.0) : Motion.doneHopFrame((ms - Motion.doneHop.delayMs) / Motion.doneHop.ms)
         return ZStack(alignment: .topLeading) {
-            // Its own clock: the candy keeps falling after the page has stopped redrawing.
-            TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still)) { c in
-                BannerCandy(seconds: candySeconds(c.date), still: reduce)
-            }
-            .frame(height: h).clipped()
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(done.headline.split(separator: "\n").enumerated()), id: \.offset) { _, l in
                     Text(String(l)).studio(64, 300, tracking: -3.84).fixedSize().frame(height: 60.8)
@@ -81,6 +81,14 @@ struct SessionDoneView: View {
                 .padding(.leading, gutter).padding(.top, 56 + topInset)
         }
         .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .topLeading)
+        // Its own clock: the candy keeps falling after the page has stopped redrawing. It falls
+        // past the title and fades out behind the figures, never cut in a line.
+        .background(alignment: .top) {
+            TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still)) { c in
+                BannerCandy(seconds: candySeconds(c.date), still: reduce)
+            }
+            .frame(height: CGFloat(Confetti.bannerHeight))
+        }
     }
 
     private func candySeconds(_ now: Date) -> Double {
@@ -113,14 +121,14 @@ struct SessionDoneView: View {
                 }
                 .padding(.top, 14).padding(.bottom, 24)
             }
-            ForEach(Array(done.rows.enumerated()), id: \.offset) { i, r in
+            ForEach(Array(done.shown.rows.enumerated()), id: \.offset) { i, r in
                 row(r).modifier(DoneRise(index: i, ms: ms, still: reduce || MotionShots.still))
                     .modifier(DoneShake(on: r.kind == .best, ms: ms, still: reduce || MotionShots.still))
             }
-            ForEach(Array(done.moved.enumerated()), id: \.offset) { i, m in
-                moved(m, ms).modifier(DoneRise(index: done.rows.count + i, ms: ms, still: reduce || MotionShots.still))
+            ForEach(Array(done.shown.moved.enumerated()), id: \.offset) { i, m in
+                moved(m, ms).modifier(DoneRise(index: done.shown.rows.count + i, ms: ms, still: reduce || MotionShots.still))
             }
-            week.modifier(DoneRise(index: done.rows.count + done.moved.count, ms: ms, still: reduce || MotionShots.still))
+            week.modifier(DoneRise(index: done.shown.rows.count + done.shown.moved.count, ms: ms, still: reduce || MotionShots.still))
         }
     }
 
@@ -137,7 +145,7 @@ struct SessionDoneView: View {
                 }
                 Spacer(minLength: 0)
                 if let t = r.tag {
-                    Text(t.uppercased()).studio(10, 500, tracking: 1.4).foregroundStyle(light)
+                    Text(t).studio(11, 500).foregroundStyle(light)
                         .padding(.horizontal, 11).padding(.vertical, 6).background(Capsule().fill(ink))
                 }
                 if let b = r.band {
@@ -211,7 +219,7 @@ struct SessionDoneView: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             // The card as a picture (stShareCard), through the share sheet.
-            ShareLink(item: ShareCardItem(card: .done(done, today: app.day.today), black: app.theme.mode == .black), preview: SharePreview(done.isBest ? "New best" : "Session done")) {
+            ShareLink(item: ShareCardItem(card: .done(done, today: app.day.today), app: app), preview: SharePreview(done.isBest ? "New best" : "Session done")) {
                 Text("SHARE").studio(12, 500, tracking: 1.68).foregroundStyle(ink)
                     .frame(maxWidth: .infinity).frame(height: 52)
                     .overlay(Capsule().strokeBorder(ink, lineWidth: 1))
@@ -220,9 +228,9 @@ struct SessionDoneView: View {
             .buttonStyle(.studioPill)
             .accessibilityLabel("Share")
             Button { app.closeSessionDone() } label: {
-                Text("DONE").studio(12, 500, tracking: 1.68).foregroundStyle(light)
+                Text("DONE").studio(12, 500, tracking: 1.68).foregroundStyle(Tab.train.onPop)
                     .frame(maxWidth: .infinity).frame(height: 52)
-                    .background(Capsule().fill(ink))
+                    .background(Capsule().fill(Tab.train.pop))
             }
             .buttonStyle(.studioPill)
             .accessibilityLabel("Done")
@@ -244,6 +252,7 @@ private struct BannerCandy: View {
                 var l = g
                 l.translateBy(x: cx, y: cy)
                 l.rotate(by: .degrees(f.rotation))
+                l.opacity = Confetti.bannerOpacity(f)
                 let r = CGRect(x: -p.width / 2, y: -p.height / 2, width: p.width, height: p.height)
                 l.fill(p.round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 2), with: .color(Color(hex: p.colour)))
             }

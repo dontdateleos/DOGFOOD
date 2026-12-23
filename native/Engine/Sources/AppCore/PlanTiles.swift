@@ -24,8 +24,8 @@ public struct PlanTiles {
     public let tiles: [Tile]
     /// Overview's four: Goal, This week, Block, Weight.
     public var overview: [Tile] { tiles.filter { [.goal, .week, .block, .weight].contains($0.key) } }
-    /// "Mobility test due · Pull-up L2/6": what to look at on Skills, or nil.
-    public let nextUp: String?
+    /// Next up as a tile: the first skill's level, or what to pick.
+    public let nextTile: Tile
     /// The open injuries, worst first, as Recover's Body lists them (title, how bad now, a line).
     public let injuries: [RecoverScreen.BodyRow]
     /// Weigh-ins of the last 60 days, oldest first (the Body tab's line).
@@ -40,7 +40,7 @@ public struct PlanTiles {
         if let g = b.goals.first {
             let value: String
             if g.reached || g.finish != nil { value = "Done" }
-            else if let f = g.fill { value = "\(Int((max(0, min(1, f)) * 100).rounded()))%" }
+            else if let f = g.fill { value = "\(Whole.int((max(0, min(1, f)) * 100).rounded()))%" }
             else { value = g.figure ?? "\u{2014}" }
             var sub = g.title
             if let fig = g.figure, !(g.reached || g.finish != nil), g.fill != nil { sub += " \u{00B7} " + fig + (g.unit.map { " " + $0 } ?? "") + " now" }
@@ -75,44 +75,43 @@ public struct PlanTiles {
         out.append(Tile(key: .body, label: "Body", value: inj == 0 ? "OK" : "\(inj)",
                         sub: inj == 0 ? (lvl ?? "No injuries") : (inj == 1 ? "Injury" : "Injuries"), dark: false))
 
-        // Weight: the trend weight and its change over 30 days.
+        // Weight: this week's average and its change over 30 days.
         let line = Pillars.weighIns(records)
         let u = Units(records)
-        if let now0 = line.on(t) {
-            let now = u.shownWeight(now0)
-            var sub = u.w
-            let ago = Day.shift(t, -30)
-            if line.points.contains(where: { $0.date <= ago }), let then = line.on(ago).map(u.shownWeight) {
-                let d = (now - then) * 10
-                let r = d.rounded() / 10
-                sub += r == 0 ? " \u{00B7} steady" : " \u{00B7} " + (r > 0 ? "+" : "\u{2212}") + TrackScreen.oneText(abs(r)) + " in 30 days"
-            }
-            out.append(Tile(key: .weight, label: "Weight", value: TrackScreen.oneText(now), sub: sub, dark: false))
-        } else {
-            out.append(Tile(key: .weight, label: "Weight", value: "\u{2014}", sub: "Log a weigh-in", dark: false))
-        }
+        out.append(Self.weightTile(line, units: u, today: t))
         tiles = out
 
-        let due = retest.map { "\($0.title) due" }
-        let first = b.skills.first.map { "\($0.label) \($0.level)" }
-        let next = [due, first].compactMap { $0 }
-        nextUp = next.isEmpty ? nil : next.joined(separator: " \u{00B7} ")
+        if let k = b.skills.first {
+            nextTile = Tile(key: .skills, label: "Next up", value: k.level, sub: k.label + (retest != nil ? " \u{00B7} test due" : ""), dark: false)
+        } else {
+            nextTile = Tile(key: .skills, label: "Next up", value: retest != nil ? "Test" : "Pick", sub: retest.map { "\($0.title) due" } ?? "A skill to work on", dark: false)
+        }
         injuries = RecoverScreen.body(records: records, day: s.day, muscleFatigue: false).filter { $0.key.hasPrefix("injury:") }
         let from = Day.shift(t, -60)
         weights = line.points.filter { $0.date >= from && $0.date <= t }.map { u.shownWeight($0.weight) }
     }
 
-    /// Sessions logged this week (Monday on) and the sessions planned in it (not rest).
+    /// Plan's Weight tile: this week's average (WeightTrend, the Weight page's own figure) and
+    /// how far it is from the average 30 days ago.
+    static func weightTile(_ line: BodyweightLine, units u: Units, today t: String) -> Tile {
+        let pts: [WeightTrend.Point] = line.points.map { (date: $0.date, weight: $0.weight) }.filter { $0.date <= t }
+        guard let now0 = WeightTrend.now(pts, on: t)?.value else {
+            return Tile(key: .weight, label: "Weight", value: "\u{2014}", sub: "Log a weigh-in", dark: false)
+        }
+        var sub = u.w
+        if let then0 = WeightTrend.now(pts, on: Day.shift(t, -30))?.value {
+            // The change between the two figures as they are written.
+            let r = ((Double(WeightTrend.text(now0, u)) ?? 0) - (Double(WeightTrend.text(then0, u)) ?? 0)) * 10
+            let d = r.rounded() / 10
+            sub += d == 0 ? " \u{00B7} steady" : " \u{00B7} " + (d > 0 ? "+" : "\u{2212}") + TrackScreen.oneText(abs(d)) + " in 30 days"
+        }
+        return Tile(key: .weight, label: "Weight trend", value: WeightTrend.text(now0, u), sub: sub, dark: false)
+    }
+
+    /// Sessions done this week (Monday on), and all the week holds: those and what the plan still has (WeekCount, as Train counts them).
     static func week(records: RecordBag, today: String) -> (done: Int, planned: Int) {
         let ws = Day.weekStart(today)
-        var done = 0, planned = 0
-        for i in 0..<7 {
-            let d = Day.shift(ws, i)
-            if d <= today { done += records.keys(prefix: "training:\(d):").filter { records.object($0) != nil }.count }
-            for sl in ["am", "pm"] {
-                if let p = records.object("weekplan:\(d):\(sl)"), let ty = p.string("type"), ty != "rest" { planned += 1 }
-            }
-        }
-        return (done, planned)
+        let w = WeekCount((0..<7).map { Day.shift(ws, $0) }, today: today, records: records)
+        return (w.sessions, w.total)
     }
 }

@@ -6,6 +6,10 @@ import XCTest
    Rebalance week on hand-made weeks. Each must say what the app said and change exactly the keys
    it changed, to the same values. */
 final class TopUpTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let golden: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/golden-topup.json")))
 
     func check(_ name: String) {
@@ -13,6 +17,7 @@ final class TopUpTests: XCTestCase {
         var stored: [String: Plan.V] = [:]
         for k in c["stored"].keys { stored[k] = c["stored"][k] }
         let p = Plan.Planner(constants: PlanTests.constants, libraries: PlanTests.libraries, stored: stored, today: PlanTests.today)
+        p.webRules = true   // spec/ records the old app
         if c["action"] == "topup" {
             let r = p.topUpSmallMuscleWork()
             let got: Plan.V = ["added": .arr(r.added.map { ["date": .str($0.date), "name": .str($0.name)] }), "missed": .arr(r.missed.map { .str($0) })]

@@ -13,13 +13,14 @@ public struct MobilityAssessment {
     public static let jumpWarnRungs = 2
     public static let note = "Rate these at about the same time each day. For your spine, wait two hours after waking, because it\u{2019}s stiffer first thing."
     public static let ktwHelp = "Barefoot, toes against a wall, heel down. Move your foot back until your knee only just touches the wall without the heel lifting, then measure toe to wall in cm. Test each side."
-    public static let savedText = "Assessment saved \u{2014} generated mobility work will now prioritize your lowest-scoring domains."
 
     public struct Draft: Equatable {
         public var scores: [String: Int]
         /// The open lane; -1 with none open.
         public var step = 0
         public var ktwL: Double? = nil, ktwR: Double? = nil
+        /// Ankles as rated before a distance typed here set it, to go back to when the boxes are cleared.
+        var ankles: Int? = nil, anklesSet = false
     }
     public struct Lane: Equatable {
         public var domain: String, name: String
@@ -49,7 +50,7 @@ public struct MobilityAssessment {
         let existing = records.object("settings:mobilityAssessment")
         let outdated = existing != nil && existing?.number("scaleVersion") != Warmup.mobilityScaleVersion
         var sc: [String: Int] = [:]
-        if !outdated, let s = existing?.object("scores") { for m in s { if let n = s.number(m.key) { sc[m.key] = Int(n) } } }
+        if !outdated, let s = existing?.object("scores") { for m in s { if let n = s.number(m.key) { sc[m.key] = Whole.int(n) } } }
         saved = sc
         let assessed = domains.filter { sc[$0] != nil }.count
         var age: Int? = nil
@@ -116,12 +117,15 @@ public struct MobilityAssessment {
         var d = d
         let v = Self.parseFloat(text).map { max(0, min(30, $0)) }
         if left { d.ktwL = v } else { d.ktwR = v }
-        if let r = Self.ktwRung(d) { d.scores["ankles"] = r }
+        if let r = Self.ktwRung(d) {
+            if !d.anklesSet { d.ankles = d.scores["ankles"]; d.anklesSet = true }
+            d.scores["ankles"] = r
+        } else if d.anklesSet { d.scores["ankles"] = d.ankles; d.anklesSet = false }
         return d
     }
     /// parseFloat: the leading number of the text, nil when there is none.
     static func parseFloat(_ s: String) -> Double? {
-        let t = s.trimmingCharacters(in: .whitespaces)
+        let t = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         var end = t.startIndex, best: Double? = nil
         while end < t.endIndex {
             end = t.index(after: end)

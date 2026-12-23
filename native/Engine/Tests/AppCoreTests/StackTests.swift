@@ -8,6 +8,10 @@ import StoreCore
    made-up variants of the sample. Each fixture is the old app's queue and the records it wrote,
    made by the web probe on the same variant (never by hand). */
 final class StackTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     struct Fixture { var queue: [JSONObject]; var writes: [String: JSONValue?] }
     static func fixture(_ name: String) -> Fixture {
         let url = TrainTests.root.appendingPathComponent("native/Engine/Fixtures/\(name).json")
@@ -109,6 +113,7 @@ final class StackTests: XCTestCase {
     /// Two more lifting days so the last eight weeks hold steady volume and no lighter week: the
     /// deload is pulled forward to next week, which is planned again as a deload.
     func testAutoDeload() {
+        PlanBridge.webRules = true; defer { PlanBridge.webRules = false }   // the recorded plan is the old app's
         check(Self.today { r in
             for (src, d, id) in [("training:2026-06-04:s13", "2026-06-10", "s98"), ("training:2026-06-06:s11", "2026-06-12", "s99")] {
                 var s = r.object(src)!; s["date"] = .string(d); s["timestamp"] = .number(s.number("timestamp")! + 6 * 864e5)

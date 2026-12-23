@@ -52,13 +52,15 @@ final class SyncClient {
         return s
     }
 
-    private func auth(_ path: String, _ body: [String: String], method: String = "POST", bearer: String? = nil) async throws -> [String: Any] {
+    private func auth(_ path: String, _ body: [String: String], method: String = "POST", bearer: String? = nil,
+                      doing: AccountWords.Doing, timeout: TimeInterval? = nil) async throws -> [String: Any] {
         guard let base, let key else { throw SyncError.message("Cloud sync is not set up in this build") }
         guard let url = URL(string: base.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/auth/v1/" + path) else {
             throw SyncError.message("Cloud sync is not set up in this build")
         }
         var r = URLRequest(url: url)
         r.httpMethod = method
+        if let timeout { r.timeoutInterval = timeout }
         r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let bearer { r.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization") }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -66,8 +68,10 @@ final class SyncClient {
         let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
+            // The server's own words are matched, never shown (AccountWords).
             let said = (j["msg"] ?? j["error_description"] ?? j["message"]) as? String
-            throw SyncError.status(code, said ?? "Sign-in failed (\(code))")
+            let name = (j["error_code"] ?? j["error"]) as? String
+            throw SyncError.status(code, AccountWords.auth(status: code, code: name, said: said, doing: doing))
         }
         return j
     }
@@ -79,17 +83,35 @@ final class SyncClient {
             // A new account's confirmation email opens the account page too (it says "Your email is
             // confirmed"); without redirect_to Supabase sends people to its Site URL instead.
             let page = Self.accountPage.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? Self.accountPage
-            let j = try await auth(create ? "signup?redirect_to=" + page : "token?grant_type=password", ["email": email, "password": password])
+            let j = try await auth(create ? "signup?redirect_to=" + page : "token?grant_type=password", ["email": email, "password": password],
+                                   doing: create ? .signUp : .signIn)
             guard let s = keep(j, email: email) else { return "Account created. Confirm it from the email, then sign in." }
             if let uid = s.user_id { Keychain.write("backup-key", Seal.key(password: password, uid: uid)) }
             return nil
         } catch SyncError.offline { return "No connection. Try again when you're online." }
         catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
-    func signOut() {
+    /// Signs out here at once, then tells the server so this phone's refresh token stops working
+    /// (`revoke`; best effort, never waited for).
+    func signOut(revoke: Bool = true) {
+        let was = session
         latest = nil
         Keychain.delete("cloud-session"); Keychain.delete("backup-key"); Keychain.delete("backup-key-old")
         var b = backup; b.forgetAccount(); backup = b
+        if revoke, let was, cloudConfigured { Task { @MainActor in await self.endOnServer(was) } }
+    }
+
+    /// POST /auth/v1/logout for this phone's session only (scope local: other devices stay signed
+    /// in). An access token that has run out cannot end anything, so the refresh token is spent
+    /// once for one that can; that session is never kept. Any failure is let go.
+    private func endOnServer(_ s: Session) async {
+        var token = s.access_token
+        if s.expires_at <= Date().timeIntervalSince1970 + 5 {
+            guard let j = try? await auth("token?grant_type=refresh_token", ["refresh_token": s.refresh_token], doing: .refresh, timeout: 8),
+                  let at = j["access_token"] as? String else { return }
+            token = at
+        }
+        _ = try? await auth("logout?scope=local", [:], bearer: token, doing: .refresh, timeout: 8)
     }
 
     /// The backup's encryption key (nil: signed in before encryption, or signed out).
@@ -100,13 +122,6 @@ final class SyncClient {
     /// The old key goes once a full push under the new key went through.
     func retireOldKey() { Keychain.delete("backup-key-old") }
 
-    /// Forgot password: Supabase emails a reset link. nil when it was sent; else what to say.
-    func recover(email: String) async -> String? {
-        guard !email.isEmpty else { return "Enter your email first" }
-        do { _ = try await auth("recover", ["email": email]); return nil }
-        catch { return (error as? SyncError)?.text ?? error.localizedDescription }
-    }
-
     /// Change password. The current one is checked by signing in with it, the server takes the new
     /// one, and only then does the backup key change: the old key is kept as "backup-key-old"
     /// and the next pass sends every row again sealed under the new key. nil when it worked;
@@ -116,12 +131,12 @@ final class SyncClient {
         if let p = PasswordChange.problem(current: current, new: new, rekeying: backup.rekeying == true, hasKey: backupKey != nil) { return p }
         let s: Session
         do {
-            guard let got = keep(try await auth("token?grant_type=password", ["email": e, "password": current]), email: e) else {
+            guard let got = keep(try await auth("token?grant_type=password", ["email": e, "password": current], doing: .checkPassword), email: e) else {
                 return "Could not check your current password"
             }
             s = got
-        } catch { return "Current password: " + ((error as? SyncError)?.text ?? error.localizedDescription) }
-        do { _ = try await auth("user", ["password": new], method: "PUT", bearer: s.access_token) }
+        } catch { return (error as? SyncError)?.text ?? error.localizedDescription }
+        do { _ = try await auth("user", ["password": new], method: "PUT", bearer: s.access_token, doing: .newPassword) }
         catch { return "Could not change the password: " + ((error as? SyncError)?.text ?? error.localizedDescription) }
         // The server has the new password: swap the key. The old one opens rows not yet sent again.
         if let old = backupKey { Keychain.write("backup-key-old", old) }
@@ -140,7 +155,7 @@ final class SyncClient {
     /// (rpc delete_my_account), then signed out. The data on this phone is not touched.
     func deleteAccount() async throws {
         _ = try await rest("/rest/v1/rpc/delete_my_account", method: "POST", body: Data("{}".utf8))
-        signOut()
+        signOut(revoke: false)      // the account and its sessions are gone with it
     }
 
     /// The one refresh in flight: backup and coach can both ask at launch, and a refresh token
@@ -163,13 +178,16 @@ final class SyncClient {
             let bg = UIApplication.shared.beginBackgroundTask(withName: "session-refresh")
             defer { if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) } }
             do {
-                guard let n = self.keep(try await self.auth("token?grant_type=refresh_token", ["refresh_token": token]), email: nil) else {
+                let answer = try await self.auth("token?grant_type=refresh_token", ["refresh_token": token], doing: .refresh)
+                // Signed out (or signed in afresh) while this was in the air: its answer is not kept.
+                guard self.session?.refresh_token == token else { throw SyncError.message("Signed out") }
+                guard let n = self.keep(answer, email: nil) else {
                     throw SyncError.message("Could not refresh the session")
                 }
                 return n
             } catch SyncError.status(let code, _) where code == 400 || code == 401 {
                 // Only sign out if the session is still the one this refresh was for.
-                if self.session?.refresh_token == token { self.signOut() }
+                if self.session?.refresh_token == token { self.signOut(revoke: false) }
                 throw SyncError.message("Signed out. Sign in again to keep backing up.")
             }
         }
@@ -178,9 +196,20 @@ final class SyncClient {
         return try await t.value
     }
 
+    /// The one session every request goes through: nothing it gets is kept on disk (no cache, no
+    /// cookies), so tokens and backup rows never sit in a cache file.
+    private static let net: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.httpCookieStorage = nil
+        c.httpShouldSetCookies = false
+        return URLSession(configuration: c)
+    }()
+
     /// One request; a failure to reach the server becomes SyncError.offline.
     private static func send(_ r: URLRequest) async throws -> (Data, URLResponse) {
-        do { return try await URLSession.shared.data(for: r) }
+        do { return try await net.data(for: r) }
         catch is URLError { throw SyncError.offline }
     }
 
@@ -208,7 +237,8 @@ final class SyncClient {
         if let prefer { r.setValue(prefer, forHTTPHeaderField: "Prefer") }
         let (data, resp) = try await Self.send(r)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(code) else { throw SyncError.status(code, "Cloud \(code) " + String(decoding: data.prefix(160), as: UTF8.self)) }
+        // The server's answer can name tables and rules: it is not shown (AccountWords).
+        guard (200..<300).contains(code) else { throw SyncError.status(code, AccountWords.rest(status: code)) }
         return data
     }
 
@@ -230,6 +260,9 @@ final class SyncClient {
         set { backupCache = newValue; try? JSONEncoder().encode(newValue).write(to: backupFile, options: .atomic) }
     }
 
+    /// Whether the last whole fetch (since nil) found every live row sealed.
+    var fetchedAllSealed = false
+
     /// fetchRemote: user_data rows synced after `since` (all when nil), a thousand at a time.
     func fetchRemote(since: String?) async throws -> [CloudBackup.Row] {
         var rows: [CloudBackup.Row] = []
@@ -243,6 +276,9 @@ final class SyncClient {
         // The current key, then the one kept from before a password change. BackupSeal.OpenError
         // .otherPassword: none opens them (AppModel offers Start new backup).
         let keys = [backupKey, oldBackupKey].compactMap { $0 }
+        // A whole fetch that is all sealed: the link that follows can hold the account to that.
+        if since == nil { fetchedAllSealed = BackupSeal.allSealed(rows) }
+        rows = BackupSeal.ours(rows, sealedOnly: backup.sealedOnly == true)
         return try BackupSeal.openRows(rows, keys: keys) { key, k, v in try Seal.open(v, key: key, row: k) }
     }
 
@@ -286,9 +322,10 @@ final class SyncClient {
         _ = try await rest("/rest/v1/exports?on_conflict=user_id", method: "POST", body: body(row), prefer: "resolution=merge-duplicates,return=minimal")
     }
 
-    /// This account's coach keys, newest first (revoked ones left out).
+    /// This account's coach keys, newest first. Revoked ones are left out by the server, so a
+    /// long history of them can never push a live key off the list.
     func coachKeys() async throws -> [CoachKey.Key] {
-        CoachKey.keys(parse(try await rest("/rest/v1/agent_tokens?select=id,scope,label,created_at,last_used_at,revoked&order=created_at.desc&limit=10")))
+        CoachKey.keys(parse(try await rest("/rest/v1/agent_tokens?select=id,scope,label,created_at,last_used_at,revoked&revoked=eq.false&order=created_at.desc&limit=50")))
     }
 
     /// A new key: the raw key, which the server never stores (only its hash).
@@ -349,7 +386,7 @@ enum Seal {
 
 enum SyncError: LocalizedError {
     case message(String)
-    /// The server answered with this status (and said this).
+    /// The server answered with this status; the words are ours for it (AccountWords).
     case status(Int, String)
     /// The server could not be reached (no signal, a timeout). The session is kept.
     case offline
@@ -396,7 +433,7 @@ extension SyncClient {
     func recover(email: String, redirect: String) async -> String? {
         guard !email.isEmpty else { return "Enter your email first" }
         let to = redirect.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? redirect
-        do { _ = try await auth("recover?redirect_to=" + to, ["email": email]); return nil }
+        do { _ = try await auth("recover?redirect_to=" + to, ["email": email], doing: .recover); return nil }
         catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
 

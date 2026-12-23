@@ -1,40 +1,82 @@
 import SwiftUI
 
 /* The Studio look, from spec/tokens.json: White and Studio Black, Inter at the weights the
-   tokens give, a colour band per tab, black pill buttons, a 22 pt side gutter. Sizes are the
+   tokens give, a colour band per tab with a second colour for its buttons, black pill buttons on the paper, a 22 pt side gutter. Sizes are the
    current app's CSS pixels, which are points on the phone. */
 enum StudioMode: String { case white, black }
 
 struct Theme: Equatable {
     var mode: StudioMode
+    /// The band this copy of the theme draws on (`on`): words are white (black on Plan's lime)
+    /// and the buttons take the tab's second colour. Nil on the paper.
+    var ground: Color? = nil
+
+    /// The same theme for what sits on a band.
+    func on(_ band: Color?) -> Theme { var t = self; t.ground = band; return t }
+    func on(_ tab: Tab) -> Theme { on(tab.band) }
 
     // tokens.themes.<mode>.vars
-    var paper: Color { mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B) }
-    var ink: Color { mode == .white ? Color(hex: 0x111111) : Color(hex: 0xEFEDE8) }
-    /// --st-line: ink at 34%.
-    var line: Color { ink.opacity(0.34) }
-    /// --st-dim: ink at 62%.
-    var dim: Color { ink.opacity(0.62) }
+    var paper: Color {
+        if let g = ground { return darkWords ? g : g.mixed(with: Color(hex: 0x111111), amount: 0.12) }
+        return mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B)
+    }
+    var ink: Color {
+        if ground != nil { return darkWords ? Color(hex: 0x111111) : Color.white }
+        return mode == .black ? Color(hex: 0xEFEDE8) : Color(hex: 0x111111)
+    }
+    /// Plan's lime is too light for white words.
+    private var darkWords: Bool { ground == Tab.build.band }
+    private var tab: Tab? { ground.flatMap { g in Tab.allCases.first { $0.band == g } } }
+
+    /// A main button: the tab's second colour on its band, ink on the paper; its words.
+    var pill: Color { tab?.pop ?? ink }
+    var pillWords: Color { tab?.onPop ?? paper }
+    /// A chart's bars on the paper. In White: ink, the current one in the tab's strongest colour (the
+    /// second colours are too light for that page). In Black: the second colour, the current one white.
+    func bar(_ tab: Tab, now: Bool = false) -> Color {
+        if mode == .white { return !now ? ink : tab == .build ? tab.pop : tab.band }
+        return now ? Color.white : tab == .build ? tab.band : tab.pop
+    }
+    /// --st-line: ink at 34% (stronger on a band).
+    var line: Color { ink.opacity(ground != nil ? 0.6 : 0.34) }
+    /// --st-dim: ink at 62% (nearly full on a band, so small words read).
+    var dim: Color { ink.opacity(ground != nil ? 0.92 : 0.62) }
     /// The tab bar's top rule.
     var navLine: Color { mode == .white ? Color.black.opacity(0.12) : Color(hex: 0x2D2D2D) }
     /// A number box on a set row (kg, reps).
     var field: Color { ink.opacity(0.08) }
-    /// The settings button: dark in both themes.
-    var gear: Color { Color(hex: 0x111111) }
     /// The one red: errors, a delete that is armed, a change for the worse, the Low band.
     var bad: Color { Color(hex: 0xE5322D) }
 
-    /// A tab's band as the page shows it: full in White, 30% over the paper in Black.
-    func band(_ tab: Tab) -> Color { mode == .white ? tab.band : tab.band.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
+    /// A tab's band as the page shows it: the same strength in both themes.
+    func band(_ tab: Tab) -> Color { tab.band }
     /// Words in the tab's colour (the active tab's name, Today, the session's title in Black).
-    func accent(_ tab: Tab) -> Color { mode == .white ? tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) : tab.band }
+    func accent(_ tab: Tab) -> Color { mode == .white ? tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) : tab.band.mixed(with: Color(hex: 0xEFEDE8), amount: 0.35) }
     /// A bar that is not the current one, on a band or the paper: strong enough to read on a bright
-    /// band in White and on the darkened band in Black.
+    /// band in White.
     var barMuted: Color { ink.opacity(0.5) }
-    /// How strong a quiet caps label is: stronger in White, where it often sits on a bright band.
-    var labelOpacity: Double { mode == .white ? 0.85 : 0.62 }
-    /// The session title on the band: ink in White, the band colour in Black.
-    func title(_ tab: Tab) -> Color { mode == .white ? ink : tab.band }
+    /// How strong a quiet caps label is.
+    var labelOpacity: Double { ground != nil ? 1 : mode == .white ? 0.85 : 0.62 }
+
+    /// A session card (the week's, the stack in History): the one that matters now in ink, the rest plain tiles.
+    func card(lead: Bool) -> (ground: Color, words: Color) {
+        lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
+    }
+    /// Train's session cards: the one you are on is lit. `litSecond`: in Train's second colour, not black.
+    static let litSecond = true
+    func planCard(lit: Bool) -> (ground: Color, words: Color) {
+        lit && Theme.litSecond ? (Tab.train.pop, Tab.train.onPop) : card(lead: lit)
+    }
+    /// The theme for chips drawn on such a card.
+    func planCardTheme(lit: Bool) -> Theme {
+        if !lit { return self }
+        return Theme(mode: Theme.litSecond || mode == .black ? .white : .black)
+    }
+    /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
+    /// same in both themes. White words (black on lime); the picture and the main button in the second colour.
+    func moment(_ tab: Tab) -> (ground: Color, words: Color, pop: Color, onPop: Color) {
+        (tab.band, on(tab).ink, tab.pop, tab.onPop)
+    }
 }
 
 /// The tabs, as the current app's Studio tab bar reads them (minus cut features).
@@ -42,18 +84,27 @@ enum Tab: String, CaseIterable, Identifiable {
     case train, fuel, recover, build, track
     var id: String { rawValue }
     var label: String { ["train": "Train", "fuel": "Fuel", "recover": "Recover", "build": "Plan", "track": "Progress"][rawValue]! }
-    /// "01 — Train": the mark at the top of each tab.
-    var mark: String { String(format: "%02d", Tab.allCases.firstIndex(of: self)! + 1) + " \u{2014} " + label }
-    /// tokens.tabs.<tab>.band
+    /// The five colours: sampled from the owner's posters, each with that poster's second colour (`pop`).
     var band: Color {
         switch self {
-        case .train: return Color(hex: 0xFF5C8A)
-        case .fuel: return Color(hex: 0xFF8A00)
-        case .recover: return Color(hex: 0x3EC6FF)
-        case .build: return Color(hex: 0x7BE04A)
-        case .track: return Color(hex: 0xB26BFF)
+        case .train: return Color(hex: 0x7D17F5)
+        case .fuel: return Color(hex: 0xE95428)
+        case .recover: return Color(hex: 0x3F8CF6)
+        case .build: return Color(hex: 0xA9FC4F)
+        case .track: return Color(hex: 0xD739EE)
         }
     }
+    /// The second colour: buttons on the band, Plan's Goal tile, the charts in Black.
+    var pop: Color {
+        switch self {
+        case .track: return Color(hex: 0x76F6CD)
+        case .fuel: return Color(hex: 0xABFA4F)
+        case .train, .recover: return Color(hex: 0xFAFE55)
+        case .build: return Color(hex: 0x102DE1)
+        }
+    }
+    /// Words on it.
+    var onPop: Color { self == .build ? Color.white : Color(hex: 0x111111) }
 }
 
 /// Inter at the weights the Studio look uses: 200, 300, 400 and 500.

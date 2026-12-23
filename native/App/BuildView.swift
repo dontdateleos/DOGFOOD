@@ -38,12 +38,10 @@ struct BuildView: View {
             ProgramView().keyboardDone().environment(app)
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
-            GoalsView().keyboardDone().environment(app)
+            GoalsView().keyboardDone().toastsOver(app).environment(app)
         }
-        // The weight sheet covers the tab bar, as the old app's planWeightSheet does.
-        .fullScreenCover(isPresented: Binding(get: { app.buildPage == .weight }, set: { if !$0 { app.buildPage = nil } })) {
-            WeightSheetView().keyboardDone().environment(app)
-        }
+        // A next target or a skill that asks for another week: the replan is read first.
+        .replanCover(app, host: .plan)
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
             GuideView(topInset: 0).environment(app)
@@ -51,19 +49,23 @@ struct BuildView: View {
     }
 
     private func main(_ s: BuildScreen, _ theme: Theme) -> some View {
-        let b = s.board
+        let b = s.board, on = theme.on(.build)
         let mainGoal = b.goals.first
         return GeometryReader { geo in
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(theme: theme, tab: .build, dateLine: "")
                     let pt = PlanTiles(screen: s, records: app.records)
-                    UnderlineTabs(theme: theme, tab: .build, labels: ["Overview", "Skills", "Body"], selected: app.planTab) { i in
-                        app.planTab = i; app.markFresh()
+                    VStack(alignment: .leading, spacing: 0) {
+                        TabHeader(theme: on, tab: .build) {
+                            UnderlineTabs(theme: on, labels: ["Overview", "Skills", "Body"], selected: app.planTab) { i in
+                                app.planTab = i; app.markFresh()
+                            }
+                            .accessibilityLabel("Plan")
+                        }
+                        planHero(s, pt, on).rise(1)
                     }
-                    .padding(.horizontal, gutter).padding(.top, 10).rise(1)
-                    .accessibilityLabel("Plan")
+                    .tabTop(theme, .build, inset: topInset)
                     Group {
                         switch app.planTab {
                         case 1: skillsTab(b, theme)
@@ -77,11 +79,11 @@ struct BuildView: View {
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.band(.build), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-                }
             }
+            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
+            // Pull down: Apple Health, the coach and the backup checked now.
+            .refreshable { await NativeBridge.pullRefresh(app) }
           }
         }
         .background(theme.paper)
@@ -97,42 +99,111 @@ struct BuildView: View {
 
     // MARK: Overview · Skills · Body
 
-    /// Overview: Goal, This week, Block, Weight as tiles, Next up, then Edit goals and Program.
+    /// What each view leads with, on the band: the block's sessions, the first skill, your weight.
+    @ViewBuilder private func planHero(_ s: BuildScreen, _ pt: PlanTiles, _ theme: Theme) -> some View {
+        let b = s.board
+        switch app.planTab {
+        case 1:
+            if let k = b.skills.first {
+                let lv = k.level.split(separator: "/").map(String.init)
+                BandHero(theme: theme, label: k.label, figure: lv.first ?? k.level, beside: lv.count > 1 ? "/ " + lv[1] : nil, words: lv.count < 2,
+                         line: app.units.dose(k.next) + (k.forecast.map { ". " + $0 + "." } ?? "."), spoken: voice(k.label, k.level)) {
+                    PillButton(title: "Practise", theme: theme) { practise(k) }
+                }
+            } else {
+                BandHero(theme: theme, label: "Skills", figure: "None yet", words: true, line: "Pick one and it joins your sessions.") {
+                    if let sl = b.slots.first { PillButton(title: "Add a skill", theme: theme) { openSkill(sl.category, nil) } }
+                }
+            }
+        case 2:
+            let w = pt.tiles.first { $0.key == .weight }
+            let sub = (w?.sub ?? "").components(separatedBy: " \u{00B7} "), has = pt.weights.count > 0 || sub.count > 1
+            BandHero(theme: theme, label: "Weight · trend", figure: w?.value ?? "\u{2014}", beside: has ? sub.first : nil,
+                     line: has ? (sub.count > 1 ? Self.sentence(sub[1]) : "Weigh in most days and the trend shows.") : "Log a weigh-in and the trend shows.") {
+                PillButton(title: "Weigh in", theme: theme) { app.pushTrack("metric:weight") }
+                OutlinePill(title: "Log an injury", theme: theme) { app.trainSheet = .injuryLog }
+            }
+        default:
+            // A dated race leads: the question the week after it, the countdown before it.
+            let race = planRace
+            if let ask = race.ask {
+                RaceAskHero(ask: ask, theme: theme)
+            } else if let rc = race.countdown {
+                raceHero(rc, b, theme)
+            } else {
+                blockHero(s, theme)
+            }
+        }
+    }
+
+    /// The race, the days to go, the day and the estimate. A tap opens the goal.
+    private func raceHero(_ rc: RaceCountdown, _ b: PlanBoard, _ theme: Theme) -> some View {
+        BandHero(theme: theme, label: rc.name, figure: rc.figure, beside: rc.beside, words: rc.days == 0, line: rc.line,
+                 spoken: rc.days == 0 ? "\(rc.name), today" : "\(rc.name), \(rc.days) \(rc.beside ?? "days") to go") { overviewActions(b, theme) }
+            .contentShape(Rectangle())
+            .onTapGesture { Haptics.play(.tap); app.buildPage = .goal }
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: "Open the goal") { app.buildPage = .goal }
+    }
+
+    /// The race and the long run, worked out once for the hero, the chart and the goal's page.
+    private var planRace: PlanRace { app.model("planrace", peek: peek) { PlanRace(day: $0.day, records: $0.records, content: $0.content) } }
+
+    /// The block's sessions as the figure (no race ahead).
+    @ViewBuilder private func blockHero(_ s: BuildScreen, _ theme: Theme) -> some View {
+        let b = s.board
+        let p = app.model("blockpage", peek: peek) { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
+        let name = s.block.map { $0.name.isEmpty ? "Block" : $0.name + " block" }
+        Group {
+            if let bl = s.block, let name, !p.ring.marks.isEmpty {
+                BandHero(theme: theme, label: name + " \u{00B7} sessions", figure: "\(p.ring.done)", beside: "/ \(p.ring.marks.count)",
+                         line: "Week \(bl.week) of \(bl.length)." + (p.ring.next.map { " Next: \($0.title), \(Self.dayWord($0.day)) \u{203A}" } ?? ""),
+                         spoken: "\(name), \(p.ring.done) of \(p.ring.marks.count) sessions done") { overviewActions(b, theme) }
+            } else if let bl = s.block, let name {
+                BandHero(theme: theme, label: name, figure: "W\(bl.week)", beside: "/ \(bl.length)", line: "The sessions show once the week is planned.") { overviewActions(b, theme) }
+            } else {
+                BandHero(theme: theme, label: "Block", figure: "Not started", words: true, line: "Set a goal and Plan builds the weeks.") { overviewActions(b, theme) }
+            }
+        }
+        // The figure opens the block's page (its ring of sessions); the pills keep their own taps.
+        .contentShape(Rectangle())
+        .onTapGesture { Haptics.play(.tap); app.buildPage = .block }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Open the block") { app.buildPage = .block }
+    }
+
+    @ViewBuilder private func overviewActions(_ b: PlanBoard, _ theme: Theme) -> some View {
+        PillButton(title: b.goals.isEmpty ? "Set a goal" : "Edit goals", theme: theme) { app.buildPage = .goals }
+        OutlinePill(title: "Program", theme: theme) { app.buildPage = .program }
+    }
+
+    /// "Today" and "Tomorrow" small inside a sentence; a weekday keeps its capital.
+    static func dayWord(_ d: String) -> String { d == "Today" || d == "Tomorrow" ? d.lowercased() : d }
+    /// "−0.3 in 30 days" as a sentence.
+    static func sentence(_ s: String) -> String { (s.prefix(1).uppercased() + s.dropFirst()) + "." }
+
+    // The tiles under the hero: Goal, This week, Weight, Next up (the block is the hero). With a
+    // race leading, the weeks to it (or the question after it) come first and the block is a tile.
     private func overviewTab(_ pt: PlanTiles, _ b: PlanBoard, _ theme: Theme) -> some View {
-        let t = pt.overview
-        let rows = stride(from: 0, to: t.count, by: 2).map { Array(t[$0..<min($0 + 2, t.count)]) }
+        let race = planRace
+        let tiles = pt.overview.filter { race.leads || $0.key != .block } + [pt.nextTile]
+        let rows = stride(from: 0, to: tiles.count, by: 2).map { Array(tiles[$0..<min($0 + 2, tiles.count)]) }
         return VStack(alignment: .leading, spacing: 12) {
+            if let ask = race.ask {
+                RaceAskForm(ask: ask, theme: theme).padding(.bottom, 22)
+            } else if let rc = race.countdown, !rc.weeks.isEmpty {
+                RaceWeeksChart(rc: rc, theme: theme).padding(.bottom, 22)
+            }
             ForEach(rows.indices, id: \.self) { i in
                 HStack(spacing: 12) { ForEach(rows[i], id: \.key) { tile($0, theme) } }
             }
-            if let n = pt.nextUp {
-                Button { app.planTab = 1 } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("NEXT UP").kicker().opacity(theme.labelOpacity)
-                            Text(n).studio(14, 500).lineLimit(2)
-                        }
-                        Spacer(minLength: 8)
-                        RowChevron(theme: theme)
-                    }
-                    .foregroundStyle(theme.ink).padding(14)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tileFill(theme)))
-                    .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-                .buttonStyle(.studio).accessibilityLabel("Next up, \(n). Open skills")
-            }
-            HStack(spacing: 10) {
-                PillButton(title: b.goals.isEmpty ? "Set a goal" : "Edit goals", theme: theme) { app.buildPage = .goals }
-                OutlinePill(title: "Program", theme: theme) { app.buildPage = .program }
-            }
-            .padding(.top, 6)
         }
-        .padding(.horizontal, gutter).padding(.top, 14)
+        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 4)
     }
 
     private func tile(_ t: PlanTiles.Tile, _ theme: Theme) -> some View {
-        let fg: Color = t.dark ? theme.paper : theme.ink
-        let bg: Color = t.dark ? theme.ink : tileFill(theme)
+        let fg: Color = t.dark ? Tab.build.onPop : theme.ink
+        let bg: Color = t.dark ? Tab.build.pop : tileFill(theme)
         return Button { openTile(t.key) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t.label.uppercased()).kicker().opacity(theme.labelOpacity)
@@ -143,7 +214,8 @@ struct BuildView: View {
             }
             .foregroundStyle(fg)
             .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
+            // A set height: the page is at least a screen tall and would stretch them.
+            .frame(maxWidth: .infinity, alignment: .leading).frame(height: 146)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(bg))
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
@@ -169,7 +241,7 @@ struct BuildView: View {
     /// and the mobility test.
     private func skillsTab(_ b: PlanBoard, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(b.skills, id: \.key) { k in skillCard(k, theme) }
+            ForEach(Array(b.skills.dropFirst()), id: \.key) { k in skillCard(k, theme) }
             VStack(spacing: 0) {
                 ForEach(b.tests, id: \.key) { t in
                     VStack(spacing: 0) {
@@ -193,7 +265,7 @@ struct BuildView: View {
                 Rule(theme: theme)
             }
         }
-        .padding(.horizontal, gutter).padding(.top, 14)
+        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap)
     }
 
     /// A skill as a hairline row: the kind, the name and level, the bar, the next step, Practise.
@@ -221,6 +293,8 @@ struct BuildView: View {
     /// levels and measurements.
     private func bodyTab(_ pt: PlanTiles, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            // The weigh-ins of the last 60 days, under the figure.
+            if pt.weights.count >= 2 { weightLine(pt.weights, theme).frame(height: 64).padding(.bottom, 34) }
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 HStack {
@@ -254,24 +328,6 @@ struct BuildView: View {
             .foregroundStyle(theme.ink).padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            let w = pt.tiles.first { $0.key == .weight }
-            Button { app.pushTrack("metric:weight") } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Rule(theme: theme)
-                    Text("WEIGHT").kicker().opacity(theme.labelOpacity).padding(.top, 14)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(w?.value ?? "\u{2014}").studio(40, 200, tracking: -1)
-                        Text(w?.sub ?? "").studio(13, 500).opacity(0.78)
-                    }
-                    .padding(.top, 4)
-                    if pt.weights.count >= 2 { weightLine(pt.weights, theme).frame(height: 40).padding(.top, 8) }
-                }
-                .foregroundStyle(theme.ink).padding(.bottom, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.studio).accessibilityLabel(voice("Weight", w?.value, w?.sub))
-
             VStack(spacing: 0) {
                 ChevronRow(theme: theme, title: "Body guide", sub: "Every muscle, and how to train it", subOpacity: 0.85) { app.buildPage = .guide }
                 ChevronRow(theme: theme, title: "Levels", sub: "Strength and mobility levels", subOpacity: 0.85) { app.buildPage = nil; app.planTab = 1 }
@@ -281,7 +337,7 @@ struct BuildView: View {
                 Rule(theme: theme)
             }
         }
-        .padding(.horizontal, gutter).padding(.top, 14)
+        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap)
     }
 
     /// The weigh-ins as a thin line, low to high across the card.
@@ -303,8 +359,11 @@ struct BuildView: View {
     /// The goal tile's page: the main goal as before (figure, bar, trend or finish line), then the others.
     private func goalPage(_ s: BuildScreen, _ theme: Theme) -> some View {
         let b = s.board
-        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }) {
-            if let g = b.goals.first { goalHero(g, s, theme, top: 30) } else { noGoal(theme) }
+        let long = planRace.longRun
+        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }, scrollTo: LongRunSection.shotScroll) {
+            if let g = b.goals.first { goalHero(g, s, theme, top: 50) } else { noGoal(theme) }
+            // Running on the plan: this week's long run and the most next week's should be.
+            if let long { LongRunSection(lr: long, theme: theme).padding(.horizontal, gutter).id("longrun") }
             goalsSection(b, hasHero: true, theme).padding(.horizontal, gutter)
         }
     }
@@ -347,11 +406,11 @@ struct BuildView: View {
                 finishLine(f, theme)
             } else if let fig = g.figure {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    CountUp(text: fig) { Text($0).studio(fig.count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
+                    CountUp(text: fig) { Text($0).studio(fig.count > 6 ? 76 : fig.count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
                     if let u = g.unit { Text(u).studio(24, 400) }
                 }
                 .frame(height: 92)
-                .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
+                .foregroundStyle(theme.ink)
                 .padding(.leading, -5).padding(.top, 8).heroIntro(1)
             } else {
                 Text("No number yet.").studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10).heroIntro(1)
@@ -394,12 +453,7 @@ struct BuildView: View {
         let r = GoalSave.nextTarget(c, reachedOn: f.reachedOn, day: app.day, records: app.records, content: app.content)
         if r.refused { Haptics.play(.error); return }
         Haptics.play(.success)
-        app.write(r.writes)
-        app.showToast(r.toasts.first ?? "Goal saved")
-        if r.toasts.count > 1 {
-            let t = r.toasts[1]
-            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
-        }
+        app.saveGoals(r)
     }
 
     /// No goal saved yet: the way in, in place of the figure.
@@ -421,7 +475,7 @@ struct BuildView: View {
             HStack(alignment: .bottom, spacing: 3.2) {
                 ForEach(v.indices, id: \.self) { i in
                     let h = max(3, CGFloat(v[i] / hi) * H)
-                    Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
+                    Rectangle().fill(theme.bar(.build, now: i == v.count - 1))
                         .frame(height: h).frame(maxWidth: .infinity)
                         .growBar(i, of: v.count * 2)
                         .frame(height: H, alignment: .bottom)
@@ -508,7 +562,7 @@ private struct Line: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
-enum BuildPage: Equatable { case block, program, goals, guide, weight, goal, skills(String) }
+enum BuildPage: Equatable { case block, program, goals, guide, goal, skills(String) }
 
 // MARK: - Block
 
@@ -520,7 +574,7 @@ struct BlockPageView: View {
     var body: some View {
         let theme = app.theme
         let b = BlockPage(day: app.day, records: app.records, content: app.content)
-        page(b, theme)
+        page(b, app.theme.mode == .white ? theme.on(.build) : app.theme)
             // The week sheet covers the tab bar, as the old app's openBlockWeek does.
             .fullScreenCover(isPresented: Binding(get: { openWeek.map { $0 < b.weeks.count } ?? false }, set: { if !$0 { openWeek = nil } })) {
                 if let i = openWeek, i < b.weeks.count {
@@ -539,7 +593,7 @@ struct BlockPageView: View {
     }
 
     private func page(_ b: BlockPage, _ theme: Theme) -> some View {
-        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }) {
+        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }, solid: theme.ground != nil) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(b.heading).studio(16, 500, tracking: -0.3)
@@ -548,6 +602,13 @@ struct BlockPageView: View {
                         .buttonStyle(.studio)
                 }
                 .foregroundStyle(theme.ink)
+                if !b.ring.marks.isEmpty {
+                    BlockRingView(ring: b.ring, theme: theme, ground: theme.ground ?? theme.paper).padding(.top, 26)
+                }
+                if let n = b.ring.next {
+                    Text("Next: \(String(format: "%02d", n.number)), \(n.title)").studio(17, 500, tracking: -0.17).foregroundStyle(theme.ink).padding(.top, 26)
+                    Text(n.day).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 5)
+                }
                 HStack(spacing: 6) {
                     ForEach(Array(b.weeks.enumerated()), id: \.offset) { i, w in
                         // A chip opens its week (openBlockWeek).
@@ -573,7 +634,7 @@ struct BlockPageView: View {
                         .accessibilityLabel("Week \(i + 1)" + (w.done ? ", done" : "") + (w.easy ? ", easy week" : "") + ". Open the week")
                     }
                 }
-                .padding(.top, 13)
+                .padding(.top, 24)
                 HStack(alignment: .top, spacing: 22) {
                     ZStack {
                         Circle().strokeBorder(theme.ink, lineWidth: 3.5).frame(width: 25, height: 25)
@@ -589,7 +650,7 @@ struct BlockPageView: View {
                 .padding(.top, 24)
                 Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 1).padding(.top, 16)
             }
-            .padding(.horizontal, gutter).padding(.top, 104)
+            .padding(.horizontal, gutter).padding(.top, 34)
         }
     }
 }
@@ -654,31 +715,19 @@ struct BlockWeekSheet: View {
 
 // MARK: - Weight
 
-/// Build › Weight (planWeightSheet): now, the last three weeks' trend and what this block wants,
-/// why, the last five weigh-ins, then the figure (nudged by ±0.1 and ±0.5) and Save.
-/// Plan's old weight page, kept as a frame round the weigh-in (Plan now opens Progress' Weight page).
-struct WeightSheetView: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let theme = app.theme
-        SheetPage(theme: theme, band: Tab.build.band, title: "Weight", back: { app.buildPage = nil }) {
-            WeighInForm { app.buildPage = nil }
-        }
-    }
-}
-
 /// The weigh-in: the guidance lines and notes, the number, ± steps and Save. On Progress' Weight page.
 struct WeighInForm: View {
     @Environment(AppModel.self) private var app
     @State private var kg = ""
+    /// A weight far off the last one, asked about once: tapped again, it saves.
+    @State private var asked: Double? = nil
     @FocusState private var typing: Bool
     /// After a save.
     var onSaved: () -> Void = {}
 
     var body: some View {
         let theme = app.theme
-        let g = WeightGuidance(day: app.day, records: app.records, content: app.content)
+        let g = app.model("weighin") { inp in WeightGuidance(day: inp.day, records: inp.records, content: inp.content) }
         let v = Double(kg.replacingOccurrences(of: ",", with: "."))
         VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 6) {
@@ -748,10 +797,16 @@ struct WeighInForm: View {
     /// What was typed, in your unit, saved as kg.
     private func save(_ v: Double?, was: Double?) {
         guard v.map({ $0 > 0 }) == true, let w = app.units.kg(fromInput: kg, was: was), w > 0 else { Haptics.play(.error); app.showToast("Enter a weight"); return }
-        typing = false
+        switch WeightGuidance.check(w, last: was, units: app.units) {
+        case .refuse(let t): Haptics.play(.error); app.showToast(t); return
+        case .sure(let t) where asked != w: asked = w; Haptics.play(.error); app.showToast(t, long: true); return
+        default: break
+        }
+        typing = false; asked = nil
         let r = WeightGuidance.save(w, day: app.day, records: app.records)
+        let before = app.records[r.key]
         app.write([r])
-        app.showToast("Weight logged")
+        app.showToast("Weight logged", undo: { [app] in app.write([(key: r.key, value: before)]) })
         onSaved()
     }
 }
@@ -786,12 +841,12 @@ struct ProgramView: View {
                 .foregroundStyle(theme.ink).padding(.top, 16)
                 Rule(theme: theme).padding(.top, 12)
                 Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 6)
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
                     ForEach(ProgramSetup.weekdays, id: \.self) { d in
                         Button { edit { s in if s.days.contains(d) { s.days.removeAll { $0 == d } } else { s.days = ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == d } } } } label: {
                             HStack(spacing: 14) {
                                 TickCircle(on: setup.days.contains(d), theme: theme)
-                                Text(d.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                                Text(d.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
                             }
                             .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                         }
@@ -801,55 +856,23 @@ struct ProgramView: View {
                     }
                 }
                 .padding(.top, 30)
-                HStack(spacing: 18) {
-                    Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
-                    Menu {
-                        ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
-                    } label: {
-                        selectBox(ProgramSetup.lengths.first { $0.value == setup.sessionLength }?.label ?? "~\(setup.sessionLength) min", width: 180, theme)
+                // One length for every day, or (ticked) a length for each day you train.
+                SessionLengthRows(setup: setup, theme: theme, edit: { f in edit(f) }) {
+                    HStack(spacing: 18) {
+                        Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                        Menu {
+                            ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
+                        } label: {
+                            selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                        }
                     }
                 }
                 .padding(.top, 36)
-                Button { edit { $0.multiSessionOk.toggle() } } label: {
-                    HStack(spacing: 20) {
-                        TickCircle(on: setup.multiSessionOk, theme: theme)
-                        Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
-                    }
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel("Two sessions on one day is fine")
-                .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
-                .padding(.top, 43)
                 VStack(spacing: 0) {
-                    pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
+                    pillRow("Goals", setup.goalsSummary, theme) { app.goalsFromProgram = true; app.buildPage = .goals }
                     plainRow("Sport", setup.sportSummary, theme)
                 }
                 .padding(.top, 31)
-                VStack(spacing: 0) {
-                    Rule(theme: theme)
-                    HStack {
-                        Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
-                        Menu {
-                            Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
-                            ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
-                        } label: { selectBox(setup.splitLabel, width: 164, theme) }
-                        Spacer()
-                    }
-                    .foregroundStyle(theme.ink).frame(height: 43)
-                    Rule(theme: theme)
-                    Button { edit { $0.deload.toggle() } } label: {
-                        HStack {
-                            Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
-                            Text("~50% VOLUME").studio(11.5, 500)
-                            Spacer()
-                            TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
-                        }
-                        .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("Deload, about 50% volume")
-                    .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
-                }
                 // One More: the planner's options and Weeks, then Rebalance, Top up, Clear.
                 DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                     .padding(.top, 24)
@@ -860,13 +883,57 @@ struct ProgramView: View {
                                 HStack(spacing: 14) {
                                     TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
                                     Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
+                                    Spacer(minLength: 0)
                                 }
+                                .frame(minHeight: 28).tapArea(8)
                             }
                             .buttonStyle(.studio)
                             .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
                         }
                     }
                     .padding(.top, 20)
+                }
+                if more {
+                    // Two a day, the split and the deload box sit here since 2026-12-21: the
+                    // planner's own choice is right for most weeks.
+                    Button { edit { $0.multiSessionOk.toggle() } } label: {
+                        HStack(spacing: 14) {
+                            TickCircle(on: setup.multiSessionOk, theme: theme)
+                            Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: 28).tapArea(8)
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Two sessions on one day is fine")
+                    .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
+                    .padding(.top, 16)
+                    VStack(spacing: 0) {
+                        Rule(theme: theme)
+                        HStack {
+                            Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
+                            Menu {
+                                Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
+                                ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
+                            } label: { selectBox(setup.splitLabel, width: 164, theme) }
+                            Spacer()
+                        }
+                        .foregroundStyle(theme.ink).frame(height: 43)
+                        Rule(theme: theme)
+                        Button { edit { $0.deload.toggle() } } label: {
+                            HStack {
+                                Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
+                                Text("~50% VOLUME").studio(11.5, 500)
+                                Spacer()
+                                TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
+                            }
+                            .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("Deload, about 50% volume")
+                        .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
+                    }
+                    .padding(.top, 22)
                 }
                 if more {
                     weeksAndDaysOff(setup, theme).padding(.top, 28)
@@ -883,13 +950,16 @@ struct ProgramView: View {
             Button("Clear everything", role: .destructive) {
                 run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
             }
-        } message: { Text("Every planned session goes. You can undo it straight after.") }
+        } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
+        // Generate on a week already planned: the replan is read first, then taken or left.
+        .replanCover(app, host: .program)
         // Leaving with an Undo still offered: it goes with you, in the app's toast.
         .onDisappear { handUndo() }
         .onAppear {
             if p == nil {
                 var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
-                if let sp = UserDefaults.standard.string(forKey: "program:split") { s.split = sp }
+                // The split was kept on the phone only until 2026-12-22; it moves into the setup with the next change.
+                if app.records.object("settings:trainingSetup")?["split"] == nil, let sp = UserDefaults.standard.string(forKey: "program:split") { s.split = sp }
                 let wk: Int = UserDefaults.standard.integer(forKey: "program:weeks")
                 if wk > 0 { s.weeks = wk }
                 p = s
@@ -921,7 +991,12 @@ struct ProgramView: View {
                 HStack(spacing: 6) {
                     Text("Unavailable:").studio(13, 500)
                     ForEach(off, id: \.self) { d in
-                        Button { app.write([("dayoff:\(d)", nil)]) } label: {
+                        Button {
+                            let was = app.records["dayoff:\(d)"]
+                            app.write([("dayoff:\(d)", nil)])
+                            undo = ("day off", [("dayoff:\(d)", was)])
+                            show("\(ProgramMore.dateWords(d, today: app.day.today)) can be trained again")
+                        } label: {
                             Text("\(ProgramMore.dateWords(d, today: app.day.today)) \u{00D7}").studio(13, 500)
                                 .padding(.horizontal, 10).frame(height: 28).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                                 .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
@@ -969,7 +1044,7 @@ struct ProgramView: View {
     }
 
     private func run(_ o: ProgramMore.Outcome, _ label: String) {
-        if !o.writes.isEmpty { app.write(o.writes); undo = (label, o.undo) }
+        if !o.writes.isEmpty { app.write(o.writes); undo = (label, o.undo); refreshDeload() }
         show(o.message)
     }
 
@@ -987,23 +1062,52 @@ struct ProgramView: View {
     /// to generate stay on the phone. Back loses nothing.
     private func edit(_ f: (inout ProgramSetup) -> Void) {
         var s = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
+        // The box as the records have it, so only a tap on it changes the week.
+        s.deload = ProgramSetup.deload(app.records, today: app.day.today)
         f(&s); p = s
-        let w = s.saveWrites(day: app.day, records: app.records)
-        if !w.isEmpty { app.write(w) }
-        UserDefaults.standard.set(s.split, forKey: "program:split")
+        let w = s.saveWrites(day: app.day, records: app.records, content: app.content)
+        // An Undo from before this change would write the plan it was made from.
+        if !w.isEmpty { undo = nil; app.write(w) }
         UserDefaults.standard.set(s.weeks, forKey: "program:weeks")
     }
 
     private func generate(_ s: ProgramSetup) {
         let g = s.generate(day: app.day, records: app.records, content: app.content)
-        var w = g.writes
-        // The deload box is this week's weekmeta, as the old app keeps it.
-        let wk = "weekmeta:\(Day.weekStart(app.day.today))"
-        var meta = app.records.object(wk) ?? JSONObject()
-        if (meta.bool("deload") ?? false) != s.deload { meta.setBool("deload", s.deload); w.append((wk, .object(meta))) }
-        app.write(w)
+        if g.full { previewReplan(s); return }
+        put(g, "generate")
+    }
+
+    /// Every day is planned already: the days ahead planned again, shown before anything is saved.
+    private func previewReplan(_ s: ProgramSetup) {
+        let r = s.replan(day: app.day, records: app.records, content: app.content)
+        if r.failed || r.writes.isEmpty { show(r.message); return }
+        if !app.offerReplan(r.writes, host: .program, use: { put(r, "replan") }) { show("Your days are already planned, and a replan would not change them.") }
+    }
+
+    /// A day held: locked, or unlocked if it was.
+    private func lock(_ date: String) {
+        let o = PlanLock.toggle(date, day: app.day, records: app.records)
+        if o.refused { Haptics.play(.error) } else {
+            Haptics.play(.success)
+            // An Undo from before the lock would write the day without it.
+            undo = nil
+            app.write(o.writes)
+        }
+        show(o.message)
+    }
+
+    /// Generate's or a replan's writes, with Undo.
+    private func put(_ g: ProgramSetup.Generated, _ label: String) {
+        if !g.writes.isEmpty {
+            let before: [(key: String, value: JSONValue?)] = g.writes.map { (key: $0.key, value: app.records[$0.key]) }
+            app.write(g.writes)
+            undo = g.placed > 0 ? (label, before) : nil
+            refreshDeload()
+        }
         show(g.message)
     }
+
+    private func refreshDeload() { p?.deload = ProgramSetup.deload(app.records, today: app.day.today) }
 
     private func show(_ t: String) {
         toast = t
@@ -1025,18 +1129,24 @@ struct ProgramView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(d.name.uppercased()).studio(11, 500, tracking: 1.32).frame(width: 52, alignment: .leading)
                             .opacity(d.today ? 1 : 0.7)
-                        Text(d.sessions.isEmpty ? "Rest" : d.sessions.joined(separator: " \u{00B7} ")).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
+                        Text(d.words).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
                         Spacer()
+                        if d.locked { LockedTag(theme: theme) }
                         RowChevron(theme: theme)
                     }
                     .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
                     .onTapGesture { openDay(d.date) }
+                    // Held: the day is locked (a replan, Rebalance and Clear leave it), or unlocked.
+                    .onLongPressGesture(minimumDuration: 0.45) { lock(d.date) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Day options")
+                    .accessibilityAction(named: Text(verbatim: d.locked ? "Unlock" : "Lock")) { lock(d.date) }
                 }
             }
             Rule(theme: theme)
+            Text(PlanLock.hint).studio(13, 500).foregroundStyle(theme.ink.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
         }
     }
 
@@ -1047,10 +1157,10 @@ struct ProgramView: View {
                 Spacer()
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink).accessibilityHidden(true)
             }
-            .padding(.horizontal, 12).frame(height: 33)
+            .padding(.horizontal, 12).frame(height: 40)
             Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
         }
-        .frame(width: width)
+        .frame(width: width).contentShape(Rectangle())
     }
 
     private func pillRow(_ title: String, _ value: String, _ theme: Theme, action: @escaping () -> Void) -> some View {
@@ -1127,13 +1237,14 @@ struct GoalsView: View {
                     }
                 }
                 PillButton(title: "Save goals", theme: theme, size: .wide) {
-                    if saveAll(list, goalsToo: true) { app.buildPage = nil }
+                    if saveAll(list, goalsToo: true) { leave() }
                 }
                 .padding(.top, editing == nil ? 14 : 40)
             }
             .padding(.horizontal, gutter).padding(.top, 12)
             .animation(Motion.sectionSlide.animation, value: editing)
         }
+        .replanCover(app, host: .goals)
         #if DEBUG
         .onAppear {
             // -PMScreen goaledit: the main goal open in the editor.
@@ -1155,14 +1266,40 @@ struct GoalsView: View {
     private func back() {
         if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) }; return }
         let list = goals ?? Goals.board(day: app.day, records: app.records)
-        if saveAll(list, goalsToo: goals != nil) { app.buildPage = nil }
+        // Half an answer about your running cannot be kept: Back leaves without it.
+        let saved = RunStart.picked(app.records)
+        let far: Double? = runFar ?? saved.far, often: Double? = runOften ?? saved.often
+        if (far == nil) != (often == nil) { runFar = nil; runOften = nil }
+        if saveAll(list, goalsToo: goals != nil) { leave() }
+    }
+
+    /// Back to Program when it was opened from there, else to Plan.
+    private func leave() {
+        let back = app.goalsFromProgram
+        app.goalsFromProgram = false
+        app.buildPage = nil
+        guard back else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            if app.buildPage == nil, app.tab == .build { app.buildPage = .program }
+        }
+    }
+
+    /// A race time typed that is not one (or not one anybody runs that far in).
+    private func badTime(_ g: Goals.Goal) -> Bool {
+        guard g.type == "running", let t = drafts["\(g.id)time"], !t.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        return Goals.raceTime(t, km: g.targetDistance) == nil
     }
 
     /// saveGoalsFromForm, with the running starting point when it was changed: the starting point
     /// first, then the goals with the skill goals standing today, first targets for goals without
     /// one, timelines, and the days ahead planned again. False when either is refused.
     private func saveAll(_ list: [Goals.Goal], goalsToo: Bool) -> Bool {
-        var said: [String] = []
+        if let bad = list.first(where: { badTime($0) }) {
+            if editing != bad.id { editing = bad.id }
+            Haptics.play(.error); app.showToast("That race time does not read as a time"); return false
+        }
+        var replanRuns = false
         if runFar != nil || runOften != nil {
             let saved = RunStart.picked(app.records)
             let far: Double? = runFar ?? saved.far
@@ -1171,20 +1308,28 @@ struct GoalsView: View {
             if rs.writes.isEmpty { Haptics.play(.error); app.showToast(rs.result); return false }
             app.write(rs.writes)
             runFar = nil; runOften = nil
-            said.append("Running starting point saved")
+            replanRuns = true
         }
         if goalsToo {
             let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
             if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return false }
-            app.write(r.writes)
+            // Goals that ask for another week: the replan is read here first, and the page leaves
+            // once it is taken or left.
+            let offered = app.saveGoals(r, host: .goals, after: { leave() })
             goals = nil
-            said = r.toasts
+            if offered { return false }
         }
-        if let first = said.first { app.showToast(first) }
-        if said.count > 1 {
-            let t = said[1]
-            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
+        // A new starting point plans the days ahead again, as new goals do.
+        if replanRuns, list.contains(where: { $0.type == "running" }) {
+            let rb = GoalSave.rebuild(app.records, day: app.day, content: app.content)
+            if rb.generated {
+                if app.offerReplan(rb.writes, host: .goals, after: { leave() }) {
+                    app.showToast("Running starting point saved")
+                    return false
+                }
+            }
         }
+        if replanRuns, !goalsToo { app.showToast("Running starting point saved") }
         return true
     }
 
@@ -1222,20 +1367,48 @@ struct GoalsView: View {
                 HStack(spacing: 0) {
                     Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
                     Menu {
-                        ForEach(Goals.formTypes, id: \.key) { t in Button(t.label) { Haptics.play(.tick); update(g.id, list) { $0.type = t.key } } }
+                        ForEach(Goals.formTypes, id: \.key) { t in Button(t.label) { Haptics.play(.tick); if t.key != g.type { drafts = [:]; update(g.id, list) { $0.changeType(t.key) } } } }
                     } label: {
                         HStack {
                             Text(Goals.types.first { $0.key == g.type }?.label ?? g.type).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
                         }
-                        .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 27)
+                        .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 36)
                         .background(RoundedRectangle(cornerRadius: 14).fill(theme.paper))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.line, lineWidth: 1))
                     }
-                    .accessibilityLabel("Type")
+                    .accessibilityLabel("Type").accessibilityValue(Goals.types.first { $0.key == g.type }?.label ?? g.type)
                 }
                 .padding(.top, 30)
+                if fields.contains("lift") {
+                    HStack(spacing: 0) {
+                        Text("Lift").studio(11.5, 500).frame(width: 122, alignment: .leading)
+                        Menu {
+                            Button("Pick one for me") { drafts = [:]; update(g.id, list) { $0.targetExercise = ""; $0.targetWeight = nil } }
+                            ForEach(Goals.lifts(g.targetExercise), id: \.self) { l in
+                                Button(l) { if l != g.targetExercise { drafts = [:]; update(g.id, list) { $0.targetExercise = l; $0.targetWeight = nil } } }
+                            }
+                        } label: {
+                            HStack {
+                                Text(g.targetExercise.isEmpty ? "Pick one for me" : g.targetExercise).studio(16, 400).lineLimit(1).minimumScaleFactor(0.7)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+                            }
+                            .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
+                            .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1) }
+                        }
+                        .accessibilityLabel("Lift")
+                    }
+                    .padding(.top, 14)
+                    if !g.targetExercise.isEmpty {
+                        let u = app.units
+                        textRow(u.lb ? "Target weight (lb)" : "Target weight (kg)", "or leave blank", draft(g, "kg", g.targetWeight.map { JS.str(JS.round(u.shownWeight($0) * 10) / 10) } ?? ""), decimal: true) { v in
+                            drafts["\(g.id)kg"] = v; update(g.id, list) { $0.targetWeight = u.kg(fromInput: v, was: nil).flatMap { (1...600).contains($0) ? $0 : nil } }
+                        }
+                        .padding(.top, 6)
+                    }
+                }
                 if fields.contains("distance") {
                     // Typed in your unit (km or miles), kept in km.
                     let u = app.units
@@ -1246,9 +1419,12 @@ struct GoalsView: View {
                 }
                 if fields.contains("time") {
                     textRow("Target time", "h:mm:ss", draft(g, "time", g.targetTime.map(Goals.timeText) ?? "")) { v in
-                        drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.minutes(v) }
+                        drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.raceTime(v, km: $0.targetDistance) }
                     }
                     .padding(.top, 6)
+                    if badTime(g) {
+                        Text("Type it as 25:20, or 1:45:30").studio(12, 500).foregroundStyle(theme.bad).padding(.leading, 122).padding(.top, 5)
+                    }
                 }
                 if fields.contains("date") {
                     // A date picker, so the day can't be typed wrong (stored as yyyy-mm-dd, as before).
@@ -1269,7 +1445,7 @@ struct GoalsView: View {
                 }
                 Text("How much does this one matter?").studio(20, 300).foregroundStyle(theme.ink).padding(.top, 32)
                 VStack(spacing: 8) {
-                    ForEach(Goals.roles, id: \.key) { r in
+                    ForEach(Goals.formRoles, id: \.key) { r in
                         let on = g.role == r.key
                         Button { goals = Goals.setRole(list, g.id, r.key) } label: {
                             Text(r.ask.uppercased()).studio(12, 500, tracking: 1.6).multilineTextAlignment(.center)
@@ -1312,7 +1488,7 @@ struct GoalsView: View {
         return HStack(spacing: 0) {
             Text(label).studio(11.5, 500).frame(width: 122, alignment: .leading)
             if let d = picked {
-                DatePicker("", selection: Binding(get: { d }, set: { set(f.string(from: $0)) }), displayedComponents: .date)
+                DatePicker("", selection: Binding(get: { d }, set: { set(f.string(from: $0)) }), in: min(d, Date())..., displayedComponents: .date)
                     .labelsHidden().tint(app.theme.ink)
                 Spacer(minLength: 8)
                 Button { set(nil) } label: { LinkLabel("Clear").foregroundStyle(app.theme.ink) }

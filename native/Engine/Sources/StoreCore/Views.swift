@@ -61,7 +61,7 @@ public struct EntryView: RecordView {
         "alcohol": n, "unwell": n, "tagStress": n, "tagTravel": n, "tagCaffeine": n,
         "respiratoryRate": n, "temperatureDeviation": n, "wristTempC": n, "spo2": n, "hrNadirFrac": n,
         "steps": n, "activeCalories": n, "mindfulMin": n, "sleepSource": s, "appleSleepStages": o,
-        "appleRuns": objs, "appleWorkouts": .array, "appleHealthUnmatched": objs, "disagreements": objs, "algoVersion": s,
+        "appleRuns": objs, "appleWorkouts": .array, "appleHealthUnmatched": objs, "disagreements": objs, "algoVersion": s, "fromHealth": o,
     ]
     public var date: String? { get { json.string("date") } set { json.setString("date", newValue) } }
     public var durationHrs: Double? { get { json.number("durationHrs") } set { json.setNumber("durationHrs", newValue) } }

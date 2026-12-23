@@ -47,6 +47,39 @@ final class HealthReader {
         } catch { message = error.localizedDescription }
     }
 
+    /// Connect from a tab or the check-in: the first read, and what went wrong if it did.
+    func connectAndRead(_ app: AppModel) async {
+        await connect()
+        if connected { await sync(app, days: 30) }
+        if let m = message { app.showToast(m) }
+    }
+
+    // MARK: cycle days (Settings › Devices & recovery › Your normal)
+
+    /// Asks Apple Health for cycle days. Only ever called when the person turns Follow my cycle
+    /// on: the type is in no other request. False when Health is not there or the sheet failed.
+    func connectCycle() async -> Bool {
+        guard available, let type = HKObjectType.categoryType(forIdentifier: .menstrualFlow) else {
+            message = "Apple Health is not available on this device."; return false
+        }
+        do {
+            try await HKHealthStore().requestAuthorization(toShare: Set<HKSampleType>(), read: Set<HKObjectType>([type]))
+            return true
+        } catch { message = error.localizedDescription; return false }
+    }
+
+    /// Reads the days with flow and keeps only the first day of each period (CycleNormal.merged).
+    /// Nothing is read unless the switch is on; nothing of it is logged or sent anywhere.
+    func readCycle(_ app: AppModel) async {
+        guard available, CycleNormal.isOn(app.records), !SampleData.isOn(app.records), UIApplication.shared.isProtectedDataAvailable else { return }
+        let reader = Reader()
+        let days = await withCheckedContinuation { (c: CheckedContinuation<[String], Never>) in
+            reader.readFlowDays(CycleNormal.readDays) { c.resume(returning: $0) }
+        }
+        if reader.failed { return }
+        if let w = CycleNormal.merged(flowDays: days, records: app.records, today: app.day.today) { app.write([w], quiet: true) }
+    }
+
     /// Bumped when a new type is read or written (the old app's NATIVE_HEALTH_AUTH_V, 8: writes
     /// workouts): a connected phone is asked again once, so the new type is offered.
     static let authVersion = "8"
@@ -56,6 +89,7 @@ final class HealthReader {
     }
 
     /// Reads the last `days` days and merges them in. What to say, if anything.
+    /// 30 on connecting: every average starts from a full month.
     @discardableResult
     func sync(_ app: AppModel, days: Int = 14) async -> String? {
         // Never into sample data: Clear would take real nights away with it.
@@ -65,8 +99,10 @@ final class HealthReader {
         guard UIApplication.shared.isProtectedDataAvailable else { lastFailed = true; return nil }
         busy = true; defer { busy = false }
         let reader = Reader()
+        // Once: the last 60 days again, for the days whose steps and sleep were kept half read.
+        let mended = "pm.healthMended", whole = UserDefaults.standard.string(forKey: mended) != "1"
         let raw = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
-            reader.readDays(days) { c.resume(returning: $0) }
+            reader.readDays(whole ? 60 : days) { c.resume(returning: $0) }
         }
         if reader.failed { lastFailed = true; return nil }
         lastFailed = false
@@ -83,9 +119,12 @@ final class HealthReader {
         }
         if let seen = r.weightSeen { weightSeen = seen }
         if !writes.isEmpty { app.write(writes, quiet: true) }
+        if whole, !raw.isEmpty { UserDefaults.standard.set("1", forKey: mended) }
         lastSync = Date().timeIntervalSince1970 * 1000
         // Nothing at all for the days asked: read again on coming back, as after a failed read.
         lastEmpty = raw.isEmpty
+        // Cycle days, only with Follow my cycle on.
+        await readCycle(app)
         // Heart rate for sessions logged here, from whatever was on the wrist.
         await HealthWriter.shared.fillSessionHR(app)
         return r.freshRun
@@ -107,7 +146,8 @@ final class HealthReader {
         let order = ["date", "value", "restingHR", "sleepingHR", "hrNadirFrac", "respiratoryRate", "wristTempC", "weightKg", "bodyFatPct", "steps",
                      "activeCalories", "sleepHours", "deepMin", "remMin", "coreMin", "awakeMin", "bedStart", "wakeAt", "sleepSource",
                      "mindfulMin", "dietaryKcal", "dietaryProteinG", "dietaryCarbsG", "dietaryFatG", "dietaryWaterMl", "dietaryTimes", "spo2",
-                     "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "tempC", "source", "runs", "workouts"]
+                     "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "tempC", "source", "runs", "workouts",
+                     "at", "min", "sleepGaps", "naps"]
         let keys = d.keys.sorted { (order.firstIndex(of: $0) ?? 99, $0) < (order.firstIndex(of: $1) ?? 99, $1) }
         return JSONObject(keys.map { ($0, val(d[$0]!)) })
     }
@@ -217,7 +257,8 @@ private final class Reader: @unchecked Sendable {
             firstSample(.bodyFatPercentage, HKUnit.percent(), dayStart, dayEnd, group) { v in
                 if let v = v { set(key, "bodyFatPct", (v * 1000).rounded() / 10) }
             }
-            readSleep(nightStart, nightEnd, group, { fields in
+            // To 6 pm: after a night shift, sleep can run past 2 pm (HealthMerge.night leaves naps out).
+            readSleep(nightStart, nightStart.addingTimeInterval(86400), group, { fields in
                 for (field, value) in fields {
                     if field == "bedStart" || field == "wakeAt", let d = value as? Date {
                         set(key, field, iso.string(from: d))
@@ -263,6 +304,27 @@ private final class Reader: @unchecked Sendable {
         group.notify(queue: .main) {
             done(results.keys.sorted().compactMap { results[$0] })
         }
+    }
+
+    /* CYCLE DAYS: the local dates in the last `days` that have menstrual flow (any amount; "none"
+       is not flow: raw value 5). Only the dates leave this function, and the caller keeps only the
+       first day of each period. */
+    func readFlowDays(_ days: Int, _ done: @escaping ([String]) -> Void) {
+        guard HKHealthStore.isHealthDataAvailable(), let type = HKObjectType.categoryType(forIdentifier: .menstrualFlow) else { done([]); return }
+        let cal = Calendar.current
+        let end = Date()
+        guard let start = cal.date(byAdding: .day, value: -max(1, days), to: cal.startOfDay(for: end)) else { done([]); return }
+        let f = DateFormatter()
+        f.calendar = cal; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone.current; f.dateFormat = "yyyy-MM-dd"
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
+            self.note(error)
+            var out = Set<String>()
+            for case let s as HKCategorySample in samples ?? [] where s.value != 5 { out.insert(f.string(from: s.startDate)) }
+            let list = out.sorted()
+            done(list)
+        }
+        store.execute(query)
     }
 
     /* VO2 MAX, as the bridge's readVO2: every sample in the last `days`, oldest first,
@@ -323,7 +385,7 @@ private final class Reader: @unchecked Sendable {
                      _ group: DispatchGroup, _ done: @escaping (Double?) -> Void) {
         guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return }
         group.enter()
-        // What Pacemade wrote itself (a logged workout's calories) is left out: the app counts its own sessions already.
+        // What Uptempo wrote itself (a logged workout's calories) is left out: the app counts its own sessions already.
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         // cumulativeSum merges overlapping sources (iPhone + Watch steps) the way the Health app does.
@@ -363,12 +425,24 @@ private final class Reader: @unchecked Sendable {
                 names[id] = s.sourceRevision.source.name
             }
             var best: (id: String, staged: Bool, secs: Double, parts: [Int: [(Date, Date)]])? = nil
+            // Sleep outside the night, by source: the naps (never in the night's figures).
+            var napsBy: [String: [(from: Double, to: Double, asleep: Double)]] = [:]
+            let midnight = start.addingTimeInterval(6 * 3600).timeIntervalSince1970
             for (id, list) in bySource {
                 var parts: [Int: [(Date, Date)]] = [:]
                 for s in list {
                     let span = (max(s.startDate, start), min(s.endDate, end))
                     if span.0 >= span.1 { continue }
                     parts[s.value, default: []].append(span)
+                }
+                // The night's own stretch: a nap after it (or before) is left out of every figure.
+                let zero = start.addingTimeInterval(6 * 3600).timeIntervalSince1970
+                let all = [1, 3, 4, 5].flatMap { v in parts[v] ?? [] }
+                let rel = all.map { ($0.0.timeIntervalSince1970 - zero, $0.1.timeIntervalSince1970 - zero) }
+                let kept = HealthMerge.night(rel)
+                napsBy[id] = HealthMerge.naps(rel)
+                if let a = kept.map(\.0).min(), let b = kept.map(\.1).max() {
+                    parts = parts.mapValues { $0.filter { $0.1.timeIntervalSince1970 - zero > a && $0.0.timeIntervalSince1970 - zero < b } }
                 }
                 let asleep = [1, 3, 4, 5].flatMap { v in parts[v] ?? [] }
                 let secs = Reader.unionSeconds(asleep)
@@ -397,6 +471,18 @@ private final class Reader: @unchecked Sendable {
                 if let m = mins(5) { out["remMin"] = m }
                 if let m = mins(3) { out["coreMin"] = m }
                 if let m = mins(2) { out["awakeMin"] = m }
+                // The times awake inside the night, in minutes from falling asleep (Recover draws them).
+                let gaps = HealthMerge.gaps(asleep.map { ($0.0.timeIntervalSince1970, $0.1.timeIntervalSince1970) })
+                if !gaps.isEmpty {
+                    let list: [[String: Any]] = gaps.map { g in ["at": Int((g.at / 60).rounded()), "min": Int((g.secs / 60).rounded())] }
+                    out["sleepGaps"] = list
+                }
+                // The day's naps from the same source: when each began and the minutes asleep.
+                let iso = ISO8601DateFormatter()
+                let naps: [[String: Any]] = (napsBy[b.id] ?? []).map { n in
+                    ["start": iso.string(from: Date(timeIntervalSince1970: midnight + n.from)), "min": Int((n.asleep / 60).rounded())]
+                }
+                if !naps.isEmpty { out["naps"] = naps }
                 if let first = first, let last = last { window(first, last) }
             }
             done(out)
@@ -487,7 +573,7 @@ private final class Reader: @unchecked Sendable {
         store.execute(query)
     }
 
-    /* Anything Pacemade saved itself. Every reader skips it, so a session logged here and sent to Health
+    /* Anything Uptempo saved itself. Every reader skips it, so a session logged here and sent to Health
        never comes back as if a watch had recorded it. */
     private var notMine: NSPredicate {
         NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: HKSource.default()))

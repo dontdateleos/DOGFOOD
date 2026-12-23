@@ -20,7 +20,6 @@ final class ExerciseCatalogTests: XCTestCase {
             XCTAssertEqual(x.cues.count, 3, x.name); XCTAssertFalse(x.bad.isEmpty, x.name)
             XCTAssertNotNil(c.planConstants["BODY_AREAS"][x.area].str, x.name)
         }
-        for id in c.catalog.cues.keys { XCTAssertNotNil(c.library[id], id) }
     }
 
     func testThePlannerNeverSeesThem() {
@@ -54,10 +53,14 @@ final class ExerciseCatalogTests: XCTestCase {
     }
 
     func testHowTo() {
-        XCTAssertEqual(HowTo(name: "Machine Row", content: Self.content).cues.first, "Chest on the pad.")
-        XCTAssertEqual(HowTo(name: "Deadlift", content: Self.content).cues.first, "Bar over the middle of the foot.")
-        // No cues of its own yet: the pattern's.
-        XCTAssertEqual(HowTo(name: "90/90 External Rotation", content: Self.content).cues.first, "Light enough to control the whole range.")
+        let m = HowTo(name: "Machine Row", content: Self.content), x = Self.content.catalog["Machine Row"]!
+        XCTAssertEqual(m.cueTexts, x.cues)
+        XCTAssertEqual(m.bad, x.bad)
+        XCTAssertNil(m.wordsId); XCTAssertEqual(m.fault.joint, "")
+        XCTAssertEqual(m.phaseLabels.count, 3); XCTAssertEqual(m.held.count, 3); XCTAssertEqual(m.breath.count, 3)
+        // A library lift keeps the library's words.
+        XCTAssertEqual(HowTo(name: "Deadlift", content: Self.content), HowTo(name: "Deadlift", content: TrainTests.content))
+        for i in Self.content.catalog.items { XCTAssertEqual(HowTo(name: i.name, content: Self.content).cueTexts, i.cues, i.name) }
     }
 
     func testSearchedButNeverSuggested() throws {

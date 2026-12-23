@@ -8,12 +8,11 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, why, checkin(editNight: Bool), howTo(String) }
+enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String), flight }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
     let sheet: AppSheet
-    @State private var toast: String? = nil
 
     var body: some View {
         let theme = app.theme
@@ -21,17 +20,29 @@ struct SheetHost: View {
             // The scrim is RootView's (SheetScrim), so it fades while the panel springs.
             Color.clear
             switch sheet {
-            case .water: BottomSheet(title: "Add water", theme: theme) { WaterSheetView(toast: $toast) }
-            case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
+            case .water: BottomSheet(title: "Add water", theme: theme) { WaterSheetView() }
+            case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView() }
+            // A day tapped in Fuel's Week.
+            case .mealOn(let d): BottomSheet(title: MealSheet.dayTitle(d, today: app.day.today), theme: theme, tall: true) { MealSheetView(opened: d) }
+            case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(on: d) }
+            case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
+            // Recover › Sleep › Flying soon? (FlightViews.swift).
+            case .flight: BottomSheet(title: "Flying soon?", theme: theme, tall: true) { FlightSheetView() }
             case .checkin(let edit): CheckInView(editNight: edit)
+            case .night(let d): CheckInView(editNight: true, date: d)
             case .howTo(let name): HowToSheet(name: name, swappable: true) { app.sheet = nil }
             }
         }
         // Paper under the panel, so the spring's overshoot never lifts it clear of the bottom edge.
         .background(alignment: .bottom) { theme.paper.frame(height: 64).offset(y: 64).ignoresSafeArea() }
-        .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
     }
+}
+
+/// Brings a part of a tall sheet to its top, by id.
+private struct SheetScrollKey: EnvironmentKey { static let defaultValue: @MainActor (String) -> Void = { _ in } }
+extension EnvironmentValues {
+    var sheetScroll: @MainActor (String) -> Void { get { self[SheetScrollKey.self] } set { self[SheetScrollKey.self] = newValue } }
 }
 
 /// Paper from the bottom, round top corners, the title in capitals and a round close button.
@@ -53,8 +64,13 @@ struct BottomSheet<Content: View>: View {
             }
             .padding(.top, 16).padding(.horizontal, gutter)
             if tall {
-                ScrollView { content().padding(.horizontal, gutter).padding(.bottom, 40) }.scrollIndicators(.hidden)
-                    .scrollDismissesKeyboard(.interactively)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        content().padding(.horizontal, gutter).padding(.bottom, 40)
+                            .environment(\.sheetScroll) { id in withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .top) } }
+                    }
+                    .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+                }
             } else {
                 content().padding(.horizontal, gutter).padding(.bottom, bottom)
             }
@@ -99,16 +115,17 @@ struct StarShape: Shape {
 
 struct WaterSheetView: View {
     @Environment(AppModel.self) private var app
-    @Binding var toast: String?
+    /// The day (nil: today).
+    var on: String? = nil
     var body: some View {
-        let theme = app.theme
-        let water = app.records.object("fuel:\(app.day.today)")?.number("water") ?? 0
+        let theme = app.theme, day = on ?? app.day.today
+        let water = app.records.object("fuel:\(day)")?.number("water") ?? 0
         VStack(alignment: .leading, spacing: 0) {
-            Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
+            Text(day == app.day.today ? WaterSheet.say(water) : toFixed(water / 1000, 2) + " L added here").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
             HStack(spacing: 8) {
                 ForEach(WaterSheet.picks, id: \.self) { a in
                     QuickChip(label: Self.label(a), theme: theme, fill: true) {
-                        let r = WaterSheet.add(a, records: app.records, today: app.day.today)
+                        let r = WaterSheet.add(a, records: app.records, today: day)
                         app.write([r.write])
                     }
                 }
@@ -128,7 +145,11 @@ struct WaterSheetView: View {
 
 struct MealSheetView: View {
     @Environment(AppModel.self) private var app
-    @Binding var toast: String?
+    @Environment(\.sheetScroll) private var scrollTo
+    /// Opened on a day from Week: its meals come first, and new ones go on it.
+    var opened: String? = nil
+    @State private var typed = MotionShots.screen == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
+    @State private var scan = MotionShots.screen == "mealscan"
     @State private var name = ""
     @State private var cal = ""
     @State private var pro = ""
@@ -150,9 +171,25 @@ struct MealSheetView: View {
     var body: some View {
         let theme = app.theme
         let m = MealSheet(day: app.day, records: app.records)
-        let day = dayPick ?? app.day.today
+        let day = dayPick ?? opened ?? app.day.today
         let ms = m.meals(day)
         VStack(alignment: .leading, spacing: 0) {
+            if opened != nil { loggedList(m, day, ms, theme) }
+            if scan {
+                BarcodeScan(theme: theme, add: { quick(m, [$0], "Meal added.") }, byHand: { name = $0; scan = false; scrollTo("mealForm") }, close: { scan = false })
+            } else {
+                typeLine(m, theme)
+            }
+            if day == app.day.today {
+                let fits = WhatFits(day: app.day, records: app.records, content: app.content).picks
+                if !fits.isEmpty {
+                    label("Fits what\u{2019}s left", theme).padding(.top, 21)
+                    ChipFlow(spacing: 8) {
+                        ForEach(fits, id: \.name) { p in chip(p.name, p.sub, filled: false, theme) { quick(m, p.meals, p.meals.count > 1 ? "Meals added." : "Meal added.") } }
+                    }
+                    .padding(.top, 9)
+                }
+            }
             if !m.saved.isEmpty {
                 label("Saved", theme).padding(.top, 21)
                 ChipFlow(spacing: 8) {
@@ -170,7 +207,7 @@ struct MealSheetView: View {
                     }
                     if !m.yesterday.isEmpty {
                         chip("Same as yesterday", m.yesterdayLine, filled: false, theme) {
-                            quick(m, m.yesterday, m.yesterday.count > 1 ? "Yesterday\u{2019}s meals added." : "Meal added.")
+                            put(m.again(on: day), m.yesterday.count > 1 ? "Yesterday\u{2019}s meals added." : "Meal added.")
                         }
                     }
                 }
@@ -193,7 +230,7 @@ struct MealSheetView: View {
                 }
             }
             if let h = m.healthLine(day) { Text(h).studio(13, 400).foregroundStyle(theme.dim).padding(.top, 14) }
-            field("What was it?", m.defaultName, $name, .default, theme).padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
+            field("What was it?", m.defaultName, $name, .default, theme).id("mealForm").padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
             if editIdx == nil {
                 if let f = picked {
                     pickedFood(f, theme)
@@ -228,19 +265,60 @@ struct MealSheetView: View {
                     .background(Capsule().fill(theme.ink))
             }
             .buttonStyle(.studio).padding(.top, 15)
-            if !ms.isEmpty {
-                label(day == app.day.today ? "Logged today" : "Logged that day", theme).padding(.top, 25)
-                VStack(spacing: 8) {
-                    ForEach(Array(ms.enumerated()), id: \.offset) { i, x in logged(m, day, i, x, theme) }
-                }
-                .padding(.top, 9)
+            if editIdx != nil {
+                Button { stopEditing() } label: { LinkLabel("Cancel").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 13)
             }
+            if opened == nil { loggedList(m, day, ms, theme) }
         }
         .onAppear {
             // For the screenshots: something typed, or a food picked.
             if FoodStore.shot == "mealfood" { name = "chicken" }
             if FoodStore.shot == "mealpick", let f = FoodStore.list.search("flat white").first { pick(f) }
         }
+    }
+
+    @ViewBuilder private func loggedList(_ m: MealSheet, _ day: String, _ ms: [MealSheet.Meal], _ theme: Theme) -> some View {
+        if !ms.isEmpty {
+            label(day == app.day.today ? "Logged today" : "Logged that day", theme).padding(.top, 25)
+            VStack(spacing: 8) {
+                ForEach(Array(ms.enumerated()), id: \.offset) { i, x in logged(m, day, i, x, theme) }
+            }
+            .padding(.top, 9)
+        } else if opened != nil {
+            Text("Nothing logged here that day.").studio(15, 400).foregroundStyle(theme.dim).padding(.top, 21)
+        }
+    }
+
+    /// Type a meal in a line: what each part was read as, then one button for all of it (FoodLine).
+    @ViewBuilder private func typeLine(_ m: MealSheet, _ theme: Theme) -> some View {
+        let read = FoodLine(typed, own: m.usual)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                label("Type it", theme)
+                Spacer()
+                Button { scan = true } label: { LinkLabel("Scan a barcode").foregroundStyle(theme.ink) }.buttonStyle(.studio)
+            }
+            TextField("", text: $typed, prompt: Text("2 eggs, toast, 250 g chicken").foregroundColor(theme.ink.opacity(0.45)), axis: .vertical)
+                .font(Inter.font(17, 400)).foregroundStyle(theme.ink).lineLimit(1...4)
+                .padding(.vertical, 12).accessibilityLabel("Type a meal")
+            Rectangle().fill(theme.line).frame(height: 1)
+            if !read.items.isEmpty {
+                ForEach(Array(read.items.enumerated()), id: \.offset) { _, x in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(x.name ?? x.typed).studio(15, 500).foregroundStyle(x.name == nil ? theme.dim : theme.ink)
+                        Spacer(minLength: 12)
+                        Text(x.sub).studio(13, 400).foregroundStyle(theme.dim).multilineTextAlignment(.trailing)
+                    }
+                    .padding(.top, 12)
+                    .accessibilityElement(children: .combine)
+                }
+                if let meal = read.meal {
+                    PillButton(title: read.button, theme: theme, size: .wide) { quick(m, [meal], "Meal added.") }.padding(.top, 16)
+                }
+                Text("Average values for each food.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 10)
+            }
+        }
+        .padding(.top, 21)
     }
 
     private func label(_ t: String, _ theme: Theme) -> some View {
@@ -306,7 +384,7 @@ struct MealSheetView: View {
             .foregroundStyle(filled ? theme.paper : theme.ink)
             .padding(.horizontal, 18).frame(height: 50, alignment: .leading)
             .background(Capsule().fill(filled ? theme.ink : .clear))
-            .overlay(Capsule().strokeBorder(filled ? theme.ink : theme.line, lineWidth: 1))
+            .overlay(Capsule().strokeBorder(filled ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
         }
         .buttonStyle(.studio)
     }
@@ -325,7 +403,7 @@ struct MealSheetView: View {
             Text(title.uppercased()).kicker().foregroundStyle(theme.dim)
             TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.45)))
                 .font(Inter.font(17, 400)).foregroundStyle(theme.ink).keyboardType(kb)
-                .padding(.horizontal, 14).frame(height: 45)
+                .padding(.horizontal, 14).frame(height: 45).accessibilityLabel(title)
             Rectangle().fill(theme.line).frame(height: 1)
         }
     }
@@ -334,7 +412,7 @@ struct MealSheetView: View {
             Button { edit(i, x) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(x.n).studio(15, 500)
-                    Text(x.macros).studio(12.5, 500)
+                    Text(x.macros).studio(12.5, 500).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
@@ -352,7 +430,7 @@ struct MealSheetView: View {
             .buttonStyle(.studio)
             .accessibilityLabel("Remove \(x.n)")
         }
-        .padding(.leading, 13).padding(.trailing, 2).frame(height: 56)
+        .padding(.leading, 13).padding(.trailing, 2).padding(.vertical, 6).frame(minHeight: 56)
         .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.06)))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.ink.opacity(0.08), lineWidth: 1))
         .background(editIdx == i ? RoundedRectangle(cornerRadius: 14).stroke(theme.ink, lineWidth: 2) : nil)
@@ -384,17 +462,21 @@ struct MealSheetView: View {
         let f = MealSheet.foods[i]
         name = MealSheet.foodName(f.name, mult); cal = JS.str(JS.round(f.cal * mult)); pro = JS.str(JS.round(f.p * mult)); msg = nil
     }
+    /// Tapped again, or Cancel: the form is empty for a new meal.
+    private func stopEditing() {
+        editIdx = nil; name = ""; cal = ""; pro = ""; carb = ""; fat = ""; msg = nil
+    }
     private func edit(_ i: Int, _ x: MealSheet.Meal) {
+        if editIdx == i { stopEditing(); return }
         editIdx = i; name = x.n; cal = JS.str(x.cal); pro = x.p.map(JS.str) ?? ""; carb = x.c.map(JS.str) ?? ""; fat = x.f.map(JS.str) ?? ""
         if x.c != nil || x.f != nil { more = true }
         msg = nil
-    }
-    private func show(_ t: String) {
-        toast = t
-        Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
+        scrollTo("mealForm")
     }
     private func quick(_ m: MealSheet, _ add: [MealSheet.Meal], _ say: String) {
-        let w: RecordWrite = m.quick(add, on: dayPick ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)
+        put(m.quick(add, on: dayPick ?? opened ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), say)
+    }
+    private func put(_ w: RecordWrite, _ say: String) {
         // Undo puts the day's meals back as they were.
         let old: JSONValue? = app.records[w.key]
         app.write([w])
@@ -433,6 +515,74 @@ struct MealSheetView: View {
         }
         let label = m.dayOptions().first { $0.date == day }?.label ?? day
         app.showToast(wasEdit ? "Meal updated." : day == app.day.today ? "Meal saved." : "Meal saved to " + (day == Day.shift(app.day.today, -1) ? "yesterday" : label) + ".")
+    }
+}
+
+// MARK: Your targets
+
+/// Lose, Hold or Gain in one tap; under it, boxes for a number of your own (empty: worked out).
+struct TargetsSheetView: View {
+    @Environment(AppModel.self) private var app
+    @State private var cal: String? = nil
+    @State private var pro: String? = nil
+    @State private var wat: String? = nil
+    @State private var msg: String? = nil
+
+    var body: some View {
+        let theme = app.theme
+        let s = TargetsSheet(day: app.day, records: app.records, content: app.content)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("BODY WEIGHT").kicker().foregroundStyle(theme.dim).padding(.top, 21)
+            HStack(spacing: 8) {
+                ForEach(TargetsSheet.goals, id: \.key) { g in goalPill(g.key, g.label, on: g.key == s.goal, theme) }
+            }
+            .padding(.top, 9)
+            Text(s.goalLine).studio(15, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            Text(s.learnedLine).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text("YOUR OWN NUMBERS").kicker().foregroundStyle(theme.dim).padding(.top, 30)
+            Text("Leave a box empty and it is worked out for you.").studio(13, 400).foregroundStyle(theme.dim).padding(.top, 6)
+            field("Calories a day", "Automatic, " + groupedNumber(s.targets.cal), box($cal, s.cal), .numberPad, theme).padding(.top, 17)
+            field("Protein, g", "Automatic, " + JS.str(s.targets.protein), box($pro, s.protein), .numberPad, theme).padding(.top, 17)
+            field("Water, L", "Automatic, " + toFixed(s.targets.water / 1000, 1), box($wat, s.water), .decimalPad, theme).padding(.top, 17)
+            if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
+            PillButton(title: "Save", theme: theme, size: .wide) { save(s) }.padding(.top, 22)
+        }
+    }
+
+    private func box(_ v: Binding<String?>, _ kept: String) -> Binding<String> {
+        Binding<String>(get: { v.wrappedValue ?? kept }, set: { v.wrappedValue = $0; msg = nil })
+    }
+    private func goalPill(_ key: String, _ label: String, on: Bool, _ theme: Theme) -> some View {
+        Button {
+            app.write([TargetsSheet.setGoal(key, today: app.day.today)])
+        } label: {
+            Text(label).studio(15, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                .frame(maxWidth: .infinity).frame(height: 46)
+                .background(Capsule().fill(on ? theme.ink : .clear))
+                .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+    private func field(_ title: String, _ placeholder: String, _ text: Binding<String>, _ kb: UIKeyboardType, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title.uppercased()).kicker().foregroundStyle(theme.dim)
+            TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.45)))
+                .font(Inter.font(17, 400)).foregroundStyle(theme.ink).keyboardType(kb)
+                .padding(.horizontal, 14).frame(height: 45)
+                .accessibilityLabel(title)
+            Rectangle().fill(theme.line).frame(height: 1)
+        }
+    }
+    private func save(_ s: TargetsSheet) {
+        let c: String = cal ?? s.cal, p: String = pro ?? s.protein, w: String = wat ?? s.water
+        if let bad = TargetsSheet.problem(cal: c, protein: p, water: w) { msg = bad; Haptics.play(.warning); return }
+        let write: RecordWrite = s.save(cal: c, protein: p, water: w)
+        let old: JSONValue? = app.records[write.key]
+        app.write([write])
+        app.sheet = nil
+        app.showToast("Targets saved.", undo: { [app] in app.write([(key: write.key, value: old)]) })
     }
 }
 
@@ -477,8 +627,9 @@ struct ChipFlow: Layout {
 
 // MARK: See why
 
-/// The charge sheet: Recover's band with the title, the ring with what is left and its band,
-/// what you woke with and each drain, then what pushes the number up and pulls it down.
+/// The charge sheet: Recover's band with the title, what is left with its band, the day as one
+/// bar (what is left, each thing that took some, the mark where you woke), the same as rows, then
+/// what pushed the morning's number up and pulled it down.
 struct ChargeWhyView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
@@ -486,28 +637,30 @@ struct ChargeWhyView: View {
         let w = ChargeWhy(app.readings)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Today\u{2019}s Charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink)
+                Text("Today\u{2019}s Charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink)
                 Spacer()
-                CloseButton(theme: theme) { app.sheet = nil }
+                CloseButton(theme: theme.on(.recover)) { app.sheet = nil }
             }
             .padding(.horizontal, gutter).frame(height: 80)
             .background(theme.band(.recover))
-            Rule(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ring(w, theme).frame(width: 192, height: 192).frame(maxWidth: .infinity).padding(.top, 36)
+                    figure(w, theme).padding(.horizontal, gutter).padding(.top, 30)
+                    if let b = w.bar { WhyBar(theme: theme, bar: b).padding(.horizontal, gutter).padding(.top, 10) }
                     VStack(spacing: 0) {
-                        ForEach(w.rows, id: \.label) { r in
+                        ForEach(Array(w.rows.enumerated()), id: \.offset) { _, r in
                             HStack(spacing: 0) {
-                                DrainIcon(kind: r.icon).stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round)).frame(width: 15, height: 15).frame(width: 26)
+                                // The row's own part of the bar, in the same shade; "Woke with" is the bar's mark.
+                                WhySwatch(theme: theme, shade: r.shade, gain: r.value.hasPrefix("+")).frame(width: 14, alignment: .leading)
                                 Text(r.label).studio(13, 500).padding(.leading, 6)
                                 Spacer()
                                 Text(r.value).studio(13, 500)
                             }
                             .foregroundStyle(theme.ink).frame(height: 30)
+                            .accessibilityElement(children: .combine)
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, 8)
+                    .padding(.horizontal, gutter).padding(.top, 12)
                     if w.hasWhy {
                         HStack(alignment: .top, spacing: 22) {
                             column("Pushing it up", w.up, theme)
@@ -519,7 +672,7 @@ struct ChargeWhyView: View {
                     Spacer(minLength: 60)
                 }
                 .background(alignment: .top) {
-                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 44)
+                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 60)
                 }
             }
             .scrollIndicators(.hidden)
@@ -528,18 +681,13 @@ struct ChargeWhyView: View {
         .background(theme.paper.ignoresSafeArea(edges: .bottom))
     }
 
-    private func ring(_ w: ChargeWhy, _ theme: Theme) -> some View {
-        ZStack {
-            Circle().stroke(theme.ink.opacity(0.2), lineWidth: 9)
-            Circle().trim(from: 0, to: (w.value ?? 0) / 100).stroke(theme.ink, style: StrokeStyle(lineWidth: 9))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 4) {
-                Text(w.value.map(JS.str) ?? "\u{2013}").studio(56, 300, tracking: -1).foregroundStyle(theme.ink)
-                if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
-            }
-            .offset(y: 8)
+    /// What is left, large, with its band beside it.
+    private func figure(_ w: ChargeWhy, _ theme: Theme) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(w.value.map(JS.str) ?? "\u{2013}").studio(72, 300, tracking: -3).foregroundStyle(theme.ink)
+            if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
+            Spacer(minLength: 0)
         }
-        .padding(4.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(voice("Charge", w.value.map(JS.str) ?? "not yet", w.band?.label))
     }
@@ -568,26 +716,55 @@ struct ChargeWhyView: View {
     }
 }
 
-/// The small symbols beside the charge rows: sleep (z), a lift, a run, steps, a drain.
-struct DrainIcon: Shape {
-    let kind: String
-    func path(in r: CGRect) -> Path {
-        let s = r.width / 24
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: r.minX + x * s, y: r.minY + y * s) }
-        var p = Path()
-        switch kind {
-        case "sleep":
-            p.move(to: pt(2, 20)); p.addLine(to: pt(7, 20)); p.move(to: pt(12, 20)); p.addLine(to: pt(20, 20))
-            p.move(to: pt(12, 14)); p.addLine(to: pt(20, 14)); p.move(to: pt(14, 3)); p.addLine(to: pt(19, 3)); p.addLine(to: pt(14, 9)); p.addLine(to: pt(19, 9))
-        case "strength":
-            p.move(to: pt(3, 12)); p.addLine(to: pt(21, 12)); p.move(to: pt(6, 8)); p.addLine(to: pt(6, 16)); p.move(to: pt(18, 8)); p.addLine(to: pt(18, 16))
-        case "run":
-            p.addEllipse(in: CGRect(origin: pt(13, 2), size: CGSize(width: 4 * s, height: 4 * s)))
-            p.move(to: pt(6, 21)); p.addLine(to: pt(10, 14)); p.addLine(to: pt(14, 16)); p.addLine(to: pt(16, 21)); p.move(to: pt(10, 14)); p.addLine(to: pt(12, 8)); p.addLine(to: pt(17, 11))
-        default:
-            p.move(to: pt(12, 3)); p.addLine(to: pt(12, 17)); p.move(to: pt(6, 12)); p.addLine(to: pt(12, 18)); p.addLine(to: pt(18, 12))
+/// How strong a part of the See why bar is drawn: each drain a step lighter, a nap in between.
+func whyShade(_ i: Int, gain: Bool) -> Double { gain ? 0.62 : [0.42, 0.3, 0.2, 0.13][max(0, i) % 4] }
+
+/// See why as one bar (ChargeWhy.Bar), 0 to 100: what is left solid, a nap's points, then each
+/// thing that took some, a step lighter each, up to the mark at what you woke with.
+struct WhyBar: View {
+    let theme: Theme
+    let bar: ChargeWhy.Bar
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { geo in
+                Text("Woke with \(JS.str(bar.woke))").studio(12, 500).foregroundStyle(theme.ink).fixedSize()
+                    .frame(width: 140, alignment: bar.woke > 60 ? .trailing : .leading)
+                    .offset(x: bar.woke > 60 ? geo.size.width * CGFloat(bar.woke / 100) - 140 : geo.size.width * CGFloat(bar.woke / 100))
+            }
+            .frame(height: 15)
+            GeometryReader { geo in parts(geo.size.width) }.frame(height: 42)
+            Text("Now \(JS.str(bar.now))").studio(12, 500).foregroundStyle(theme.ink)
         }
-        return p
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(bar.spoken)
+    }
+
+    private func parts(_ w: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1).frame(width: w, height: 34).offset(y: 4)
+            ForEach(Array(bar.segs.enumerated()), id: \.offset) { _, g in
+                // A hair of paper between the parts.
+                Rectangle().fill(theme.bar(.recover)).opacity(g.kind == .left ? 1 : whyShade(g.shade, gain: g.kind == .gain))
+                    .frame(width: max(0, w * CGFloat((g.to - g.from) / 100) - (g.kind == .left ? 0 : 1)), height: 34)
+                    .offset(x: w * CGFloat(g.from / 100) + (g.kind == .left ? 0 : 1), y: 4)
+            }
+            Rectangle().fill(theme.ink).frame(width: 2, height: 42).offset(x: min(w - 2, max(0, w * CGFloat(bar.woke / 100) - 1)))
+        }
+        .frame(width: w, height: 42, alignment: .topLeading)
+    }
+}
+
+/// The square beside a See why row, in its part's shade; the mark for "Woke with".
+struct WhySwatch: View {
+    let theme: Theme
+    let shade: Int?
+    let gain: Bool
+    var body: some View {
+        if let i = shade {
+            Rectangle().fill(theme.bar(.recover)).opacity(whyShade(i, gain: gain)).frame(width: 10, height: 10)
+        } else {
+            Rectangle().fill(theme.ink).frame(width: 2, height: 14).padding(.leading, 4)
+        }
     }
 }
 
@@ -598,11 +775,17 @@ struct DrainIcon: Shape {
 struct CheckInView: View {
     @Environment(AppModel.self) private var app
     let editNight: Bool
+    /// Another morning than today's: a night tapped in Sleep's week.
+    var date: String? = nil
+    private var on: String { date ?? app.day.today }
+    private var past: Bool { on != app.day.today }
     @State private var manual = false
-    @State private var hours = ""
-    @State private var wake = ""
+    /// Minutes past midnight; `moved` once one of them was changed.
+    @State private var bed: Int? = nil
+    @State private var wake: Int? = nil
+    @State private var moved = false
     @State private var rhr = ""
-    @State private var touched: Set<String> = []
+    @State private var rhrTyped = false
     @State private var tapped: [String: String] = [:]
     @State private var nightChanged = false
     /// Done counts today first: the day count rolls up and pops, the row swells, then it saves.
@@ -613,14 +796,17 @@ struct CheckInView: View {
 
     var body: some View {
         let theme = app.theme
-        let m = app.model("checkin:\(editNight)") { [editNight] inp in MorningCheckIn(day: inp.day, records: inp.records, content: inp.content, editNight: editNight) }
+        let m = app.model("checkin:\(editNight):\(date ?? "")") { [editNight, date] inp in MorningCheckIn(day: inp.day, records: inp.records, content: inp.content, editNight: editNight, date: date) }
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack { Spacer(); CloseButton(theme: theme) { close() } }
-                        .padding(.top, 14)
-                    Text("This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).padding(.top, 1)
-                    Rule(theme: theme).padding(.top, 9)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack { Spacer(); CloseButton(theme: theme.on(.recover)) { close() } }
+                            .padding(.top, 14)
+                        Text(editNight ? MorningCheckIn.nightTitle(on, today: app.day.today) : "This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink).padding(.top, 1)
+                    }
+                    .bandTop(theme.band(.recover), paper: theme.paper, inset: geo.safeAreaInsets.top, bleed: 22)
+                    .padding(.bottom, 20)
                     if let s = m.summary {
                         summary(s, theme).padding(.top, 25)
                             .task {
@@ -630,7 +816,7 @@ struct CheckInView: View {
                     }
                     Rule(theme: theme).padding(.top, m.summary != nil ? 20 : 16)
                     // A streak from two days: one day is not one yet.
-                    if (counted ?? m.streak) >= 2 {
+                    if !past, (counted ?? m.streak) >= 2 {
                     HStack(alignment: .lastTextBaseline, spacing: 10) {
                         Text("\(counted ?? m.streak)").studio(30, 400).foregroundStyle(theme.ink)
                             .keyframeAnimator(initialValue: 1.0, trigger: pulse) { c, k in c.scaleEffect(streakPop(k)) } keyframes: { _ in
@@ -644,7 +830,7 @@ struct CheckInView: View {
                     .padding(.top, 10)
                     }
                     if m.askNight { night(m, theme) }
-                    q("Alcohol last night", theme).padding(.top, 18)
+                    q(past ? "Alcohol that night" : "Alcohol last night", theme).padding(.top, 18)
                     dots("alcohol", MorningCheckIn.alcohol, m, theme).padding(.top, 5)
                     q("Illness", theme).padding(.top, 18)
                     dots("unwell", MorningCheckIn.unwell, m, theme).padding(.top, 5)
@@ -653,7 +839,7 @@ struct CheckInView: View {
                         ForEach(MorningCheckIn.tags, id: \.0) { f, t in
                             let on = m.tagOn(f)
                             Button {
-                                app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: app.day.today)]); nightChanged = true
+                                app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: self.on)]); nightChanged = true
                             } label: { pill(t, on: on, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
                             .buttonStyle(.studio)
                             .accessibilityAddTraits(on ? [.isSelected] : [])
@@ -662,16 +848,13 @@ struct CheckInView: View {
                     .padding(.top, 5)
                     Button { done(m) } label: {
                         Text("DONE").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.paper)
-                            .frame(maxWidth: .infinity).frame(height: 40).background(Capsule().fill(theme.ink))
+                            .frame(maxWidth: .infinity).frame(height: 54).background(Capsule().fill(theme.ink))
                     }
                     .buttonStyle(.studio).accessibilityLabel("Done").padding(.top, 22)
                     Spacer(minLength: 60)
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, geo.safeAreaInsets.top)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.band(.recover), paper: theme.paper, solidEnd: geo.safeAreaInsets.top + 100, fadeEnd: geo.safeAreaInsets.top + 125)
-                }
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
@@ -724,7 +907,7 @@ struct CheckInView: View {
             ForEach(opts, id: \.0) { v, t in
                 Button {
                     tapped[f] = v
-                    app.write([MorningCheckIn.set([(f, v)], records: app.records, today: app.day.today)])
+                    app.write([MorningCheckIn.set([(f, v)], records: app.records, today: on)])
                     if f == "unwell" { nightChanged = true }
                 } label: { pill(t, on: cur == v, theme).padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
                 .buttonStyle(.studio)
@@ -737,7 +920,7 @@ struct CheckInView: View {
     @ViewBuilder private func night(_ m: MorningCheckIn, _ theme: Theme) -> some View {
         let health = HealthReader.shared
         VStack(alignment: .leading, spacing: 0) {
-            q("Last night", theme).padding(.top, 18)
+            if !editNight { q("Last night", theme).padding(.top, 18) }
             if !editNight {
                 Text(health.connected
                      ? "Last night isn\u{2019}t in Apple Health yet. Your watch or ring app puts it there when it syncs: open that app, then come back and this fills itself in."
@@ -745,47 +928,69 @@ struct CheckInView: View {
                     .studio(13, 400).foregroundStyle(theme.dim).padding(.top, 8)
                 if !health.connected {
                     PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
-                        Task { await health.connect(); await health.sync(app) }
+                        Task { await health.connectAndRead(app) }
                     }
                     .padding(.top, 10)
                 }
             }
-            if !(manual || editNight) {
-                Button { manual = true; prefill(m) } label: {
-                    Text("Type it in instead").studio(13, 500).foregroundStyle(theme.ink)
+            if !(manual || editNight || !health.connected) {
+                Button { manual = true } label: {
+                    Text("Put it in yourself").studio(13, 500).foregroundStyle(theme.ink)
                         .padding(.horizontal, 14).frame(height: 34).overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                        .padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5)
                 }
                 .buttonStyle(.studio).padding(.top, 10)
             } else {
-                HStack(spacing: 10) {
-                    nightField($hours, "7:30", "hours", "durationHrs", .numbersAndPunctuation, theme)
-                    nightField($wake, "06:45", "woke", "wakeClock", .numbersAndPunctuation, theme)
-                    nightField($rhr, "52", "rhr", "restingHR", .numberPad, theme)
+                let t = m.times, b = bed ?? t.bed, w = wake ?? t.wake
+                VStack(spacing: 0) {
+                    timeRow("Asleep", b, theme) { bed = $0; moved = true }
+                    Rectangle().fill(theme.line).frame(height: 1)
+                    timeRow("Woke", w, theme) { wake = $0; moved = true }
+                    Rectangle().fill(theme.line).frame(height: 1)
+                    HStack {
+                        Text("Resting heart rate").studio(15, 500).foregroundStyle(theme.ink)
+                        Spacer(minLength: 8)
+                        TextField("", text: $rhr, prompt: Text(m.entry?.number("restingHR").map(JS.str) ?? "Optional").foregroundColor(theme.ink.opacity(0.45)))
+                            .font(Inter.font(16, 500)).foregroundStyle(theme.ink).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
+                            .onChange(of: rhr) { rhrTyped = !rhr.isEmpty }
+                            .accessibilityLabel("Resting heart rate, beats a minute")
+                    }
+                    .frame(minHeight: 50)
                 }
-                .padding(.top, 10)
-                .onAppear { if hours.isEmpty && wake.isEmpty && rhr.isEmpty { prefill(m) } }
-                if m.usualWake == nil && !editNight {
-                    Text("Your wake time sets your sleep rhythm.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 6)
+                .padding(.top, 8)
+                Group {
+                    // Left alone, an edited night keeps the hours it has (Health takes off the time awake).
+                    if editNight, !moved, let h = m.entry?.number("durationHrs") { Text(MorningCheckIn.hm(h) + " asleep") }
+                    else if let h = MorningCheckIn.hours(bed: b, wake: w) { Text(MorningCheckIn.hm(h) + (moved ? "" : ", your usual night")) }
+                    else { Text("That is under 1 hour or over 16. Check the two times.").foregroundStyle(theme.bad) }
+                }
+                .font(Inter.font(13, 500)).foregroundStyle(theme.ink).padding(.top, 6)
+                if editNight, m.entry?.number("durationHrs") != nil {
+                    Button { removeNight() } label: { LinkLabel("Remove this night").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 14)
                 }
             }
         }
     }
-    private func nightField(_ t: Binding<String>, _ ph: String, _ unit: String, _ f: String, _ kb: UIKeyboardType, _ theme: Theme) -> some View {
-        HStack(spacing: 4) {
-            TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.32)))
-                .font(Inter.font(16, 500)).foregroundStyle(theme.ink).keyboardType(kb)
-                .onChange(of: t.wrappedValue) { touched.insert(f) }
-            Text(unit).studio(11, 500).foregroundStyle(theme.dim)
+    private func timeRow(_ t: String, _ m: Int, _ theme: Theme, _ set: @escaping (Int) -> Void) -> some View {
+        HStack {
+            Text(t).studio(15, 500).foregroundStyle(theme.ink).accessibilityHidden(true)
+            Spacer(minLength: 8)
+            DatePicker(t, selection: Binding(get: { Self.time(m) }, set: { d in
+                let c = Self.utc.dateComponents([.hour, .minute], from: d); set((c.hour ?? 0) * 60 + (c.minute ?? 0))
+            }), displayedComponents: .hourAndMinute)
+            .labelsHidden().tint(theme.ink).environment(\.timeZone, Self.utc.timeZone).environment(\.calendar, Self.utc)
         }
-        .padding(.horizontal, 10).frame(height: 40)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.line, lineWidth: 1))
+        .frame(minHeight: 50)
     }
-    private func prefill(_ m: MorningCheckIn) {
-        let e = m.entry
-        if editNight, let h = e?.number("durationHrs") { hours = MorningCheckIn.hmField(h) } else if let h = m.usualHours { hours = MorningCheckIn.hmField(h) }
-        if editNight, let w = e?.string("wakeClock") { wake = w } else if let w = m.usualWake { wake = w }
-        if editNight, let r = e?.number("restingHR") { rhr = JS.str(r) }
-        touched = []
+    /// A clock time with no day and no zone.
+    private static let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+    private static func time(_ m: Int) -> Date { Date(timeIntervalSince1970: Double(m) * 60) }
+
+    private func removeNight() {
+        let key = "entry:\(on)", old = app.records[key]
+        app.write([MorningCheckIn.set(MorningCheckIn.noNight, records: app.records, today: on)])
+        app.sheet = nil
+        app.showToast("Night removed.", undo: { [app] in app.write([(key: key, value: old)]) })
     }
     /// The day count's pop: .7, then 1.06 at 55 % (the Studio clamp of 1.25), then rest.
     private func streakPop(_ k: Double) -> Double {
@@ -796,7 +1001,7 @@ struct CheckInView: View {
         if busy { return }
         // The count rolls first (web: the number swaps half way through 500 ms, the check-in saves
         // 950 ms after the tap); with Reduce Motion, or today already in, it saves at once.
-        if !m.todayDone && !reduce && !MotionShots.still {
+        if !past && !m.todayDone && !reduce && !MotionShots.still {
             busy = true; pulse += 1
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(Int(Motion.streakSwapMs)))
@@ -808,15 +1013,18 @@ struct CheckInView: View {
         }
         save(m)
     }
+    private func nightShown(_ m: MorningCheckIn) -> Bool { m.askNight && (manual || editNight || !HealthReader.shared.connected) }
     private func save(_ m: MorningCheckIn) {
         var fields: [(String, String?)] = []
-        if m.askNight && (manual || editNight) {
-            let guessed = !touched.contains("durationHrs") && !editNight
-            if let h = MorningCheckIn.hoursValue(hours) { fields.append(("durationHrs", h)); fields.append(("sleepEst", guessed ? "1" : nil)) }
-            if !wake.isEmpty { fields.append(("wakeClock", wake)) }
-            if let r = Double(rhr) { fields.append(("restingHR", JS.str(r))) }
+        if nightShown(m) {
+            let t = m.times
+            fields = m.night(bed: bed ?? t.bed, wake: wake ?? t.wake, changed: moved, rhr: rhrTyped ? rhr : nil, editing: editNight)
         }
         for f in ["alcohol", "unwell"] { fields.append((f, tapped[f] ?? m.picked(f))) }
+        if past {
+            app.write([MorningCheckIn.set(fields, records: app.records, today: on)]); app.sheet = nil
+            return
+        }
         app.write([MorningCheckIn.set(fields, records: app.records, today: app.day.today),
                    MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
         app.sheet = nil
@@ -829,8 +1037,16 @@ struct CheckInView: View {
             }
         }
     }
+    /// × keeps what you put in: only what you left alone is dropped.
     private func close() {
-        app.write([MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
+        let m = MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight, date: date)
+        if nightShown(m), moved || rhrTyped {
+            let t = m.times
+            // editing: nothing untouched is written, so no guess is saved by closing.
+            let f = m.night(bed: bed ?? t.bed, wake: wake ?? t.wake, changed: moved, rhr: rhrTyped ? rhr : nil, editing: true)
+            if !f.isEmpty { app.write([MorningCheckIn.set(f, records: app.records, today: on)]) }
+        }
+        if !past { app.write([MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)]) }
         app.sheet = nil
     }
 }

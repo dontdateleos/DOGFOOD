@@ -15,9 +15,12 @@ struct WeekReviewView: View {
         let m = app.model("review") { ReviewPage(day: $0.day, records: $0.records, content: $0.content) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                BigPageTop(theme: theme) { close() }
-                BigPageTitle(theme: theme, title: "Week in review", subtitle: m.range).rise(0)
-                strip(m, theme).padding(.top, 10).rise(1)
+                VStack(alignment: .leading, spacing: 0) {
+                    BigPageTop(theme: theme.on(.train)) { close() }
+                    BigPageTitle(theme: theme.on(.train), title: "Week in review", subtitle: m.range).rise(0)
+                }
+                .bandTop(theme.band(.train), paper: theme.paper, inset: topInset)
+                strip(m, theme).padding(.top, 46).rise(1)
                 if m.band != "quiet" {
                     tiles(m, theme).padding(.top, 10).rise(2)
                     section("Bests", theme) {
@@ -56,21 +59,20 @@ struct WeekReviewView: View {
                 Spacer(minLength: 60)
             }
             .padding(.top, topInset)
-            .background(alignment: .top) {
-                BandBackground(color: theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-            }
         }
         .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: topInset) }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
         .background(theme.paper)
+        .swipeBack { close() }
         #if DEBUG
         // -PMScreen sharecard: the week's share card, as Share draws it.
         .overlay { if UserDefaults.standard.string(forKey: "PMScreen") == "sharecard" { ShareCardPreview(card: .week(m)) } }
         #endif
         .onAppear {
-            // Every planned session done: confetti, once a week.
-            if m.allDone && !MotionShots.still { app.celebrateOnce("week-all-done:\(m.start)") }
+            // Every planned session done: confetti, once a week (the save's own celebration counts).
+            let old: String = Celebration.storageKey("week-all-done:\(m.start)")
+            if m.allDone && !MotionShots.still && app.records[old] == nil { app.celebrateOnce(Celebration.weekKey(monday: m.start)) }
         }
     }
 
@@ -80,16 +82,6 @@ struct WeekReviewView: View {
 
     private func strip(_ m: ReviewPage, _ theme: Theme) -> some View {
         HStack(spacing: 14) {
-            ZStack {
-                if m.allDone {
-                    Circle().fill(Color(hex: 0x1F9D5C))
-                    TickMark().stroke(.white, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)).frame(width: 24, height: 24)
-                } else {
-                    Circle().strokeBorder(theme.paper, lineWidth: 1)
-                    Flame().stroke(theme.paper, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 24, height: 24)
-                }
-            }
-            .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(m.headline).studio(26, 300, tracking: -0.78)
                 Text(m.line).studio(14, 400).opacity(0.8).fixedSize(horizontal: false, vertical: true)
@@ -156,7 +148,7 @@ struct WeekReviewView: View {
             .buttonStyle(.studioPill)
             if m.sessions > 0 {
                 // The card as a picture (stShareCard), through the share sheet.
-                ShareLink(item: ShareCardItem(card: .week(m), black: theme.mode == .black), preview: SharePreview("Week of " + m.startLabel)) {
+                ShareLink(item: ShareCardItem(card: .week(m), app: app), preview: SharePreview("Week of " + m.startLabel)) {
                     Text("SHARE THIS WEEK").kicker().foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
@@ -165,23 +157,5 @@ struct WeekReviewView: View {
                 .buttonStyle(.studioPill)
             }
         }
-    }
-}
-
-/// The strip's flame (the old app's icon, in its 24 x 24 box).
-private struct Flame: Shape {
-    func path(in r: CGRect) -> Path {
-        let s = r.width / 24
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * s, y: r.minY + y * s) }
-        var p = Path()
-        p.move(to: pt(12, 3))
-        p.addCurve(to: pt(17, 13), control1: pt(13, 6), control2: pt(17, 8))
-        p.addCurve(to: pt(12, 18), control1: pt(17, 15.76), control2: pt(14.76, 18))
-        p.addCurve(to: pt(7, 13), control1: pt(9.24, 18), control2: pt(7, 15.76))
-        p.addCurve(to: pt(9, 9), control1: pt(7, 11), control2: pt(8, 10))
-        p.addCurve(to: pt(11, 12), control1: pt(9, 11), control2: pt(10, 12))
-        p.addCurve(to: pt(12, 3), control1: pt(11, 9), control2: pt(10, 6))
-        p.closeSubpath()
-        return p
     }
 }

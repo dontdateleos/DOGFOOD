@@ -1,46 +1,88 @@
-# Uptempo in Swift: the plan
+# Uptempo: the plan
 
-The native SwiftUI app replaced the web app on TestFlight as version 2.0, under the same id, and imports the old
-app's data on first launch. Older history is in `LOG.md`.
+The move to Swift is done: the Swift app in `native/` is the app, on TestFlight as 2.0 since 2026-12-18.
+This file holds the decisions, what is in progress and the last few days. When you add to the log, move
+days older than that to the end of `PLAN-LOG.md`, which also has the steps of the move.
 
 ## Decisions
 
-| | Decision | Date |
+| | Decision | Since |
 |---|---|---|
-| Platforms | iPhone only, iOS 17 or later. Android would be a separate build later | 17 Dec 2026 |
-| Same app | `com.touringgroup.dogfood`, version 2.0, builds from 1000. No side-by-side app. Bundle id, storage keys, widget kind and target names stay | 17 Dec 2026 |
-| Web app | `index.html` stays as the reference: bug fixes only | 17 Dec 2026 |
-| Storage | SwiftData, with export and import (`DATA.md`) | built |
-| Left out | cut 1 to 20 in `CUTS.md`, keep 21 to 24 | 17 Dec 2026 |
-| Name and mark | Uptempo, wordmark UPTEMPO, the owner's contour lines, cream on ink. "Uptempo: Gym Workout Planner" in the App Store | 20 and 21 Dec 2026 |
-| Price | all paid by subscription after a free trial: A$10.00 a month (7 days free), A$80.00 a year (14 days free) | 22 Dec 2026 |
-| Support address | support@thinkswim.com.au | 22 Dec 2026 |
-| Food list | Australian: AUSNUT 2023, plus packaged foods read off the pack. Nothing copied from shop or maker sites; not the Australian Food Composition Database (share-alike). An American list only for a US launch, as its own file, shown there only | 23 Dec 2026 |
-| Exercise list | to make logging easier; the planner doesn't pick from it | 23 Dec 2026 |
+| Platforms | iPhone only, iOS 17 or later. Android would be a separate build | 2026-12-17 |
+| Name | Uptempo (was Pacemade, before that Dogfood). The logo is the owner's contour lines beside UPTEMPO; details in `LOOK.md` | 2026-12-22 |
+| Ids that stay | bundle id `com.touringgroup.dogfood`, the app group, the Keychain service, the storage keys and the widget kind keep their old names: changing one cuts people off from their data or their updates | 2026-12-18 |
+| Storage | SwiftData, one record per key the old app used, in kg and km; screens convert (`DATA.md`, `STORAGE.md`). The key names are also the backup's format | 2026-12-17 |
+| Login tokens | the old app's `sync:cloud:session` holds them: never migrate, export or write it | 2026-12-17 |
+| Backup | sealed on the phone before it is sent. Backend changes are SQL files in `Sync/` that the owner runs in Supabase | 2026-12-20 |
+| Money | one subscription after a free trial: A$10.00 a month (7 days free) or A$80.00 a year (14 days free). No free version, no "Plus". TestFlight installs are never paywalled (`docs/LAUNCH.md`) | 2026-12-21 |
+| Cut features | `CUTS.md`: don't bring one back unless the owner asks | 2026-12-17 |
+| Differences from the web app | on purpose in places. The old rule stays behind `webRules` or `ownRules` so the answer files in `spec/` still check the rest; never loosen those tests | 2026-12-21 |
+| Sessions | about 30, 60 or 90 min; one strength skill and one mobility skill at most in each | 2026-12-21 |
+| Food | high level: calories and protein first | 2026-12-22 |
+| Food list | Australian: AUSNUT 2023, plus packaged foods read off the pack. Nothing copied from shop or maker sites; not the Australian Food Composition Database (share-alike). An American list only for a US launch, as its own file, shown there only. Keep the credit on About (`FoodList.credit`): the licence asks for it | 2026-12-23 |
+| Exercise list | to make logging easier; the planner doesn't pick from it | 2026-12-23 |
+| Who and where | made by Thinkswim; support@thinkswim.com.au | 2026-12-22 |
+| Certificates | a TestFlight run may replace only Uptempo's own signing certificate, never one another of the team's apps uses | 2026-12-22 |
+
+## Where things live
+
+```
+native/project.yml          the Xcode project, made by XcodeGen (Uptempo.xcodeproj is never edited or committed)
+native/Engine/              Swift package, no UI, builds and tests on Linux. Engine is the training logic,
+                            AppCore what the screens show, Store and StoreCore the data,
+                            WebKitStorage the import from the old app
+native/App/                 SwiftUI screens, and Apple Health (HealthReader, HealthWriter)
+native/Widget/              the widgets and the Live Activity
+Sync/                       the backend's SQL and the coach's prompt
+spec/                       answer files the Engine must match
+.github/workflows/native.yml      compiles, tests and takes screenshots on GitHub's Macs
+.github/workflows/testflight.yml  uploads (only when told to ship)
+```
+
+There is no Mac in a cloud session: anything in `App/` or `Widget/` is only compiled by `native.yml`.
 
 ## Before the next release
 
-- **Two branches.** `claude/voice` (food and exercise lists) and `claude/hopeful-lovelace-kjcn27` (the builds
-  sent to TestFlight) have moved apart and clash in several files. Combine them before shipping from either.
-- **Two files called `Sync/supabase-5.sql`.** Here it is the food names table; on the other branch it is the
-  security limits. Renumber when combining. The owner has run all three (23 Dec).
-- **Privacy policy on the website.** Don't deploy `docs/privacy.html` from this branch until the build with the food
-  and exercise names switches ships. The owner approved both paragraphs in section 6 (23 Dec).
-- **Section 3 of the policy** says nothing reaches our cloud without Account & backup or a coach key. The two names
-  switches make that untrue. New wording is with the owner; settle it before shipping.
-- **Keep the food credit** (`FoodList.credit`, on About) while AUSNUT is in the app: its licence asks for it.
-- `SyncClient.accountPage` still opens the old GitHub address. It moves to thinkswim.com.au before the repo is
+- **Section 3 of the privacy policy** says nothing reaches our cloud without Account & backup or a coach key. The food
+  and exercise names switches make that untrue. New wording is with the owner; settle it first.
+- The policy is in two places with the same words, `docs/privacy.html` and `SettingsModel.swift`. The website's copy is
+  updated when a build with the new wording ships, not before.
+- One branch from here: work on `claude/voice`. `claude/hopeful-lovelace-kjcn27` stopped at f81a3f6a.
+
+## In progress
+
+- Not on TestFlight yet: Week's cards show the workout's name alone, and the page's contour lines stop at
+  the cards. The latest build is 2.0 (1302).
+- To find out: two tap checks fail on a sideways swipe (Today's cards, the workout's lift cards). The app
+  or the check could be wrong.
+- The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
+  pass (`AUDIT.md`); whether the app
+  should stop reading sleep and heart rate when Recover is off.
+- The account page the app opens is still on the old GitHub address: move it to thinkswim.com.au before the repo is
   ever renamed.
+- App Store set-up still to do: the checklist in `docs/LAUNCH.md`.
+- Next to look at: How to's movement on a phone, and more fault poses so more lifts act theirs out.
 
-## Ideas not started
+## Progress
 
-Photograph a nutrition panel to add a food; a food list that updates without a new build; reading and approving
-the food and exercise names people send; swapping to the new exercises in the log sheet; figures for them.
-
-## Last few days
-
-Newest last. When this passes about a week, move the oldest entries to `LOG.md`.
-
+- 2026-12-21: TestFlight installs are never paywalled (sandbox receipt); the App Store build is paid. Settings › Subscription › Subscribe still opens the paywall there to test buying.
+- 2026-12-21: TestFlight 2.0 (1292) uploaded (no paywall in TestFlight).
+- 2026-12-21: Tab bar words moved up out of the home indicator strip (taps there were lost), the whole bar takes taps (nearest word), and a tab swipe's settle can no longer leave later swipes dead (a timed finish beside the animation's completion). Launch: the Swift launch image is the name alone and the curtain draws the mark in, line by line (300 ms each, overlapping, quickening), then the exit; the hold pulse is gentler.
+- 2026-12-21: TestFlight 2.0 (1293) uploaded (tab bar taps, swipe fix, drawn-in launch, more drift).
+- 2026-12-21: Workout generation audited across 20–90 min (docs/swift/WORKOUT-AUDIT.md; SessionAuditDumpTests dumps the sessions). Seven findings, none fixed yet.
+- 2026-12-21: Session length is About 30, 60 or 90 min (Plan and the first run); a length saved before stays until changed; the default is 60.
+- 2026-12-21: Planner fixes from the workout audit. The app now diverges from the old app's planner on purpose: push/pull/legs only from 5 lifting days, a heavy day every week on a strength goal, the planned pull rotates (row, pulldown, one-arm row) and a whole-body week gets an overhead press, no third lift for one muscle in a day, calves/abs/rear delts added to the weekly floors, deloads keep two sets. The old rules stay behind `Planner.webRules` (and `PlanBridge.webRules`) so the spec's golden plans still check the port. AuditFixTests covers the new rules; 517 tests pass. Not on TestFlight yet.
+- 2026-12-21: Leaner warm-up and cool-down for lifting (owner's request): general warm-up 2 min at 30 and under, 4 min above (was 4 and 7); the cool-down counts 3 min above 30 and sits outside the session length at 30 and under. Ramp-up sets unchanged. The freed time goes to lifts: 3.2 → 4.0 a day at 30 min, 4.9 → 5.3 at 60, 7.9 → 8.2 at 90. `TimeEstimate.webTimes` keeps the times before for tests against spec/. 517 tests pass. Not on TestFlight yet.
+- 2026-12-21: Second planner pass after an outside critique of a six-day week. Back sets now keep level with chest and shoulder sets over the week (a pull gains a set, taken from an accessory when the time is full); two lifts a muscle a day at most on every split (was only in the gap fill); whole-body days spread first-to-last over the open days; a 3-week block ends on a deload once five weeks have passed without one; rests 3 min heavy / 60 s isolation, later ramp-ups 1 min, and trimmed lifts come back when they fit at any length. A made-up six-day lifter joins the audit dump and AuditFixTests. 521 tests pass. Open: abs at 3 × 60 min, and thin pull days (one back lift) in a six-day week, which the old rules had too. Not on TestFlight yet.
+- 2026-12-21: Setup options cut (owner's request). Plan the week is days, length, goals and Generate; under More: three checkboxes (No gym, Mobility sessions, Optional finisher; were nine), then two-a-day, the split and the deload box, which moved there. Supersets are the planner's own call at 60 min and under (5.6 → 6.3 lifts a day at 60); drop sets, morning mobility, bodyweight-only mobility, the runner's-lift box and "grow every muscle" are gone, and a value saved before is not read. The goal form offers Main or Keeping; the first run's running question has three answers. The coach can no longer set the cut options. 526 tests pass. Not on TestFlight yet.
+- 2026-12-21: A swipe to the right goes back on every pushed page (Build's tiles, Program, Goals, Settings pages, the body guide), as the round button does; not on the paywall or the mobility assessment.
+- 2026-12-21: Skills limited to one movement a session, strength and mobility each (`placeOneSkill`, `MobilityArgs.oneSkill`): 3 sets (2 at 30 min), the least-trained skill first, goals taking turns. Standalone mobility days are not limited. The old rules stay behind `webRules`.
+- 2026-12-21: Warm-up and cool-down rows each show their small figure when they have one (the web hid them all if one row had none); ramp-up rows show the lift's, and near names are matched in `LogFigures.swift`.
+- 2026-12-21: Cardio. The Train pill is Cardio, with Run first and stairs, bike, rower, elliptical, incline walk and swim beside it; each logs warm-up, main and cool-down minutes, level, effort, distance and calories (estimated unless typed). These are `training:` records of type "cardio" and never stand in for a planned day; runs are unchanged. Track gains a Cardio row and page: minutes over 7 days against 150, running and hard minutes counting double.
+- 2026-12-21: Quick log (Train, on a lifting day): a workout pasted or typed ("Bench 80kg 3x8", a lift with its sets on the lines under it) read into lifts by rules in `QuickLog.swift` (no model, no network), checked, then saved through the log sheet's own save. What it can't read is marked and stays in the note; a name it doesn't know is picked once and kept in `settings:quickNames`; numbers that read two ways offer the other. Today or yesterday. Not yet: sharing a note from Notes, or many days in one paste.
+- 2026-12-21: TestFlight 2.0 (1294) uploaded (cardio, one skill a session, warm-up figures). It still has the wide log sheet fixed below; Quick log is not in it.
+- 2026-12-21: Log sheet no longer wider than the screen on long sessions (owner's 26-set Pull day: the ticks and Log set were off the right edge). The set marks had a fixed 22 pt; they now share the width, and the sheet's column is held to the screen. Screens `loglong` and `logreps` check it.
+- 2026-12-21: Wheel picker: the unit ("REPS") sits right of the number, not on it.
 - 2026-12-21: no Swift work. App Store Connect: the app is now "Uptempo: Gym Workout Planner" (plain
   "Uptempo" is taken), subtitle "Strength, running & recovery", new keywords (`docs/appstore/listing.md`).
   TestFlight: external group "Public" with build 1291, sent to beta review; public link
@@ -63,6 +105,34 @@ Newest last. When this passes about a week, move the oldest entries to `LOG.md`.
   test file, the paywall preview, the in-app terms (section 4), PaywallTests, LAUNCH.md and the store listing
   notes. Nothing is set in App Store Connect yet: confirm A$10.00 and A$100.00 exist as Australian price points
   when the products are created (else A$9.99 and A$99.99, and change these files to match). Not shipped.
+- 2026-12-22: Signing (`tools/asc-sign.mjs`): with the owner's OK, a certificate only this app used is held back for this app's own builds in review, not for another app's sent after it (its key never leaves our run).
+- 2026-12-22: TestFlight 2.0 (1296) uploaded (log sheet width fix, Quick log, reps picker).
+- 2026-12-22: Hand-cut symbols on the heroes were tried and taken back out (out of place beside the thin type; art in git at 3bd3b0c). The app is as in 2.0 (1296).
+- 2026-12-22: Moment screens (owner's picks): a new best after saving (two people cheering, then the Session done page), Fuel the first time the app opens after 8 pm, Sleep score the first time in the morning. Black cut-out pictures on the tab's colour, once a day, off in Settings › Appearance (`settings:moments`). Rules and words in `Moment.swift`, art from `tools/moment-art.py`. A push with `[shot name name]` in its message shoots only those screens.
+- 2026-12-22: Two colours on the loud ones only (owner's call, after trying them on every screen):
+  New best, Fuel, Sleep, Session done and the share card wear bright pairs, swapped in Black
+  (`Theme.moment`). Session cards are plain tiles, the current one in ink. Everything else is as it was. New:
+  the week as cards (Train › Week), the block as a ring of numbered sessions, the last three sessions
+  stacked (History), the share card as a poster (SessionCards.swift, SessionCardViews.swift). The
+  tap check failed once because the morning Sleep
+  screen opened over its taps; moments now stay out of -PMSample runs.
+- 2026-12-22: One layout for every tab's top (owner's pick, "way way better"): label, number, line and buttons at the same heights on all five tabs and their other views (BandTop.swift: `BandHero`, `tabTop`). New band colours (D739EE, E95428, 3F8CF6, 0E8F4F, 7D17F5) with white words on them (`theme.on`), the colour solid behind the white words then a long soft fade (a short one was tried; the owner did not like it). Fuel leads with calories, Plan with the block's sessions. Week cards centred. Pages and sheets with a coloured top follow. Not on TestFlight.
+- 2026-12-22: the planner's pattern cache (PlanRX) is locked. Train's stack and the refresh used it from two threads, which could stop the app; a screenshot run caught it. PatternCacheTests crashes without the lock.
+- 2026-12-22: 2.0 (1297) sent to TestFlight. After it: Train's Today is three cards, Strength, Cardio and Mobility (TodayCards.swift, AppCore TodayCard), the planned one first and in ink; a tap starts it, a swipe brings the next onto the colour above. The largest text sizes keep the pills and the list.
+- 2026-12-22: The workout is one lift a card, swiped sideways (owner's pick): a short head with a line a lift, the card's sets, the log bar for the card in front, and the whole session on the last card (Add a lift, rest lengths, Finish). Hold a set to delete it (the row fills red, then Undo); the swipe on a row is gone, and the set number's menu has Delete too. After a lift's last set the card asks how many reps were left, then moves on. The largest text sizes, runs and stretch sessions keep the long page. Shots `logafter`, `logsession`; `trainlines`, `tracklines`, `buildlines` show the contour lines (the sample has them off). Taps: `testLiftCards`.
+- 2026-12-22: New name drawing (owner's pick D): UPTEMPO in Archivo Bold Italic, narrow, for the launch image, both curtains and the top of Train, where it stands beside the mark instead of the session's name (`UptempoLogo`). Settings is two lines in a hairline circle on every tab. Tried and turned down: a second colour on the tabs' main cards, rolling numbers. Calmer tops (picked): no mark or "01 — TRAIN" on the tabs; each tab's views, or the date on Train, share the top row with settings (`TabHeader`), Today / Week sits right of the label (`BandHero.week`); Train's card starts the session, so Resume is only there, with Quick log on the band.
+- 2026-12-22: 2.0 (1298) sent to TestFlight: workout cards, Train's three cards, the new logo, calmer tab tops. Next: the cardio picker's row goes up under the logo (half hidden by the tab bar now).
+- 2026-12-22: The owner's poster colours in full (picked from mock-ups): each tab's band at the same strength in both themes with that poster's second colour on its buttons (`Tab.pop`), white words, black on Plan's lime. Charts keep ink bars in White and take the second colour in Black. Train's plan has no card (owner's C): Strength, Cardio and Mobility as underlined words, the lifts between hairlines, Start or Resume back on the colour, the cardio machines wrapped so all show (TodayPlan.swift). Turned down: a coloured workout card, blue words on Plan. Not sent to TestFlight.
+- 2026-12-22: The rest of the poster look (owner agreed from mock-ups): the loud screens in the poster pairs with white words, the same in both themes; Train's week is a list of the seven days (WeekList.swift), a day's name opens its options, held and dragged it trades; Settings on plain paper, the paywall in Train's magenta; outlined buttons white. A week's count now includes sessions logged outside the plan, on Train and Plan (it said 1/3 over four). Not sent to TestFlight.
+- 2026-12-22: Models tested on simulated people (`docs/swift/MODELS.md`). The score's learning is the app's own now (`Readiness.fitWeights`, `calibrate`), the learned drain factor is gone. The web's old rule lives in the tests (`WebLearning.swift`) so the answer files still check the rest exactly. Screens and taps run on newer Mac runners (macos-26, macos-15-intel), as does the TestFlight build: macos-15 had none free. Calories learning from the weight trend is the next one to look at.
+- 2026-12-22: Fuel audit (`docs/swift/FUEL-AUDIT.md`): the calorie target corrects itself from meals and weigh-ins (`FuelLearn.swift`, tested on made-up people), a Your targets sheet (goal and own numbers), and 13 rule fixes. Screens not looked at yet. Train's audit fixes are being made on local branches (`docs/swift/TRAIN-AUDIT.md`). Neither is on TestFlight.
+- 2026-12-22: Fuel features (owner asked): a meal typed in a line, What fits, less deficit on big days, a day opened from Week. Then, on the owner's word: barcode scan (Open Food Facts), lines behind solid buttons, no icons on Train, new best said once, a smaller tier on skills, the macro ring in Fuel's colours. The share card's corner stays lime. Food stays high level: calories and protein first.
+- 2026-12-22: Train's audit finished (run, cardio, mobility and quick log fixes merged). Recover's audit begun (`docs/swift/RECOVER-AUDIT.md`): a night now fills in as Health gets more of it, naps are left out, the check-in has time wheels, one bedtime rule. 130 test classes pass; not seen on an iPhone yet, not on TestFlight.
+- 2026-12-22: Every tab audited and every button fixed: Recover's formulas and four features, the buttons in Settings, account, first run and the log sheet (`BUTTONS-AUDIT.md`), Plan (`PLAN-TAB-AUDIT.md`) and Progress (`PROGRESS-AUDIT.md`). 135 test classes pass. Mock-ups A to J wait for the owner's pick. Nothing since 2.0 (1300) is on TestFlight.
+- 2026-12-22: 37 screens looked at in both themes after the audits (simulator build): nothing crashed. Two fixes: the logged meal row grows with its words, and Plan's smoothed weight is labelled a trend. Engine tests, the Release build and the screens all pass on GitHub at 7580881.
+- 2026-12-22: Owner picked every idea A to T, plus switches to turn Fuel or Recover off (Settings › Sections). Built in five groups and merged: Recover (night bar, normal tick and band, See why bar, nap points, cycle normal, flight plan), Plan (replan page, locked days, a length per day as an opt-in tick, race countdown, after-race question, safe long run), Progress (weight chart, muscle lifts, running page), first screen (kg or lb, account or backup), Train (why lines, welcome back, Lock Screen log). 143 test classes pass on Linux; notes in `FEATURES-2.md` and the audits. Not on TestFlight. `docs/privacy.html` gained a sentence on cycle data: on this branch only, not published.
+- 2026-12-22: security pass. Three reviews (backend and sync, the app on the phone, the build pipeline); findings and what was done are in `docs/swift/AUDIT.md` (Security pass). Backend: `Sync/supabase-5.sql` (least privilege, key and size limits, no future edit times; tried on a local Postgres as each role; **the owner runs it in Supabase**). App: sign-out ends the session on the server, our own error words, a mass-delete guard on pull, parser depth and number limits, coach plan limits, the old web app's storage removed (Start fresh, or 30 days after import), no tabs before set-up, an app-switcher cover, undo copy kept 7 days, barcode lookup on a throwaway session. Pipeline: signing files removed after a run, XcodeGen installed before any key exists, profiles named Uptempo (the certificate guard takes both names), account page locked down. **Owner, in GitHub: required reviewer and branch limit on the `testflight` environment, the Apple secrets moved into it, a rule on `main`.** Also: Train › Week has its session cards again over the list of days; a Beta flag on Fuel. Not yet: the old web app retired (asked), unencrypted backup rows refused, targets renamed from Pacemade.
+- 2026-12-22: after the security pass: the old web app's shell, its workflow and the web TestFlight option are gone (index.html stays as the source of the answer files); plain backup rows are refused once an account is sealed-only; the targets are named Uptempo. Train's Week has its session cards back over the list; Fuel carries a Beta flag. How to is rebuilt (owner picked all six ideas from the mock-ups in `docs/swift/screens/sec/howto-*.png`): every library lift has its own words (`HowToWords*.swift`, 249 own, 5 shared), the figures have a fault form a family and front views for squats, hinges, lunges and standing presses (`Figures/FigureForms.swift`, sheets `figures-*.png`), and the sheet shows set-up first, cues lit in time, a track to drag, the breath, Right / Common fault and Side / Front (`HowToSheet.swift`, `HowToStage.swift`). The figure acts out the fault only where its pose shows the joint the words name (77 lifts); for the rest it keeps right form and rings the joint. Not yet: the sheet seen on a Mac or a phone; more fault poses so more lifts act theirs out.
 - 2026-12-22 (store screenshots): the owner asked for the six 6.9-inch App Store screenshots to be uploaded.
   `tools/asc-shots.mjs` puts `docs/appstore/shots/*-6.9.png` on the version being prepared (replacing that set
   only) and `.github/workflows/store-shots.yml` runs it on a push whose message contains [store-shots].
@@ -95,6 +165,12 @@ Newest last. When this passes about a week, move the oldest entries to `LOG.md`.
   (StudioSplash.swift, the blue head, one blink every 2.6 s, still with Reduce Motion) replaces the spinner in
   `BusyOverlay` (Restoring…) and beside Sign in, and sits over the paywall's loading / could-not-load text. No wording
   changed. Not shipped.
+- 2026-12-23: 2.0 (1301) uploaded to TestFlight on the owner's word: How to rebuilt, week cards, the Beta flag, Sections, ideas A to T and the security pass, and the first upload under the Uptempo target names. Mac build and engine tests green. The owner has the GitHub and Supabase steps (Apple key into the testflight environment, a ruleset on main, `Sync/supabase-5.sql`) and will do them; not confirmed done. Not yet: How to's movement seen on a phone.
+- 2026-12-23: Train's sessions are one card on Today and Week (`App/PlanCard.swift`): the lifts between hairlines, the contour lines faint behind, set ticks, and the card you are on lit as you swipe. Owner picked it from `docs/swift/screens/sec/cards-*.png`. On Today a tap on the card starts the session and a lift's name opens How to; weights, why lines and lifts past the fourth sit under it. The lit card is in Train's second colour (`Theme.litSecond`). Same day the owner moved the poster pairs (`docs/swift/screens/sec/order-1.png`): Train violet with yellow, Progress magenta with mint; Fuel, Recover and Plan as before. Not uploaded.
+- 2026-12-23: 2.0 (1302) uploaded to TestFlight on the owner's word, from 43e9227: the session cards and the new colour order. The tap checks' two swipes (Today's cards, the workout's lift cards) had not passed when it went; stronger strokes are in `TapCheckTests` and still to be read.
+- 2026-12-23: on Week a card shows the workout's name alone (the owner's ask); a tap brings out its lifts in place and a button on the card starts, opens or changes it. Not uploaded.
+- 2026-12-23: the rules cleaned up (owner's ask): `CLAUDE.md` cut to a page, the look and logo moved to `LOOK.md`, this file's older log and finished steps moved to `PLAN-LOG.md`, stale name, logo and target notes fixed. No app code.
+- 2026-12-23: Week's card says Resume and counts the sets when today's session is under way (it said Start beside Today's Resume). Not uploaded.
 - 2026-12-23 (overnight tidy, the owner asked for App Store and renaming tidies): `tools/asc-status.mjs` (workflow
   `asc-status.yml`, `[asc-status]`) reads where the app stands in App Store Connect and flags old names; it prints no
   contact details because the log is public. `tools/asc-urls.mjs` (`asc-urls.yml`, `[asc-urls]` to look, `[asc-urls]
@@ -113,4 +189,9 @@ Newest last. When this passes about a week, move the oldest entries to `LOG.md`.
   and the Body guide find them.
 - 2026-12-23: the web build's npm tools are on fixed versions (`overrides` in package.json), and `npm audit` finds
   nothing. GitHub's 23 alerts close when this reaches `main`.
-- 2026-12-23: rules cleaned up: CLAUDE.md, this file and IOS.md shortened, the older log moved to `LOG.md`.
+- 2026-12-23: the two lines of work are one again, on `claude/voice` (the owner's ask): the food list, the exercise list,
+  the studio intro and crest, the Thinkswim wording, the new prices and support address from here; the poster look,
+  session cards, How to, audits and security work from `claude/hopeful-lovelace-kjcn27`, up to f81a3f6a. Where both changed
+  a screen, that branch's look won. The food and exercise SQL are now `Sync/supabase-6.sql` and `7`; 5 is the security
+  one. A catalogue lift's How to shows its own three cues and mistake. Our how-to for 61 library lifts went: every
+  library lift has its own words now. Not uploaded.

@@ -6,6 +6,10 @@ import XCTest
    power openers. Everything is worked out from the case's stored keys: injuries, the ledger and
    the opener's working weight included. */
 final class WarmupBranchesTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let file = "golden-warmupBranches.json"
     static let today = "2026-06-17"
     static let tz = TimeZone(identifier: "Australia/Brisbane")!

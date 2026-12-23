@@ -44,7 +44,7 @@ extension Plan.Planner {
                     let exs = block["details"]["exercises"].arr.filter { $0.truthy && !$0["skippedForInjury"].truthy }
                     if exs.contains(where: { e in c("LOWER_BODY_AREAS").strs.contains(e["area"].text) && (e["category"] == "main_strength" || lib[e["exerciseId"].text]["category"] == "main_strength") }) { day.lowerHeavy = true }
                     for e in exs where e["area"].truthy { let n = e["sets"].number; addSets(e["area"].text, n.isNaN || n == 0 ? 3 : n) }
-                    if let len = sessionLength, !block["details"]["metcon"].truthy, date >= today {
+                    if let len = sessionLength.map({ lengthOn(date, $0) }), !block["details"]["metcon"].truthy, date >= today {
                         var mins = estimateDuration(block, personalSets: personalSets, sessionLength: len)
                         var trimmed = 0
                         while let m = mins, m > len + cn("VALIDATOR_MAX_SESSION_MIN_OVER"),
@@ -70,7 +70,7 @@ extension Plan.Planner {
             days.append(day)
         }
         for i in 0..<(days.count - 1) {
-            let gap = Int(cn("VALIDATOR_MIN_DAYS_BETWEEN_HARD"))
+            let gap = JS.int(cn("VALIDATOR_MIN_DAYS_BETWEEN_HARD"))
             if days[i].lowerHeavy && i + gap < days.count && days[i + gap].quality && gap == 1 {
                 notes.append(["kind": "spacing", "date": .str(days[i + 1].date), "text": .str("Heavy legs on \(dn(days[i].date)) sit right before a quality run — keep the run easy if your legs feel it.")])
             }

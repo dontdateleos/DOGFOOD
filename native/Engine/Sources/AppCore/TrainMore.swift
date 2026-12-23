@@ -12,6 +12,8 @@ public enum TrainMore {
         public var title: String, sub: String, meta: String
         /// A change the app made itself (autoAdjust): its rule, for the row's Undo.
         public var undoRule: String? = nil
+        /// Nothing to put back (the easy week is the plan's own).
+        public var canUndo = true
     }
 
     // MARK: rows
@@ -30,16 +32,18 @@ public enum TrainMore {
     }
 
     /// The change made to today, said as a row: the deload week first, then a lever accepted from
-    /// a card ("-1 rep", You accepted this today; the row undoes it).
+    /// a card ("−1 set", On 4 lifts; the row undoes it). Gone once the session is saved.
     public static func alertRow(_ t: Today) -> Row? {
-        guard let b = t.block, ["strength", "run"].contains(b.string("type") ?? "") else { return nil }
+        guard t.anyLoggedKey == nil, let b = t.block, ["strength", "run"].contains(b.string("type") ?? "") else { return nil }
         // A change the app made itself comes first, with its own Undo.
         if let n = AutoAdjust.note(t) { return Row(title: n.title, sub: n.sub, meta: "", undoRule: n.rule) }
         if b.string("type") == "strength", PlanBridge.planner(t.records, content: t.content, today: t.day.today).deloadWeek(t.day.today) {
-            return Row(title: "~50% volume", sub: "Easy week \u{00B7} stop 4-5 reps short of failure", meta: "")
+            let test = t.plannedExercises.contains { $0.bool("isTest") == true }
+            return Row(title: "~50% volume", sub: test ? "Easy week \u{00B7} go hard on the test only" : "Easy week \u{00B7} stop 4-5 reps short of failure", meta: "", canUndo: false)
         }
-        guard let text = leverText(t.records, today: t.day.today) else { return nil }
-        return Row(title: text, sub: "You accepted this today", meta: "")
+        guard let a = t.records.object("todayAdjustment:\(t.day.today)"), let text = leverText(t.records, today: t.day.today) else { return nil }
+        if let slot = a.string("slot"), slot != t.slot { return nil }
+        return Row(title: text, sub: a.string("said").map(Units(t.records).text) ?? "You accepted this today", meta: "")
     }
     /// The lever accepted from a card today (todayAdjustment), said short: "−1 rep" (a true minus), "+5% weight".
     public static func leverText(_ records: RecordBag, today: String) -> String? {
@@ -55,48 +59,112 @@ public enum TrainMore {
         default: return nil
         }
     }
-    /// revertTodayAdjustment: back to the plan as it was built.
-    public static func revertAdjustment(today: String) -> [RecordWrite] { [("todayAdjustment:\(today)", nil)] }
+    /// revertTodayAdjustment: back to the plan as it was built, each field that still holds what the
+    /// change wrote.
+    public static func revertAdjustment(today: String, records: RecordBag) -> [RecordWrite] {
+        var w = AutoAdjust.Work(bag: records, today: today, nowMs: 0)
+        let changes = records.object("todayAdjustment:\(today)")?["changes"]?.array ?? []
+        for ch in changes.reversed() {
+            guard let key = ch["key"]?.string, let path = ch["path"]?.string, let b = w.bag[key], AutoAdjust.same(AutoAdjust.getPath(b, path), ch["to"]) else { continue }
+            w.put(key, AutoAdjust.setPath(b, path.split(separator: ".").map(String.init)[...], ch["absent"] == .bool(true) ? nil : (ch["from"] ?? .null)))
+        }
+        if !changes.isEmpty { let m = LogSheet.mirror(today, records: w.bag, after: []); w.put(m.key, m.value) }
+        w.put("todayAdjustment:\(today)", nil)
+        return w.writes
+    }
 
-    // MARK: the floating button and the strip
+    /// One lever moved on today's block: the fields written, and what the row says about it. Sets as
+    /// the app's own rule moves them (more only on the main lifts, never under one), reps on the
+    /// range, weight on what each lift starts at today, a run's distance or pace. Nil: nothing moved.
+    static func applyLever(_ lever: String, _ delta: Double, _ t: Today, _ w: inout AutoAdjust.Work) -> (changes: [JSONValue], said: String)? {
+        guard let b = t.block, let d = b.object("details") else { return nil }
+        let u = Units(t.records)
+        var edits: [(String, JSONValue?)] = [], said = ""
+        if b.string("type") == "strength" {
+            let ex = t.plannedExercises
+            let anyMain = ex.contains { $0.bool("isMainLift") == true }
+            var n = 0
+            for (i, e) in ex.enumerated() where e.bool("isSkillWork") != true && e.bool("isTest") != true {
+                let at = "details.exercises.\(i)."
+                switch lever {
+                case "sets":
+                    guard let s = e.number("sets") else { continue }
+                    if delta > 0 && !(anyMain ? e.bool("isMainLift") == true : i == 0) { continue }
+                    let to = max(1, s + delta)
+                    if to != s { edits.append((at + "sets", .number(JSONNumber(to)))); n += 1 }
+                case "reps":
+                    guard let lo = e.number("repLow"), lo > 0 else { continue }
+                    let to = max(1, lo + delta), hi = e.number("repHigh")
+                    if to != lo { edits.append((at + "repLow", .number(JSONNumber(to)))) }
+                    if let hi, hi > 0 { edits.append((at + "repHigh", .number(JSONNumber(max(to, hi + delta))))) }
+                    if to != lo || hi.map({ $0 > 0 && max(to, $0 + delta) != $0 }) == true { n += 1 }
+                default:
+                    let s = t.suggestion(e, focusKey: d.string("plannedFocus"))
+                    let lighter: Double? = s.injuryLighter ? s.pg.weight : nil
+                    let last: Double? = s.history.first?.weight
+                    guard let from = lighter ?? last ?? e.number("coachKg"), from > 0 else { continue }
+                    let to: Double = u.lb ? u.liftKg(from * (1 + delta / 100)) : chargeWeight(from, adj: delta / 100)
+                    if to > 0, abs(to - from) > 0.01 { edits.append((at + "todayKg", .number(JSONNumber(to)))); n += 1 }
+                }
+            }
+            said = "On \(n) lift\(n == 1 ? "" : "s"), today only"
+        } else if b.string("type") == "run", d.bool("walkRun") != true {
+            if lever == "distance", let was = d.number("distanceKm"), was > 0 {
+                let half = max(1, JS.round(was * (1 + delta / 100) * 2) / 2)
+                let km = delta < 0 ? half : max(half, was + 0.5)
+                guard delta < 0 ? km < was : km > was else { return nil }
+                edits.append(("details.distanceKm", .number(JSONNumber(km))))
+                if let n = d.object("reps")?.number("n"), n > 1 { edits.append(("details.reps.n", .number(JSONNumber(max(1, JS.round(n * km / was)))))) }
+                said = "\(JS.str(km)) km, was \(JS.str(was)) km"
+            } else if lever == "pace" {
+                func slow(_ p: Double) -> Double { JS.round(p * (1 + delta / 100) * 60) / 60 }
+                if let p = d.number("targetPace"), p > 0 {
+                    edits.append(("details.targetPace", .number(JSONNumber(slow(p)))))
+                    said = "\(HealthMerge.pace(1, slow(p))), was \(HealthMerge.pace(1, p))"
+                }
+                if let p = d.object("reps")?.number("onPace"), p > 0 {
+                    edits.append(("details.reps.onPace", .number(JSONNumber(slow(p)))))
+                    said = "\(HealthMerge.pace(1, slow(p))), was \(HealthMerge.pace(1, p))"
+                }
+            }
+        }
+        let ch = w.edit("weekplan:\(t.day.today):\(t.slot)", edits)
+        return ch.isEmpty ? nil : (ch, said)
+    }
+    /// The session an accepted change is made to: the kind shown when it is a lift or a run still to
+    /// do, else the day's first one that is.
+    static func adjustable(_ t: Today) -> Today? {
+        for k in [t.sessionType, "strength", "run"] where ["strength", "run"].contains(k) {
+            let x = k == t.sessionType ? t : Today(day: t.day, records: t.records, content: t.content, sessionType: k)
+            if x.block != nil, x.anyLoggedKey == nil { return x }
+        }
+        return nil
+    }
+
+    // MARK: the floating button
 
     /// logFab's word: Edit once a session of the kind is saved today, Resume while one is under way,
-    /// Log on a day with nothing planned (todaysBlockAnySlot finds no block), else Start.
+    /// Log with nothing of the kind planned, else Start. Always the kind Train shows.
     public static func fabWord(_ t: Today) -> String {
-        t.anyLoggedKey != nil ? "Edit" : t.startedAtMs != nil ? "Resume" : fabTarget(t) == nil ? "Log" : "Start"
+        t.anyLoggedKey != nil ? "Edit" : t.underWay ? "Resume" : t.block == nil ? "Log" : "Start"
     }
-    /// todaysBlockAnySlot: what the floating button, the strip and Hold to log open.
-    public static func fabTarget(_ t: Today) -> (slot: String, block: JSONObject)? {
-        Today.anySlot(t.records, today: t.day.today, type: t.sessionType)
-    }
-    /// Hold to log is armed while nothing is saved or started and the session it would open is a lift.
+    /// Hold to log and As planned: a lift planned of the kind shown, nothing saved or started.
     public static func holdArmed(_ t: Today) -> Bool {
-        t.anyLoggedKey == nil && t.startedAtMs == nil && fabTarget(t)?.block.string("type") == "strength"
-    }
-    /// The strip under the rows, only once logging has started. It asks after a lift saved today
-    /// in either slot (findLoggedSession(today, null, 'strength')), whatever kind the card shows.
-    public static func strip(_ t: Today) -> String? {
-        let logged = Today.findLoggedSession(t.records, date: t.day.today, slot: nil, type: "strength") != nil
-        guard t.startedAtMs != nil || logged else { return nil }
-        return logged ? "Swipe down to edit today\u{2019}s session" : "Swipe down to resume logging"
-    }
-    /// The card's Start with nothing of its kind planned and both slots taken: the session goes in
-    /// the evening, over what is there, and the web says so first.
-    public static func bothTakenNote(_ t: Today) -> String? {
-        guard t.block == nil, ["am", "pm"].allSatisfy({ t.records["weekplan:\(t.day.today):\($0)"] != nil }) else { return nil }
-        return "Both sessions today are planned. Saving this replaces the evening one."
+        t.anyLoggedKey == nil && !t.underWay && t.block?.string("type") == "strength"
     }
 
     // MARK: Charge and the weights (chargeAdjustFor)
 
-    public static let loadCap = 0.05, loadPrior = 0.01
+    public static let loadCap = 0.05, loadPrior = Readiness.per10Prior
+    /// Under a tenth of a percent per ten points, Charge does not move your sessions: leave the weights.
+    public static let loadFlat = 0.001
     public struct ChargeAdjust: Equatable { public var charge: Double, adj: Double, flat: Bool, learned: Bool }
     public static func chargeAdjust(_ kind: String, charge: Double?, learned: Readiness.Learned?) -> ChargeAdjust? {
         guard let C = charge else { return nil }
         var per10 = loadPrior, flat = false, isLearned = false
         if let c = learned?.calib[kind] {
             isLearned = true
-            if !(c.per10 > 0) || !(c.r > 0.1) { per10 = 0; flat = true } else { per10 = c.per10 }
+            if !(c.per10 >= loadFlat) { per10 = 0; flat = true } else { per10 = c.per10 }
         }
         let adj = max(-loadCap, min(loadCap, per10 * (C - 50) / 10))
         return ChargeAdjust(charge: C, adj: adj, flat: flat, learned: isLearned)
@@ -226,11 +294,6 @@ public enum TrainMore {
     /// A card answered today stays answered (dropDecidedCards).
     public static func cards(_ t: Today) -> [Card] { inUnits(stack(t).cards, t) }
 
-    /// What autoApplyAdvice changes in today's plan, and the toast's notices.
-    public static func autoApply(_ t: Today) -> (writes: [RecordWrite], fresh: [AutoAdjust.Fresh]) {
-        let a = stack(t).auto
-        return (a?.writes ?? [], inUnits(a?.fresh ?? [], t))
-    }
     /// Both at once (the stack is built once): the cards, and what the app applies itself.
     public static func stackAndAuto(_ t: Today) -> (cards: [Card], writes: [RecordWrite], fresh: [AutoAdjust.Fresh]) {
         let s = stack(t)
@@ -257,6 +320,17 @@ public enum TrainMore {
         }
     }
 
+    /// The toast after a card's answer: what the button meant. `changed`: the session was changed.
+    public static func decidedToast(_ c: Card, accepted: Bool, changed: Bool) -> String {
+        let moves = ["reduce", "add", "prescription_reduce", "prescription_add"].contains(c.type) && c.meta.bool("noAdjust") != true
+        switch c.type {
+        case "injury_check": return "Skipped for today"
+        case "return_break": return accepted ? "Noted. Starting lighter." : "Noted"
+        case "deload_suggest": return accepted ? "This week is easy" : "Dismissed"
+        default: return !accepted ? "Dismissed" : changed ? "Today\u{2019}s session changed" : moves ? "Noted. No session left to change." : "Noted"
+        }
+    }
+
     /// "left knee" → "Left knee".
     static func sentenceStart(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
@@ -280,7 +354,9 @@ public enum TrainMore {
         var out: [Card] = []
         let today = t.day.today
         // No check-in this morning: the old app's stack has nothing to say yet.
-        guard let entry = t.records.object("entry:\(today)") else { return ([], nil) }
+        // With Recover off there is no check-in to wait for, and nothing of the morning is read.
+        let noRecover = !Sections.recoverOn(t.records)
+        guard let entry = noRecover ? JSONObject() : t.records.object("entry:\(today)") else { return ([], nil) }
         let sr = t.readiness
         var stale: [(part: String, days: Int, said: Double)] = []
         for k in t.records.keys(prefix: "injury:") {
@@ -466,14 +542,18 @@ public enum TrainMore {
         return (out.filter { !byTitle.contains($0.type + "|" + $0.title) && !byType.contains($0.type) }, auto)
     }
 
-    /// logRecDecision: the answer, kept for today. The toast says Accepted or Dismissed.
-    /// Accepting a reduce or an add (or the prescription's) moves one lever today (applyTodayAdjustment):
-    /// reps, sets or weight by how many signals agreed, distance or pace on a run day.
+    /// logRecDecision: the answer, kept for today.
+    /// Accepting a reduce or an add (or the prescription's) moves one lever on today's session:
+    /// reps, sets or weight by how many signals agreed, distance or pace on a run. With `on`, the
+    /// block itself is changed and todayAdjustment keeps what it replaced; a session with nothing
+    /// that lever moves takes the next one, and with no session left to change nothing is kept.
     /// Back after a break: Yes or No is kept as the return reason (settings:returnReason), which
     /// sets how light the first lifts back start. Accepting a deload marks this week and ends the
     /// block on it (endBlockAtThisWeek), which needs `records` and `content`.
     public static func decide(_ c: Card, accepted: Bool, today: String, nowMs: Double, sessionType: String = "strength",
-                              records: RecordBag? = nil, content: EngineContent? = nil) -> [RecordWrite] {
+                              records: RecordBag? = nil, content: EngineContent? = nil, on t: Today? = nil) -> [RecordWrite] {
+        let target = t.flatMap(adjustable)
+        let sessionType = target?.sessionType ?? sessionType
         let id = JS.str(nowMs.rounded())
         var out: [RecordWrite] = [("rec:\(today):\(id)", .object(JSONObject([
             ("date", .string(today)), ("type", .string(c.type)), ("title", .string(c.title)), ("meta", .object(c.meta)),
@@ -487,21 +567,44 @@ public enum TrainMore {
             let p = PlanBridge.planner(bag, content: content, today: today)
             out.append(("weekmeta:\(Day.weekStart(today))", bag["weekmeta:\(Day.weekStart(today))"]))
             if p.endBlockNow() { out += PlanBridge.changes(from: bag, p).map { (key: $0.key, value: $0.value) } }
+            // The sessions still open this week come down with it.
+            let touched = Set(out.map(\.key))
+            out += EasyWeek.writes(on: true, day: AppDay(today: today, nowMs: nowMs, timeZone: .current), records: records, content: content).filter { !touched.contains($0.key) }
         }
         let dir: String? = c.type == "reduce" || c.type == "prescription_reduce" ? "reduce" : c.type == "add" || c.type == "prescription_add" ? "add" : nil
         if accepted, let dir, c.meta.bool("noAdjust") != true {
             let n = c.meta.number("signalCount") ?? c.meta["signals"]?.array.map { Double($0.count) } ?? 2
             let tier = n >= 4 ? "strong" : n >= 3 ? "medium" : "weak"
             let lever = sessionType == "run" ? (tier == "strong" ? "pace" : "distance") : tier == "weak" ? "reps" : tier == "medium" ? "sets" : "weight"
-            let delta: Double
-            switch lever {
-            case "distance": delta = (dir == "reduce" ? -10 : 8) * (tier == "medium" ? 2 : 1)
-            case "reps": delta = dir == "reduce" ? -2 : 2
-            case "sets": delta = dir == "reduce" ? -1 : 1
-            case "weight": delta = dir == "reduce" ? -10 : 5
-            default: delta = dir == "reduce" ? 8 : -5
+            func by(_ lever: String) -> Double {
+                switch lever {
+                case "distance": return (dir == "reduce" ? -10 : 8) * (tier == "medium" ? 2 : 1)
+                case "reps": return dir == "reduce" ? -2 : 2
+                case "sets": return dir == "reduce" ? -1 : 1
+                case "weight": return dir == "reduce" ? -10 : 5
+                default: return dir == "reduce" ? 8 : -5
+                }
             }
-            out.append(("todayAdjustment:\(today)", .object(JSONObject([("date", .string(today)), ("lever", .string(lever)), ("delta", .number(delta))]))))
+            func adjustment(_ lever: String) -> JSONObject { JSONObject([("date", .string(today)), ("lever", .string(lever)), ("delta", .number(JSONNumber(by(lever))))]) }
+            if t == nil { out.append(("todayAdjustment:\(today)", .object(adjustment(lever)))) }
+            else if let target {
+                // One already accepted today is put back first, so two never add up.
+                let back = target.records.object("todayAdjustment:\(today)") != nil ? revertAdjustment(today: today, records: target.records) : []
+                var bag = target.records
+                for x in back { bag.set(x.key, x.value) }
+                let fresh = Today(day: target.day, records: bag, content: target.content, sessionType: target.sessionType)
+                var w = AutoAdjust.Work(bag: bag, today: today, nowMs: nowMs)
+                let order = [lever] + (sessionType == "run" ? ["distance", "pace"] : ["sets", "weight", "reps"]).filter { $0 != lever }
+                for l in order {
+                    guard let did = applyLever(l, by(l), fresh, &w) else { continue }
+                    var a = adjustment(l)
+                    a["slot"] = .string(target.slot); a["said"] = .string(did.said); a["changes"] = .array(did.changes)
+                    w.put("todayAdjustment:\(today)", .object(a))
+                    let m = LogSheet.mirror(today, records: w.bag, after: []); w.put(m.key, m.value)
+                    break
+                }
+                if !w.writes.isEmpty { out += back + w.writes }
+            }
         }
         return out
     }
@@ -529,7 +632,7 @@ public enum TrainMore {
             let flags = o.strings("redFlags") ?? []
             let chips = redFlagChips.filter { c in c.re.map { $0.contains { part.lowercased().contains($0) } } ?? true }
                 .map { Chip(key: $0.k, label: $0.label, on: flags.contains($0.k)) }
-            return InjuryItem(id: o.string("id") ?? String(k.dropFirst(7)), part: part, last: max(1, min(10, Int(JS.round(sev)))), chips: chips)
+            return InjuryItem(id: o.string("id") ?? String(k.dropFirst(7)), part: part, last: max(1, min(10, Whole.int(JS.round(sev)))), chips: chips)
         }
     }
     /// The button says what saving will mean.
@@ -572,7 +675,7 @@ public enum TrainMore {
         let flags = o.strings("redFlags") ?? []
         if let c = redFlagChips.first(where: { flags.contains($0.k) }) { return c.say }
         let sev = o.number("initialSeverity") ?? 0
-        if sev >= 8, o.string("confirmedOn") != nil { return "Rated \(Int(JS.round(sev))) of 10" }
+        if sev >= 8, o.string("confirmedOn") != nil { return "Rated \(Whole.int(JS.round(sev))) of 10" }
         let ck = (o.objects("checkins") ?? []).map { $0.number("v") ?? 0 }
         if ck.count > 3 {
             let tail = Array(ck.suffix(4))
@@ -625,15 +728,21 @@ public enum TrainMore {
         let title = "\(dayFull[at]) \(parts[2]) \(monthShort[parts[1] - 1])\(date == today ? " \u{00B7} today" : "")"
         let blocks = ["am", "pm"].compactMap { s in records.object("weekplan:\(date):\(s)").map { (slot: s, block: $0) } }
         let off = records["dayoff:\(date)"] != nil
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0)?.string("date") })
-        let locked = date < today || logged.contains(date)
+        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) }.compactMap { $0.string("date") })
+        // One of two sessions logged leaves the other free to change; all of them, or a past day, does not.
+        let openBlocks = openBlocks(date, day: day, records: records)
+        let part = date >= today && logged.contains(date) && !openBlocks.isEmpty
+        let locked = date < today || (logged.contains(date) && !part)
         func titleOf(_ b: JSONObject) -> String { p.sessionTitle(PlanBridge.value(.object(b))) }
         let now: [DayOptions.Now] = off ? [.init(kind: nil, title: "Not training", slot: nil)]
             : blocks.isEmpty ? [.init(kind: nil, title: "Nothing planned", slot: nil)]
             : blocks.map { .init(kind: $0.block.string("type"), title: titleOf($0.block), slot: blocks.count > 1 ? ($0.slot == "am" ? "AM" : "PM") : nil) }
         var strip: [DayOptions.Cell] = []
         if !locked {
-            for o in dates where o >= today {
+            // With under three other days left this week, next week's come too.
+            let ahead = dates.filter { $0 >= today }
+            let choices = ahead.filter { $0 != date }.count >= 3 ? ahead : ahead + (0..<(7 - ahead.count)).map { Day.shift(mon, 7 + $0) }
+            for o in choices {
                 var marks: [String] = []
                 if records["dayoff:\(o)"] != nil { marks = ["\u{00D7}"] }
                 else { for s in ["am", "pm"] { if let b = records.object("weekplan:\(o):\(s)") { marks.append(b.string("type") ?? "") } } }
@@ -657,26 +766,30 @@ public enum TrainMore {
         var rows: [DayOptions.OptRow] = []
         if !locked {
             if trim { rows.append(.init(key: "trim", title: "Trim it", sub: "Main lifts only, same weights", tag: "Suggested", subs: [.init(label: "Trim it", act: .trim)])) }
-            if hasBlocks || off { rows.append(.init(key: "move", title: "Move", sub: "Another day this week", tag: nil, subs: [])) }
-            let sport = blocks.contains { $0.block.object("details")?.string("sport") != nil || $0.block.string("type") == "sport" }
-            var swap: [DayOptions.Sub] = runFirst ? [.init(label: "Lift first, run after", act: .liftFirst)] : []
-            swap.append(.init(label: sport ? "Rained off? Swap for the best session" : "The best session", act: .best))
-            rows.append(.init(key: "swap", title: "Swap", sub: "For a different session", tag: nil, subs: swap))
+            if hasBlocks || off { rows.append(.init(key: "move", title: "Move", sub: strip.contains { $0.date > dates[6] } ? "Another day" : "Another day this week", tag: nil, subs: [])) }
+            if !part {
+                let sport = blocks.contains { $0.block.object("details")?.string("sport") != nil || $0.block.string("type") == "sport" }
+                var swap: [DayOptions.Sub] = runFirst ? [.init(label: "Lift first, run after", act: .liftFirst)] : []
+                swap.append(.init(label: sport ? "Rained off? Swap for the best session" : "The best session", act: .best))
+                rows.append(.init(key: "swap", title: "Swap", sub: "For a different session", tag: nil, subs: swap))
+            }
         }
         var edit: [DayOptions.Sub] = blocks.map { .init(label: "Edit \(titleOf($0.block))", act: .edit, slot: $0.slot) }
         if !locked && !off && blocks.count < 2 {
             edit.append(.init(label: hasBlocks ? "Add a second session" : "Add a session", act: .add, slot: blocks.contains { $0.slot == "am" } ? "pm" : "am"))
         }
-        if !edit.isEmpty { rows.append(.init(key: "edit", title: "Edit", sub: hasBlocks ? "Change or add a session" : "Add a session", tag: nil, subs: edit)) }
+        if !edit.isEmpty { rows.append(.init(key: "edit", title: "Edit", sub: !hasBlocks ? "Add a session" : edit.contains { $0.act == .add } ? "Change or add a session" : "Change a session", tag: nil, subs: edit)) }
         if !locked {
-            let skipBtn = isToday && hasBlocks && blocks.contains { !logged.contains(date) && $0.block.string("type") != nil }
+            // Today's sessions are skipped one by one, each by name when there are two.
             var skip: [DayOptions.Sub] = []
-            if skipBtn { skip.append(.init(label: "Skip today", act: .skip)) } else if hasBlocks { skip.append(.init(label: "Clear the day", act: .clear)) }
-            skip.append(off ? .init(label: "I can train this day", act: .on) : .init(label: "Not training this day", act: .off))
-            rows.append(.init(key: "skip", title: "Skip", sub: off ? "Or say you can train" : "Clear it or take the day off", tag: nil, subs: skip))
+            if isToday || part {
+                let two = blocks.count > 1
+                for b in openBlocks { skip.append(.init(label: two ? "Skip \(titleOf(b.block))" : "Skip today", act: .skip, slot: b.slot)) }
+            } else if hasBlocks { skip.append(.init(label: "Clear the day", act: .clear)) }
+            if !part { skip.append(off ? .init(label: "I can train this day", act: .on) : .init(label: "Not training this day", act: .off)) }
+            rows.append(.init(key: "skip", title: "Skip", sub: off ? "Or say you can train" : part ? "Leave the other one out" : "Clear it or take the day off", tag: nil, subs: skip))
         }
-        let tip = locked ? (date < today ? "This day has been and gone, so it stays where it is." : "A session is logged on this day, so it stays where it is.")
-            : "Quicker: hold a day on the strip and drag it onto another."
+        let tip = locked ? (date < today ? "This day has been and gone, so it stays where it is." : "A session is logged on this day, so it stays where it is.") : ""
         return DayOptions(date: date, title: title, now: now, note: note, rows: rows, strip: strip, locked: locked, tip: tip,
                           startAsPlanned: isToday && hasBlocks && !logged.contains(date))
     }
@@ -691,21 +804,29 @@ public enum TrainMore {
         case .liftFirst: r = p.liftFirst()
         case .best: r = p.swapDayForBest(date, charge: date == day.today ? charge : nil, nowMs: day.nowMs)
         case .skip:
-            // getTodaysBlockAndSlotForType(todaySessionType): nothing of the kind, nothing skipped.
+            // The session named; with none named, the kind Train shows, else the day's one still to do.
             let t = Today(day: day, records: records, content: content, sessionType: sessionType)
-            guard t.block != nil else { return nil }
-            r = p.skipToday(slot: t.slot)
+            guard let sl = slot ?? (t.block != nil ? t.slot : openBlocks(date, day: day, records: records).first?.slot),
+                  let b = records.object("weekplan:\(date):\(sl)") else { return nil }
+            let done = p.skipToday(slot: sl)
+            return ProgramMore.outcome(records, p, "\(p.sessionTitle(PlanBridge.value(.object(b)))) skipped", error: !done.ok)
         case .clear, .off, .on: r = p.dayAct(act.rawValue, date: date, nowMs: day.nowMs)
         case .edit, .add: return nil
         }
-        return ProgramMore.outcome(records, p, r.message, error: !r.ok)
+        return yours(ProgramMore.outcome(records, p, r.message, error: !r.ok))
     }
-    /// placeBlock: "Add a session" puts an empty block of the picked type in the slot.
+    /// A day you changed yourself: a later replan leaves its sessions alone (PlanKeep).
+    static func yours(_ o: ProgramMore.Outcome) -> ProgramMore.Outcome {
+        var o = o
+        o.writes = PlanKeep.marking(o.writes)
+        return o
+    }
     /// The toast after placing a session: its kind in words ("Run scheduled"), not the stored key.
     public static func scheduledToast(_ type: String) -> String {
         let name = ["strength": "Strength", "run": "Run", "mobility": "Mobility"][type] ?? type.capitalized
         return name + " scheduled"
     }
+    /// placeBlock: "Add a session" puts an empty block of the picked type in the slot.
     public static func placeBlock(date: String, slot: String, type: String) -> RecordWrite {
         var details = JSONObject()
         switch type {
@@ -716,10 +837,32 @@ public enum TrainMore {
         var b = JSONObject(); b["type"] = .string(type); b["details"] = .object(details)
         return (key: "weekplan:\(date):\(slot)", value: .object(b))
     }
-    /// moveDayPlan: the two days trade everything.
+    /// The day's planned sessions no logged one answers (WeekCount).
+    static func openBlocks(_ date: String, day: AppDay, records: RecordBag) -> [(slot: String, block: JSONObject)] {
+        let mon = Day.weekStart(date)
+        return WeekCount((0..<7).map { Day.shift(mon, $0) }, today: day.today, records: records).left(on: date).map { ($0.slot, $0.block) }
+    }
+    /// moveDayPlan: the two days trade everything. A day with a session logged keeps it, and only
+    /// what is still to do moves, into a free slot of the other day.
     public static func moveDay(_ from: String, to: String, day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome {
+        let doneThere = records.keys(prefix: "training:\(from)").contains { records.object($0).map { !isCardio($0) && $0.string("date") == from } ?? false }
+        let toDo = doneThere ? openBlocks(from, day: day, records: records) : []
+        if !toDo.isEmpty, from != to, from >= day.today, to >= day.today {
+            var bag = records
+            var w: [RecordWrite] = []
+            func put(_ k: String, _ v: JSONValue?) { bag.set(k, v); w.append((k, v)) }
+            for b in toDo {
+                guard let free = ([b.slot] + ["am", "pm"]).first(where: { bag["weekplan:\(to):\($0)"] == nil }) else {
+                    return .init(writes: [], undo: [], message: "\(dayFull[Day.weekdayMon0(to)]) already has two sessions", isError: true)
+                }
+                put("weekplan:\(to):\(free)", .object(b.block)); put("weekplan:\(from):\(b.slot)", nil)
+            }
+            let all = LogSheet.withMirrors(PlanKeep.marking(w), records: records)
+            let name = toDo.map { SessionPlan.title($0.block) }.joined(separator: " and ")
+            return .init(writes: all, undo: all.map { ($0.key, records[$0.key]) }, message: "\(name) moved to \(dayFull[Day.weekdayMon0(to)])", isError: false)
+        }
         let p = PlanBridge.planner(records, content: content, today: day.today)
         let r = p.moveDay(from, to: to, nowMs: day.nowMs)
-        return ProgramMore.outcome(records, p, r.message, error: !r.ok)
+        return yours(ProgramMore.outcome(records, p, r.message, error: !r.ok))
     }
 }

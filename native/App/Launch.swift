@@ -8,6 +8,8 @@ import AppCore
      -PMTimeZone Australia/Brisbane     the zone "today" and times are read in
      -PMTheme white|black          the Studio theme, whatever studio:mode says
      -PMScreen train|fuel|recover|build|track|log|loglifts|logcooldown|rest|settings|backup|program|block|onboarding
+                                   (onboarding: the first screen; firsthave: its account-or-backup
+                                   choice open; firstgoal: the first question after Get started)
                                    open on this screen (onboarding: Train, launched without -PMSample
                                    and with -PMInMemory, so the store is empty and the first run shows)
                                    launch: the launch curtain held on one frame (the launch image's picture)
@@ -35,7 +37,9 @@ import AppCore
 struct Launch {
     struct Clock {
         var fixed: Date?
-        var timeZone: TimeZone
+        /// Set by a test or a screenshot; else the phone's, read each time so a flight changes it.
+        var fixedZone: TimeZone? = nil
+        var timeZone: TimeZone { fixedZone ?? .current }
         var now: Date { fixed ?? Date() }
         var day: AppDay { AppDay.current(now, timeZone: timeZone) }
     }
@@ -43,7 +47,7 @@ struct Launch {
     var inMemory = false
     var theme: StudioMode? = nil
     var screen: String? = nil
-    var clock = Clock(fixed: nil, timeZone: .current)
+    var clock = Clock(fixed: nil)
     /// The subscription gate skipped (never in Release).
     var unlocked = false
     /// -PMScreen paywall: the gate shut, for the locked paywall's screenshot.
@@ -56,7 +60,9 @@ struct Launch {
         l.inMemory = d.bool(forKey: "PMInMemory")
         l.theme = d.string(forKey: "PMTheme").flatMap(StudioMode.init(rawValue:))
         l.screen = d.string(forKey: "PMScreen")
-        if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.timeZone = tz }
+        // The first run's own screens: an empty store that is not kept, whatever else was passed.
+        if ["firsthave", "firstgoal"].contains(l.screen ?? "") { l.sample = false; l.inMemory = true }
+        if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.fixedZone = tz }
         if let s = d.string(forKey: "PMNow") { l.clock.fixed = ISO8601DateFormatter().date(from: s) }
         let shotRun = l.screen != nil || l.sample || l.inMemory
         l.unlocked = d.object(forKey: "PMUnlocked") != nil ? d.bool(forKey: "PMUnlocked") : shotRun

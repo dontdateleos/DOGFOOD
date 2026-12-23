@@ -5,34 +5,10 @@ import AppCore
    the Today / Week pill, the band pill before a line, the rows with a value at the right, the
    week's bars and the colophon. Measured off the current app at 390 pt wide. */
 
-/// The chips (Charge, Sleep, …) with the Today / Week pill at the right.
-struct PillarTop: View {
-    @Environment(AppModel.self) private var app
-    let theme: Theme
-    let tab: Tab
-    let chips: [String]
-    @Binding var chip: Int
-    @Binding var week: Bool
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            UnderlineTabs(theme: theme, tab: tab, labels: chips, selected: chip) { i in chip = i; app.markFresh() }
-                .padding(.leading, gutter).padding(.top, 14)
-            // The pill at the right gutter (258 from the left at 390), on every width.
-            DaySeg(theme: theme, tab: tab, week: $week).padding(.trailing, gutter).padding(.top, 10)
-                .frame(maxWidth: .infinity, alignment: .topTrailing)
-        }
-        // Laid out to the point: stays at the default text size.
-        .dynamicTypeSize(.large)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-}
-
 /// Underlined words to switch between views (Plan's Overview · Skills · Body), drawn as the
 /// Charge · Sleep chips are.
 struct UnderlineTabs: View {
     let theme: Theme
-    let tab: Tab
     let labels: [String]
     let selected: Int
     let pick: (Int) -> Void
@@ -40,11 +16,11 @@ struct UnderlineTabs: View {
         HStack(alignment: .top, spacing: 20) {
             ForEach(labels.indices, id: \.self) { i in
                 let on = i == selected
-                let mark = theme.mode == .black ? theme.accent(tab) : theme.ink
+                let mark = theme.ink
                 Button { pick(i) } label: {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(labels[i]).studio(12, 500, tracking: 0.24).lineBox(14.4)
-                            .foregroundStyle(on ? mark : theme.ink).opacity(on ? 1 : 0.8)
+                        Text(labels[i]).studio(13, 500, tracking: 0.13).lineBox(15.6)
+                            .foregroundStyle(on ? mark : theme.ink).opacity(on ? 1 : 0.88)
                         Rectangle().fill(on ? mark : .clear).frame(height: 2).padding(.top, 4)
                     }
                     .fixedSize()
@@ -63,19 +39,18 @@ struct UnderlineTabs: View {
 struct DaySeg: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
-    let tab: Tab
     @Binding var week: Bool
-    /// The pill's colour when the band's own would vanish (Train's first run in Black).
-    var edge: Color? = nil
+    /// What the first half is called: a chart by the day is not "Today".
+    var day = "Today"
     var body: some View {
-        let edge = self.edge ?? (theme.mode == .black ? theme.accent(tab) : theme.ink)
+        let edge = theme.ink
         HStack(spacing: 0) {
-            ForEach(["Today", "Week"], id: \.self) { w in
+            ForEach([day, "Week"], id: \.self) { w in
                 let on = (w == "Week") == week
                 Button { week = (w == "Week"); app.markFresh() } label: {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
-                        .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
-                        .frame(width: w == "Today" ? 57 : 51, height: 20)
+                        .foregroundStyle(on ? theme.paper : theme.ink)
+                        .frame(width: w == "Week" ? 51 : 57, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
                         // A 44 pt tall target round the 20 pt pill.
                         .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
@@ -89,7 +64,7 @@ struct DaySeg: View {
         .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
         .dynamicTypeSize(.large)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Today or week")
+        .accessibilityLabel("\(day) or week")
     }
 }
 
@@ -114,11 +89,14 @@ struct BandPill: View {
     }
 
     private var tone: Color? { Self.color(mark.k) }
+    /// On a band the pill is white with its colour in the words (red on orange would not read).
+    private var lifted: Bool { theme.ground != nil && !outline }
     private var words: Color {
         guard let t = tone else { return theme.ink }
+        if lifted { return t.mixed(with: Color(hex: 0x111111), amount: 0.25) }
         return outline ? t : Color.white
     }
-    private var fill: Color { outline ? Color.clear : (tone ?? Color.clear) }
+    private var fill: Color { outline || tone == nil ? Color.clear : lifted ? Color.white : tone! }
     private var edge: Color {
         guard let t = tone else { return theme.ink }
         return outline ? t : Color.clear
@@ -136,22 +114,6 @@ struct BandPill: View {
     }
 }
 
-/// The line under a figure (stIns): the pill, then the words.
-struct InsightLine: View {
-    let text: String
-    let mark: Band.Mark?
-    let theme: Theme
-    var body: some View {
-        HStack(alignment: .center, spacing: 13) {
-            if let m = mark { BandPill(mark: m, theme: theme) }
-            Text(text).studio(14, 500).lineSpacing(2.7).foregroundStyle(theme.ink)
-                .fixedSize(horizontal: false, vertical: true).padding(.vertical, 1.35)
-        }
-        .frame(maxWidth: 318, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// A row: the title in capitals, a line under it, a value at the right; a hairline above. With no
 /// action it is a plain row (not a button).
 struct PillarRow: View {
@@ -159,6 +121,8 @@ struct PillarRow: View {
     let title: String
     let sub: String
     let value: String?
+    /// False right under another line.
+    var rule = true
     var action: (() -> Void)? = nil
     var body: some View {
         if let action {
@@ -175,7 +139,7 @@ struct PillarRow: View {
     }
     private var face: some View {
         VStack(spacing: 0) {
-            Rule(theme: theme)
+            Rule(theme: theme).opacity(rule ? 1 : 0)
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(11)
@@ -197,6 +161,7 @@ struct PillarRow: View {
 /// The week as bars: a title and note, a bar a day with its value over it, a target line.
 struct WeekBars: View {
     let theme: Theme
+    let tab: Tab
     let title: String
     let note: String
     let values: [Double?]
@@ -204,9 +169,18 @@ struct WeekBars: View {
     let line: Double?
     let text: [String]
     var today: Int? = nil
+    /// A tap on a day opens it (Fuel); without one, a tap says the number.
+    var open: ((Int) -> Void)? = nil
+    var openHint = "Opens the day"
+    /// A soft band behind the bars (Charge: your normal range).
+    var band: (lo: Double, hi: Double)? = nil
+    /// Bars drawn as outlines (Sleep: the short nights).
+    var hollow: [Bool] = []
+    /// The chart in a sentence, for VoiceOver.
+    var spoken: String? = nil
     @State private var barTip: Int? = nil
     var body: some View {
-        let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, 1) * 1.15
+        let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, band?.hi ?? 0, 1) * 1.15
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title.uppercased()).studio(11, 500, tracking: 1.32)
@@ -214,21 +188,27 @@ struct WeekBars: View {
                 Text(note).studio(12, 400).opacity(0.55)
             }
             .foregroundStyle(theme.ink)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken ?? voice(title, note))
             ZStack(alignment: .bottom) {
+                if let b = band, b.hi > b.lo {
+                    Rectangle().fill(theme.ink.opacity(0.1)).frame(height: CGFloat((b.hi - b.lo) / top) * 120)
+                        .padding(.bottom, CGFloat(b.lo / top) * 120).accessibilityHidden(true)
+                }
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(values.indices, id: \.self) { i in
                         let v = values[i] ?? 0, h = max(v > 0 ? 2 : 0, CGFloat(v / top) * 120)
                         VStack(spacing: 4) {
                             Spacer(minLength: 0)
                             Text(text[i]).studio(9.5, 500).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                            Rectangle().fill(theme.ink).opacity(i == today ? 1 : 0.6)
+                            WeekBar(color: theme.bar(tab), hollow: i < hollow.count && hollow[i]).opacity(i == today ? 1 : 0.6)
                                 .frame(height: h)
                                 .growBar(i, of: values.count)
                         }
                         .frame(maxWidth: .infinity)
                         // Tap a bar: "Mon · 2,140 kcal", or "Mon · nothing logged".
-                        .barTip((i < labels.count ? labels[i] : "") + " \u{00B7} " + (text[i].isEmpty ? "nothing logged" : text[i]), index: i, selected: $barTip,
-                                dip: 150 - h + min(h, 40) - 4)
+                        .modifier(DayBar(open: i > (today ?? 6) ? nil : open.map { o in { o(i) } }, hint: openHint, tip: (i < labels.count ? labels[i] : "") + " \u{00B7} " + (text[i].isEmpty ? "nothing logged" : text[i]), index: i, selected: $barTip,
+                                dip: 150 - h + min(h, 40) - 4))
                     }
                 }
                 .barTipSpace()
@@ -245,6 +225,80 @@ struct WeekBars: View {
             }
             .padding(.top, 6)
             .accessibilityHidden(true)
+        }
+    }
+}
+
+/// One bar of the week: solid, or an outline (a short night).
+private struct WeekBar: View {
+    let color: Color
+    let hollow: Bool
+    var body: some View {
+        if hollow { Rectangle().strokeBorder(color, lineWidth: 1.5) } else { Rectangle().fill(color) }
+    }
+}
+
+/// Last night as one bar (RecoverScreen.NightBar): asleep to woke on a time axis, the times awake
+/// cut out, your usual bed and wake times as two marks. A tap opens the night to change it.
+struct NightBarView: View {
+    let theme: Theme
+    let night: RecoverScreen.NightBar
+    let edit: () -> Void
+    var body: some View {
+        Button(action: edit) {
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { geo in bar(geo.size.width) }.frame(height: 40)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(night.asleep).studio(12, 500)
+                    Spacer(minLength: 4)
+                    if let n = night.note { Text(n).studio(12, 400).opacity(0.6) }
+                    Spacer(minLength: 4)
+                    Text(night.woke).studio(12, 500)
+                }
+                if let u = night.usual { Text(u).studio(12, 400).opacity(0.6) }
+            }
+            .foregroundStyle(theme.ink)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(night.spoken).accessibilityHint("Changes last night").accessibilityAddTraits(.isButton)
+    }
+
+    /// The axis as a faint track, the night on it, the gaps in paper, the usual times as marks
+    /// that stand a little above and below.
+    private func bar(_ w: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle().fill(theme.ink.opacity(0.1)).frame(width: w, height: 28).offset(y: 6)
+            Rectangle().fill(theme.bar(.recover)).frame(width: max(2, w * CGFloat(night.to - night.from)), height: 28)
+                .offset(x: w * CGFloat(night.from), y: 6)
+            ForEach(Array(night.gaps.enumerated()), id: \.offset) { _, g in
+                Rectangle().fill(theme.paper).frame(width: max(2, w * CGFloat(g.to - g.from)), height: 28).offset(x: w * CGFloat(g.from), y: 6)
+            }
+            ForEach(Array([night.usualBed, night.usualWake].compactMap { $0 }.enumerated()), id: \.offset) { _, u in
+                Rectangle().fill(theme.ink).frame(width: 1.5, height: 40).offset(x: min(w - 1.5, max(0, w * CGFloat(u) - 0.75)))
+            }
+        }
+        .frame(width: w, height: 40, alignment: .topLeading)
+    }
+}
+
+/// A day's bar: opens the day, or says its number.
+private struct DayBar: ViewModifier {
+    let open: (() -> Void)?
+    let hint: String
+    let tip: String
+    let index: Int
+    @Binding var selected: Int?
+    let dip: CGFloat
+    func body(content: Content) -> some View {
+        if let open {
+            Button { Haptics.play(.tick); open() } label: { content.contentShape(Rectangle()) }
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(tip).accessibilityHint(hint).accessibilityAddTraits(.isButton)
+        } else {
+            content.barTip(tip, index: index, selected: $selected, dip: dip)
         }
     }
 }

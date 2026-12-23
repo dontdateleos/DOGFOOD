@@ -16,30 +16,37 @@ extension Plan.Planner {
         var out = StallReport(pos: pos)
         if !pos.started { return out }
         let from = shift(pos.start, pos.blocksCompleted > 0 ? 7 : 0)
-        var byLift: [(name: String, pts: [(date: String, ts: Double, v: Double)])] = []
+        // Each session of a lift: its best estimated max from real sets, with and without the reserve
+        // you logged, and whether that best set was heavy (1-6 reps) or not.
+        struct Point { var date: String, ts: Double, plain: Double, withRir: Double?, heavy: Bool }
+        var byLift: [(name: String, pts: [Point])] = []
         for s in allSessions() {
             guard s.truthy, s["type"] == "strength", let d = s["date"].str, !d.isEmpty, d >= from, d <= today, s["exercises"].isArr else { continue }
             if isDeloadWeek(d) { continue }
             for e in s["exercises"].arr {
                 let id: String? = (e["exerciseId"].truthy && lib[e["exerciseId"].text].truthy) ? e["exerciseId"].text : guessTags(e["name"].truthy ? e["name"].text : "")["exerciseId"].str
                 guard let id, lib[id].truthy, lib[id]["category"] == "main_strength" else { continue }
-                let reps = e["repsPerSet"].isArr && e["repsPerSet"].count > 0 ? e["repsPerSet"].arr.map { $0.number }.max()! : parseFloatJS(e["reps"])
-                guard let v = e1RMJS(parseFloatJS(e["weight"]), reps, loggedRirOf(e)), v != 0, !v.isNaN else { continue }
-                let name = lib[id]["name"].text, ts = s["timestamp"].n0
+                guard !untouched(e), let m = bestSetMax(e) else { continue }
+                let rir = loggedRirOf(e)
+                let p = Point(date: d, ts: s["timestamp"].n0, plain: m.kg, withRir: rir.flatMap { bestSetMax(e, rir: $0)?.kg }, heavy: m.reps <= Signal.heavyRepMax)
+                let name = lib[id]["name"].text
                 var k = byLift.firstIndex { $0.name == name }
                 if k == nil { byLift.append((name, [])); k = byLift.count - 1 }
-                if let j = byLift[k!].pts.firstIndex(where: { $0.date == d && $0.ts == ts }) { byLift[k!].pts[j].v = max(byLift[k!].pts[j].v, v) }
-                else { byLift[k!].pts.append((d, ts, v)) }
+                if let j = byLift[k!].pts.firstIndex(where: { $0.date == d && $0.ts == p.ts }) { if p.plain > byLift[k!].pts[j].plain { byLift[k!].pts[j] = p } }
+                else { byLift[k!].pts.append(p) }
             }
         }
         for (name, raw) in byLift {
             if Double(raw.count) < cn("EARLY_DELOAD_MIN_SESSIONS") { continue }
             let pts = raw.planSorted { a, b in a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts }
-            let before = pts.dropLast(3), recent = pts.suffix(3)
-            let bestBefore = before.map(\.v).max() ?? -.infinity, bestRecent = recent.map(\.v).max() ?? -.infinity
-            let best = max(bestBefore, bestRecent)
-            let backwards = pts.suffix(2).allSatisfy { $0.v < best * 0.97 }
-            let stuck = bestRecent <= bestBefore * 1.005
+            // The reserve counts only when every session has it: tapped one day and not the next reads as a drop.
+            let rirAll = pts.allSatisfy { $0.withRir != nil }
+            let v = pts.map { rirAll ? $0.withRir! : $0.plain }
+            // Heavy days against heavy days, volume days against volume days.
+            func best(_ idx: Range<Int>, heavy: Bool) -> Double? { idx.filter { pts[$0].heavy == heavy }.map { v[$0] }.max() }
+            let n = pts.count
+            let backwards = (n - 2..<n).allSatisfy { v[$0] < best(0..<n, heavy: pts[$0].heavy)! * 0.97 }
+            let stuck = (n - 3..<n).allSatisfy { i in best(0..<(n - 3), heavy: pts[i].heavy).map { v[i] <= $0 * 1.005 } ?? false }
             let status = backwards ? "backwards" : stuck ? "stuck" : "moving"
             out.lifts.append(LiftStall(name: name, status: status, sessions: pts.count))
             if status != "moving" { out.stuck.append(name) }
@@ -50,9 +57,9 @@ extension Plan.Planner {
         var recent: [Double] = []
         // Recovery is read only for the trigger, which needs stuckEnough: recomputing Charge for
         // the last few days is the slow part on a long history, so it waits for a stall.
-        if stuckEnough && !slist("entry:").isEmpty {
+        if stuckEnough && !recoveryOff && !slist("entry:").isEmpty {
             let inp = readinessInputs()
-            for k in 0..<Int(cn("REACTIVE_RECOVERY_DAYS")) {
+            for k in 0..<JS.int(cn("REACTIVE_RECOVERY_DAYS")) {
                 let r = Readiness.compute(asOf: shift(today, -k), inp)
                 if r.available { recent.append(r.shown) }
             }
@@ -133,45 +140,6 @@ extension Plan.Planner {
         guard let a = Day.number(from), let b = Day.number(to) else { return .nan }
         return Double(b - a)
     }
-    /// readLocalDeloads: settings:localDeloads, or {}.
-    func readLocalDeloads() -> PV {
-        guard let m = sget(cn_str("LOCAL_DELOAD_KEY")), m.truthy else { return [:] }
-        return m
-    }
-    /// localDeloadCandidates(rep, active, today): the lifts going backwards while another still moves,
-    /// each at most once per LOCAL_DELOAD_COOLDOWN_DAYS.
-    func localDeloadCandidates(_ rep: StallReport, _ active: PV, _ today: String) -> [String] {
-        if rep.trigger || rep.lifts.count < 2 { return [] }
-        if !rep.lifts.contains(where: { $0.status == "moving" }) { return [] }
-        return rep.lifts.filter { $0.status == "backwards" }.map(\.name).filter { n in
-            let rec = active[n]
-            return !rec.truthy || dayDiff(rec["start"].text, today) >= cn("LOCAL_DELOAD_COOLDOWN_DAYS")
-        }
-    }
-    /// ensureLocalDeloadCheck: once a day, outside a deload week, start a localised deload for each candidate.
-    func ensureLocalDeloadCheck() -> PV {
-        if let c = localDeloadCheck, c.day == today { return c.map }
-        var map = readLocalDeloads()
-        if !isDeloadWeek(today) {
-            let names = localDeloadCandidates(liftStallReport(), map, today)
-            if !names.isEmpty {
-                for n in names { map[n] = ["start": .str(today)] }
-                sset(cn_str("LOCAL_DELOAD_KEY"), map)
-            }
-        }
-        localDeloadCheck = (today, map)
-        return map
-    }
-    /// isLocalDeloadFor: a main lift inside the LOCAL_DELOAD_DAYS of its localised deload.
-    func isLocalDeloadFor(_ ex: PV) -> Bool {
-        let le = ex["exerciseId"].truthy ? lib[ex["exerciseId"].text] : .undef
-        guard le.truthy, le["category"] == "main_strength" else { return false }
-        let rec = ensureLocalDeloadCheck()[le["name"].text]
-        guard rec.truthy else { return false }
-        let age = JS.round(dayDiff(rec["start"].text, today))
-        return age >= 0 && age < cn("LOCAL_DELOAD_DAYS")
-    }
-
     /// The sets each row of a strength block shows today: the stored prescription (or the
     /// personal or default sets for its category), cut by DELOAD_CUT in a deload week the block
     /// was not generated for, then today's accepted adjustment if its lever is sets.
@@ -193,8 +161,7 @@ extension Plan.Planner {
             else if let p = personal[category], p != 0 { raw = p }
             else if D[category].truthy { raw = D[category].number }
             else { raw = D["default"].number }
-            let localDl = !isDeload && isLocalDeloadFor(ex)
-            let cut = (isDeload && !block["details"]["deloadApplied"].truthy) || localDl ? raw * (1 - cn("DELOAD_CUT")) : raw
+            let cut = isDeload && !block["details"]["deloadApplied"].truthy ? raw * (1 - cn("DELOAD_CUT")) : raw
             return max(1, JS.round(cut) + (adj["lever"] == "sets" ? adj["delta"].number : 0))
         }
     }

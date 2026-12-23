@@ -10,7 +10,7 @@ Code identifiers and storage keys keep their old names (`workoutTag`, `deload`, 
 | What Apple Health records | workout, only where it comes from or goes to Apple Health ("Send my workouts to Apple Health") | |
 | The 0–100 morning score | Charge ("Charge low", "Charge is down") | readiness, recovery score, recovery, battery |
 | Something that hurts, as a record | injury ("1 injury", "Injuries") | pain, issue |
-| Logging one (the action) | Log a niggle (row, sheet title and the log sheet's button) | Hurt something, Something else hurts, Log an injury |
+| Logging one (the action) | Log an injury (row, sheet title and the log sheet's button) | Log a niggle, Hurt something, Something else hurts |
 | Hours a night you need | sleep need ("Your sleep need") | sleep target, sleep goal |
 | Hours owed | sleep debt | sleep deficit |
 | A run of training weeks | block ("Week 3 of 5", "a new block") | phase, cycle, mesocycle |
@@ -35,7 +35,7 @@ Chart bars may use `7:15` for hours where a bar is too narrow; nowhere else.
 ## Case
 
 Sentence case for titles, buttons, rows and names: "Deep squat L3", "Full body", "Set a goal",
-"Log a niggle". Capitals stay for proper names (Apple Health, Charge, Uptempo, Romanian deadlift) and
+"Log an injury". Capitals stay for proper names (Apple Health, Charge, Uptempo, Romanian deadlift) and
 for section kickers drawn in capitals by the view (`TRAINING · THIS WEEK`). Exercise names from the
 library are title case in storage; `Words.sentence` puts them in sentence case where a row shows them.
 

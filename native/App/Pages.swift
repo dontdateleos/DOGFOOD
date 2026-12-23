@@ -6,33 +6,41 @@ import AppCore
    (Plan the week, Goals): an outlined back button, a smaller title, a hairline under the band.
    Plus the rows with a chevron, the round tick, the dashed pill and the toast they share. */
 
-/// Settings' band colour: Plan's green (settings are part of planning; a sixth colour read as a
-/// sixth tab). One place to change it.
-let settingsBand = Tab.build.band
+/// Settings has no colour: plain paper, so the colours stay the five tabs' own.
+let settingsBand: Color? = nil
 
 extension Theme {
-    /// Any band colour as the page shows it: full in White, 30% over the paper in Black.
-    func bandOf(_ c: Color) -> Color { mode == .white ? c : c.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
+    /// Any band colour as the page shows it: the same in both themes.
+    /// None is the paper.
+    func bandOf(_ c: Color?) -> Color { c ?? paper }
 }
 
 struct BigPage<Content: View>: View {
     let theme: Theme
-    let band: Color
+    let band: Color?
     let title: String
     var subtitle: String? = nil
     let topInset: CGFloat
     let back: () -> Void
     /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).
     var scrollTo: String? = nil
+    /// A swipe to the right goes back, as the round button does.
+    var swipeBack = true
+    /// The band all the way down, with no fade (the block's ring).
+    var solid = false
     @ViewBuilder let content: () -> Content
+    private var ground: Color { solid ? theme.bandOf(band) : theme.paper }
 
     var body: some View {
         GeometryReader { geo in
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    BigPageTop(theme: theme, back: back)
-                    BigPageTitle(theme: theme, title: title, subtitle: subtitle)
+                    VStack(alignment: .leading, spacing: 0) {
+                        BigPageTop(theme: theme.on(band), back: back)
+                        BigPageTitle(theme: theme.on(band), title: title, subtitle: subtitle)
+                    }
+                    .bandTop(theme.bandOf(band), paper: ground, inset: topInset)
                     content()
                     Spacer(minLength: 28)
                     // No tab bar on a pushed page (RootView.showsTabBar), so the line sits near the foot.
@@ -40,9 +48,6 @@ struct BigPage<Content: View>: View {
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.bandOf(band), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-                }
             }
             .overlay(alignment: .top) { StatusBarStrip(color: theme.bandOf(band), height: topInset) }
             .scrollIndicators(.hidden)
@@ -53,7 +58,8 @@ struct BigPage<Content: View>: View {
             }
           }
         }
-        .background(theme.paper)
+        .background(ground)
+        .swipeBack(swipeBack ? back : nil)
     }
 }
 
@@ -99,11 +105,13 @@ struct BigPageTop: View {
 /// the big light title), laid out inside the safe area.
 struct SheetPage<Content: View>: View {
     let theme: Theme
-    let band: Color
+    let band: Color?
     let title: String
     let back: () -> Void
     /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).
     var scrollTo: String? = nil
+    /// A swipe to the right goes back, as the round button does.
+    var swipeBack = true
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -111,18 +119,16 @@ struct SheetPage<Content: View>: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    BigPageTop(theme: theme, back: back)
-                    BigPageTitle(theme: theme, title: title)
-                    content()
+                    VStack(alignment: .leading, spacing: 0) {
+                        BigPageTop(theme: theme.on(band), back: back)
+                        BigPageTitle(theme: theme.on(band), title: title)
+                    }
+                    .bandTop(theme.bandOf(band), paper: theme.paper, inset: geo.safeAreaInsets.top)
+                    content().padding(.top, 34)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 40)
                 }
                 .frame(minHeight: geo.size.height - geo.safeAreaInsets.top, alignment: .top)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.bandOf(band), paper: theme.paper,
-                                   solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
-                        .padding(.top, -geo.safeAreaInsets.top)
-                }
             }
             .overlay(alignment: .top) {
                 StatusBarStrip(color: theme.bandOf(band), height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)
@@ -130,12 +136,14 @@ struct SheetPage<Content: View>: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .onAppear {
+                StatusBarWords.refresh()
                 guard let id = scrollTo else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo(id, anchor: .bottom) }
             }
           }
         }
         .background(theme.paper.ignoresSafeArea())
+        .swipeBack(swipeBack ? back : nil)
     }
 }
 
@@ -265,4 +273,22 @@ struct StatusBarStrip: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
+}
+
+/// A pushed page goes back on a swipe to the right (the owner's request, 2026-12-21: "you can't
+/// swipe out of the boxes"): clearly sideways, 80 pt or a flick, the same as the round button.
+private struct SwipeBack: ViewModifier {
+    let back: (() -> Void)?
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
+            guard let back else { return }
+            let dx = g.translation.width, dy = abs(g.translation.height)
+            guard dx > 0, dy < dx * 0.5, dx > 80 || g.predictedEndTranslation.width > 220 else { return }
+            Haptics.play(.tick)
+            back()
+        })
+    }
+}
+extension View {
+    func swipeBack(_ back: (() -> Void)?) -> some View { modifier(SwipeBack(back: back)) }
 }

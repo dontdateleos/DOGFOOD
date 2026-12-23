@@ -18,6 +18,9 @@ extension Plan.Planner {
         var bodyweightOnly: Bool = false
         var blocksThisWeek: Int? = nil
         var noEccentric: Bool = false
+        /// A workout's own mobility holds one skill; the skills take turns by day, starting from the week's.
+        var oneSkill: Bool = false
+        var week: Int = 0
     }
 
     var mobilityPrograms: PV { L["PROGRESSION_TREES"]["mobility"] }
@@ -206,12 +209,12 @@ extension Plan.Planner {
         if count <= 1 { return Array(0..<count) }
         var r = jsRoundD(level.number); if r.isNaN || r == 0 { r = 1 }
         let lv = min(max(r, 1), 5)
-        let anchor = Int(jsRoundD(((lv - 1) / 4) * Double(count - 1)))
+        let anchor = JS.int(jsRoundD(((lv - 1) / 4) * Double(count - 1)))
         let byNearest = Array(0..<count).planSorted { (a: Int, b: Int) -> Double in
             let d = abs(a - anchor) - abs(b - anchor)
             return Double(d != 0 ? d : a - b)
         }
-        let w = min(Int(cn("MOBILITY_PICK_WINDOW")), count)
+        let w = min(JS.int(cn("MOBILITY_PICK_WINDOW")), count)
         let win = Array(byNearest.prefix(w))
         let spun = (0..<w).map { k in win[(dayIdx + k) % w] }
         return spun + Array(byNearest.dropFirst(w))
@@ -235,7 +238,7 @@ extension Plan.Planner {
     }
     func skillLevelDose(_ sg: PV, _ levelIndex: PV) -> PV {
         let tree = mobilityPrograms[sg["skill"].text]
-        let det = tree["levelDetails"][Int(levelIndex.n0)]
+        let det = tree["levelDetails"][JS.int(levelIndex.n0)]
         let fallback = c("MOBILITY_SKILL_DOSING")[sg["skill"].text].truthy ? c("MOBILITY_SKILL_DOSING")[sg["skill"].text] : ["sets": 3, "holdSeconds": 30]
         guard let parsed = parseLevelTarget(det["holdOrRepTarget"].str) else { return fallback }
         let sides = parsed["perSide"].truthy ? 2.0 : 1
@@ -257,7 +260,7 @@ extension Plan.Planner {
             let more = dosing["sets"].number + 1
             dosing["sets"] = PV(per != 0 && more * per > cn("MOBILITY_SESSION_CAP_SECONDS") ? dosing["sets"].number : more)
         }
-        let li = Int(sg["levelIndex"].n0)
+        let li = JS.int(sg["levelIndex"].n0)
         let current = tree["levels"][li]
         let areas = c("MOBILITY_SKILL_TARGET_AREAS")[sg["skill"].text].strs
         let covering = cover.truthy ? areas.map { cover[$0] }.first { $0.truthy } : nil
@@ -436,11 +439,13 @@ extension Plan.Planner {
             let per = min(CAP, romSecondsFor(d.with(["skill": sg["skill"]])))
             if per == 0 { return a.blocksThisWeek ?? 4 }
             let overhead = cn("MOBILITY_SKILL_TEST_SETS") * cn("MOBILITY_SKILL_TEST_SECONDS") / 2
-            return max(2, Int((cn("MOBILITY_WEEKLY_TARGET_SECONDS") / (per + overhead)).rounded(.down)))
+            return max(2, JS.int((cn("MOBILITY_WEEKLY_TARGET_SECONDS") / (per + overhead)).rounded(.down)))
         }
+        let alternating = a.oneSkill && mobilityGoals.count > 1
         for sgIdx in mobilityGoals.indices {
             let sg = mobilityGoals[sgIdx]
-            if let b = a.blocksThisWeek, b != 0 {
+            if alternating { if (a.dayIdx + max(0, a.week)) % mobilityGoals.count != sgIdx { continue } }
+            else if let b = a.blocksThisWeek, b != 0 {
                 let need = skillBlockNeed(sg)
                 if need < b && (a.dayIdx + sgIdx) % b >= need { continue }
             }
@@ -575,7 +580,8 @@ extension Plan.Planner {
         func refund(_ st: PV) { let s = romSecondsFor(st); if st["area"].truthy && s != 0 { charge(st["area"].text, -s) } }
         func est() -> Double? { estimateDuration(["type": "mobility", "details": ["stretches": .arr(stretches)]]) }
         var e = est()
-        let protectedCount = goalStretches.count + integrate.count + priorityCount
+        // In a workout your skill keeps its sets first; the ankle and knee drills go before they do.
+        let protectedCount = goalStretches.count + integrate.count + (a.oneSkill && !goalStretches.isEmpty ? 0 : priorityCount)
         while let v = e, v > a.budget, stretches.count > protectedCount {
             let lastDomain = stretches.last!["domain"]
             if !lastDomain.truthy { refund(stretches.last!); stretches.removeLast() }
@@ -626,7 +632,7 @@ extension Plan.Planner {
 
     // MARK: standalone days
     func pickMobilitySlot(_ date: String) -> String? {
-        let order = setup()?["mobilitySlot"] == "am" ? ["am", "pm"] : ["pm", "am"]
+        let order = webRules && setup()?["mobilitySlot"] == "am" ? ["am", "pm"] : ["pm", "am"]
         return order.first { !sexists("weekplan:\(date):\($0)") }
     }
     func generateMobilityProgram(_ numSessions: Int, _ dates: [String], _ sessionType: String) -> Int {
@@ -646,14 +652,14 @@ extension Plan.Planner {
         for dayIdx in placedDates.indices {
             let date = placedDates[dayIdx]
             guard let slot = pickMobilitySlot(date) else { continue }
-            let budget = min(sessionLength, cn("MOBILITY_SESSION_TIME_CAP"))
-            let weekIdx = Int(((utcMs(placedDates[0]) + 2 * 3600e3) / (7 * 864e5)).rounded(.down))   // local noon, UTC+10
+            let budget = min(lengthOn(date, sessionLength), cn("MOBILITY_SESSION_TIME_CAP"))
+            let weekIdx = JS.int(((utcMs(placedDates[0]) + 2 * 3600e3) / (7 * 864e5)).rounded(.down))   // local noon, UTC+10
             let cycle = c("MOBILITY_FOCUS_CYCLE").strs
             let focus = cycle[(dayIdx + weekIdx) % cycle.count]
             var priorityAreas: [String] = []
             let pos = getBlockPosition(placedDates[0])
-            if !isDeloadPosition(pos.weekInBlock, pos.length) {
-                let blockNo = Int((Double(weekIdx - (pos.weekInBlock - 1)) / Double(max(1, pos.length))).rounded(.down))
+            if !isDeloadPosition(pos.weekInBlock, pos) {
+                let blockNo = JS.int((Double(weekIdx - (pos.weekInBlock - 1)) / Double(max(1, pos.length))).rounded(.down))
                 var doms: [String] = []; for n in needed where !doms.contains(n["domain"].text) { doms.append(n["domain"].text) }
                 if !doms.isEmpty {
                     let i0 = ((blockNo * 2) % doms.count + doms.count) % doms.count

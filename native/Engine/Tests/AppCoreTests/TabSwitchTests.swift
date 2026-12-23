@@ -90,7 +90,6 @@ final class TabSwitchTests: XCTestCase {
         // The tick's Charge is worked out at the new minute; the readiness is the same.
         XCTAssertEqual(tick.readings.sr.shown, inp.readings.sr.shown)
         XCTAssertEqual(tick.readings.charge?.charge, Readings(day: later, records: r, content: c).charge?.charge)
-        XCTAssertEqual(tick.readings.drainFactor, Readings(day: later, records: r, content: c).drainFactor)
     }
 
     /// The switch itself: every tab's model looked up as the views do, after the background pass,

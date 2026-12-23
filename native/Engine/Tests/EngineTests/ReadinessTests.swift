@@ -37,7 +37,8 @@ final class ReadinessTests: XCTestCase {
         for (ci, c) in cases.enumerated() {
             let name = c["name"] as! String
             let want = c["readiness"] as! [String: Any]
-            let got = Readiness.compute(asOf: day, Self.inputs(c["stored"] as! [String: Any], today: day))
+            let inp = Self.inputs(c["stored"] as! [String: Any], today: day)
+            let got = Readiness.compute(asOf: day, inp, learned: WebLearning.learn(day, inp))
             m.check(got.available == want["available"] as! Bool, "\(name): available \(got.available)")
             m.check(got.shown == Spec.num(want["shown"])!, "\(name): shown \(got.shown), want \(want["shown"]!)")
             /* Exact on Linux; Apple's exp/log round a last unit differently from V8 and glibc, so the raw
@@ -56,7 +57,7 @@ final class ReadinessTests: XCTestCase {
             let name = c["name"] as! String
             let want = c["gate"] as! [String: Any]
             let inp = Self.inputs(c["stored"] as! [String: Any], today: day)
-            let got = Readiness.compute(asOf: day, inp)
+            let got = Readiness.compute(asOf: day, inp, learned: WebLearning.learn(day, inp))
             m.check(got.available == want["available"] as! Bool, "\(name): available \(got.available)")
             m.check(got.shown == Spec.num(want["shown"])!, "\(name): shown \(got.shown), want \(want["shown"]!)")
             m.check(got.gate == Spec.num(want["gate"])!, "\(name): gate \(got.gate), want \(want["gate"]!)")
@@ -89,7 +90,7 @@ final class ReadinessTests: XCTestCase {
                        ("SR_MIN_COMPLETENESS", Readiness.minCompleteness), ("SR_MIN_MATURITY", Readiness.minMaturity), ("SR_STD_K", Readiness.stdK),
                        ("SR_STD_MIN_DAYS", Double(Readiness.stdMinDays)), ("SR_STD_PRIOR_SIG", Readiness.stdPriorSig), ("SR_STD_PRIOR_N", Readiness.stdPriorN),
                        ("SR_STD_MIN_SIG", Readiness.stdMinSig), ("LEARN_MIN_SESSIONS", Double(Readiness.learnMinSessions)),
-                       ("LEARN_FULL_AT", Readiness.learnFullAt), ("LEARN_MAX_SHIFT", Readiness.learnMaxShift),
+                       ("LEARN_FULL_AT", WebLearning.learnFullAt), ("LEARN_MAX_SHIFT", WebLearning.learnMaxShift),
                        ("BLOCK_LENGTH_DEFAULT", Double(Readiness.blockLengthDefault))]
         for (k, v) in pairs { XCTAssertEqual(Spec.num(c[k]), v, k) }
         XCTAssertEqual(c["SR_WEIGHTS"] as? [String: Double], Readiness.prior)
