@@ -73,10 +73,7 @@ public struct TrainScreen: Equatable {
             let focus = t.details.string("plannedFocus")
             let u = Units(t.records)
             for e in t.plannedExercises {
-                let sets = e.number("sets").map(JS.str) ?? ""
-                let rl = e.number("repLow"), rh = e.number("repHigh")
-                let reps = rl.map { l in rh.map { $0 != l ? "\(JS.str(l))\u{2013}\(JS.str($0))" : JS.str(l) } ?? JS.str(l) } ?? ""
-                let dose = !sets.isEmpty && !reps.isEmpty ? "\(sets) \u{00D7} \(reps)" : (e.string("prescription") ?? "")
+                let dose = Self.liftDose(e)
                 let s = t.suggestion(e, focusKey: focus)
                 let lastW = s.history.first?.weight.flatMap { $0 > 0 ? $0 : nil }
                 var sub: String? = nil, weight: String? = nil
@@ -99,14 +96,25 @@ public struct TrainScreen: Equatable {
         } else if let b = t.block, state != .done, b.string("type") == "run" {
             rows = Self.runRows(t.details, Units(t.records))
         } else if let b = t.block, state != .done, b.string("type") == "mobility" {
-            let all = (t.details.objects("stretches") ?? []).filter { !($0.string("name") ?? "").isEmpty }
+            let all = Self.stretchRows(t.details)
             // A match brings its whole warm-up and wind-down: the first few, and how many more.
             let shown = all.count > 8 ? 7 : all.count
-            rows = all.prefix(shown).map { Row(name: $0.string("name") ?? "", dose: Self.stretchDose($0), sub: nil) }
+            rows = Array(all.prefix(shown))
             if all.count > shown { rows.append(Row(name: "\(all.count - shown) more", dose: "", sub: nil)) }
         }
     }
 
+    /// A planned lift's sets and reps: "5 \u{00D7} 3\u{2013}6".
+    static func liftDose(_ e: JSONObject) -> String {
+        let sets = e.number("sets").map(JS.str) ?? ""
+        let rl = e.number("repLow"), rh = e.number("repHigh")
+        let reps = rl.map { l in rh.map { $0 != l ? "\(JS.str(l))\u{2013}\(JS.str($0))" : JS.str(l) } ?? JS.str(l) } ?? ""
+        return !sets.isEmpty && !reps.isEmpty ? "\(sets) \u{00D7} \(reps)" : (e.string("prescription") ?? "")
+    }
+    static func stretchRows(_ d: JSONObject) -> [Row] {
+        (d.objects("stretches") ?? []).filter { !($0.string("name") ?? "").isEmpty }
+            .map { Row(name: $0.string("name") ?? "", dose: stretchDose($0), sub: nil) }
+    }
     /// A planned run: how far, how fast, and its efforts or strides.
     static func runRows(_ d: JSONObject, _ u: Units) -> [Row] {
         var out: [Row] = []

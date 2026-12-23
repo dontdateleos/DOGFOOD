@@ -15,8 +15,11 @@ public struct TodayCard: Equatable {
     public let lines: [Line]
     /// "49 min", at the right of the words (the status when there is none).
     public let left: String
-    /// A lift under way: "4 of 13 sets done."
+    /// A lift under way: "4 of 13 sets done.", and the two numbers (0 of 0 otherwise).
     public let progress: String?
+    public let setsDone: Int, setsTotal: Int
+    /// What a tap on the card does ("Resume"), and what sits across from it ("4 of 13 sets", "4 lifts").
+    public let action: String, foot: String
 
     public static let kinds = ["strength", "run", "mobility"]
     public static func kind(_ sessionType: String) -> String { sessionType == "cardio" ? "run" : sessionType }
@@ -38,7 +41,15 @@ public struct TodayCard: Equatable {
         if s.state == .inProgress, kind == "strength" {
             let l = LogSheet(t)
             progress = l.totalSets > 0 ? "\(l.doneSets) of \(l.totalSets) sets done." : nil
-        } else { progress = nil }
+            setsDone = l.doneSets; setsTotal = l.totalSets
+        } else { progress = nil; setsDone = 0; setsTotal = 0 }
+        action = s.button
+        if setsTotal > 0 { foot = "\(setsDone) of \(setsTotal) sets" }
+        else if s.state == .done || s.state == .empty { foot = "" }
+        else {
+            let lifts = t.plannedExercises.count, moves = TrainScreen.stretchRows(t.details).count
+            foot = kind == "strength" && lifts > 0 ? "\(lifts) lift\(lifts == 1 ? "" : "s")" : kind == "mobility" && moves > 0 ? "\(moves) move\(moves == 1 ? "" : "s")" : ""
+        }
     }
 
     /// The three, always in the same order: the page opens on the kind planned.

@@ -18,6 +18,11 @@ final class SessionCardsTests: XCTestCase {
         XCTAssertEqual(w.sessionsPlanned, 4)
         XCTAssertNil(w.cards[1].timestamp)
         XCTAssertEqual(w.cards[1].slot, "am")
+        XCTAssertEqual(w.cards[1].lines.first, TodayCard.Line(name: "Back Squat", dose: "5 \u{00D7} 3\u{2013}6"))
+        XCTAssertEqual(w.cards[2].lines.map(\.name), ["Distance", "Pace"])
+        XCTAssertEqual(w.cards[2].lines.map(\.dose), ["8.5 km", "6:11/km"])
+        XCTAssertFalse(w.cards[0].lines.isEmpty, "a logged session lists what was done")
+        XCTAssertFalse(w.cards[3].lines.isEmpty)
     }
 
     func testAnEmptyWeekHasNoCards() {

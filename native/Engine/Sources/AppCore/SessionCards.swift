@@ -19,6 +19,36 @@ extension TrainWeek {
         /// The logged session's timestamp, to open its page; the plan's slot otherwise.
         public var timestamp: String?
         public var slot: String?
+        /// What is in it, for the card's list: the lifts, the run's figures or the moves.
+        public var lines: [TodayCard.Line] = []
+
+        /// A planned block's lines.
+        static func lines(planned b: JSONObject, _ u: Units) -> [TodayCard.Line] {
+            let x = b.object("details") ?? JSONObject()
+            let rows: [TrainScreen.Row]
+            switch SessionPlan.kind(b) {
+            case "strength": rows = (x.objects("exercises") ?? []).map { .init(name: $0.string("name") ?? "", dose: TrainScreen.liftDose($0), sub: nil) }
+            case "mobility": rows = TrainScreen.stretchRows(x)
+            default: rows = TrainScreen.runRows(x, u)
+            }
+            return rows.filter { !$0.name.isEmpty }.map { .init(name: $0.name, dose: $0.dose) }
+        }
+        /// A logged session's lines: what was done.
+        static func lines(logged sn: JSONObject, minutes: Double, _ u: Units) -> [TodayCard.Line] {
+            if let ex = sn.objects("exercises"), !ex.isEmpty {
+                return ex.compactMap { e in
+                    guard let n = e.string("name"), !n.isEmpty else { return nil }
+                    let sets = e.number("sets") ?? 0, reps = e.number("reps") ?? 0
+                    return .init(name: n, dose: sets > 0 && reps > 0 ? "\(JS.str(sets)) \u{00D7} \(JS.str(reps))" : "")
+                }
+            }
+            if sn.string("type") == "mobility" { return TrainScreen.stretchRows(sn).map { .init(name: $0.name, dose: $0.dose) } }
+            var out: [TodayCard.Line] = []
+            if let km = sn.number("distanceKm"), km > 0 { out.append(.init(name: "Distance", dose: u.text("\(JS.str(km)) km"))) }
+            if minutes > 0 { out.append(.init(name: "Time", dose: "\(JS.str(JS.round(minutes))) min")) }
+            if sn.string("type") == "run", let p = u.pace(km: sn.number("distanceKm"), minutes: minutes) { out.append(.init(name: "Pace", dose: p)) }
+            return out
+        }
 
         static func list(_ dates: [String], day: AppDay, records: RecordBag, content: EngineContent) -> [Session] {
             let u = Units(records), t = day.today
@@ -33,10 +63,10 @@ extension TrainWeek {
                     if let km = sn.number("distanceKm"), km > 0 { right = u.text("\(JS.str(km)) km") }
                     else if n > 0 { right = "\(n) lift\(n == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: w.type, title: w.name, left: m > 0 ? "\(JS.str(JS.round(m))) min" : "", right: right,
-                                       state: .done, timestamp: w.timestamp, slot: nil))
+                                       state: .done, timestamp: w.timestamp, slot: nil, lines: lines(logged: sn, minutes: m, u)))
                 }
                 for p in week.watched(on: d) {
-                    out.append(Session(date: d, day: name, kind: p.kind, title: SessionPlan.title(p.block), left: "", right: "", state: .done, timestamp: nil, slot: p.slot))
+                    out.append(Session(date: d, day: name, kind: p.kind, title: SessionPlan.title(p.block), left: "", right: "", state: .done, timestamp: nil, slot: p.slot, lines: lines(planned: p.block, u)))
                 }
                 for p in week.left(on: d) {
                     let b = p.block, slot = p.slot, kind = p.kind
@@ -49,7 +79,7 @@ extension TrainWeek {
                     else if lifts > 0 { right = "\(lifts) lift\(lifts == 1 ? "" : "s")" }
                     else if moves > 0 { right = "\(moves) move\(moves == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: kind, title: SessionPlan.title(b), left: left, right: right,
-                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot))
+                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u)))
                 }
             }
             return out

@@ -1,0 +1,178 @@
+import SwiftUI
+import AppCore
+
+/* The session card Train shares between Today (Strength, Cardio, Mobility) and Week (the week's
+   sessions): what is in the session between hairlines, the owner's contour lines faint behind it.
+   The card you are on is lit; the rest are plain tiles. */
+struct PlanCardFace: Equatable, Identifiable {
+    var id: String
+    /// "STRENGTH" or "TODAY · WED", and across from it "44 min".
+    var label: String, right: String
+    var title: String
+    var lines: [TodayCard.Line]
+    /// Said in place of the list when there is none.
+    var empty: String? = nil
+    var setsDone = 0, setsTotal = 0
+    var action: String, foot: String
+    /// A lift's name opens How to.
+    var lifts = false
+    var spoken: String, hint: String
+
+    /// As many lines as the card holds; Today lists the rest under it.
+    static let room = 4
+    static let size = CGSize(width: 300, height: 324)
+}
+
+struct PlanCardView<Extra: View>: View {
+    @Environment(AppModel.self) private var app
+    let face: PlanCardFace
+    let theme: Theme
+    let lit: Bool
+    let tap: () -> Void
+    /// In the empty card, under its line (Cardio's machines).
+    @ViewBuilder let extra: () -> Extra
+
+    private var contours: Bool { app.records.string("studio:contours") != "off" }
+
+    var body: some View {
+        let c = theme.planCard(lit: lit)
+        ZStack(alignment: .topLeading) {
+            // The card itself is the button; only a lift's name (and a machine) sits over it.
+            Button(action: tap) {
+                ZStack {
+                    c.ground
+                    if contours { CardContours().stroke(c.words, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).opacity(lit ? 0.18 : 0.08) }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .accessibilityLabel(face.spoken)
+            .accessibilityHint(face.hint)
+            .accessibilityAddTraits(lit ? .isSelected : [])
+            .accessibilityIdentifier("card-\(face.id)")
+            words(c.words)
+        }
+        .foregroundStyle(c.words)
+        .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .animation(.easeInOut(duration: 0.2), value: lit)
+    }
+
+    private func words(_ ink: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(face.label.uppercased())
+                Spacer(minLength: 8)
+                Text(face.right.uppercased())
+            }
+            .studio(11, 500, tracking: 0.6).lineLimit(1).still()
+            Text(face.title).studio(38, 300, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.55)
+                .frame(height: 46, alignment: .leading).padding(.top, 8).padding(.bottom, 10).padding(.leading, -2).still()
+            if face.lines.isEmpty {
+                line(ink)
+                if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 13).still() }
+                extra().padding(.top, 14)
+            } else {
+                ForEach(Array(face.lines.prefix(PlanCardFace.room).enumerated()), id: \.offset) { _, l in
+                    line(ink)
+                    row(l)
+                }
+            }
+            Spacer(minLength: 0)
+            if face.setsTotal > 0 { ticks(ink).padding(.bottom, 14).still() }
+            HStack {
+                Text(face.action.uppercased())
+                Spacer(minLength: 8)
+                Text(face.foot.uppercased()).opacity(0.7)
+            }
+            .studio(11, 500, tracking: 0.6).lineLimit(1).still()
+        }
+        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
+    }
+
+    private func line(_ ink: Color) -> some View { Rectangle().fill(ink.opacity(0.25)).frame(height: 1).still() }
+
+    private func row(_ l: TodayCard.Line) -> some View {
+        HStack(spacing: 10) {
+            // Only the lit card's names open anything: a tap on another card brings it in.
+            if face.lifts && lit {
+                Button { app.sheet = .howTo(l.name) } label: { name(l).frame(height: 40).contentShape(Rectangle()) }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel(voice(l.name, l.dose, l.weight)).accessibilityHint("Opens how to do it")
+            } else { name(l).still() }
+            Spacer(minLength: 4)
+            Text(app.units.dose(l.dose)).studio(14, 500).opacity(0.72).fixedSize().still()
+        }
+        .frame(height: 40)
+    }
+    private func name(_ l: TodayCard.Line) -> some View { Text(l.name).studio(14, 500).lineLimit(1).truncationMode(.tail) }
+
+    /// A tick a set, solid once done.
+    private func ticks(_ ink: Color) -> some View {
+        HStack(spacing: face.setsTotal > 16 ? 2 : 4) {
+            ForEach(0..<face.setsTotal, id: \.self) { i in
+                Capsule().fill(ink.opacity(i < face.setsDone ? 1 : 0.25)).frame(height: 3)
+            }
+        }
+    }
+}
+
+private extension View {
+    /// Drawn on the card, not touched or read: the card under it is the button.
+    func still() -> some View { allowsHitTesting(false).accessibilityHidden(true) }
+}
+
+/// The mark's four lines, large, running off the card's right side.
+private struct CardContours: Shape {
+    func path(in r: CGRect) -> Path {
+        ContourMarkShape.centrelines(in: CGRect(x: r.width - 237, y: -21, width: 386, height: 325))
+    }
+}
+
+/// The cards in a row, swiped side by side: `at` is the one you are on. Today's sit on the page's
+/// left edge, the week's in the middle.
+struct PlanCards<Extra: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    let faces: [PlanCardFace]
+    let theme: Theme
+    var centred = false
+    /// The card to open on.
+    let first: String?
+    @Binding var at: String?
+    let open: (String) -> Void
+    @ViewBuilder let extra: (String) -> Extra
+
+    private var lit: String? { at ?? first }
+
+    var body: some View {
+        GeometryReader { geo in
+            let spare: CGFloat = max(gutter, geo.size.width - PlanCardFace.size.width - gutter)
+            let middle: CGFloat = max(gutter, (geo.size.width - PlanCardFace.size.width) / 2)
+            ScrollView(.horizontal) {
+                HStack(spacing: 12) {
+                    ForEach(faces) { f in
+                        PlanCardView(face: f, theme: theme, lit: f.id == lit, tap: { tapped(f.id) }) { extra(f.id) }
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            // As content margins, not padding: a card snaps to its place, not to the row's edge.
+            .contentMargins(.leading, centred ? middle : gutter, for: .scrollContent)
+            .contentMargins(.trailing, centred ? middle : spare, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $at, anchor: centred ? .center : .leading)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        }
+        .frame(height: PlanCardFace.size.height)
+        // Laid out to the point: stays at the default text size (VoiceOver reads it).
+        .dynamicTypeSize(.large)
+        // Set once the cards are there: a place given before they are laid out is not scrolled to.
+        .onAppear { if at == nil { at = first } }
+    }
+
+    /// The card you are on opens; another one comes in first.
+    private func tapped(_ id: String) {
+        if id == lit { open(id) } else { withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { at = id } }
+    }
+}

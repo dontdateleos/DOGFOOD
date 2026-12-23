@@ -88,7 +88,7 @@ struct TrainView: View {
     /// Today: the plan, the coach's card, tonight's note and the rows.
     @ViewBuilder private func todayPage(_ s: TrainScreen, _ theme: Theme) -> some View {
                 if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
-                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme, open: rowsFollow) { cardioChips(s, theme) }.padding(.top, BandMetrics.gap - 6).rise(2) }
+                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme) { cardioChips(s, $0) }.padding(.top, BandMetrics.gap - 16).rise(2) }
                 if textSize.isAccessibilitySize, s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.horizontal, gutter).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
@@ -243,7 +243,7 @@ struct TrainView: View {
             .buttonStyle(.studio)
         }
         .padding(.horizontal, gutter)
-        .padding(.top, rowsFollow && TodayCard.kind(app.today.sessionType) != "run" && !textSize.isAccessibilitySize ? 0 : 36)
+        .padding(.top, 36)
         .id("train-rows")
     }
 
@@ -256,16 +256,6 @@ struct TrainView: View {
         withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(reviewKey(c)) }
         // This week's and last week's are all that can come back.
         UserDefaults.standard.set(Array(doneReviews.sorted().suffix(12)), forKey: "train:doneReviews")
-    }
-
-    /// The rows come straight after the plan and start with a hairline, which closes the plan's list
-    /// (else the page showed two with an empty row between).
-    private var rowsFollow: Bool {
-        guard coachCardWords == nil, app.bedtime == nil else { return false }
-        let prompts = app.trainPrompts(peek: peek)
-        if prompts.watch != nil || topCard != nil || prompts.test != nil { return true }
-        let rows = app.trainRows(peek: peek)
-        return rows[0] == nil && (app.today.sessionType == "cardio" || (rows[1] == nil && rows[2] == nil))
     }
 
     /// The change made to today: a callout with the thin left rule, as every note in the app.
@@ -641,7 +631,7 @@ struct TrainView: View {
 
     private func weekView(_ w: TrainWeek, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !w.cards.isEmpty { WeekCards(week: w, theme: theme).padding(.top, BandMetrics.gap - 8) }
+            if !w.cards.isEmpty { WeekCards(week: w, theme: theme).padding(.top, BandMetrics.gap - 16) }
             WeekList(week: w, theme: theme).padding(.top, w.cards.isEmpty ? BandMetrics.gap - 4 : 30)
             VStack(spacing: 0) {
                 Rule(theme: theme)

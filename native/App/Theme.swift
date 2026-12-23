@@ -62,6 +62,16 @@ struct Theme: Equatable {
     func card(lead: Bool) -> (ground: Color, words: Color) {
         lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
     }
+    /// Train's session cards: the one you are on is lit. `litSecond`: in Train's second colour, not black.
+    static let litSecond = false
+    func planCard(lit: Bool) -> (ground: Color, words: Color) {
+        lit && Theme.litSecond ? (Tab.train.pop, Tab.train.onPop) : card(lead: lit)
+    }
+    /// The theme for chips drawn on such a card.
+    func planCardTheme(lit: Bool) -> Theme {
+        if !lit { return self }
+        return Theme(mode: Theme.litSecond || mode == .black ? .white : .black)
+    }
     /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
     /// same in both themes. White words (black on lime); the picture and the main button in the second colour.
     func moment(_ tab: Tab) -> (ground: Color, words: Color, pop: Color, onPop: Color) {

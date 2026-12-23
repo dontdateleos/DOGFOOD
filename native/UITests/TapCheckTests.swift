@@ -34,10 +34,10 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
     }
 
-    /// Train's plan: a swipe or a word brings the next kind without leaving Train, and Resume opens the lift.
+    /// Train's plan: a swipe brings the next kind without leaving Train, and Resume opens the lift.
     func testTodayPlan() throws {
         let app = launch(["-PMScreen", "train"])
-        let lift = app.buttons["today-strength"].firstMatch, cardio = app.buttons["today-run"].firstMatch
+        let lift = app.buttons["card-strength"].firstMatch, cardio = app.buttons["card-run"].firstMatch
         XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength on Train")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
         XCTAssertTrue(row.exists, "no lifts under Strength")
@@ -47,9 +47,9 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-train"].isHittable, "a swipe on the plan left Train")
         XCTAssertTrue(cardio.isSelected, "the swipe did not bring Cardio")
         XCTAssertTrue(app.buttons["Rower"].firstMatch.isHittable, "Cardio's machines do not show")
-        lift.tap()
+        cardio.swipeRight()
         sleep(1)
-        XCTAssertTrue(lift.isSelected, "a tap on Strength did not bring it back")
+        XCTAssertTrue(lift.isSelected, "a swipe back did not bring Strength")
         app.buttons["Resume"].firstMatch.tap()
         sleep(2)
         shot(app, "plan-resumed")
