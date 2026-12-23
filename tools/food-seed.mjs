@@ -57,5 +57,9 @@ if (MODE === "find") {
   const picks = JSON.parse(readFileSync("tools/food/picks.json", "utf8"));
   const byId = new Map(all.map(f => [f.id, f])); const out = [];
   for (const pick of picks.foods) { const f = byId.get(pick.id); if (!f) { console.error(`missing ${pick.id} ${pick.name}`); continue; }
-    out.push({ id: f.id, name: pick.name, kcal: round(f.kcal, 0), p: round(f.p), c: round(f.c), f: round(f.fat), fibre: round(f.fibre), total: round(f.total), how: f.how, serves: pick.serves || f.serves, usda: f.name }); }
+    if (f.fibre == null && pick.fibreFrom) { const g = byId.get(pick.fibreFrom); console.error(`fibre for ${pick.name} (${f.name}) from ${g ? g.name : "MISSING"}: ${g && g.fibre}`);
+      if (g && g.fibre != null) { f.fibre = g.fibre; f.c = Math.max(0, f.total - g.fibre); } }
+    if (f.fibre == null && f.total > 1) console.error(`no fibre figure: ${pick.name} (${f.name}) carbs ${f.total}`);
+    if (f.how) console.error(`carbs by summation: ${pick.name}`);
+    out.push({ id: pick.key || f.id, name: pick.name, kcal: round(f.kcal, 0), p: round(f.p), c: round(f.c), f: round(f.fat), serves: pick.serves || f.serves, fibre: round(f.fibre), usda: f.name }); }
   console.log("FOODS-JSON-BEGIN"); console.log(JSON.stringify({ source: "USDA FoodData Central (public domain)", files: sets.map(([, s]) => s.url), foods: out })); console.log("FOODS-JSON-END"); }

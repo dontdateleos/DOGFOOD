@@ -1,5 +1,5 @@
 {
- "_note": "The foods Fuel's search starts with: our name, USDA FoodData Central's id for the numbers, and the serves we offer (grams). Chosen by hand from tools/food-seed.mjs find; 'build' turns this into the app's list.",
+ "_note": "Fresh foods and basics Fuel's search has: our name, USDA FoodData Central's id for the numbers, the serves we offer (grams). fibreFrom: another entry of the same food, for its fibre when the first has none. key: our own id when an entry is used twice (milky coffees count the milk in them).",
  "foods": [
   {
    "id": 2346396,
@@ -941,7 +941,8 @@
      "name": "1 serve",
      "g": 140.0
     }
-   ]
+   ],
+   "fibreFrom": 174683
   },
   {
    "id": 2346409,
@@ -951,7 +952,8 @@
      "name": "1 serve",
      "g": 140.0
     }
-   ]
+   ],
+   "fibreFrom": 167762
   },
   {
    "id": 2346411,
@@ -961,7 +963,8 @@
      "name": "1 serve",
      "g": 140.0
     }
-   ]
+   ],
+   "fibreFrom": 171711
   },
   {
    "id": 2346410,
@@ -971,7 +974,8 @@
      "name": "1 serve",
      "g": 140.0
     }
-   ]
+   ],
+   "fibreFrom": 167755
   },
   {
    "id": 169910,
@@ -991,7 +995,8 @@
      "name": "1 serve",
      "g": 140.0
     }
-   ]
+   ],
+   "fibreFrom": 169124
   },
   {
    "id": 167765,
@@ -1179,7 +1184,8 @@
      "name": "1 serve",
      "g": 85.0
     }
-   ]
+   ],
+   "fibreFrom": 168409
   },
   {
    "id": 170108,
@@ -1299,7 +1305,8 @@
      "name": "1 serve",
      "g": 85.0
     }
-   ]
+   ],
+   "fibreFrom": 169975
   },
   {
    "id": 323505,
@@ -1590,6 +1597,872 @@
     {
      "name": "1 cup",
      "g": 255.0
+    }
+   ]
+  },
+  {
+   "id": 169229,
+   "name": "Eggplant, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 99.0
+    }
+   ]
+  },
+  {
+   "id": 169988,
+   "name": "Celery",
+   "serves": [
+    {
+     "name": "1 stick",
+     "g": 40.0
+    }
+   ]
+  },
+  {
+   "id": 168390,
+   "name": "Asparagus, cooked",
+   "serves": [
+    {
+     "name": "4 spears",
+     "g": 60.0
+    }
+   ]
+  },
+  {
+   "id": 169971,
+   "name": "Brussels sprouts, cooked",
+   "serves": [
+    {
+     "name": "4 sprouts",
+     "g": 84.0
+    }
+   ]
+  },
+  {
+   "id": 170391,
+   "name": "Bok choy, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 170.0
+    }
+   ]
+  },
+  {
+   "id": 170010,
+   "name": "Snow peas",
+   "serves": [
+    {
+     "name": "10 pods",
+     "g": 34.0
+    },
+    {
+     "name": "1 cup",
+     "g": 63.0
+    }
+   ]
+  },
+  {
+   "id": 2710822,
+   "name": "Rocket",
+   "serves": [
+    {
+     "name": "1 handful",
+     "g": 20.0
+    }
+   ]
+  },
+  {
+   "id": 170401,
+   "name": "Silverbeet, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 175.0
+    }
+   ]
+  },
+  {
+   "id": 169276,
+   "name": "Radish",
+   "serves": [
+    {
+     "name": "3 radishes",
+     "g": 14.0
+    }
+   ]
+  },
+  {
+   "id": 168426,
+   "name": "Leek, cooked",
+   "serves": [
+    {
+     "name": "1 leek",
+     "g": 124.0
+    }
+   ]
+  },
+  {
+   "id": 169957,
+   "name": "Bean sprouts",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 104.0
+    }
+   ]
+  },
+  {
+   "id": 169230,
+   "name": "Garlic",
+   "serves": [
+    {
+     "name": "1 clove",
+     "g": 3.0
+    }
+   ]
+  },
+  {
+   "id": 170427,
+   "name": "Capsicum, green",
+   "serves": [
+    {
+     "name": "1 cup, chopped",
+     "g": 149.0
+    }
+   ]
+  },
+  {
+   "id": 168411,
+   "name": "Edamame",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 155.0
+    }
+   ]
+  },
+  {
+   "id": 169094,
+   "name": "Olives, black",
+   "serves": [
+    {
+     "name": "5 olives",
+     "g": 22.0
+    }
+   ]
+  },
+  {
+   "id": 169096,
+   "name": "Olives, green",
+   "serves": [
+    {
+     "name": "5 olives",
+     "g": 14.0
+    }
+   ]
+  },
+  {
+   "id": 167746,
+   "name": "Lemon",
+   "serves": [
+    {
+     "name": "1 lemon",
+     "g": 84.0
+    }
+   ]
+  },
+  {
+   "id": 168155,
+   "name": "Lime",
+   "serves": [
+    {
+     "name": "1 lime",
+     "g": 67.0
+    }
+   ]
+  },
+  {
+   "id": 169949,
+   "name": "Plum",
+   "serves": [
+    {
+     "name": "1 plum",
+     "g": 66.0
+    }
+   ]
+  },
+  {
+   "id": 327357,
+   "name": "Nectarine",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 142.0
+    }
+   ]
+  },
+  {
+   "id": 171697,
+   "name": "Apricot",
+   "serves": [
+    {
+     "name": "1 apricot",
+     "g": 35.0
+    }
+   ]
+  },
+  {
+   "id": 171719,
+   "name": "Cherries",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 154.0
+    }
+   ]
+  },
+  {
+   "id": 169926,
+   "name": "Papaya",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 145.0
+    }
+   ]
+  },
+  {
+   "id": 169108,
+   "name": "Passionfruit",
+   "serves": [
+    {
+     "name": "1 passionfruit",
+     "g": 18.0
+    }
+   ]
+  },
+  {
+   "id": 169086,
+   "name": "Lychee",
+   "serves": [
+    {
+     "name": "5 lychees",
+     "g": 48.0
+    }
+   ]
+  },
+  {
+   "id": 174673,
+   "name": "Grapefruit",
+   "serves": [
+    {
+     "name": "half",
+     "g": 123.0
+    }
+   ]
+  },
+  {
+   "id": 173021,
+   "name": "Fig",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 50.0
+    }
+   ]
+  },
+  {
+   "id": 169134,
+   "name": "Pomegranate",
+   "serves": [
+    {
+     "name": "half a cup",
+     "g": 87.0
+    }
+   ]
+  },
+  {
+   "id": 173941,
+   "name": "Dried apricots",
+   "serves": [
+    {
+     "name": "10 halves",
+     "g": 35.0
+    }
+   ]
+  },
+  {
+   "id": 168162,
+   "name": "Prunes",
+   "serves": [
+    {
+     "name": "5 prunes",
+     "g": 48.0
+    }
+   ]
+  },
+  {
+   "id": 170170,
+   "name": "Coconut, dried",
+   "serves": [
+    {
+     "name": "2 tablespoons",
+     "g": 10.0
+    }
+   ]
+  },
+  {
+   "id": 170182,
+   "name": "Pecans",
+   "serves": [
+    {
+     "name": "1 handful",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 170184,
+   "name": "Pistachios, shelled",
+   "serves": [
+    {
+     "name": "1 handful",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 170178,
+   "name": "Macadamias",
+   "serves": [
+    {
+     "name": "1 handful",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 170569,
+   "name": "Brazil nuts",
+   "serves": [
+    {
+     "name": "1 nut",
+     "g": 5.0
+    },
+    {
+     "name": "1 handful",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 170581,
+   "name": "Hazelnuts",
+   "serves": [
+    {
+     "name": "1 handful",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 169414,
+   "name": "Linseeds",
+   "serves": [
+    {
+     "name": "1 tablespoon",
+     "g": 10.0
+    }
+   ]
+  },
+  {
+   "id": 170189,
+   "name": "Tahini",
+   "serves": [
+    {
+     "name": "1 tablespoon",
+     "g": 20.0
+    }
+   ]
+  },
+  {
+   "id": 168588,
+   "name": "Almond butter",
+   "serves": [
+    {
+     "name": "1 tablespoon",
+     "g": 20.0
+    }
+   ]
+  },
+  {
+   "id": 170285,
+   "name": "Barley, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 157.0
+    }
+   ]
+  },
+  {
+   "id": 171655,
+   "name": "Polenta, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 257.0
+    }
+   ]
+  },
+  {
+   "id": 170686,
+   "name": "Buckwheat, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 168.0
+    }
+   ]
+  },
+  {
+   "id": 169761,
+   "name": "Flour, plain",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 125.0
+    }
+   ]
+  },
+  {
+   "id": 168893,
+   "name": "Flour, wholemeal",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 168914,
+   "name": "Rice noodles, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 176.0
+    }
+   ]
+  },
+  {
+   "id": 172429,
+   "name": "Split peas, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 196.0
+    }
+   ]
+  },
+  {
+   "id": 174272,
+   "name": "Tempeh",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 100.0
+    }
+   ]
+  },
+  {
+   "id": 170173,
+   "name": "Coconut milk, canned",
+   "serves": [
+    {
+     "name": "half a cup",
+     "g": 113.0
+    }
+   ]
+  },
+  {
+   "id": 171412,
+   "name": "Coconut oil",
+   "serves": [
+    {
+     "name": "1 tablespoon",
+     "g": 18.0
+    }
+   ]
+  },
+  {
+   "id": 171016,
+   "name": "Sesame oil",
+   "serves": [
+    {
+     "name": "1 teaspoon",
+     "g": 4.5
+    }
+   ]
+  },
+  {
+   "id": 170851,
+   "name": "Ricotta",
+   "serves": [
+    {
+     "name": "half a cup",
+     "g": 124.0
+    }
+   ]
+  },
+  {
+   "id": 172177,
+   "name": "Brie",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 25.0
+    }
+   ]
+  },
+  {
+   "id": 171251,
+   "name": "Swiss cheese",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 20.0
+    }
+   ]
+  },
+  {
+   "id": 171257,
+   "name": "Sour cream",
+   "serves": [
+    {
+     "name": "1 tablespoon",
+     "g": 20.0
+    }
+   ]
+  },
+  {
+   "id": 173180,
+   "name": "Whey protein powder",
+   "serves": [
+    {
+     "name": "1 scoop",
+     "g": 32.0
+    }
+   ]
+  },
+  {
+   "id": 168250,
+   "name": "Pork fillet, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 170636,
+   "name": "Beef, roast",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 173054,
+   "name": "Beef, scotch fillet, grilled",
+   "serves": [
+    {
+     "name": "1 steak",
+     "g": 200.0
+    }
+   ]
+  },
+  {
+   "id": 168635,
+   "name": "Beef, rump steak, grilled",
+   "serves": [
+    {
+     "name": "1 steak",
+     "g": 180.0
+    }
+   ]
+  },
+  {
+   "id": 173117,
+   "name": "Beef, eye fillet, grilled",
+   "serves": [
+    {
+     "name": "1 steak",
+     "g": 150.0
+    }
+   ]
+  },
+  {
+   "id": 172544,
+   "name": "Lamb mince, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 174383,
+   "name": "Lamb shoulder, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 173822,
+   "name": "Veal, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 172411,
+   "name": "Duck, roast, no skin",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 172376,
+   "name": "Chicken drumstick, cooked, no skin",
+   "serves": [
+    {
+     "name": "1 drumstick",
+     "g": 44.0
+    }
+   ]
+  },
+  {
+   "id": 173630,
+   "name": "Chicken wing, cooked, with skin",
+   "serves": [
+    {
+     "name": "1 wing",
+     "g": 34.0
+    }
+   ]
+  },
+  {
+   "id": 171117,
+   "name": "Chicken mince, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 171506,
+   "name": "Turkey mince, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 168627,
+   "name": "Beef liver, cooked",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 81.0
+    }
+   ]
+  },
+  {
+   "id": 171985,
+   "name": "Smoked salmon",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 50.0
+    }
+   ]
+  },
+  {
+   "id": 175175,
+   "name": "Salmon, pink, canned",
+   "serves": [
+    {
+     "name": "1 small can",
+     "g": 95.0
+    }
+   ]
+  },
+  {
+   "id": 175139,
+   "name": "Sardines, canned in oil",
+   "serves": [
+    {
+     "name": "1 can, drained",
+     "g": 80.0
+    }
+   ]
+  },
+  {
+   "id": 173718,
+   "name": "Trout, cooked",
+   "serves": [
+    {
+     "name": "1 fillet",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 173699,
+   "name": "Snapper, cooked",
+   "serves": [
+    {
+     "name": "1 fillet",
+     "g": 170.0
+    }
+   ]
+  },
+  {
+   "id": 174223,
+   "name": "Squid, raw",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 100.0
+    }
+   ]
+  },
+  {
+   "id": 174217,
+   "name": "Mussels, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 174219,
+   "name": "Oysters, raw",
+   "serves": [
+    {
+     "name": "6 oysters",
+     "g": 150.0
+    }
+   ]
+  },
+  {
+   "id": 174205,
+   "name": "Crab, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 135.0
+    }
+   ]
+  },
+  {
+   "id": 167742,
+   "name": "Scallops, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 173227,
+   "name": "Tea, black",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 250.0
+    }
+   ]
+  },
+  {
+   "id": 174815,
+   "name": "Spirits (gin, vodka, rum, whisky)",
+   "serves": [
+    {
+     "name": "1 nip",
+     "g": 28.0
+    }
+   ]
+  },
+  {
+   "id": 174831,
+   "name": "Coconut water",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 250.0
+    }
+   ]
+  },
+  {
+   "id": 746782,
+   "key": 900001,
+   "name": "Flat white, latte or cappuccino, full cream",
+   "serves": [
+    {
+     "name": "small, 180 mL milk",
+     "g": 185
+    },
+    {
+     "name": "regular, 240 mL milk",
+     "g": 247
+    },
+    {
+     "name": "large, 350 mL milk",
+     "g": 360
+    }
+   ]
+  },
+  {
+   "id": 746776,
+   "key": 900002,
+   "name": "Flat white, latte or cappuccino, skim",
+   "serves": [
+    {
+     "name": "small, 180 mL milk",
+     "g": 185
+    },
+    {
+     "name": "regular, 240 mL milk",
+     "g": 247
+    },
+    {
+     "name": "large, 350 mL milk",
+     "g": 360
     }
    ]
   }
