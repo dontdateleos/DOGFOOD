@@ -2,7 +2,7 @@ import SwiftUI
 import AppCore
 
 /* Train › Week: the week’s sessions as cards (PlanCard.swift), swiped side by side, today’s in the
-   middle. The days sit as a list under them (WeekList), which is where a day is changed or traded.
+   middle: the workout’s name, and a tap brings out what is in it. The days sit as a list under them (WeekList), which is where a day is changed or traded.
    The tab swipe keeps off the cards (AppModel.weekSwipe). */
 struct WeekCards: View {
     @Environment(AppModel.self) private var app
@@ -27,26 +27,33 @@ struct WeekCards: View {
         let today = app.day.today, n = week.cards.count
         return week.cards.enumerated().map { i, c in
             let said: String = voice("Session \(i + 1) of \(n)", c.day.capitalized, c.title, c.left, c.right, Self.spoken(c.state))
-            return PlanCardFace(id: String(i), label: c.date == today ? "Today \u{00B7} " + c.day : c.day, right: c.left, title: c.title,
-                                lines: c.lines, action: Self.action(c.state), foot: c.right, spoken: said, hint: "")
+            return PlanCardFace(id: String(i), label: Self.label(c, today: today), right: c.left, title: c.title,
+                                lines: c.lines, action: Self.action(c.state), foot: c.right, lifts: c.kind == "strength", folds: true, spoken: said, hint: "Shows what is in it")
         }
+    }
+
+    /// "TODAY · WED", "MON · DONE", "FRI".
+    private static func label(_ c: TrainWeek.Session, today: String) -> String {
+        if c.state == .done { return c.day + " \u{00B7} Done" }
+        if c.state == .missed { return c.day + " \u{00B7} Missed" }
+        return c.date == today ? "Today \u{00B7} " + c.day : c.day
     }
 
     private static func action(_ s: TrainWeek.Session.State) -> String {
         switch s {
-        case .done: return "Done"
+        case .done: return "Open"
         case .now: return "Start"
         case .ahead: return "Change"
-        case .missed: return "Missed"
+        case .missed: return "Change"
         }
     }
 
     private static func spoken(_ s: TrainWeek.Session.State) -> String {
         switch s {
-        case .done: return "done, opens it"
-        case .now: return "today, starts it"
-        case .ahead: return "planned, change the day"
-        case .missed: return "missed, change the day"
+        case .done: return "done"
+        case .now: return "today"
+        case .ahead: return "planned"
+        case .missed: return "missed"
         }
     }
 

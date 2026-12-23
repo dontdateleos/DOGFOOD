@@ -64,6 +64,13 @@ final class TapCheckTests: XCTestCase {
         let fri = app.buttons["week-fri"].firstMatch
         XCTAssertTrue(fri.waitForExistence(timeout: 8), "no days on Train's week")
         shot(app, "week")
+        // The card: its name alone, then a tap brings out its lifts.
+        let card = app.buttons["card-1"].firstMatch
+        XCTAssertFalse(card.label.contains("Back Squat"), "the week's card lists its lifts before a tap")
+        card.tap()
+        sleep(1)
+        shot(app, "week-card")
+        XCTAssertTrue(card.label.contains("Back Squat"), "a tap did not bring out the lifts")
         fri.tap()
         sleep(1)
         shot(app, "week-day")
