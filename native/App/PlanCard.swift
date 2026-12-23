@@ -64,6 +64,8 @@ struct PlanCardView<Extra: View>: View {
         .foregroundStyle(c.words)
         .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        // The card has lines of its own: the page's stop at its edge.
+        .aboveLines(corner: 22)
         .animation(.easeInOut(duration: 0.2), value: lit)
     }
 

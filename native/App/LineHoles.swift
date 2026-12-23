@@ -6,11 +6,17 @@ import SwiftUI
 @MainActor @Observable
 final class LineHoles {
     static let shared = LineHoles()
-    private(set) var frames: [UUID: CGRect] = [:]
-    func set(_ id: UUID, _ r: CGRect?) { if frames[id] != r { frames[id] = r } }
+    /// A shape's frame and its corners (nil: a pill).
+    struct Hole: Equatable { var frame: CGRect, corner: CGFloat? }
+    private(set) var frames: [UUID: Hole] = [:]
+    func set(_ id: UUID, _ r: CGRect?, corner: CGFloat? = nil) {
+        let h: Hole? = r.map { Hole(frame: $0, corner: corner) }
+        if frames[id] != h { frames[id] = h }
+    }
 }
 
 private struct AboveLines: ViewModifier {
+    let corner: CGFloat?
     /// A page kept built but out of sight has no buttons on screen.
     @Environment(\.tabHidden) private var hidden
     @State private var id = UUID()
@@ -19,9 +25,9 @@ private struct AboveLines: ViewModifier {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in
                 frame = r
-                if !hidden { LineHoles.shared.set(id, r) }
+                if !hidden { LineHoles.shared.set(id, r, corner: corner) }
             }
-            .onChange(of: hidden) { LineHoles.shared.set(id, hidden ? nil : frame) }
+            .onChange(of: hidden) { LineHoles.shared.set(id, hidden ? nil : frame, corner: corner) }
             .onDisappear { LineHoles.shared.set(id, nil) }
     }
 }
@@ -34,9 +40,10 @@ struct LineMask: View {
             let o = geo.frame(in: .global).origin
             Path { p in
                 p.addRect(CGRect(x: -200, y: -200, width: geo.size.width + 400, height: geo.size.height + 400))
-                for f in LineHoles.shared.frames.values where f.maxY > top && f.width > 0 {
+                for hole in LineHoles.shared.frames.values where hole.frame.maxY > top && hole.frame.width > 0 {
+                    let f = hole.frame
                     let r = CGRect(x: f.minX, y: max(f.minY, top), width: f.width, height: f.maxY - max(f.minY, top))
-                    let c = min(r.width, r.height) / 2
+                    let c = min(hole.corner ?? .infinity, min(r.width, r.height) / 2)
                     p.addRoundedRect(in: r.offsetBy(dx: -o.x, dy: -o.y), cornerSize: CGSize(width: c, height: c))
                 }
             }
@@ -48,5 +55,5 @@ struct LineMask: View {
 
 extension View {
     /// This filled shape hides the contour lines behind it.
-    func aboveLines() -> some View { modifier(AboveLines()) }
+    func aboveLines(corner: CGFloat? = nil) -> some View { modifier(AboveLines(corner: corner)) }
 }
