@@ -1,0 +1,12 @@
+# Foods to find next, most bought and most logged first (ABS sales by weight and energy; tracking apps' common
+# logs). "part seen" = some of the panel was seen on 2026-12-23, not enough to enter.
+Banana (part seen: woolworths.com.au 306510, no energy or protein) · Avocado (part seen: 792361, no carbs) · Beef mince,
+extra lean and lean (part seen: 577860, 672975, no carbs) · Milk, lite (part seen: 807385) and skim · Tuna in springwater
+(John West seen on the New Zealand site only) · Chicken thigh · Lamb chops, leg, mince · Beef steak, rump and scotch ·
+Pork chops · Sausages · Bacon · Ham · Kangaroo · Prawns · Tofu · Potato · Sweet potato · Carrot · Tomato · Broccoli ·
+Pumpkin · Spinach · Cucumber · Capsicum · Onion · Apple · Orange · Grapes · Berries · Kiwifruit · Mango · Watermelon ·
+Pasta · Noodles · Wraps · Crumpets · English muffins · Muesli · Corn flakes · Baked beans · Chickpeas · Lentils ·
+Almonds · Cashews · Olive oil · Butter · Margarine · Honey · Jam · Sugar · Tomato sauce · Mayonnaise · Cottage cheese ·
+Protein powder · Protein bars · Muesli bars · Cola · Cola, no sugar · Orange juice · Beer · Wine · Flat white · Latte ·
+Long black · Milk chocolate · Potato chips · Ice cream · Shapes · Hot chips · Meat pie · Sausage roll · Burger · Pizza ·
+Sushi roll · Pad thai · Fried rice · Banh mi

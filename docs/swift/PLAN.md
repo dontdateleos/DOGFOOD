@@ -983,3 +983,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   `Sync/supabase-6.sql`, NOT yet run). It needs its own privacy line, with the owner, before it ships. Not done: Swap
   exercise in the log sheet still offers library lifts only; figures for the new ones. Shots `addlift`,
   `addliftfind`, `howtomore`.
+- 2026-12-23 (our own food list, first entries): `tools/food/foods.txt`, checked by `node tools/food-build.mjs` (each
+  panel's energy against its own protein, carbs, fat and fibre, a source and a date on every line). What to find next
+  is in `tools/food/next.txt`. NOT in the app: `--write` makes `Resources/foods.json`, which turns food search back on;
+  do that once the list covers what people commonly eat (about 200), and re-check every figure against its source first.
