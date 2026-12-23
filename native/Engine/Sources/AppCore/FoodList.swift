@@ -80,7 +80,7 @@ public struct FoodList: Sendable {
     /// The foods matching what has been typed (two letters or more), best first: every typed word
     /// must start a word of the name (or of its other words); a name that starts with what was typed
     /// leads, the foods people log most before the rest, a common food whose other words hold it ("gin")
-    /// next to those; then the word itself before a longer one, shorter names before longer; then the list's own order.
+    /// next to those; then the word itself before a longer one, the common foods in our own order, shorter names before longer; then the list's own order.
     public func search(_ typed: String, limit: Int = 6) -> [Food] {
         let all = Self.words(typed), told = all.filter { !Self.small.contains($0) }
         let asked = told.isEmpty ? all : told, q = asked.map(Self.stem)
@@ -97,7 +97,7 @@ public struct FoodList: Sendable {
             let known = top && q.allSatisfy { t in w.also.contains { Self.stem($0) == t } }
             // The word itself before a longer one that only starts the same ("jelly", then jellyfish).
             let whole = q.allSatisfy { t in w.name.contains { Self.stem($0) == t } }
-            hits.append((leads ? (top ? 0 : 1) : known ? 1 : top ? 2 : 3, whole ? 0 : 1, food.name.count, i))
+            hits.append((leads ? (top && whole ? 0 : 1) : known ? 1 : top ? 2 : 3, whole ? 0 : 1, top ? 0 : food.name.count, i))
         }
         hits.sort { a, b in a.rank != b.rank ? a.rank < b.rank : a.whole != b.whole ? a.whole < b.whole : a.len != b.len ? a.len < b.len : a.at < b.at }
         return hits.prefix(limit).map { foods[$0.at] }

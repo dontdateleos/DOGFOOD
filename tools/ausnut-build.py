@@ -59,8 +59,8 @@ assert not missing, missing
 cnt = collections.Counter(x[1].lower() for x in foods)
 for x in foods:   # two foods that came out with one name keep the survey's own
     if cnt[x[1].lower()] > 1 and not x[8]: x[1] = x[9].replace(", not further defined", ", any kind")
-seen, out = set(), []
-for x in sorted(foods, key=lambda x: (-x[8], x[0])):
+seen, out, order = set(), [], {k: n for n, k in enumerate(ours)}   # ours come in the order of names.txt: search shows them so
+for x in sorted(foods, key=lambda x: (-x[8], order.get(str(x[0]), 0), x[0])):
     if x[1].lower() in seen: left += 1; continue
     seen.add(x[1].lower())
     o = {"id": x[0], "name": x[1], "kcal": x[2], "p": x[3], "c": x[4], "f": x[5], "serves": [{"name": n, "g": g} for n, g in x[6]]}

@@ -13,7 +13,7 @@
 17101004|Egg, fried, no added fat|eggs|
 17101006|Egg, poached|eggs|
 18301010|Chicken breast, cooked|grilled baked roast|100 g=100, 1 small breast=133, 1 medium breast=224
-18301009|Chicken breast, raw||
+18301009|Chicken breast, raw||1 medium breast=280, 1 small breast=166, 1 large breast=368
 18301023|Chicken thigh, cooked|grilled baked roast|
 18301022|Chicken thigh, raw||
 18101013|Beef mince, cooked|ground beef|1 serve=120

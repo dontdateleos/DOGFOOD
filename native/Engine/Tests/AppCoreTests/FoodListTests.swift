@@ -93,7 +93,10 @@ final class FoodListTests: XCTestCase {
         for f in l.foods { XCTAssertLessThanOrEqual(f.p + (f.c ?? 0) + (f.f ?? 0), 101, f.name) }
         for typed in ["banana", "chicken br", "avo", "flat white", "scotch", "greek yog", "oats", "salmon", "lamb", "coke", "meat pie", "kangaroo", "sushi", "weet bix", "yogurt", "hot chips"] { XCTAssertFalse(l.search(typed).isEmpty, typed) }
         XCTAssertEqual(l.search("banana").first?.name.hasPrefix("Banana"), true)
-        XCTAssertEqual(l.search("chicken breast").first?.name, "Chicken breast, raw")
+        XCTAssertEqual(l.search("chicken breast").first?.name, "Chicken breast, cooked")
+        XCTAssertEqual(l.search("chicken").first?.name, "Chicken breast, cooked")
+        XCTAssertEqual(l.search("flat white").first?.name, "Flat white, latte or cappuccino, full cream")
+        XCTAssertEqual(l.search("water").first?.name.hasPrefix("Water,"), true)
         XCTAssertEqual(l.search("coke").first?.name, "Cola")
         XCTAssertEqual(l.search("gin").first?.name, "Spirits")
         XCTAssertEqual(l.search("eggs").first?.name.hasPrefix("Egg,"), true)
