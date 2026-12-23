@@ -153,3 +153,33 @@
 13201006|Crackers, plain|jatz biscuit savoury|1 cracker=3.5, 6 crackers=21
 19802002|Flavoured milk, lite|chocolate iced|1 small carton=265, 1 carton, 500 mL=530
 19801001|Flavoured milk, full cream|chocolate iced|1 small carton=265, 1 carton, 500 mL=530
+11103001|Iced tea|ice peach lemon lipton|1 can, 375 mL=390, 1 bottle, 500 mL=520, 1 cup=260
+11103002|Iced tea, no sugar|ice peach lemon lipton diet zero|1 can, 375 mL=375, 1 bottle, 500 mL=500, 1 cup=250
+18302021|Turkey mince, cooked|ground|1 serve=120
+18302020|Turkey mince, raw|ground|1 serve=125
+18301007|Barbecue chicken, with skin|bbq rotisserie roast charcoal|1 breast=227, 1 drumstick=88
+18301008|Barbecue chicken, no skin|bbq rotisserie roast charcoal|1 breast=196, 1 thigh=111, 1 drumstick=76
+18301032|Chicken wings, cooked|buffalo grilled baked|1 wing=57, 6 wings=342
+18905003|Chicken wings, crumbed|buffalo fried battered|1 wing=71, 6 wings=426
+18103046|Pork ribs, marinated|spare bbq|1 rib=50, 6 ribs=300
+18101026|Beef ribs, marinated|bbq|1 rib=49
+24802012|Spring onion|scallion shallot green|1 spring onion=15
+24705006|Capsicum|bell pepper|1 small=201, 1 medium=261, 1 large=328
+28301002|Muesli bar|granola snack|1 bar=35
+28301003|Muesli bar, choc chip|granola snack chocolate|1 bar=35
+28301004|Muesli bar, fruit and nut|granola snack|1 bar=35
+24102012|Gems, potato, baked|tater tots royals|1 gem=7.5, 10 gems=75
+24102013|Gems, potato, fried|tater tots royals|1 gem=7.5, 10 gems=75
+11209006|Creamer, powder|coffee whitener|1 teaspoon=2
+19406001|Cheese slices, processed|american singles cheddar|1 slice=21
+27201001|Jam, berry|jelly strawberry raspberry|1 tablespoon=28, 1 teaspoon=7
+27301002|Jelly|jello|1 small tub=125, 1 cup=280
+13105002|Choc chip biscuit|cookie chocolate|1 small=12, 1 regular=17, 1 jumbo=140
+19501009|Ice cream, vanilla||1 scoop=66, 1 single cup=127
+13301003|Chocolate cake, iced||1 cupcake=75
+11301002|Apple juice||1 cup=263, 1 small bottle=368
+11301017|Orange juice|oj|1 cup=263, 1 small bottle=368
+24905011|Garden salad, no dressing|green side|1 bowl=220
+24906002|Caesar salad, no dressing|cesar|1 bowl=220
+11601003|Soft drink, fruit flavoured|lemonade sprite fanta solo orange lemon squash|1 can, 375 mL=390, 1 bottle, 600 mL=624, 1 cup=260
+11602003|Soft drink, fruit flavoured, no sugar|lemonade sprite fanta solo orange lemon diet zero|1 can, 375 mL=375, 1 bottle, 600 mL=600, 1 cup=250

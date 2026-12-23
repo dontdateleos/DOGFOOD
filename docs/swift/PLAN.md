@@ -1002,3 +1002,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   foods, spices and entries whose parts do not make their energy are left out. The credit is on the About page
   (`FoodList.credit`): keep it while the list is in the app. AFCD (the composition database) is NOT used: it is
   share-alike.
+- 2026-12-23: food search knows names from elsewhere (bell pepper, scallion, ground beef, iced tea, lemonade) and puts the
+  word itself before a longer one. An American list is for a US launch only: its own file, shown there only. The
+  owner chose not to add AFCD.

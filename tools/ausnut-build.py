@@ -25,7 +25,7 @@ FIRST = {"medium": 0, "regular": 0, "regular/large": 1, "": 0, "small": 2, "larg
 MEAT = re.compile(r"beef|veal|lamb|mutton|pork|chicken|poultry|fish|crustacea|mollusc|meat|kangaroo|offal|liver|kidney|sausages|ham|bacon", re.I)
 SOLID = re.compile(r"^cakes|slices|bread|pastry|biscuit|scone|muffin|pancake|confectionery|chocolate|bars|doughnut", re.I)
 PLAIN = {"original", "green", "black", "blacks", "white", "large", "small", "single", "golden", "juice", "dairy", "country", "loaf", "circle", "daily", "mini", "light", "lite", "classic", "family", "with", "natural", "pack", "other", "homebrand", "brand"}
-ALSO = {"yoghurt": "yogurt", "prawn": "shrimp", "capsicum": "pepper", "zucchini": "courgette", "coriander": "cilantro", "eggplant": "aubergine", "rocket": "arugula", "porridge": "oatmeal"}
+ALSO = {"yoghurt": "yogurt", "prawn": "shrimp", "capsicum": "bell pepper", "onion, spring": "scallion", "mince": "ground", "biscuit, sweet": "cookie", "zucchini": "courgette", "coriander": "cilantro", "eggplant": "aubergine", "rocket": "arugula", "porridge": "oatmeal"}
 def serves(ms, group):
     out, seen, brands = [], set(), set()
     dens = next((g for q, a, b, c, d, g in ms if a.strip() == "density"), None)

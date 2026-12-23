@@ -98,6 +98,13 @@ final class FoodListTests: XCTestCase {
         XCTAssertEqual(l.search("gin").first?.name, "Spirits")
         XCTAssertEqual(l.search("eggs").first?.name.hasPrefix("Egg,"), true)
         XCTAssertFalse(l.search("almonds").isEmpty)
+        // Names from elsewhere, and a word that only starts the same comes after the word itself.
+        XCTAssertEqual(l.search("bell pepper").first?.name, "Capsicum")
+        XCTAssertEqual(l.search("jelly").first?.name, "Jelly")
+        XCTAssertTrue(l.search("ribs").allSatisfy { $0.name.lowercased().contains("rib") })
+        XCTAssertFalse(l.search("peas").contains { $0.name.hasPrefix("Peach") })
+        XCTAssertFalse(l.search("lemonade").isEmpty)
+        XCTAssertFalse(l.search("tater tots").isEmpty)
         XCTAssertFalse(l.search("fish and chips").isEmpty)
         // Carbs are without fibre, as on Australian labels.
         XCTAssertLessThan(try XCTUnwrap(l.search("oats, rolled").first?.c), 62)

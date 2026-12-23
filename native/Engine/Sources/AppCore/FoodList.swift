@@ -80,21 +80,26 @@ public struct FoodList: Sendable {
     /// The foods matching what has been typed (two letters or more), best first: every typed word
     /// must start a word of the name (or of its other words); a name that starts with what was typed
     /// leads, the foods people log most before the rest, a common food whose other words hold it ("gin")
-    /// next to those; then shorter names before longer; then the list's own order.
+    /// next to those; then the word itself before a longer one, shorter names before longer; then the list's own order.
     public func search(_ typed: String, limit: Int = 6) -> [Food] {
         let all = Self.words(typed), told = all.filter { !Self.small.contains($0) }
-        let q = (told.isEmpty ? all : told).map(Self.stem)
+        let asked = told.isEmpty ? all : told, q = asked.map(Self.stem)
+        // A short plural is that word and no longer one: "peas" is not peach, "ribs" is not Ribena.
+        let exact = Set(q.indices.filter { q[$0] != asked[$0] && q[$0].count <= 3 }.map { q[$0] })
+        func has(_ words: [String], _ t: String) -> Bool { words.contains { exact.contains(t) ? Self.stem($0) == t : $0.hasPrefix(t) } }
         guard typed.trimmingCharacters(in: .whitespaces).count >= 2, !q.isEmpty else { return [] }
-        var hits: [(rank: Int, len: Int, at: Int)] = []
+        var hits: [(rank: Int, whole: Int, len: Int, at: Int)] = []
         for (i, food) in foods.enumerated() {
             let w = words[i]
-            guard q.allSatisfy({ t in w.name.contains { $0.hasPrefix(t) } || w.also.contains { $0.hasPrefix(t) } }) else { continue }
-            let leads = w.name.first.map { $0.hasPrefix(q[0]) } ?? false
+            guard q.allSatisfy({ t in has(w.name, t) || has(w.also, t) }) else { continue }
+            let leads = has(Array(w.name.prefix(1)), q[0])
             let top = food.top == true
             let known = top && q.allSatisfy { t in w.also.contains { Self.stem($0) == t } }
-            hits.append((leads ? (top ? 0 : 1) : known ? 1 : top ? 2 : 3, food.name.count, i))
+            // The word itself before a longer one that only starts the same ("jelly", then jellyfish).
+            let whole = q.allSatisfy { t in w.name.contains { Self.stem($0) == t } }
+            hits.append((leads ? (top ? 0 : 1) : known ? 1 : top ? 2 : 3, whole ? 0 : 1, food.name.count, i))
         }
-        hits.sort { a, b in a.rank != b.rank ? a.rank < b.rank : a.len != b.len ? a.len < b.len : a.at < b.at }
+        hits.sort { a, b in a.rank != b.rank ? a.rank < b.rank : a.whole != b.whole ? a.whole < b.whole : a.len != b.len ? a.len < b.len : a.at < b.at }
         return hits.prefix(limit).map { foods[$0.at] }
     }
 
