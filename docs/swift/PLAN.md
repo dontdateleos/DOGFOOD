@@ -960,3 +960,9 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   privacy policy needs a line in section 6 before this ships; the wording is with the owner. Second half, not
   built: reading the common names, finding them (USDA, makers' labels), the owner's weekly approval, and a list
   the app can refresh without a new build.
+- 2026-12-23 (the owner approved the wording and asked for a small Beta line on Nutrition): section 6 of the privacy
+  policy has the "Food names" paragraph in both copies (docs/privacy.html and `SettingsScreen` legal text), now
+  dated Effective 23 December 2026. The studio site's copy of the policy is built from docs/privacy.html: do not
+  deploy that page from this branch until the build that has the switch ships. Fuel › Nutrition ends with a
+  "Food search · Beta" row (`FuelView.foodBeta`): tapped, it says what the list is and shows the same Help grow the
+  food list switch as Settings › Backup & data.
