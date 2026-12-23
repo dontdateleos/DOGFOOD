@@ -3,7 +3,7 @@ import Engine
 
 /* MORE EXERCISES, for logging and looking up (the owner's ask, 2026-12-23): the ones people do that
    the plan's library does not have, with how-to in our own words, and lift by lift how-to for the
-   library's main ones (tools/exercises/*.txt; tools/exercises-build.mjs makes the app's
+   library's main ones (the lists in tools/exercises; tools/exercises-build.mjs makes the app's
    Resources/exercises.json). The planner never sees these: a plan is still drawn from the library
    alone, so adding one here changes nobody's plan. */
 public struct ExerciseCatalog {
@@ -26,7 +26,7 @@ public struct ExerciseCatalog {
     public init() { items = []; cues = [:]; byName = [:] }
     /// From the app's exercises.json; an unreadable file adds nothing.
     public init(json: Data) {
-        guard let f = try? JSONDecoder().decode(File.self, from: json) else { self.init(); return }
+        let f = (try? JSONDecoder().decode(File.self, from: json)) ?? File(exercises: [], cues: [:])
         items = f.exercises; cues = f.cues
         var by: [String: Int] = [:]
         for (i, x) in f.exercises.enumerated() { for n in [x.name] + x.aliases where by[LibraryGuess.norm(n)] == nil { by[LibraryGuess.norm(n)] = i } }
