@@ -1,0 +1,3 @@
+# Packaged foods, per 100 g (or 100 mL), read off the nutrition panel on the pack (a photo from the owner or a tester);
+# carbs are as printed, without fibre. Never copied from a website.
+# name | kJ | protein | carbs | fat | fibre (blank if not on the panel) | serve=grams, serve=grams | who photographed it | date

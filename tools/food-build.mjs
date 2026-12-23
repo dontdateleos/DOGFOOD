@@ -1,10 +1,12 @@
-// Checks tools/food/foods.txt (our own list) and, with --write, makes native/App/Resources/foods.json.
-// Until that file is in the app, food search and everything about it stays hidden.
-//   node tools/food-build.mjs            check every line
-//   node tools/food-build.mjs --write    and write the app's file
+// Makes native/App/Resources/foods.json, Fuel's food list, from tools/food/usda.json (fresh foods and basics, public
+// domain; tools/food-seed.mjs builds it) and tools/food/packs.txt (packaged foods, read off the pack).
+//   node tools/food-build.mjs            check every pack line and that the app's file is current
+//   node tools/food-build.mjs --write    write the app's file
 import { readFileSync, writeFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname, bad = [], out = [], names = new Set();
-for (const line of readFileSync(root + "tools/food/foods.txt", "utf8").split("\n")) {
+for (const f of JSON.parse(readFileSync(root + "tools/food/usda.json", "utf8")).foods) { out.push({ id: f.id, name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, serves: f.serves }); names.add(f.name.toLowerCase()); }
+const basics = out.length;
+for (const line of readFileSync(root + "tools/food/packs.txt", "utf8").split("\n")) {
   if (!line.trim() || line.startsWith("#")) continue;
   const r = line.split("|").map(s => s.trim()), [name, kj, p, c, f, fib, serves, where, seen] = r;
   if (r.length !== 9) { bad.push(`${name}: ${r.length} columns`); continue; }
@@ -18,7 +20,10 @@ for (const line of readFileSync(root + "tools/food/foods.txt", "utf8").split("\n
   if (!where || !/^\d{4}-\d\d-\d\d$/.test(seen)) bad.push(`${name}: no source or date`);
   const s = serves.split(",").map(x => { const [n, g] = x.split("="); return { name: (n || "").trim(), g: Number(g) }; });
   if (s.some(x => !x.name || !(x.g > 0))) bad.push(`${name}: serves`);
-  out.push({ id: out.length + 1, name, kcal: Math.round(KJ / 4.184), p: P, c: C, f: F, serves: s }); }
+  out.push({ id: 800000000 + out.length - basics + 1, name, kcal: Math.round(KJ / 4.184), p: P, c: C, f: F, serves: s }); }
 if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
-if (process.argv.includes("--write")) writeFileSync(root + "native/App/Resources/foods.json", JSON.stringify({ foods: out }) + "\n");
-console.log(`${out.length} foods, all sums within 8%`);
+const json = JSON.stringify({ foods: out }) + "\n", path = root + "native/App/Resources/foods.json";
+if (process.argv.includes("--write")) writeFileSync(path, json);
+else { let now = ""; try { now = readFileSync(path, "utf8"); } catch {}
+  if (now !== json) { console.error("foods.json is out of date: node tools/food-build.mjs --write"); process.exit(1); } }
+console.log(`${basics} fresh foods and basics, ${out.length - basics} from packs, ${json.length} bytes`);

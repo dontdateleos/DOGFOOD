@@ -987,3 +987,9 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   panel's energy against its own protein, carbs, fat and fibre, a source and a date on every line). What to find next
   is in `tools/food/next.txt`. NOT in the app: `--write` makes `Resources/foods.json`, which turns food search back on;
   do that once the list covers what people commonly eat (about 200), and re-check every figure against its source first.
+- 2026-12-23 (the owner: "build the fresh and basics"): food search is back with 218 fresh foods and basics from USDA
+  FoodData Central (public domain), fibre taken out of the carbs to match Australian labels, milky coffees counted as
+  their milk. `picks.json` -> `[food-build]` -> `tools/food/usda.json` -> `node tools/food-build.mjs --write` ->
+  `Resources/foods.json`. Packaged foods are read off the pack (photos) into `tools/food/packs.txt`, never copied from a
+  website: shop and maker sites limit commercial use, so the 63 collected earlier are set aside unused
+  (`web-panels-not-used.txt`). Idea, not started: photograph a panel in the app and save the food.

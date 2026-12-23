@@ -1,3 +1,5 @@
+# NOT USED. Collected from shop and makers' websites on 2026-12-23; those sites' terms limit commercial use, so
+# none of this goes in the app. Panels read off a pack go in packs.txt instead, in the same columns.
 # Our own food list. One food a line, per 100 g (or 100 mL), copied from the maker's or supermarket's Australian
 # nutrition panel; carbs are without fibre, as Australian labels have them. Only a food whose whole panel was seen goes in.
 # name | kJ | protein | carbs | fat | fibre (blank if not on the panel) | serve=grams, serve=grams | where | seen

@@ -1,0 +1,3773 @@
+{
+"source": "USDA FoodData Central (public domain)",
+"files": [
+"https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip",
+"https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip"
+],
+"foods": [
+{
+"id": 2346396,
+"name": "Oats, rolled",
+"kcal": 379,
+"p": 13.5,
+"c": 58.3,
+"f": 5.9,
+"serves": [
+{
+"name": "½ cup",
+"g": 40
+},
+{
+"name": "1 cup",
+"g": 80
+}
+],
+"fibre": 10.4,
+"usda": "Oats, whole grain, rolled, old fashioned"
+},
+{
+"id": 173905,
+"name": "Porridge, made with water",
+"kcal": 71,
+"p": 2.5,
+"c": 10.3,
+"f": 1.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 234
+}
+],
+"fibre": 1.7,
+"usda": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt"
+},
+{
+"id": 174924,
+"name": "Bread, white",
+"kcal": 266,
+"p": 8.9,
+"c": 46.7,
+"f": 3.3,
+"serves": [
+{
+"name": "1 slice",
+"g": 29
+}
+],
+"fibre": 2.7,
+"usda": "Bread, white, commercially prepared (includes soft bread crumbs)"
+},
+{
+"id": 172688,
+"name": "Bread, wholemeal",
+"kcal": 252,
+"p": 12.4,
+"c": 36.7,
+"f": 3.5,
+"serves": [
+{
+"name": "1 slice",
+"g": 32
+}
+],
+"fibre": 6,
+"usda": "Bread, whole-wheat, commercially prepared"
+},
+{
+"id": 172675,
+"name": "Bread, sourdough",
+"kcal": 272,
+"p": 10.8,
+"c": 49.7,
+"f": 2.4,
+"serves": [
+{
+"name": "1 slice",
+"g": 50
+}
+],
+"fibre": 2.2,
+"usda": "Bread, french or vienna (includes sourdough)"
+},
+{
+"id": 168013,
+"name": "Bread, multigrain",
+"kcal": 265,
+"p": 13.4,
+"c": 35.9,
+"f": 4.2,
+"serves": [
+{
+"name": "1 slice large",
+"g": 41
+},
+{
+"name": "1 slice regular",
+"g": 26
+}
+],
+"fibre": 7.4,
+"usda": "Bread, multi-grain (includes whole-grain)"
+},
+{
+"id": 167535,
+"name": "Wrap, flour tortilla",
+"kcal": 297,
+"p": 8,
+"c": 46.9,
+"f": 7.6,
+"serves": [
+{
+"name": "1 tortilla",
+"g": 49
+}
+],
+"fibre": 2.4,
+"usda": "Tortillas, ready-to-bake or -fry, flour, shelf stable"
+},
+{
+"id": 174899,
+"name": "Bagel",
+"kcal": 264,
+"p": 10.6,
+"c": 50.8,
+"f": 1.3,
+"serves": [
+{
+"name": "1 bagel",
+"g": 105
+}
+],
+"fibre": 1.6,
+"usda": "Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)"
+},
+{
+"id": 174994,
+"name": "English muffin",
+"kcal": 227,
+"p": 8.9,
+"c": 40.7,
+"f": 1.7,
+"serves": [
+{
+"name": "1 muffin",
+"g": 57
+}
+],
+"fibre": 3.5,
+"usda": "Muffins, English, plain, enriched, with ca prop (includes sourdough)"
+},
+{
+"id": 168878,
+"name": "Rice, white, cooked",
+"kcal": 130,
+"p": 2.7,
+"c": 27.8,
+"f": 0.3,
+"serves": [
+{
+"name": "1 cup",
+"g": 158
+},
+{
+"name": "½ cup",
+"g": 79
+}
+],
+"fibre": 0.4,
+"usda": "Rice, white, long-grain, regular, enriched, cooked"
+},
+{
+"id": 169704,
+"name": "Rice, brown, cooked",
+"kcal": 123,
+"p": 2.7,
+"c": 24,
+"f": 1,
+"serves": [
+{
+"name": "1 cup",
+"g": 202
+}
+],
+"fibre": 1.6,
+"usda": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+},
+{
+"id": 169751,
+"name": "Pasta, cooked",
+"kcal": 157,
+"p": 5.8,
+"c": 28.8,
+"f": 0.9,
+"serves": [
+{
+"name": "1 cup rotini",
+"g": 107
+},
+{
+"name": "1 cup shells",
+"g": 105
+},
+{
+"name": "1 cup penne",
+"g": 107
+}
+],
+"fibre": 1.8,
+"usda": "Pasta, cooked, enriched, with added salt"
+},
+{
+"id": 169732,
+"name": "Noodles, egg, cooked",
+"kcal": 138,
+"p": 4.5,
+"c": 24,
+"f": 2.1,
+"serves": [
+{
+"name": "1 cup",
+"g": 160
+}
+],
+"fibre": 1.2,
+"usda": "Noodles, egg, enriched, cooked"
+},
+{
+"id": 168917,
+"name": "Quinoa, cooked",
+"kcal": 120,
+"p": 4.4,
+"c": 18.5,
+"f": 1.9,
+"serves": [
+{
+"name": "1 cup",
+"g": 185
+}
+],
+"fibre": 2.8,
+"usda": "Quinoa, cooked"
+},
+{
+"id": 169700,
+"name": "Couscous, cooked",
+"kcal": 112,
+"p": 3.8,
+"c": 21.8,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup, cooked",
+"g": 157
+}
+],
+"fibre": 1.4,
+"usda": "Couscous, cooked"
+},
+{
+"id": 170114,
+"name": "Potato, boiled",
+"kcal": 87,
+"p": 1.9,
+"c": 18.1,
+"f": 0.1,
+"serves": [
+{
+"name": "½ cup",
+"g": 78
+},
+{
+"name": "1 potato",
+"g": 136
+}
+],
+"fibre": 2,
+"usda": "Potatoes, boiled, cooked in skin, flesh, with salt"
+},
+{
+"id": 170435,
+"name": "Potato, baked",
+"kcal": 87,
+"p": 2.3,
+"c": 17.8,
+"f": 0.2,
+"serves": [
+{
+"name": "1 medium",
+"g": 173
+},
+{
+"name": "1 large",
+"g": 299
+}
+],
+"fibre": 1.8,
+"usda": "Potatoes, red, flesh and skin, baked"
+},
+{
+"id": 168483,
+"name": "Sweet potato, baked",
+"kcal": 90,
+"p": 2,
+"c": 17.4,
+"f": 0.2,
+"serves": [
+{
+"name": "1 large",
+"g": 180
+},
+{
+"name": "1 small",
+"g": 60
+},
+{
+"name": "1 cup",
+"g": 200
+}
+],
+"fibre": 3.3,
+"usda": "Sweet potato, cooked, baked in skin, flesh, without salt"
+},
+{
+"id": 170698,
+"name": "Hot chips",
+"kcal": 312,
+"p": 3.4,
+"c": 37.6,
+"f": 14.7,
+"serves": [
+{
+"name": "small serve",
+"g": 71
+},
+{
+"name": "medium serve",
+"g": 117
+},
+{
+"name": "large serve",
+"g": 154
+}
+],
+"fibre": 3.8,
+"usda": "Fast foods, potato, french fried in vegetable oil"
+},
+{
+"id": 171287,
+"name": "Egg, whole",
+"kcal": 143,
+"p": 12.6,
+"c": 0.7,
+"f": 9.5,
+"serves": [
+{
+"name": "1 large",
+"g": 50
+}
+],
+"fibre": 0,
+"usda": "Egg, whole, raw, fresh"
+},
+{
+"id": 173424,
+"name": "Egg, boiled",
+"kcal": 155,
+"p": 12.6,
+"c": 1.1,
+"f": 10.6,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 8.5
+},
+{
+"name": "1 large",
+"g": 50
+}
+],
+"fibre": 0,
+"usda": "Egg, whole, cooked, hard-boiled"
+},
+{
+"id": 173423,
+"name": "Egg, fried",
+"kcal": 196,
+"p": 13.6,
+"c": 0.8,
+"f": 14.8,
+"serves": [
+{
+"name": "1 large",
+"g": 46
+}
+],
+"fibre": 0,
+"usda": "Egg, whole, cooked, fried"
+},
+{
+"id": 172187,
+"name": "Egg, scrambled",
+"kcal": 149,
+"p": 10,
+"c": 1.6,
+"f": 11,
+"serves": [
+{
+"name": "1 cup",
+"g": 220
+},
+{
+"name": "1 large",
+"g": 61
+},
+{
+"name": "1 tbsp",
+"g": 13.7
+}
+],
+"fibre": 0,
+"usda": "Egg, whole, cooked, scrambled"
+},
+{
+"id": 172183,
+"name": "Egg white",
+"kcal": 52,
+"p": 10.9,
+"c": 0.7,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 243
+},
+{
+"name": "1 large",
+"g": 33
+}
+],
+"fibre": 0,
+"usda": "Egg, white, raw, fresh"
+},
+{
+"id": 171477,
+"name": "Chicken breast, cooked",
+"kcal": 165,
+"p": 31,
+"c": 0,
+"f": 3.6,
+"serves": [
+{
+"name": "1 breast",
+"g": 170
+},
+{
+"name": "palm-size piece",
+"g": 100
+}
+],
+"fibre": 0,
+"usda": "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
+},
+{
+"id": 172388,
+"name": "Chicken thigh, cooked",
+"kcal": 179,
+"p": 24.8,
+"c": 0,
+"f": 8.2,
+"serves": [
+{
+"name": "1 thigh with skin",
+"g": 137
+},
+{
+"name": "1 thigh without skin",
+"g": 116
+}
+],
+"fibre": 0,
+"usda": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted"
+},
+{
+"id": 173635,
+"name": "Chicken, roast, with skin",
+"kcal": 223,
+"p": 24,
+"c": 0,
+"f": 13.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 125
+}
+],
+"fibre": 0,
+"usda": "Chicken, roasting, meat and skin, cooked, roasted"
+},
+{
+"id": 174034,
+"name": "Beef mince, cooked",
+"kcal": 256,
+"p": 27.7,
+"c": 0,
+"f": 15.3,
+"serves": [
+{
+"name": "1 serve",
+"g": 125
+}
+],
+"fibre": 0,
+"usda": "Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned"
+},
+{
+"id": 174028,
+"name": "Beef mince, lean, cooked",
+"kcal": 193,
+"p": 29.2,
+"c": 0,
+"f": 7.6,
+"serves": [
+{
+"name": "1 serve",
+"g": 125
+}
+],
+"fibre": 0,
+"usda": "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
+},
+{
+"id": 172171,
+"name": "Beef steak, grilled",
+"kcal": 189,
+"p": 28.2,
+"c": 1.1,
+"f": 8,
+"serves": [
+{
+"name": "1 steak",
+"g": 165
+}
+],
+"fibre": 0,
+"usda": "Beef, loin, top sirloin cap steak, boneless, separable lean only, trimmed to 1/8\" fat, choice, cooked, grilled"
+},
+{
+"id": 174457,
+"name": "Lamb chop, grilled",
+"kcal": 208,
+"p": 27.4,
+"c": 0.4,
+"f": 10.7,
+"serves": [
+{
+"name": "1 chop",
+"g": 60
+}
+],
+"fibre": 0,
+"usda": "Lamb, New Zealand, imported, loin chop, separable lean only, cooked, fast fried"
+},
+{
+"id": 172487,
+"name": "Lamb, roast leg",
+"kcal": 180,
+"p": 28.2,
+"c": 0,
+"f": 6.7,
+"serves": [
+{
+"name": "1 serve",
+"g": 125
+}
+],
+"fibre": 0,
+"usda": "Lamb, leg, shank half, separable lean only, trimmed to 1/4\" fat, choice, cooked, roasted"
+},
+{
+"id": 168235,
+"name": "Pork chop, cooked",
+"kcal": 222,
+"p": 28,
+"c": 0,
+"f": 11.3,
+"serves": [
+{
+"name": "1 chop",
+"g": 206
+}
+],
+"fibre": 0,
+"usda": "Pork, fresh, loin, blade (chops), bone-in, separable lean only, cooked, braised"
+},
+{
+"id": 167914,
+"name": "Bacon, cooked",
+"kcal": 548,
+"p": 35.7,
+"c": 1.4,
+"f": 43.3,
+"serves": [
+{
+"name": "1 slice cooked",
+"g": 8.1
+}
+],
+"fibre": 0,
+"usda": "Pork, cured, bacon, cooked, baked"
+},
+{
+"id": 173864,
+"name": "Ham, sliced",
+"kcal": 164,
+"p": 16.6,
+"c": 2.3,
+"f": 8.8,
+"serves": [
+{
+"name": "1 slice",
+"g": 28
+},
+{
+"name": "56 grams 1 serving",
+"g": 56
+}
+],
+"fibre": 1.3,
+"usda": "Ham, sliced, regular (approximately 11% fat)"
+},
+{
+"id": 174618,
+"name": "Sausage, beef, cooked",
+"kcal": 332,
+"p": 18.2,
+"c": 0.4,
+"f": 28,
+"serves": [
+{
+"name": "1 serve",
+"g": 43
+}
+],
+"fibre": 0,
+"usda": "Sausage, beef, fresh, cooked"
+},
+{
+"id": 174578,
+"name": "Sausage, pork, cooked",
+"kcal": 325,
+"p": 18.5,
+"c": 1.4,
+"f": 27.2,
+"serves": [
+{
+"name": "1 patty",
+"g": 27
+},
+{
+"name": "1 link",
+"g": 23
+},
+{
+"name": "1 serve",
+"g": 48
+}
+],
+"fibre": 0,
+"usda": "Pork sausage, link/patty, cooked, pan-fried"
+},
+{
+"id": 171496,
+"name": "Turkey breast, cooked",
+"kcal": 147,
+"p": 30.1,
+"c": 0,
+"f": 2.1,
+"serves": [
+{
+"name": "1 breast",
+"g": 1413
+}
+],
+"fibre": 0,
+"usda": "Turkey, whole, breast, meat only, cooked, roasted"
+},
+{
+"id": 175168,
+"name": "Salmon, cooked",
+"kcal": 206,
+"p": 22.1,
+"c": 0,
+"f": 12.4,
+"serves": [
+{
+"name": "1 fillet",
+"g": 150
+}
+],
+"fibre": 0,
+"usda": "Fish, salmon, Atlantic, farmed, cooked, dry heat"
+},
+{
+"id": 334194,
+"name": "Tuna, canned in water",
+"kcal": 90,
+"p": 19,
+"c": 0.1,
+"f": 0.9,
+"serves": [
+{
+"name": "1 total can contents",
+"g": 142
+},
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": null,
+"usda": "Fish, tuna, light, canned in water, drained solids"
+},
+{
+"id": 173708,
+"name": "Tuna, canned in oil",
+"kcal": 198,
+"p": 29.1,
+"c": 0,
+"f": 8.2,
+"serves": [
+{
+"name": "1 can",
+"g": 171
+}
+],
+"fibre": 0,
+"usda": "Fish, tuna, light, canned in oil, drained solids"
+},
+{
+"id": 175178,
+"name": "White fish, cooked",
+"kcal": 84,
+"p": 20.4,
+"c": 0,
+"f": 0.3,
+"serves": [
+{
+"name": "1 fillet",
+"g": 150
+}
+],
+"fibre": null,
+"usda": "Fish, cod, Pacific, cooked"
+},
+{
+"id": 175180,
+"name": "Prawns, cooked",
+"kcal": 99,
+"p": 24,
+"c": 0.2,
+"f": 0.3,
+"serves": [
+{
+"name": "1 serve",
+"g": 100
+}
+],
+"fibre": null,
+"usda": "Crustaceans, shrimp, cooked"
+},
+{
+"id": 172475,
+"name": "Tofu, firm",
+"kcal": 144,
+"p": 17.3,
+"c": 0.5,
+"f": 8.7,
+"serves": [
+{
+"name": "½ cup",
+"g": 126
+}
+],
+"fibre": 2.3,
+"usda": "Tofu, raw, firm, prepared with calcium sulfate"
+},
+{
+"id": 175254,
+"name": "Lentils, cooked",
+"kcal": 114,
+"p": 9,
+"c": 11.6,
+"f": 0.4,
+"serves": [
+{
+"name": "1 cup",
+"g": 198
+}
+],
+"fibre": 7.9,
+"usda": "Lentils, mature seeds, cooked, boiled, with salt"
+},
+{
+"id": 173799,
+"name": "Chickpeas, cooked",
+"kcal": 164,
+"p": 8.9,
+"c": 19.8,
+"f": 2.6,
+"serves": [
+{
+"name": "1 cup",
+"g": 164
+}
+],
+"fibre": 7.6,
+"usda": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, with salt"
+},
+{
+"id": 175237,
+"name": "Black beans, cooked",
+"kcal": 132,
+"p": 8.9,
+"c": 15,
+"f": 0.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 172
+}
+],
+"fibre": 8.7,
+"usda": "Beans, black, mature seeds, cooked, boiled, with salt"
+},
+{
+"id": 175242,
+"name": "Kidney beans, cooked",
+"kcal": 127,
+"p": 8.7,
+"c": 15.4,
+"f": 0.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 177
+}
+],
+"fibre": 7.4,
+"usda": "Beans, kidney, red, mature seeds, cooked, boiled, with salt"
+},
+{
+"id": 321358,
+"name": "Hummus",
+"kcal": 229,
+"p": 7.4,
+"c": 9.5,
+"f": 17.1,
+"serves": [
+{
+"name": "2 tbsp",
+"g": 33.9
+},
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": 5.4,
+"usda": "Hummus, commercial"
+},
+{
+"id": 746782,
+"name": "Milk, full cream",
+"kcal": 60,
+"p": 3.3,
+"c": 4.6,
+"f": 3.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 249
+}
+],
+"fibre": null,
+"usda": "Milk, whole, 3.25% milkfat, with added vitamin D"
+},
+{
+"id": 746778,
+"name": "Milk, reduced fat",
+"kcal": 50,
+"p": 3.4,
+"c": 4.9,
+"f": 1.9,
+"serves": [
+{
+"name": "1 cup",
+"g": 245
+}
+],
+"fibre": null,
+"usda": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+},
+{
+"id": 746776,
+"name": "Milk, skim",
+"kcal": 34,
+"p": 3.4,
+"c": 4.9,
+"f": 0.1,
+"serves": [
+{
+"name": "1 cup",
+"g": 246
+}
+],
+"fibre": null,
+"usda": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)"
+},
+{
+"id": 172446,
+"name": "Soy milk",
+"kcal": 54,
+"p": 3.3,
+"c": 5.7,
+"f": 1.8,
+"serves": [
+{
+"name": "1 cup",
+"g": 243
+}
+],
+"fibre": 0.6,
+"usda": "Soymilk, original and vanilla, unfortified"
+},
+{
+"id": 1999631,
+"name": "Almond milk, unsweetened",
+"kcal": 15,
+"p": 0.6,
+"c": 0.3,
+"f": 1.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 250
+}
+],
+"fibre": 0,
+"usda": "Almond milk, unsweetened, plain, shelf stable"
+},
+{
+"id": 2257046,
+"name": "Oat milk",
+"kcal": 48,
+"p": 0.8,
+"c": 5.1,
+"f": 2.8,
+"serves": [
+{
+"name": "1 cup",
+"g": 250
+}
+],
+"fibre": 0,
+"usda": "Oat milk, unsweetened, plain, refrigerated"
+},
+{
+"id": 2259793,
+"name": "Yoghurt, plain",
+"kcal": 77,
+"p": 3.8,
+"c": 5.6,
+"f": 4.5,
+"serves": [
+{
+"name": "1 serve",
+"g": 170
+}
+],
+"fibre": null,
+"usda": "Yogurt, plain, whole milk"
+},
+{
+"id": 2259794,
+"name": "Yoghurt, Greek",
+"kcal": 95,
+"p": 8.8,
+"c": 4.8,
+"f": 4.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 170
+}
+],
+"fibre": null,
+"usda": "Yogurt, Greek, plain, whole milk"
+},
+{
+"id": 330137,
+"name": "Yoghurt, Greek, no fat",
+"kcal": 61,
+"p": 10.3,
+"c": 3.6,
+"f": 0.4,
+"serves": [
+{
+"name": "1 tub",
+"g": 170
+}
+],
+"fibre": null,
+"usda": "Yogurt, Greek, plain, nonfat"
+},
+{
+"id": 328637,
+"name": "Cheese, cheddar",
+"kcal": 408,
+"p": 23.3,
+"c": 2.4,
+"f": 34,
+"serves": [
+{
+"name": "1 slice",
+"g": 17
+},
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": null,
+"usda": "Cheese, cheddar"
+},
+{
+"id": 170845,
+"name": "Cheese, mozzarella",
+"kcal": 299,
+"p": 22.2,
+"c": 2.4,
+"f": 22.1,
+"serves": [
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": 0,
+"usda": "Cheese, mozzarella, whole milk"
+},
+{
+"id": 2259796,
+"name": "Cheese, feta",
+"kcal": 273,
+"p": 19.7,
+"c": 5.6,
+"f": 19.1,
+"serves": [
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": null,
+"usda": "Cheese, feta, whole milk, crumbled"
+},
+{
+"id": 325036,
+"name": "Cheese, parmesan",
+"kcal": 421,
+"p": 29.6,
+"c": 12.4,
+"f": 28,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 7.6
+},
+{
+"name": "1 serve",
+"g": 5
+}
+],
+"fibre": null,
+"usda": "Cheese, parmesan, grated"
+},
+{
+"id": 328841,
+"name": "Cottage cheese",
+"kcal": 84,
+"p": 11,
+"c": 4.3,
+"f": 2.3,
+"serves": [
+{
+"name": "1 cup",
+"g": 220
+},
+{
+"name": "1 serve",
+"g": 55
+}
+],
+"fibre": null,
+"usda": "Cheese, cottage, lowfat, 2% milkfat"
+},
+{
+"id": 2346385,
+"name": "Cream cheese",
+"kcal": 337,
+"p": 5.8,
+"c": 4.6,
+"f": 33.5,
+"serves": [
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": null,
+"usda": "Cream cheese, full fat, block"
+},
+{
+"id": 173410,
+"name": "Butter",
+"kcal": 717,
+"p": 0.9,
+"c": 0.1,
+"f": 81.1,
+"serves": [
+{
+"name": "1 pat",
+"g": 5
+},
+{
+"name": "1 cup",
+"g": 227
+},
+{
+"name": "1 tbsp",
+"g": 14.2
+}
+],
+"fibre": 0,
+"usda": "Butter, salted"
+},
+{
+"id": 170859,
+"name": "Cream",
+"kcal": 340,
+"p": 2.8,
+"c": 2.8,
+"f": 36.1,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 15
+}
+],
+"fibre": 0,
+"usda": "Cream, fluid, heavy whipping"
+},
+{
+"id": 167575,
+"name": "Ice cream, vanilla",
+"kcal": 207,
+"p": 3.5,
+"c": 22.9,
+"f": 11,
+"serves": [
+{
+"name": "1 serve",
+"g": 66
+}
+],
+"fibre": 0.7,
+"usda": "Ice creams, vanilla"
+},
+{
+"id": 171413,
+"name": "Olive oil",
+"kcal": 884,
+"p": 0,
+"c": 0,
+"f": 100,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 13.5
+},
+{
+"name": "1 tsp",
+"g": 4.5
+}
+],
+"fibre": 0,
+"usda": "Oil, olive, salad or cooking"
+},
+{
+"id": 172336,
+"name": "Canola oil",
+"kcal": 884,
+"p": 0,
+"c": 0,
+"f": 100,
+"serves": [
+{
+"name": "1 tsp",
+"g": 4.5
+},
+{
+"name": "1 cup",
+"g": 218
+},
+{
+"name": "1 tbsp",
+"g": 14
+}
+],
+"fibre": 0,
+"usda": "Oil, canola"
+},
+{
+"id": 172470,
+"name": "Peanut butter",
+"kcal": 598,
+"p": 22.2,
+"c": 17.3,
+"f": 51.4,
+"serves": [
+{
+"name": "1 cup",
+"g": 258
+},
+{
+"name": "2 tbsp",
+"g": 32
+}
+],
+"fibre": 5,
+"usda": "Peanut butter, smooth style, without salt"
+},
+{
+"id": 169640,
+"name": "Honey",
+"kcal": 304,
+"p": 0.3,
+"c": 82.2,
+"f": 0,
+"serves": [
+{
+"name": "1 cup",
+"g": 339
+},
+{
+"name": "1 tbsp",
+"g": 21
+}
+],
+"fibre": 0.2,
+"usda": "Honey"
+},
+{
+"id": 169641,
+"name": "Jam",
+"kcal": 278,
+"p": 0.4,
+"c": 67.8,
+"f": 0.1,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 20
+}
+],
+"fibre": 1.1,
+"usda": "Jams and preserves"
+},
+{
+"id": 746784,
+"name": "Sugar",
+"kcal": 385,
+"p": 0,
+"c": 99.6,
+"f": 0.3,
+"serves": [
+{
+"name": "1 tsp",
+"g": 4
+},
+{
+"name": "1 cup",
+"g": 188
+},
+{
+"name": "1 serve",
+"g": 8
+}
+],
+"fibre": null,
+"usda": "Sugars, granulated"
+},
+{
+"id": 169661,
+"name": "Maple syrup",
+"kcal": 260,
+"p": 0,
+"c": 67,
+"f": 0.1,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 20
+},
+{
+"name": "1 cup",
+"g": 315
+},
+{
+"name": "1 serve",
+"g": 83
+}
+],
+"fibre": 0,
+"usda": "Syrups, maple"
+},
+{
+"id": 1105314,
+"name": "Banana",
+"kcal": 97,
+"p": 0.7,
+"c": 21.3,
+"f": 0.3,
+"serves": [
+{
+"name": "1 medium",
+"g": 115
+}
+],
+"fibre": 1.7,
+"usda": "Bananas, ripe and slightly ripe, raw"
+},
+{
+"id": 1750340,
+"name": "Apple",
+"kcal": 58,
+"p": 0.1,
+"c": 13.6,
+"f": 0.2,
+"serves": [
+{
+"name": "1 medium",
+"g": 180
+}
+],
+"fibre": 2.1,
+"usda": "Apples, fuji, with skin, raw"
+},
+{
+"id": 746771,
+"name": "Orange",
+"kcal": 47,
+"p": 0.9,
+"c": 9.8,
+"f": 0.2,
+"serves": [
+{
+"name": "1 medium",
+"g": 140
+}
+],
+"fibre": 2,
+"usda": "Oranges, raw, navels"
+},
+{
+"id": 169105,
+"name": "Mandarin",
+"kcal": 53,
+"p": 0.8,
+"c": 11.5,
+"f": 0.3,
+"serves": [
+{
+"name": "1 medium",
+"g": 88
+},
+{
+"name": "1 small",
+"g": 76
+},
+{
+"name": "1 large",
+"g": 120
+}
+],
+"fibre": 1.8,
+"usda": "Tangerines, (mandarin oranges), raw"
+},
+{
+"id": 2346412,
+"name": "Grapes",
+"kcal": 77,
+"p": 0.9,
+"c": 19.3,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 140
+}
+],
+"fibre": 0.9,
+"usda": "Grapes, red, seedless, raw"
+},
+{
+"id": 2346409,
+"name": "Strawberries",
+"kcal": 33,
+"p": 0.6,
+"c": 6,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 140
+}
+],
+"fibre": 2,
+"usda": "Strawberries, raw"
+},
+{
+"id": 2346411,
+"name": "Blueberries",
+"kcal": 57,
+"p": 0.7,
+"c": 12.2,
+"f": 0.3,
+"serves": [
+{
+"name": "1 serve",
+"g": 140
+}
+],
+"fibre": 2.4,
+"usda": "Blueberries, raw"
+},
+{
+"id": 2346410,
+"name": "Raspberries",
+"kcal": 51,
+"p": 1,
+"c": 6.4,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 140
+}
+],
+"fibre": 6.5,
+"usda": "Raspberries, raw"
+},
+{
+"id": 169910,
+"name": "Mango",
+"kcal": 60,
+"p": 0.8,
+"c": 13.4,
+"f": 0.4,
+"serves": [
+{
+"name": "1 cup pieces",
+"g": 165
+}
+],
+"fibre": 1.6,
+"usda": "Mangos, raw"
+},
+{
+"id": 2346398,
+"name": "Pineapple",
+"kcal": 54,
+"p": 0.5,
+"c": 13.2,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 140
+}
+],
+"fibre": 0.9,
+"usda": "Pineapple, raw"
+},
+{
+"id": 167765,
+"name": "Watermelon",
+"kcal": 30,
+"p": 0.6,
+"c": 7.2,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup, diced",
+"g": 152
+}
+],
+"fibre": 0.4,
+"usda": "Watermelon, raw"
+},
+{
+"id": 746770,
+"name": "Rockmelon",
+"kcal": 34,
+"p": 0.8,
+"c": 7.4,
+"f": 0.2,
+"serves": [
+{
+"name": "1 medium",
+"g": 69
+},
+{
+"name": "1 large",
+"g": 102
+},
+{
+"name": "1 small",
+"g": 441
+}
+],
+"fibre": 0.8,
+"usda": "Melons, cantaloupe, raw"
+},
+{
+"id": 327046,
+"name": "Kiwifruit",
+"kcal": 58,
+"p": 1.1,
+"c": 11,
+"f": 0.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 140
+}
+],
+"fibre": 3,
+"usda": "Kiwifruit, green, raw"
+},
+{
+"id": 746773,
+"name": "Pear",
+"kcal": 57,
+"p": 0.4,
+"c": 12,
+"f": 0.2,
+"serves": [
+{
+"name": "1 medium",
+"g": 178
+},
+{
+"name": "1 large",
+"g": 230
+},
+{
+"name": "1 small",
+"g": 148
+}
+],
+"fibre": 3.1,
+"usda": "Pears, raw, bartlett"
+},
+{
+"id": 325430,
+"name": "Peach",
+"kcal": 42,
+"p": 0.9,
+"c": 8.6,
+"f": 0.3,
+"serves": [
+{
+"name": "1 small",
+"g": 147
+},
+{
+"name": "1 large",
+"g": 173
+}
+],
+"fibre": 1.5,
+"usda": "Peaches, yellow, raw"
+},
+{
+"id": 171705,
+"name": "Avocado",
+"kcal": 160,
+"p": 2,
+"c": 1.8,
+"f": 14.7,
+"serves": [
+{
+"name": "½ avocado",
+"g": 75
+},
+{
+"name": "1 avocado",
+"g": 150
+}
+],
+"fibre": 6.7,
+"usda": "Avocados, raw, all commercial varieties"
+},
+{
+"id": 168191,
+"name": "Dates",
+"kcal": 277,
+"p": 1.8,
+"c": 68.3,
+"f": 0.2,
+"serves": [
+{
+"name": "1 date, pitted",
+"g": 24
+}
+],
+"fibre": 6.7,
+"usda": "Dates, medjool"
+},
+{
+"id": 168164,
+"name": "Sultanas",
+"kcal": 301,
+"p": 3.3,
+"c": 76.7,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 145
+},
+{
+"name": "1 cup, packed",
+"g": 165
+}
+],
+"fibre": 3.3,
+"usda": "Raisins, golden, seedless"
+},
+{
+"id": 168510,
+"name": "Broccoli, cooked",
+"kcal": 35,
+"p": 2.4,
+"c": 3.9,
+"f": 0.4,
+"serves": [
+{
+"name": "1 stalk, large",
+"g": 280
+},
+{
+"name": "1 spear",
+"g": 37
+},
+{
+"name": "1 stalk, medium",
+"g": 180
+}
+],
+"fibre": 3.3,
+"usda": "Broccoli, cooked, boiled, drained, with salt"
+},
+{
+"id": 2258586,
+"name": "Carrot",
+"kcal": 45,
+"p": 0.9,
+"c": 7.2,
+"f": 0.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 3.1,
+"usda": "Carrots, mature, raw"
+},
+{
+"id": 168462,
+"name": "Spinach",
+"kcal": 23,
+"p": 2.9,
+"c": 1.4,
+"f": 0.4,
+"serves": [
+{
+"name": "1 leaf",
+"g": 10
+},
+{
+"name": "1 cup",
+"g": 30
+}
+],
+"fibre": 2.2,
+"usda": "Spinach, raw"
+},
+{
+"id": 746769,
+"name": "Lettuce",
+"kcal": 17,
+"p": 1.2,
+"c": 1.4,
+"f": 0.3,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 1.8,
+"usda": "Lettuce, cos or romaine, raw"
+},
+{
+"id": 170457,
+"name": "Tomato",
+"kcal": 18,
+"p": 0.9,
+"c": 2.7,
+"f": 0.2,
+"serves": [
+{
+"name": "1 medium whole",
+"g": 123
+},
+{
+"name": "1 slice, medium",
+"g": 20
+},
+{
+"name": "1 large whole",
+"g": 182
+}
+],
+"fibre": 1.2,
+"usda": "Tomatoes, red, ripe, raw, year round average"
+},
+{
+"id": 2346406,
+"name": "Cucumber",
+"kcal": 14,
+"p": 0.6,
+"c": 2.5,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 0.5,
+"usda": "Cucumber, with peel, raw"
+},
+{
+"id": 170108,
+"name": "Capsicum, red",
+"kcal": 26,
+"p": 1,
+"c": 3.9,
+"f": 0.3,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 9.3
+},
+{
+"name": "1 cup, sliced",
+"g": 92
+}
+],
+"fibre": 2.1,
+"usda": "Peppers, sweet, red, raw"
+},
+{
+"id": 790577,
+"name": "Onion",
+"kcal": 44,
+"p": 0.9,
+"c": 7.7,
+"f": 0.1,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 2.2,
+"usda": "Onions, red, raw"
+},
+{
+"id": 169251,
+"name": "Mushrooms",
+"kcal": 22,
+"p": 3.1,
+"c": 2.3,
+"f": 0.3,
+"serves": [
+{
+"name": "1 small",
+"g": 10
+},
+{
+"name": "1 cup, pieces or slices",
+"g": 70
+},
+{
+"name": "1 slice",
+"g": 6
+}
+],
+"fibre": 1,
+"usda": "Mushrooms, white, raw"
+},
+{
+"id": 2685568,
+"name": "Zucchini",
+"kcal": 16,
+"p": 1,
+"c": 2.5,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 0.8,
+"usda": "Squash, summer, green, zucchini, includes skin, raw"
+},
+{
+"id": 170526,
+"name": "Pumpkin, cooked",
+"kcal": 18,
+"p": 0.7,
+"c": 3.2,
+"f": 0.1,
+"serves": [
+{
+"name": "1 cup, mashed",
+"g": 245
+}
+],
+"fibre": 1.1,
+"usda": "Pumpkin, cooked, boiled, drained, with salt"
+},
+{
+"id": 168525,
+"name": "Corn, cooked",
+"kcal": 96,
+"p": 3.4,
+"c": 18.6,
+"f": 1.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 149
+},
+{
+"name": "1 ear small",
+"g": 89
+},
+{
+"name": "1 ear large",
+"g": 118
+}
+],
+"fibre": 2.4,
+"usda": "Corn, sweet, yellow, cooked, boiled, drained, with salt"
+},
+{
+"id": 170102,
+"name": "Peas, cooked",
+"kcal": 84,
+"p": 5.4,
+"c": 10.1,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 160
+}
+],
+"fibre": 5.5,
+"usda": "Peas, green, cooked, boiled, drained, with salt"
+},
+{
+"id": 169321,
+"name": "Green beans, cooked",
+"kcal": 35,
+"p": 1.9,
+"c": 4.7,
+"f": 0.3,
+"serves": [
+{
+"name": "1 cup",
+"g": 125
+}
+],
+"fibre": 3.2,
+"usda": "Beans, snap, green, cooked, boiled, drained, with salt"
+},
+{
+"id": 168520,
+"name": "Cauliflower, cooked",
+"kcal": 23,
+"p": 1.8,
+"c": 1.8,
+"f": 0.5,
+"serves": [
+{
+"name": "½ cup",
+"g": 62
+}
+],
+"fibre": 2.3,
+"usda": "Cauliflower, cooked, boiled, drained, with salt"
+},
+{
+"id": 2346407,
+"name": "Cabbage",
+"kcal": 28,
+"p": 1,
+"c": 3.9,
+"f": 0.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 2.5,
+"usda": "Cabbage, green, raw"
+},
+{
+"id": 323505,
+"name": "Kale",
+"kcal": 35,
+"p": 2.9,
+"c": 0.3,
+"f": 1.5,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 4.1,
+"usda": "Kale, raw"
+},
+{
+"id": 169146,
+"name": "Beetroot, cooked",
+"kcal": 44,
+"p": 1.7,
+"c": 8,
+"f": 0.2,
+"serves": [
+{
+"name": "½ cup slices",
+"g": 85
+}
+],
+"fibre": 2,
+"usda": "Beets, cooked, boiled, drained"
+},
+{
+"id": 2346393,
+"name": "Almonds",
+"kcal": 584,
+"p": 21.5,
+"c": 9.2,
+"f": 51.1,
+"serves": [
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": 10.8,
+"usda": "Nuts, almonds, whole, raw"
+},
+{
+"id": 2346394,
+"name": "Walnuts",
+"kcal": 679,
+"p": 14.6,
+"c": 5.7,
+"f": 69.7,
+"serves": [
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": 5.2,
+"usda": "Nuts, walnuts, English, halves, raw"
+},
+{
+"id": 2515374,
+"name": "Cashews",
+"kcal": 533,
+"p": 17.4,
+"c": 32.2,
+"f": 38.9,
+"serves": [
+{
+"name": "1 serve",
+"g": 30
+}
+],
+"fibre": 4.1,
+"usda": "Nuts, cashew nuts, raw"
+},
+{
+"id": 174262,
+"name": "Peanuts, roasted",
+"kcal": 587,
+"p": 24.4,
+"c": 12.9,
+"f": 49.7,
+"serves": [
+{
+"name": "1 handful",
+"g": 30
+}
+],
+"fibre": 8.4,
+"usda": "Peanuts, all types, dry-roasted, with salt"
+},
+{
+"id": 168599,
+"name": "Mixed nuts",
+"kcal": 594,
+"p": 17.3,
+"c": 16.4,
+"f": 51.4,
+"serves": [
+{
+"name": "1 cup",
+"g": 137
+}
+],
+"fibre": 9,
+"usda": "Nuts, mixed nuts, dry roasted, with peanuts, with salt added"
+},
+{
+"id": 170554,
+"name": "Chia seeds",
+"kcal": 486,
+"p": 16.5,
+"c": 7.7,
+"f": 30.7,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 12
+}
+],
+"fibre": 34.4,
+"usda": "Seeds, chia seeds, dried"
+},
+{
+"id": 170556,
+"name": "Pumpkin seeds",
+"kcal": 559,
+"p": 30.2,
+"c": 4.7,
+"f": 49,
+"serves": [
+{
+"name": "1 cup",
+"g": 129
+}
+],
+"fibre": 6,
+"usda": "Seeds, pumpkin and squash seed kernels, dried"
+},
+{
+"id": 170562,
+"name": "Sunflower seeds",
+"kcal": 584,
+"p": 20.8,
+"c": 11.4,
+"f": 51.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 140
+}
+],
+"fibre": 8.6,
+"usda": "Seeds, sunflower seed kernels, dried"
+},
+{
+"id": 169098,
+"name": "Orange juice",
+"kcal": 45,
+"p": 0.7,
+"c": 10.2,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 248
+}
+],
+"fibre": 0.2,
+"usda": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)"
+},
+{
+"id": 167771,
+"name": "Apple juice",
+"kcal": 46,
+"p": 0.1,
+"c": 11.1,
+"f": 0.1,
+"serves": [
+{
+"name": "1 cup",
+"g": 248
+}
+],
+"fibre": 0.2,
+"usda": "Apple juice, canned or bottled, unsweetened, with added ascorbic acid"
+},
+{
+"id": 174852,
+"name": "Cola",
+"kcal": 42,
+"p": 0,
+"c": 10.4,
+"f": 0.3,
+"serves": [
+{
+"name": "1 can (375 ml)",
+"g": 390
+}
+],
+"fibre": 0,
+"usda": "Beverages, carbonated, cola, regular"
+},
+{
+"id": 168746,
+"name": "Beer",
+"kcal": 43,
+"p": 0.5,
+"c": 3.6,
+"f": 0,
+"serves": [
+{
+"name": "1 can or stubby (375 ml)",
+"g": 375
+},
+{
+"name": "1 schooner (425 ml)",
+"g": 425
+}
+],
+"fibre": 0,
+"usda": "Alcoholic beverage, beer, regular, all"
+},
+{
+"id": 173190,
+"name": "Wine, red",
+"kcal": 85,
+"p": 0.1,
+"c": 2.6,
+"f": 0,
+"serves": [
+{
+"name": "1 glass (150 ml)",
+"g": 147
+}
+],
+"fibre": 0,
+"usda": "Alcoholic beverage, wine, table, red"
+},
+{
+"id": 174837,
+"name": "Wine, white",
+"kcal": 82,
+"p": 0.1,
+"c": 2.6,
+"f": 0,
+"serves": [
+{
+"name": "1 glass (150 ml)",
+"g": 147
+}
+],
+"fibre": 0,
+"usda": "Alcoholic beverage, wine, table, white"
+},
+{
+"id": 171881,
+"name": "Coffee, black",
+"kcal": 2,
+"p": 0.3,
+"c": 0.2,
+"f": 0,
+"serves": [
+{
+"name": "1 cup",
+"g": 248
+}
+],
+"fibre": 0,
+"usda": "Beverages, coffee, brewed, breakfast blend"
+},
+{
+"id": 170273,
+"name": "Dark chocolate",
+"kcal": 598,
+"p": 7.8,
+"c": 35,
+"f": 42.6,
+"serves": [
+{
+"name": "2 squares",
+"g": 20
+}
+],
+"fibre": 10.9,
+"usda": "Chocolate, dark, 70-85% cacao solids"
+},
+{
+"id": 167587,
+"name": "Milk chocolate",
+"kcal": 535,
+"p": 7.7,
+"c": 56,
+"f": 29.7,
+"serves": [
+{
+"name": "4 squares",
+"g": 25
+}
+],
+"fibre": 3.4,
+"usda": "Candies, milk chocolate"
+},
+{
+"id": 169677,
+"name": "Potato crisps",
+"kcal": 532,
+"p": 6.4,
+"c": 50.7,
+"f": 34,
+"serves": [
+{
+"name": "small bag",
+"g": 28
+},
+{
+"name": "share bag",
+"g": 150
+}
+],
+"fibre": 3.1,
+"usda": "Snacks, potato chips, plain, salted"
+},
+{
+"id": 167959,
+"name": "Popcorn",
+"kcal": 387,
+"p": 12.9,
+"c": 63.3,
+"f": 4.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 8
+}
+],
+"fibre": 14.5,
+"usda": "Snacks, popcorn, air-popped"
+},
+{
+"id": 170250,
+"name": "Rice cakes",
+"kcal": 387,
+"p": 8.2,
+"c": 77.3,
+"f": 2.8,
+"serves": [
+{
+"name": "1 cake",
+"g": 9
+}
+],
+"fibre": 4.2,
+"usda": "Snacks, rice cakes, brown rice, plain, unsalted"
+},
+{
+"id": 174987,
+"name": "Croissant",
+"kcal": 406,
+"p": 8.2,
+"c": 43.2,
+"f": 21,
+"serves": [
+{
+"name": "1 croissant, mini",
+"g": 28
+},
+{
+"name": "1 croissant, medium",
+"g": 57
+},
+{
+"name": "1 croissant, large",
+"g": 67
+}
+],
+"fibre": 2.6,
+"usda": "Croissants, butter"
+},
+{
+"id": 168556,
+"name": "Tomato sauce",
+"kcal": 101,
+"p": 1,
+"c": 27.1,
+"f": 0.1,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 17
+},
+{
+"name": "1 cup",
+"g": 240
+}
+],
+"fibre": 0.3,
+"usda": "Catsup"
+},
+{
+"id": 171009,
+"name": "Mayonnaise",
+"kcal": 680,
+"p": 1,
+"c": 0.6,
+"f": 74.8,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 13.8
+},
+{
+"name": "1 cup",
+"g": 220
+}
+],
+"fibre": 0,
+"usda": "Salad dressing, mayonnaise, regular"
+},
+{
+"id": 174277,
+"name": "Soy sauce",
+"kcal": 53,
+"p": 8.1,
+"c": 4.1,
+"f": 0.6,
+"serves": [
+{
+"name": "1 tbsp",
+"g": 16
+},
+{
+"name": "1 tsp",
+"g": 5.3
+},
+{
+"name": "1 cup",
+"g": 255
+}
+],
+"fibre": 0.8,
+"usda": "Soy sauce made from soy and wheat (shoyu)"
+},
+{
+"id": 169229,
+"name": "Eggplant, cooked",
+"kcal": 35,
+"p": 0.8,
+"c": 6.2,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 99
+}
+],
+"fibre": 2.5,
+"usda": "Eggplant, cooked, boiled, drained, without salt"
+},
+{
+"id": 169988,
+"name": "Celery",
+"kcal": 14,
+"p": 0.7,
+"c": 1.4,
+"f": 0.2,
+"serves": [
+{
+"name": "1 stick",
+"g": 40
+}
+],
+"fibre": 1.6,
+"usda": "Celery, raw"
+},
+{
+"id": 168390,
+"name": "Asparagus, cooked",
+"kcal": 22,
+"p": 2.4,
+"c": 2.1,
+"f": 0.2,
+"serves": [
+{
+"name": "4 spears",
+"g": 60
+}
+],
+"fibre": 2,
+"usda": "Asparagus, cooked, boiled, drained"
+},
+{
+"id": 169971,
+"name": "Brussels sprouts, cooked",
+"kcal": 36,
+"p": 2.6,
+"c": 4.5,
+"f": 0.5,
+"serves": [
+{
+"name": "4 sprouts",
+"g": 84
+}
+],
+"fibre": 2.6,
+"usda": "Brussels sprouts, cooked, boiled, drained, without salt"
+},
+{
+"id": 170391,
+"name": "Bok choy, cooked",
+"kcal": 12,
+"p": 1.6,
+"c": 0.8,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 170
+}
+],
+"fibre": 1,
+"usda": "Cabbage, chinese (pak-choi), cooked, boiled, drained, without salt"
+},
+{
+"id": 170010,
+"name": "Snow peas",
+"kcal": 42,
+"p": 2.8,
+"c": 4.9,
+"f": 0.2,
+"serves": [
+{
+"name": "10 pods",
+"g": 34
+},
+{
+"name": "1 cup",
+"g": 63
+}
+],
+"fibre": 2.6,
+"usda": "Peas, edible-podded, raw"
+},
+{
+"id": 2710822,
+"name": "Rocket",
+"kcal": 26,
+"p": 1.7,
+"c": 3.1,
+"f": 0.3,
+"serves": [
+{
+"name": "1 handful",
+"g": 20
+}
+],
+"fibre": 2.3,
+"usda": "Arugula, baby, raw"
+},
+{
+"id": 170401,
+"name": "Silverbeet, cooked",
+"kcal": 20,
+"p": 1.9,
+"c": 2,
+"f": 0.1,
+"serves": [
+{
+"name": "1 cup",
+"g": 175
+}
+],
+"fibre": 2.1,
+"usda": "Chard, swiss, cooked, boiled, drained, without salt"
+},
+{
+"id": 169276,
+"name": "Radish",
+"kcal": 16,
+"p": 0.7,
+"c": 1.8,
+"f": 0.1,
+"serves": [
+{
+"name": "3 radishes",
+"g": 14
+}
+],
+"fibre": 1.6,
+"usda": "Radishes, raw"
+},
+{
+"id": 168426,
+"name": "Leek, cooked",
+"kcal": 31,
+"p": 0.8,
+"c": 6.6,
+"f": 0.2,
+"serves": [
+{
+"name": "1 leek",
+"g": 124
+}
+],
+"fibre": 1,
+"usda": "Leeks, (bulb and lower leaf-portion), cooked, boiled, drained, without salt"
+},
+{
+"id": 169957,
+"name": "Bean sprouts",
+"kcal": 30,
+"p": 3,
+"c": 4.1,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 104
+}
+],
+"fibre": 1.8,
+"usda": "Mung beans, mature seeds, sprouted, raw"
+},
+{
+"id": 169230,
+"name": "Garlic",
+"kcal": 149,
+"p": 6.4,
+"c": 31,
+"f": 0.5,
+"serves": [
+{
+"name": "1 clove",
+"g": 3
+}
+],
+"fibre": 2.1,
+"usda": "Garlic, raw"
+},
+{
+"id": 170427,
+"name": "Capsicum, green",
+"kcal": 20,
+"p": 0.9,
+"c": 2.9,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup, chopped",
+"g": 149
+}
+],
+"fibre": 1.7,
+"usda": "Peppers, sweet, green, raw"
+},
+{
+"id": 168411,
+"name": "Edamame",
+"kcal": 121,
+"p": 11.9,
+"c": 3.7,
+"f": 5.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 155
+}
+],
+"fibre": 5.2,
+"usda": "Edamame, frozen, prepared"
+},
+{
+"id": 169094,
+"name": "Olives, black",
+"kcal": 116,
+"p": 0.8,
+"c": 4.4,
+"f": 10.9,
+"serves": [
+{
+"name": "5 olives",
+"g": 22
+}
+],
+"fibre": 1.6,
+"usda": "Olives, ripe, canned (small-extra large)"
+},
+{
+"id": 169096,
+"name": "Olives, green",
+"kcal": 145,
+"p": 1,
+"c": 0.5,
+"f": 15.3,
+"serves": [
+{
+"name": "5 olives",
+"g": 14
+}
+],
+"fibre": 3.3,
+"usda": "Olives, pickled, canned or bottled, green"
+},
+{
+"id": 167746,
+"name": "Lemon",
+"kcal": 29,
+"p": 1.1,
+"c": 6.5,
+"f": 0.3,
+"serves": [
+{
+"name": "1 lemon",
+"g": 84
+}
+],
+"fibre": 2.8,
+"usda": "Lemons, raw, without peel"
+},
+{
+"id": 168155,
+"name": "Lime",
+"kcal": 30,
+"p": 0.7,
+"c": 7.7,
+"f": 0.2,
+"serves": [
+{
+"name": "1 lime",
+"g": 67
+}
+],
+"fibre": 2.8,
+"usda": "Limes, raw"
+},
+{
+"id": 169949,
+"name": "Plum",
+"kcal": 46,
+"p": 0.7,
+"c": 10,
+"f": 0.3,
+"serves": [
+{
+"name": "1 plum",
+"g": 66
+}
+],
+"fibre": 1.4,
+"usda": "Plums, raw"
+},
+{
+"id": 327357,
+"name": "Nectarine",
+"kcal": 39,
+"p": 1.1,
+"c": 7.7,
+"f": 0.3,
+"serves": [
+{
+"name": "1 medium",
+"g": 142
+}
+],
+"fibre": 1.5,
+"usda": "Nectarines, raw"
+},
+{
+"id": 171697,
+"name": "Apricot",
+"kcal": 48,
+"p": 1.4,
+"c": 9.1,
+"f": 0.4,
+"serves": [
+{
+"name": "1 apricot",
+"g": 35
+}
+],
+"fibre": 2,
+"usda": "Apricots, raw"
+},
+{
+"id": 171719,
+"name": "Cherries",
+"kcal": 63,
+"p": 1.1,
+"c": 13.9,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 154
+}
+],
+"fibre": 2.1,
+"usda": "Cherries, sweet, raw"
+},
+{
+"id": 169926,
+"name": "Papaya",
+"kcal": 43,
+"p": 0.5,
+"c": 9.1,
+"f": 0.3,
+"serves": [
+{
+"name": "1 cup",
+"g": 145
+}
+],
+"fibre": 1.7,
+"usda": "Papayas, raw"
+},
+{
+"id": 169108,
+"name": "Passionfruit",
+"kcal": 97,
+"p": 2.2,
+"c": 13,
+"f": 0.7,
+"serves": [
+{
+"name": "1 passionfruit",
+"g": 18
+}
+],
+"fibre": 10.4,
+"usda": "Passion-fruit, (granadilla), purple, raw"
+},
+{
+"id": 169086,
+"name": "Lychee",
+"kcal": 66,
+"p": 0.8,
+"c": 15.2,
+"f": 0.4,
+"serves": [
+{
+"name": "5 lychees",
+"g": 48
+}
+],
+"fibre": 1.3,
+"usda": "Litchis, raw"
+},
+{
+"id": 174673,
+"name": "Grapefruit",
+"kcal": 42,
+"p": 0.8,
+"c": 9.1,
+"f": 0.1,
+"serves": [
+{
+"name": "half",
+"g": 123
+}
+],
+"fibre": 1.6,
+"usda": "Grapefruit, raw, pink and red, all areas"
+},
+{
+"id": 173021,
+"name": "Fig",
+"kcal": 74,
+"p": 0.8,
+"c": 16.3,
+"f": 0.3,
+"serves": [
+{
+"name": "1 medium",
+"g": 50
+}
+],
+"fibre": 2.9,
+"usda": "Figs, raw"
+},
+{
+"id": 169134,
+"name": "Pomegranate",
+"kcal": 83,
+"p": 1.7,
+"c": 14.7,
+"f": 1.2,
+"serves": [
+{
+"name": "half a cup",
+"g": 87
+}
+],
+"fibre": 4,
+"usda": "Pomegranates, raw"
+},
+{
+"id": 173941,
+"name": "Dried apricots",
+"kcal": 241,
+"p": 3.4,
+"c": 55.3,
+"f": 0.5,
+"serves": [
+{
+"name": "10 halves",
+"g": 35
+}
+],
+"fibre": 7.3,
+"usda": "Apricots, dried, sulfured, uncooked"
+},
+{
+"id": 168162,
+"name": "Prunes",
+"kcal": 240,
+"p": 2.2,
+"c": 56.8,
+"f": 0.4,
+"serves": [
+{
+"name": "5 prunes",
+"g": 48
+}
+],
+"fibre": 7.1,
+"usda": "Plums, dried (prunes), uncooked"
+},
+{
+"id": 170170,
+"name": "Coconut, dried",
+"kcal": 660,
+"p": 6.9,
+"c": 7.3,
+"f": 64.5,
+"serves": [
+{
+"name": "2 tablespoons",
+"g": 10
+}
+],
+"fibre": 16.3,
+"usda": "Nuts, coconut meat, dried (desiccated), not sweetened"
+},
+{
+"id": 170182,
+"name": "Pecans",
+"kcal": 691,
+"p": 9.2,
+"c": 4.3,
+"f": 72,
+"serves": [
+{
+"name": "1 handful",
+"g": 30
+}
+],
+"fibre": 9.6,
+"usda": "Nuts, pecans"
+},
+{
+"id": 170184,
+"name": "Pistachios, shelled",
+"kcal": 560,
+"p": 20.2,
+"c": 16.6,
+"f": 45.3,
+"serves": [
+{
+"name": "1 handful",
+"g": 30
+}
+],
+"fibre": 10.6,
+"usda": "Nuts, pistachio nuts, raw"
+},
+{
+"id": 170178,
+"name": "Macadamias",
+"kcal": 718,
+"p": 7.9,
+"c": 5.2,
+"f": 75.8,
+"serves": [
+{
+"name": "1 handful",
+"g": 30
+}
+],
+"fibre": 8.6,
+"usda": "Nuts, macadamia nuts, raw"
+},
+{
+"id": 170569,
+"name": "Brazil nuts",
+"kcal": 659,
+"p": 14.3,
+"c": 4.2,
+"f": 67.1,
+"serves": [
+{
+"name": "1 nut",
+"g": 5
+},
+{
+"name": "1 handful",
+"g": 30
+}
+],
+"fibre": 7.5,
+"usda": "Nuts, brazilnuts, dried, unblanched"
+},
+{
+"id": 170581,
+"name": "Hazelnuts",
+"kcal": 628,
+"p": 15,
+"c": 7,
+"f": 60.8,
+"serves": [
+{
+"name": "1 handful",
+"g": 30
+}
+],
+"fibre": 9.7,
+"usda": "Nuts, hazelnuts or filberts"
+},
+{
+"id": 169414,
+"name": "Linseeds",
+"kcal": 534,
+"p": 18.3,
+"c": 1.6,
+"f": 42.2,
+"serves": [
+{
+"name": "1 tablespoon",
+"g": 10
+}
+],
+"fibre": 27.3,
+"usda": "Seeds, flaxseed"
+},
+{
+"id": 170189,
+"name": "Tahini",
+"kcal": 595,
+"p": 17,
+"c": 11.9,
+"f": 53.8,
+"serves": [
+{
+"name": "1 tablespoon",
+"g": 20
+}
+],
+"fibre": 9.3,
+"usda": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)"
+},
+{
+"id": 168588,
+"name": "Almond butter",
+"kcal": 614,
+"p": 21,
+"c": 8.5,
+"f": 55.5,
+"serves": [
+{
+"name": "1 tablespoon",
+"g": 20
+}
+],
+"fibre": 10.3,
+"usda": "Nuts, almond butter, plain, without salt added"
+},
+{
+"id": 170285,
+"name": "Barley, cooked",
+"kcal": 123,
+"p": 2.3,
+"c": 24.4,
+"f": 0.4,
+"serves": [
+{
+"name": "1 cup",
+"g": 157
+}
+],
+"fibre": 3.8,
+"usda": "Barley, pearled, cooked"
+},
+{
+"id": 171655,
+"name": "Polenta, cooked",
+"kcal": 71,
+"p": 1.7,
+"c": 14,
+"f": 0.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 257
+}
+],
+"fibre": 0.8,
+"usda": "Cereals, corn grits, white, regular and quick, enriched, cooked with water, without salt"
+},
+{
+"id": 170686,
+"name": "Buckwheat, cooked",
+"kcal": 92,
+"p": 3.4,
+"c": 17.2,
+"f": 0.6,
+"serves": [
+{
+"name": "1 cup",
+"g": 168
+}
+],
+"fibre": 2.7,
+"usda": "Buckwheat groats, roasted, cooked"
+},
+{
+"id": 169761,
+"name": "Flour, plain",
+"kcal": 364,
+"p": 10.3,
+"c": 73.6,
+"f": 1,
+"serves": [
+{
+"name": "1 cup",
+"g": 125
+}
+],
+"fibre": 2.7,
+"usda": "Wheat flour, white, all-purpose, unenriched"
+},
+{
+"id": 168893,
+"name": "Flour, wholemeal",
+"kcal": 340,
+"p": 13.2,
+"c": 61.3,
+"f": 2.5,
+"serves": [
+{
+"name": "1 cup",
+"g": 120
+}
+],
+"fibre": 10.7,
+"usda": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)"
+},
+{
+"id": 168914,
+"name": "Rice noodles, cooked",
+"kcal": 108,
+"p": 1.8,
+"c": 23,
+"f": 0.2,
+"serves": [
+{
+"name": "1 cup",
+"g": 176
+}
+],
+"fibre": 1,
+"usda": "Rice noodles, cooked"
+},
+{
+"id": 172429,
+"name": "Split peas, cooked",
+"kcal": 118,
+"p": 8.3,
+"c": 12.8,
+"f": 0.4,
+"serves": [
+{
+"name": "1 cup",
+"g": 196
+}
+],
+"fibre": 8.3,
+"usda": "Peas, split, mature seeds, cooked, boiled, without salt"
+},
+{
+"id": 174272,
+"name": "Tempeh",
+"kcal": 192,
+"p": 20.3,
+"c": 7.6,
+"f": 10.8,
+"serves": [
+{
+"name": "1 serve",
+"g": 100
+}
+],
+"fibre": null,
+"usda": "Tempeh"
+},
+{
+"id": 170173,
+"name": "Coconut milk, canned",
+"kcal": 197,
+"p": 2,
+"c": 2.8,
+"f": 21.3,
+"serves": [
+{
+"name": "half a cup",
+"g": 113
+}
+],
+"fibre": null,
+"usda": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)"
+},
+{
+"id": 171412,
+"name": "Coconut oil",
+"kcal": 892,
+"p": 0,
+"c": 0,
+"f": 99.1,
+"serves": [
+{
+"name": "1 tablespoon",
+"g": 18
+}
+],
+"fibre": 0,
+"usda": "Oil, coconut"
+},
+{
+"id": 171016,
+"name": "Sesame oil",
+"kcal": 884,
+"p": 0,
+"c": 0,
+"f": 100,
+"serves": [
+{
+"name": "1 teaspoon",
+"g": 4.5
+}
+],
+"fibre": 0,
+"usda": "Oil, sesame, salad or cooking"
+},
+{
+"id": 170851,
+"name": "Ricotta",
+"kcal": 150,
+"p": 7.5,
+"c": 7.3,
+"f": 10.2,
+"serves": [
+{
+"name": "half a cup",
+"g": 124
+}
+],
+"fibre": 0,
+"usda": "Cheese, ricotta, whole milk"
+},
+{
+"id": 172177,
+"name": "Brie",
+"kcal": 334,
+"p": 20.8,
+"c": 0.5,
+"f": 27.7,
+"serves": [
+{
+"name": "1 slice",
+"g": 25
+}
+],
+"fibre": 0,
+"usda": "Cheese, brie"
+},
+{
+"id": 171251,
+"name": "Swiss cheese",
+"kcal": 393,
+"p": 27,
+"c": 1.4,
+"f": 31,
+"serves": [
+{
+"name": "1 slice",
+"g": 20
+}
+],
+"fibre": 0,
+"usda": "Cheese, swiss"
+},
+{
+"id": 171257,
+"name": "Sour cream",
+"kcal": 198,
+"p": 2.4,
+"c": 4.6,
+"f": 19.4,
+"serves": [
+{
+"name": "1 tablespoon",
+"g": 20
+}
+],
+"fibre": 0,
+"usda": "Cream, sour, cultured"
+},
+{
+"id": 173180,
+"name": "Whey protein powder",
+"kcal": 352,
+"p": 78.1,
+"c": 3.2,
+"f": 1.6,
+"serves": [
+{
+"name": "1 scoop",
+"g": 32
+}
+],
+"fibre": 3.1,
+"usda": "Beverages, Protein powder whey based"
+},
+{
+"id": 168250,
+"name": "Pork fillet, cooked",
+"kcal": 143,
+"p": 26.2,
+"c": 0,
+"f": 3.5,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted"
+},
+{
+"id": 170636,
+"name": "Beef, roast",
+"kcal": 176,
+"p": 27.7,
+"c": 0,
+"f": 6.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Beef, round, tip round, roast, separable lean only, trimmed to 0\" fat, choice, cooked, roasted"
+},
+{
+"id": 173054,
+"name": "Beef, scotch fillet, grilled",
+"kcal": 246,
+"p": 24.7,
+"c": 1.5,
+"f": 15.7,
+"serves": [
+{
+"name": "1 steak",
+"g": 200
+}
+],
+"fibre": 0,
+"usda": "Beef, ribeye cap steak, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled"
+},
+{
+"id": 168635,
+"name": "Beef, rump steak, grilled",
+"kcal": 188,
+"p": 30.3,
+"c": 0,
+"f": 6.6,
+"serves": [
+{
+"name": "1 steak",
+"g": 180
+}
+],
+"fibre": 0,
+"usda": "Beef, top sirloin, steak, separable lean only, trimmed to 0\" fat, choice, cooked, broiled"
+},
+{
+"id": 173117,
+"name": "Beef, eye fillet, grilled",
+"kcal": 206,
+"p": 29,
+"c": 0,
+"f": 9.1,
+"serves": [
+{
+"name": "1 steak",
+"g": 150
+}
+],
+"fibre": 0,
+"usda": "Beef, tenderloin, steak, separable lean only, trimmed to 1/8\" fat, choice, cooked, broiled"
+},
+{
+"id": 172544,
+"name": "Lamb mince, cooked",
+"kcal": 283,
+"p": 24.8,
+"c": 0,
+"f": 19.6,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Lamb, ground, cooked, broiled"
+},
+{
+"id": 174383,
+"name": "Lamb shoulder, cooked",
+"kcal": 267,
+"p": 22.9,
+"c": 0,
+"f": 18.8,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Lamb, shoulder, arm, separable lean and fat, trimmed to 1/8\" fat, choice, roasted"
+},
+{
+"id": 173822,
+"name": "Veal, cooked",
+"kcal": 150,
+"p": 28.1,
+"c": 0,
+"f": 3.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Veal, leg (top round), separable lean only, cooked, roasted"
+},
+{
+"id": 172411,
+"name": "Duck, roast, no skin",
+"kcal": 201,
+"p": 23.5,
+"c": 0,
+"f": 11.2,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Duck, domesticated, meat only, cooked, roasted"
+},
+{
+"id": 172376,
+"name": "Chicken drumstick, cooked, no skin",
+"kcal": 155,
+"p": 24.2,
+"c": 0,
+"f": 5.7,
+"serves": [
+{
+"name": "1 drumstick",
+"g": 44
+}
+],
+"fibre": 0,
+"usda": "Chicken, broilers or fryers, dark meat, drumstick, meat only, cooked, roasted"
+},
+{
+"id": 173630,
+"name": "Chicken wing, cooked, with skin",
+"kcal": 254,
+"p": 23.8,
+"c": 0,
+"f": 16.9,
+"serves": [
+{
+"name": "1 wing",
+"g": 34
+}
+],
+"fibre": 0,
+"usda": "Chicken, broilers or fryers, wing, meat and skin, cooked, roasted"
+},
+{
+"id": 171117,
+"name": "Chicken mince, cooked",
+"kcal": 189,
+"p": 23.3,
+"c": 0,
+"f": 10.9,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Chicken, ground, crumbles, cooked, pan-browned"
+},
+{
+"id": 171506,
+"name": "Turkey mince, cooked",
+"kcal": 203,
+"p": 27.4,
+"c": 0,
+"f": 10.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Turkey, Ground, cooked"
+},
+{
+"id": 168627,
+"name": "Beef liver, cooked",
+"kcal": 175,
+"p": 26.5,
+"c": 5.2,
+"f": 4.7,
+"serves": [
+{
+"name": "1 slice",
+"g": 81
+}
+],
+"fibre": 0,
+"usda": "Beef, variety meats and by-products, liver, cooked, pan-fried"
+},
+{
+"id": 171985,
+"name": "Smoked salmon",
+"kcal": 117,
+"p": 18.3,
+"c": 0,
+"f": 4.3,
+"serves": [
+{
+"name": "1 serve",
+"g": 50
+}
+],
+"fibre": 0,
+"usda": "Fish, salmon, chinook, smoked, (lox), regular"
+},
+{
+"id": 175175,
+"name": "Salmon, pink, canned",
+"kcal": 138,
+"p": 23.1,
+"c": 0,
+"f": 5,
+"serves": [
+{
+"name": "1 small can",
+"g": 95
+}
+],
+"fibre": 0,
+"usda": "Fish, salmon, pink, canned, drained solids"
+},
+{
+"id": 175139,
+"name": "Sardines, canned in oil",
+"kcal": 208,
+"p": 24.6,
+"c": 0,
+"f": 11.4,
+"serves": [
+{
+"name": "1 can, drained",
+"g": 80
+}
+],
+"fibre": 0,
+"usda": "Fish, sardine, Atlantic, canned in oil, drained solids with bone"
+},
+{
+"id": 173718,
+"name": "Trout, cooked",
+"kcal": 168,
+"p": 23.8,
+"c": 0,
+"f": 7.4,
+"serves": [
+{
+"name": "1 fillet",
+"g": 120
+}
+],
+"fibre": 0,
+"usda": "Fish, trout, rainbow, farmed, cooked, dry heat"
+},
+{
+"id": 173699,
+"name": "Snapper, cooked",
+"kcal": 128,
+"p": 26.3,
+"c": 0,
+"f": 1.7,
+"serves": [
+{
+"name": "1 fillet",
+"g": 170
+}
+],
+"fibre": 0,
+"usda": "Fish, snapper, mixed species, cooked, dry heat"
+},
+{
+"id": 174223,
+"name": "Squid, raw",
+"kcal": 92,
+"p": 15.6,
+"c": 3.1,
+"f": 1.4,
+"serves": [
+{
+"name": "1 serve",
+"g": 100
+}
+],
+"fibre": 0,
+"usda": "Mollusks, squid, mixed species, raw"
+},
+{
+"id": 174217,
+"name": "Mussels, cooked",
+"kcal": 172,
+"p": 23.8,
+"c": 7.4,
+"f": 4.5,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 0,
+"usda": "Mollusks, mussel, blue, cooked, moist heat"
+},
+{
+"id": 174219,
+"name": "Oysters, raw",
+"kcal": 81,
+"p": 9.5,
+"c": 5,
+"f": 2.3,
+"serves": [
+{
+"name": "6 oysters",
+"g": 150
+}
+],
+"fibre": 0,
+"usda": "Mollusks, oyster, Pacific, raw"
+},
+{
+"id": 174205,
+"name": "Crab, cooked",
+"kcal": 83,
+"p": 17.9,
+"c": 0,
+"f": 0.7,
+"serves": [
+{
+"name": "1 cup",
+"g": 135
+}
+],
+"fibre": 0,
+"usda": "Crustaceans, crab, blue, cooked, moist heat"
+},
+{
+"id": 167742,
+"name": "Scallops, cooked",
+"kcal": 111,
+"p": 20.5,
+"c": 5.4,
+"f": 0.8,
+"serves": [
+{
+"name": "1 serve",
+"g": 85
+}
+],
+"fibre": 0,
+"usda": "Mollusks, scallop, (bay and sea), cooked, steamed"
+},
+{
+"id": 173227,
+"name": "Tea, black",
+"kcal": 1,
+"p": 0,
+"c": 0.3,
+"f": 0,
+"serves": [
+{
+"name": "1 cup",
+"g": 250
+}
+],
+"fibre": 0,
+"usda": "Beverages, tea, black, brewed, prepared with tap water"
+},
+{
+"id": 174815,
+"name": "Spirits (gin, vodka, rum, whisky)",
+"kcal": 231,
+"p": 0,
+"c": 0,
+"f": 0,
+"serves": [
+{
+"name": "1 nip",
+"g": 28
+}
+],
+"fibre": 0,
+"usda": "Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof"
+},
+{
+"id": 174831,
+"name": "Coconut water",
+"kcal": 18,
+"p": 0.2,
+"c": 4.2,
+"f": 0,
+"serves": [
+{
+"name": "1 cup",
+"g": 250
+}
+],
+"fibre": 0,
+"usda": "Beverages, Coconut water, ready-to-drink, unsweetened"
+},
+{
+"id": 900001,
+"name": "Flat white, latte or cappuccino, full cream",
+"kcal": 60,
+"p": 3.3,
+"c": 4.6,
+"f": 3.2,
+"serves": [
+{
+"name": "small, 180 mL milk",
+"g": 185
+},
+{
+"name": "regular, 240 mL milk",
+"g": 247
+},
+{
+"name": "large, 350 mL milk",
+"g": 360
+}
+],
+"fibre": null,
+"usda": "Milk, whole, 3.25% milkfat, with added vitamin D"
+},
+{
+"id": 900002,
+"name": "Flat white, latte or cappuccino, skim",
+"kcal": 34,
+"p": 3.4,
+"c": 4.9,
+"f": 0.1,
+"serves": [
+{
+"name": "small, 180 mL milk",
+"g": 185
+},
+{
+"name": "regular, 240 mL milk",
+"g": 247
+},
+{
+"name": "large, 350 mL milk",
+"g": 360
+}
+],
+"fibre": null,
+"usda": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)"
+}
+]
+}

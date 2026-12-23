@@ -85,4 +85,14 @@ final class FoodListTests: XCTestCase {
         XCTAssertNil(list.foods[1].c)
         XCTAssertTrue(FoodList(json: Data("not json".utf8)).foods.isEmpty)
     }
+
+    func testTheAppsOwnList() throws {
+        let l = FoodList(json: try Data(contentsOf: TrainTests.root.appendingPathComponent("native/App/Resources/foods.json")))
+        XCTAssertGreaterThanOrEqual(l.foods.count, 218)
+        XCTAssertEqual(Set(l.foods.map(\.id)).count, l.foods.count)
+        for f in l.foods { XCTAssertFalse(f.serves.isEmpty, f.name); XCTAssertLessThanOrEqual(f.p + (f.c ?? 0) + (f.f ?? 0), 101, f.name) }
+        for typed in ["banana", "chicken br", "avo", "flat white", "scotch", "greek yog", "oats", "salmon", "lamb"] { XCTAssertFalse(l.search(typed).isEmpty, typed) }
+        // Fibre is out of the carbs, as on Australian labels: under 60 g for oats, not the 69 g American tables give.
+        XCTAssertLessThan(try XCTUnwrap(l.search("oats, rolled").first?.c), 62)
+    }
 }
