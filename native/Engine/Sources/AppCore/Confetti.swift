@@ -16,9 +16,9 @@ import Engine
    5 to 10 s each), kept here as `bannerPieces`. */
 public enum Confetti {
     /// Train's poster pair.
-    public static let violet: UInt32 = 0xD739EE, mint: UInt32 = 0x76F6CD
+    public static let violet: UInt32 = 0x7D17F5, yellow: UInt32 = 0xFAFE55
     /// The rain's colours: the pair, ink and white (the old app's were yellow, pink and lime).
-    public static func colours(ink: UInt32) -> [UInt32] { [violet, mint, ink, 0xFFFFFF] }
+    public static func colours(ink: UInt32) -> [UInt32] { [violet, yellow, ink, 0xFFFFFF] }
     public static let defaultCount = 40
     public static let fall = CubicBezier.fall
 
@@ -92,8 +92,8 @@ public enum Confetti {
         public let left: Double, width: Double, height: Double, round: Bool, colour: UInt32
         public let durationS: Double, delayS: Double, dx: Double, rotation: Double, y0: Double
     }
-    /// The banner's colours, on the violet page: white, ink, mint (the old app's had yellow and pink).
-    public static let bannerColours: [UInt32] = [0xFFFFFF, 0x151515, mint]
+    /// The banner's colours, on the violet page: white, ink, yellow (the old app's had yellow and pink).
+    public static let bannerColours: [UInt32] = [0xFFFFFF, 0x151515, yellow]
     public static func bannerPieces(count: Int = 18, seed: Double = 41, colours: [UInt32] = bannerColours) -> [BannerPiece] {
         var r = Random(seed: seed - 1)
         var out: [BannerPiece] = []

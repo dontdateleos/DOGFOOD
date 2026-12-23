@@ -63,7 +63,7 @@ struct Theme: Equatable {
         lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
     }
     /// Train's session cards: the one you are on is lit. `litSecond`: in Train's second colour, not black.
-    static let litSecond = false
+    static let litSecond = true
     func planCard(lit: Bool) -> (ground: Color, words: Color) {
         lit && Theme.litSecond ? (Tab.train.pop, Tab.train.onPop) : card(lead: lit)
     }
@@ -87,19 +87,19 @@ enum Tab: String, CaseIterable, Identifiable {
     /// The five colours: sampled from the owner's posters, each with that poster's second colour (`pop`).
     var band: Color {
         switch self {
-        case .train: return Color(hex: 0xD739EE)
+        case .train: return Color(hex: 0x7D17F5)
         case .fuel: return Color(hex: 0xE95428)
         case .recover: return Color(hex: 0x3F8CF6)
         case .build: return Color(hex: 0xA9FC4F)
-        case .track: return Color(hex: 0x7D17F5)
+        case .track: return Color(hex: 0xD739EE)
         }
     }
     /// The second colour: buttons on the band, Plan's Goal tile, the charts in Black.
     var pop: Color {
         switch self {
-        case .train: return Color(hex: 0x76F6CD)
+        case .track: return Color(hex: 0x76F6CD)
         case .fuel: return Color(hex: 0xABFA4F)
-        case .recover, .track: return Color(hex: 0xFAFE55)
+        case .train, .recover: return Color(hex: 0xFAFE55)
         case .build: return Color(hex: 0x102DE1)
         }
     }
