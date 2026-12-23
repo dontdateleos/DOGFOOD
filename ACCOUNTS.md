@@ -1,7 +1,8 @@
 # Accounts: the plan
 
-Not built yet. This is what we'd build, in what order, and the rules Apple adds once health data
-leaves the phone.
+Built in December 2026 as Settings › Account & backup, with email and password sign-in and the backup
+encrypted on the phone. This is the plan from before it, kept for its ground rules, which still hold;
+where it describes the code it means the old web app.
 
 ## What an account is for
 

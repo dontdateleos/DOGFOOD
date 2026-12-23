@@ -12,5 +12,4 @@ Run after each TestFlight build. About 5 minutes. These are the things the build
 7. **Widget:** Charge on the Lock Screen matches the app.
 8. **Feel:** taps and swipes feel instant; the start-up animation plays from a cold open.
 
-Add a line for anything new in the build that only a phone can check. The lead sends this as a PNG
-with each build, with the build's new items on top.
+Send this as a PNG with each build, with anything new that only a phone can check on top.

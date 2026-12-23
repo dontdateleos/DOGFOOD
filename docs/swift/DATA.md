@@ -1,6 +1,6 @@
 # Data: the Swift app's store, and moving the old app's data into it
 
-Step 2 of `PLAN.md`. Code: `native/Engine` (Swift package), targets `StoreCore`, `WebKitStorage`, `Store`.
+Code: `native/Engine` (Swift package), targets `StoreCore`, `WebKitStorage`, `Store`.
 Key families and fields: `STORAGE.md`.
 
 ## How it works
