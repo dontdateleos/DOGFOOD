@@ -20,7 +20,12 @@ final class WebKitStorageTests: XCTestCase {
     }
 
     /// macOS temp folders show as both /var/... and /private/var/...; compare the real path.
-    static func real(_ u: URL) -> String { u.resolvingSymlinksInPath().standardizedFileURL.path }
+    /// One spelling of a path: a Mac's temporary folder is /var or /private/var depending on
+    /// whether the file exists yet.
+    static func real(_ u: URL) -> String {
+        let p = u.resolvingSymlinksInPath().standardizedFileURL.path
+        return p.hasPrefix("/private/") ? String(p.dropFirst(8)) : p
+    }
 
     func testBothLayoutsReadBackAsTheSampleExport() throws {
         // A snapshot the export leaves out, and an empty value, around the sample's keys.
