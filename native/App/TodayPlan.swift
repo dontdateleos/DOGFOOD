@@ -53,7 +53,7 @@ struct TodayPlan<Machines: View>: View {
 
     private func face(_ p: TodayCard) -> PlanCardFace {
         let right: String = p.left.isEmpty ? p.status : p.left
-        let empty: String? = p.status == "Done" ? "Saved. Nice work." : "Nothing planned. Log one and it counts."
+        let empty: String? = p.status == "Done" ? "Saved. Nice work." : "Log one and it counts."
         return PlanCardFace(id: p.kind, label: p.word, right: right, title: p.title, lines: p.lines, empty: empty,
                             setsDone: p.setsDone, setsTotal: p.setsTotal, action: p.action, foot: p.foot, lifts: p.kind == "strength",
                             spoken: voice(p.word, p.title, right, p.foot), hint: p.action)
