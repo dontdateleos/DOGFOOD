@@ -493,7 +493,13 @@ struct BandBackground: View {
     private let own: Color
     private var color: Color { bandOverride ?? own }
     let paper: Color
-    private static let fade: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
+    private static let steps: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
+    /// The fade under the solid colour: a long, soft one, quicker at first, so the words under it read,
+    /// then a slow tail. Lime into black goes quicker still: the page's light words start on it.
+    /// The tab change's sweep (BandSweepLayer) draws the same one, so the two always end together.
+    static func fade(_ color: Color, quick: Bool) -> [Gradient.Stop] {
+        steps.map { t in .init(color: color.opacity(pow(1 - t, quick ? 4 : 1.8)), location: t) }
+    }
     /// Solid down to here, paper from `fadeEnd` on.
     let solidEnd: CGFloat
     let fadeEnd: CGFloat
@@ -503,16 +509,14 @@ struct BandBackground: View {
     var body: some View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)
-            // A long, soft fade: quicker at first, so the words under it read, then a slow tail.
-            // Lime into black goes quicker still: the page's light words start on it.
-            LinearGradient(stops: Self.fade.map { t in .init(color: color.opacity(pow(1 - t, own == Tab.build.band && app.theme.mode == .black ? 4 : 1.8)), location: t) }, startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: Self.fade(color, quick: own == Tab.build.band && app.theme.mode == .black), startPoint: .top, endPoint: .bottom)
                 .background(paper)
                 .frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
         }
         .launchIn(.wash)
         .overlay(alignment: .top) {
-            if let sw = app.sweep, !reduce, !hidden { BandSweepLayer(sweep: sw, theme: app.theme, height: fadeEnd) }
+            if let sw = app.sweep, !reduce, !hidden { BandSweepLayer(sweep: sw, theme: app.theme, paper: paper, solidEnd: solidEnd, height: fadeEnd) }
         }
     }
 }
