@@ -149,6 +149,28 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
     }
 
+    /// A weight the plates can't make: typed on the wheel, into this set and the ones after it.
+    func testTypedWeight() throws {
+        let app = launch(["-PMScreen", "loglong"])
+        let load = app.buttons.matching(identifier: "set-load-0-0").firstMatch
+        XCTAssertTrue(load.waitForExistence(timeout: 8), "no weight on the first set")
+        press(load)
+        let type = app.buttons["Type it"].firstMatch
+        XCTAssertTrue(type.waitForExistence(timeout: 4), "no Type it on the weight wheel")
+        press(type)
+        let box = app.textFields["wheel-typed"].firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 4), "no box to type in")
+        sleep(1)
+        box.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "41.3")
+        shot(app, "weight-typed")
+        press(app.buttons["Use 41.3 kg"].firstMatch)
+        sleep(1)
+        shot(app, "weight-used")
+        for i in 0..<2 {
+            XCTAssertEqual(app.buttons.matching(identifier: "set-load-0-\(i)").firstMatch.value as? String, "41.3 kilograms", "set \(i + 1) did not take the typed weight")
+        }
+    }
+
     /// The same swipe with the hold to delete switched off: tells whether the hold is what stops it.
     func testLiftSwipeWithoutHold() throws {
         let app = launch(["-PMScreen", "loglong", "-PMNoHold", "YES"])

@@ -244,14 +244,14 @@ final class AppModel {
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog
             // A full day (8 lifts, 26 sets): everything still inside the screen; and the reps wheel on it.
-            case "loglong", "logreps":
+            case "loglong", "logreps", "logweight", "logtype":
                 let names = ["Lat Pulldown", "Barbell Row", "Seated Cable Row", "Face Pull", "Reverse Fly", "Bicep Curl", "Hammer Curl", "Hanging Leg Raise"]
                 let ex: [JSONValue] = names.enumerated().map { i, n in
                     .object(JSONObject([("name", .string(n)), ("sets", .number(Double(i % 4 == 0 ? 4 : 3))), ("repLow", .number(Double(8))), ("repHigh", .number(Double(12))), ("coachKg", .number(Double(61)))]))
                 }
                 let block = JSONObject([("type", .string("strength")), ("details", .object(JSONObject([("workoutTag", .string("pull")), ("exercises", .array(ex))])))])
                 write([(key: "weekplan:\(day.today):am", value: .object(block)), (key: "logdraft:\(day.today):am", value: nil)], quiet: true)
-                logWheelDemo = s == "logreps"; logOpen = true; logStage = .lifts
+                logWheelDemo = s != "loglong"; logOpen = true; logStage = .lifts
             case "quicklog": quickNote = QuickLog.demo; trainSheet = .quickLog
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true

@@ -4,7 +4,8 @@ import AppCore
 /* The old app's wheel picker (#wheelPickerSheet): a sheet with the field's name, a column of
    values 44 pt a row with the picked one between two hairlines and the unit beside it, a tick
    per row passed once a finger has moved it, and the value going back into the field when the
-   sheet closes (by the × or by swiping it away), if it was turned at all. The values are AppCore's Wheel. */
+   sheet closes (by the × or by swiping it away), if it was turned at all. The values are AppCore's Wheel.
+   A weight's wheel also takes a typed number (Type it), for one between its steps. */
 
 struct WheelRequest: Identifiable {
     let id = UUID()
@@ -20,6 +21,9 @@ struct WheelPickerSheet: View {
     @State private var sel: Int?
     @State private var touched = false
     private let rowH: CGFloat = 44
+    /// The number typed instead; nil while the wheel is up.
+    @State private var typed: String?
+    @FocusState private var typing: Bool
 
     var body: some View {
         let theme = app.theme, w = request.wheel
@@ -27,11 +31,20 @@ struct WheelPickerSheet: View {
             HStack {
                 Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.train).ink).accessibilityAddTraits(.isHeader)
                 Spacer()
+                if w.typedMax != nil {
+                    Button { typed == nil ? startTyping() : backToWheel() } label: {
+                        Text((typed == nil ? "Type it" : "Wheel").uppercased()).studio(11, 500, tracking: 0.6).underline()
+                            .foregroundStyle(theme.on(.train).ink).frame(minHeight: 44).padding(.horizontal, 10).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel(typed == nil ? "Type it" : "Back to the wheel")
+                }
                 CloseButton(theme: theme.on(.train)) { dismiss() }
             }
             .padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 14)
             .bandTop(theme.band(.train), paper: theme.paper, foot: 0, fade: 36)
             .zIndex(1)
+            if typed != nil { typeBox(w, theme) } else {
             ZStack {
                 ScrollView(.vertical) {
                     LazyVStack(spacing: 0) {
@@ -78,13 +91,54 @@ struct WheelPickerSheet: View {
                 sel = dir == .increment ? min(w.count - 1, i + 1) : max(0, i - 1)
             }
             .padding(.horizontal, gutter).padding(.top, 36)
+            }
             Spacer(minLength: 0)
         }
         .background(theme.paper)
-        .onAppear { sel = w.start(request.field) }
+        .onAppear {
+            sel = w.start(request.field)
+            #if DEBUG
+            // -PMScreen logtype: a weight between the steps, typed.
+            if MotionShots.screen == "logtype" { startTyping(); typed = "41.3" }
+            #endif
+        }
         .onChange(of: sel) { _, _ in if touched { Haptics.play(.tick) } }
         // Opened and closed untouched, it changes nothing (an empty box stays empty).
-        .onDisappear { if touched, let i = sel { request.commit(w.fieldText(i)) } }
+        .onDisappear {
+            if let t = typed { if let v = w.typed(t) { request.commit(v) } }
+            else if touched, let i = sel { request.commit(w.fieldText(i)) }
+        }
+    }
+
+    private func startTyping() {
+        Haptics.play(.tap)
+        // Turned first, it starts from there; else from the field as it was.
+        typed = touched ? sel.map { request.wheel.fieldText($0) } ?? request.field : request.field
+        Task { @MainActor in typing = true }
+    }
+    private func backToWheel() {
+        Haptics.play(.tap)
+        if let t = typed, let v = request.wheel.typed(t), v != request.field { sel = request.wheel.start(v); touched = true }
+        typed = nil
+    }
+
+    /// The number, large, its unit beside it, and the button that takes it.
+    private func typeBox(_ w: Wheel, _ theme: Theme) -> some View {
+        let v = typed.flatMap { w.typed($0) }
+        return VStack(spacing: 18) {
+            HStack(alignment: .lastTextBaseline, spacing: 6) {
+                TextField("", text: Binding(get: { typed ?? "" }, set: { typed = $0 }), prompt: Text("0").foregroundStyle(theme.ink.opacity(0.3)))
+                    .font(Inter.font(46, 300)).foregroundStyle(theme.ink).tint(theme.ink).multilineTextAlignment(.center)
+                    .keyboardType(.decimalPad).focused($typing)
+                    .frame(width: 170, height: 58)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(theme.field))
+                    .accessibilityLabel(w.title).accessibilityIdentifier("wheel-typed")
+                Text(w.unit).studio(15, 500).foregroundStyle(theme.ink).opacity(0.6)
+            }
+            PillButton(title: v.map { "Use \($0) \(w.unit)" } ?? "Use it", theme: theme, size: .wide) { dismiss() }
+                .disabled(v == nil).opacity(v == nil ? 0.4 : 1)
+        }
+        .padding(.horizontal, gutter).padding(.top, 24)
     }
 }
 
