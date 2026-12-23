@@ -50,7 +50,9 @@ public struct Food: Decodable, Equatable, Sendable {
 
 public struct FoodList: Sendable {
     /// What the figures' licence asks for, shown on the About page.
-    public static let credit = "Food figures: AUSNUT 2023, \u{00A9} Food Standards Australia New Zealand, CC BY 4.0. Names and serves edited by us."
+    public static let credit = "Food figures: AUSNUT 2023, \u{00A9} Food Standards Australia New Zealand. Names and serves edited by us."
+    /// The licence itself (Creative Commons Attribution 3.0 Australia), opened by tapping the credit.
+    public static let licence = "https://creativecommons.org/licenses/by/3.0/au/"
     public let foods: [Food]
     /// Each food's words, worked out once: the name's, then its other words.
     private let words: [(name: [String], also: [String])]
