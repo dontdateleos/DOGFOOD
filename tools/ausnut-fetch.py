@@ -10,7 +10,7 @@ links = [urllib.parse.urljoin(PAGE, h) for h in re.findall(r'href="([^"]+\.xlsx[
 for l in links: print("LINK", l)
 want = {"details": "food details", "profiles": "food nutrient profiles", "measures": "food measures"}
 for key, name in want.items():
-    u = next(l for l in links if name in urllib.parse.unquote(l).lower() and "supplement" not in l.lower())
+    u = next(l for l in links if name in urllib.parse.unquote(l).lower().replace("-", " ") and "supplement" not in l.lower())
     wb = openpyxl.load_workbook(io.BytesIO(get(u)), read_only=True, data_only=True)
     for ws in wb.worksheets:
         out = io.StringIO(); w = csv.writer(out); n = 0
