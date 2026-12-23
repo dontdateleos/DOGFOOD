@@ -973,7 +973,7 @@ struct LogSheetView: View {
                 .padding(.horizontal, -10).padding(.vertical, 4)
                 .animation(reduce ? nil : .easeOut(duration: 0.2), value: x.done)
         }
-        .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
+        .holdToDelete(theme) { holdDelete(li, si) }
     }
 
     private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
@@ -1653,7 +1653,7 @@ extension LogSheetView {
             .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
         .frame(height: 50)
-        .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
+        .holdToDelete(theme) { holdDelete(li, si) }
     }
 
     private func cardBox(_ v: String, _ unit: String, _ theme: Theme, done: Bool, spoken: String, unit say: String, tap: @escaping () -> Void) -> some View {
@@ -1848,27 +1848,22 @@ extension LogSheetView {
     // MARK: hold a set to delete it
 
     /// A row's button, unless the finger on it has just held the set until it was deleted.
-    fileprivate func free(_ act: () -> Void) { if !holdFired { act() } }
+    fileprivate func free(_ act: () -> Void) { if holdFired { holdFired = false } else { act() } }
     fileprivate func holdDelete(_ li: Int, _ si: Int) {
         holdFired = true
         withAnimation(Motion.collapse.animation) { deleteSet(li, si) }
         // Should the lift of the finger never be heard (its row is gone), the buttons come back by themselves.
-        Task { @MainActor in try? await Task.sleep(for: .seconds(2)); holdFired = false }
-    }
-    fileprivate func releaseHold() {
-        guard holdFired else { return }
-        Task { @MainActor in try? await Task.sleep(for: .milliseconds(120)); holdFired = false }
+        Task { @MainActor in try? await Task.sleep(for: .milliseconds(1200)); holdFired = false }
     }
 }
 
 /// Held, the row fills red from the left; full, it is deleted (with Undo). Let go early, or a
-/// swipe, and nothing happens.
+/// swipe, and nothing happens. Only a hold: a drag listened for here, even after the hold, keeps the
+/// cards from swiping when the finger starts on a row (iOS 26).
 private struct HoldToDelete: ViewModifier {
     let color: Color
     let act: () -> Void
-    let released: () -> Void
     @GestureState private var down = false
-    @State private var fired = false
     func body(content: Content) -> some View {
         content
             .background(alignment: .leading) {
@@ -1879,22 +1874,14 @@ private struct HoldToDelete: ViewModifier {
             }
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.7, maximumDistance: 10)
-                    .sequenced(before: DragGesture(minimumDistance: 0))
-                    .updating($down) { v, s, _ in if case .first(true) = v { s = true } else { s = false } }
-                    .onChanged { v in
-                        switch v {
-                        case .first: fired = false
-                        case .second(true, _): if !fired { fired = true; act() }
-                        default: break
-                        }
-                    }
-                    .onEnded { _ in released() })
+                    .updating($down) { v, s, _ in s = v }
+                    .onEnded { _ in act() })
     }
 }
 
 private extension View {
-    func holdToDelete(_ theme: Theme, _ act: @escaping () -> Void, released: @escaping () -> Void) -> some View {
-        modifier(HoldToDelete(color: theme.bad, act: act, released: released))
+    func holdToDelete(_ theme: Theme, _ act: @escaping () -> Void) -> some View {
+        modifier(HoldToDelete(color: theme.bad, act: act))
     }
 }
 

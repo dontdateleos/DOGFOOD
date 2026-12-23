@@ -42,8 +42,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 - Not on TestFlight yet: Week's cards show the workout's name alone, and the page's contour lines stop at
   the cards. The latest build is 2.0 (1302).
-- To find out: two tap checks fail on a sideways swipe (Today's cards, the workout's lift cards). The app
-  or the check could be wrong.
+- Being checked on GitHub: swiping to the next lift from a set row (it only worked from the figure).
 - Waiting on the owner: the GitHub and Supabase steps from the security pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
 - App Store set-up still to do: the checklist in `docs/LAUNCH.md`.
@@ -103,3 +102,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-23: on Week a card shows the workout's name alone (the owner's ask); a tap brings out its lifts in place and a button on the card starts, opens or changes it. Not uploaded.
 - 2026-12-23: the rules cleaned up (owner's ask): `CLAUDE.md` cut to a page, the look and logo moved to `LOOK.md`, this file's older log and finished steps moved to `PLAN-LOG.md`, stale name, logo and target notes fixed. No app code.
 - 2026-12-23: Week's card says Resume and counts the sets when today's session is under way (it said Start beside Today's Resume). Not uploaded.
+- 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row did nothing on iOS 26, because hold to delete also listened for a drag; it is a plain hold now. Not uploaded.
