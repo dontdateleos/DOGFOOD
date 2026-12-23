@@ -1005,3 +1005,5 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-23: food search knows names from elsewhere (bell pepper, scallion, ground beef, iced tea, lemonade) and puts the
   word itself before a longer one. An American list is for a US launch only: its own file, shown there only. The
   owner chose not to add AFCD.
+- 2026-12-23: the old web build's npm tools (tar, plist, cross-spawn, minimatch) are on fixed versions, tar and plist through `overrides` in
+  package.json; `npm audit` finds nothing. GitHub's 23 alerts close when this reaches main.
