@@ -251,9 +251,9 @@ final class AppModel {
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
-            // The Cardio pill with its machines, the stair climber's form, and Progress › Cardio (made-up sessions).
             // The colour half way across, Train to Fuel, held (BandSweepLayer.heldMs).
             case "sweep": tab = .fuel; sweep = BandSweep(from: .train, to: .fuel, dir: 1, start: Date())
+            // The Cardio pill with its machines, the stair climber's form, and Progress › Cardio (made-up sessions).
             case "traincardio": trainType = "run"
             case "logcardio": write(CardioDemo.writes(day: day), quiet: true); trainType = "cardio"; cardioMachine = "stairs"; logOpen = true
             case "cardio": write(CardioDemo.writes(day: day), quiet: true); tab = .track; trackPage = "cardio"
