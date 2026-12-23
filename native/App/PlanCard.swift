@@ -61,11 +61,11 @@ struct PlanCardView<Extra: View>: View {
     private func words(_ ink: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(face.label.uppercased())
+                small(face.label)
                 Spacer(minLength: 8)
-                Text(face.right.uppercased())
+                small(face.right)
             }
-            .studio(11, 500, tracking: 0.6).lineLimit(1).still()
+            .still()
             Text(face.title).studio(38, 300, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.55)
                 .frame(height: 46, alignment: .leading).padding(.top, 8).padding(.bottom, 10).padding(.leading, -2).still()
             if face.lines.isEmpty {
@@ -81,14 +81,16 @@ struct PlanCardView<Extra: View>: View {
             Spacer(minLength: 0)
             if face.setsTotal > 0 { ticks(ink).padding(.bottom, 14).still() }
             HStack {
-                Text(face.action.uppercased())
+                small(face.action)
                 Spacer(minLength: 8)
-                Text(face.foot.uppercased()).opacity(0.7)
+                small(face.foot).opacity(0.7)
             }
-            .studio(11, 500, tracking: 0.6).lineLimit(1).still()
+            .still()
         }
         .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
     }
+
+    private func small(_ s: String) -> some View { Text(s.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1) }
 
     private func line(_ ink: Color) -> some View { Rectangle().fill(ink.opacity(0.25)).frame(height: 1).still() }
 
