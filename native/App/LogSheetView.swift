@@ -220,8 +220,6 @@ struct LogSheetView: View {
                     }
                     #if DEBUG
                     .task {
-                        // -PMScreen addlift, addliftfind: Add a lift open (and something typed).
-                        if (FoodStore.shot ?? "").hasPrefix("addlift") { try? await Task.sleep(for: .milliseconds(600)); pick = .add; return }
                         // -PMScreen loghero: the lift being logged, its figure in the middle of the screen.
                         if app.logMenuDemo {
                             // -PMScreen logmenu: the first lift's ⋯ open, in the middle of the screen.
@@ -1426,6 +1424,8 @@ extension LogSheetView {
         .onChange(of: jump?.lift) { _, li in if let li { go(li) } }
         #if DEBUG
         .task {
+            // -PMScreen addlift, addliftfind: Add a lift open (and something typed).
+            if (FoodStore.shot ?? "").hasPrefix("addlift") { try? await Task.sleep(for: .milliseconds(600)); pick = .add; return }
             // -PMScreen logmenu and logreps: the first lift's menu, and the reps wheel on its first set.
             if app.logMenuDemo { app.logMenuDemo = false; page = 0; try? await Task.sleep(for: .milliseconds(700)); moreOpen = 0 }
             if let d = app.logCardDemo {
