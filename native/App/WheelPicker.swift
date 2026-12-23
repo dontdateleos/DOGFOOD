@@ -138,7 +138,7 @@ struct WheelPickerSheet: View {
             PillButton(title: v.map { "Use \($0) \(w.unit)" } ?? "Use it", theme: theme, size: .wide) { dismiss() }
                 .disabled(v == nil).opacity(v == nil ? 0.4 : 1)
         }
-        .padding(.horizontal, gutter).padding(.top, 24)
+        .padding(.horizontal, gutter).padding(.top, 56)   // clear of the header's 36 pt fade
     }
 }
 
