@@ -40,9 +40,8 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## In progress
 
-- Not on TestFlight yet: Week's cards show the workout's name alone, and the page's contour lines stop at
-  the cards. The latest build is 2.0 (1302).
-- Being checked on GitHub: swiping to the next lift from a set row (it only worked from the figure).
+- Not on TestFlight yet: Week's cards show the workout's name alone and say Resume mid-session, the page's
+  contour lines stop at the cards, and the workout's cards swipe from the set rows. The latest build is 2.0 (1302).
 - Waiting on the owner: the GitHub and Supabase steps from the security pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
 - App Store set-up still to do: the checklist in `docs/LAUNCH.md`.
@@ -102,4 +101,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-23: on Week a card shows the workout's name alone (the owner's ask); a tap brings out its lifts in place and a button on the card starts, opens or changes it. Not uploaded.
 - 2026-12-23: the rules cleaned up (owner's ask): `CLAUDE.md` cut to a page, the look and logo moved to `LOOK.md`, this file's older log and finished steps moved to `PLAN-LOG.md`, stale name, logo and target notes fixed. No app code.
 - 2026-12-23: Week's card says Resume and counts the sets when today's session is under way (it said Start beside Today's Resume). Not uploaded.
-- 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row does nothing on the newest iOS; a plain SwiftUI hold did not cure it, so hold to delete now uses UIKit's own recogniser on iOS 18 and later (`HoldPress`), being checked. `-PMNoHold` turns the hold off for the check. Not uploaded.
+- 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row does nothing on the newest iOS; a plain SwiftUI hold did not cure it, so hold to delete now uses UIKit's own recogniser on iOS 18 and later (`HoldPress`), and every tap check passes on GitHub's Mac. `-PMNoHold` turns the hold off for the check. Not uploaded.
