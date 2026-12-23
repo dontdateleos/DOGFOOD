@@ -3,9 +3,10 @@ import Engine
 
 /* FOOD SEARCH for Log a meal (the owner's ask, 2026-12-23): type a food, tap it, pick an amount, and
    the calories, protein, carbs and fat fill themselves in. The list is the app's own file
-   (native/App/Resources/foods.json): everyday foods under our names with our serves, the numbers per
-   100 g from USDA FoodData Central, which is public domain (tools/food-seed.mjs builds it; nothing is
-   asked of the network when you search). Typing your own numbers stays as it was. */
+   (native/App/Resources/foods.json): Australian foods with their figures per 100 g from AUSNUT 2023,
+   © Food Standards Australia New Zealand (the credit is `FoodList.credit`, on the About page), our names
+   for the common ones, and packaged foods read off the pack (tools/food-build.mjs). Nothing is asked of
+   the network when you search. Typing your own numbers stays as it was. */
 public struct Food: Decodable, Equatable, Sendable {
     public struct Serve: Decodable, Equatable, Sendable {
         public var name: String
@@ -19,9 +20,11 @@ public struct Food: Decodable, Equatable, Sendable {
     public var kcal: Double, p: Double
     public var c: Double?, f: Double?
     public var serves: [Serve]
+    /// Other words that find it ("coke", a brand), and whether it is one of the foods people log most.
+    public var also: String?, top: Bool?
 
-    public init(id: Int, name: String, kcal: Double, p: Double, c: Double? = nil, f: Double? = nil, serves: [Serve] = []) {
-        self.id = id; self.name = name; self.kcal = kcal; self.p = p; self.c = c; self.f = f; self.serves = serves
+    public init(id: Int, name: String, kcal: Double, p: Double, c: Double? = nil, f: Double? = nil, serves: [Serve] = [], also: String? = nil, top: Bool? = nil) {
+        self.id = id; self.name = name; self.kcal = kcal; self.p = p; self.c = c; self.f = f; self.serves = serves; self.also = also; self.top = top
     }
 
     /// The amounts to offer: the food's own serves, then 100 g.
@@ -46,33 +49,51 @@ public struct Food: Decodable, Equatable, Sendable {
 }
 
 public struct FoodList: Sendable {
-    public var foods: [Food]
-    public init(foods: [Food] = []) { self.foods = foods }
+    /// What the figures' licence asks for, shown on the About page.
+    public static let credit = "Food figures: AUSNUT 2023, \u{00A9} Food Standards Australia New Zealand, CC BY 4.0. Names and serves edited by us."
+    public let foods: [Food]
+    /// Each food's words, worked out once: the name's, then its other words.
+    private let words: [(name: [String], also: [String])]
+    public init(foods: [Food] = []) {
+        self.foods = foods
+        words = foods.map { (Self.words($0.name), Self.words($0.also ?? "")) }
+    }
 
     private struct File: Decodable { var foods: [Food] }
     /// From the app's foods.json; an unreadable file is an empty list (search then shows nothing).
-    public init(json: Data) { foods = (try? JSONDecoder().decode(File.self, from: json).foods) ?? [] }
+    public init(json: Data) { self.init(foods: (try? JSONDecoder().decode(File.self, from: json).foods) ?? []) }
 
     static func words(_ s: String) -> [String] {
         s.lowercased().folding(options: .diacriticInsensitive, locale: nil)
             .split(whereSeparator: { !($0.isLetter || $0.isNumber) }).map(String.init)
     }
 
+    /// "almonds" finds almond and "berries" finds berry: a typed plural without its ending.
+    static func stem(_ t: String) -> String {
+        guard t.count > 3, t.hasSuffix("s"), !t.hasSuffix("ss") else { return t }
+        return String(t.dropLast(t.hasSuffix("ies") && t.count > 5 ? 3 : 1))
+    }
+    private static let small: Set<String> = ["and", "with", "of", "the", "a", "in", "on"]
+
     /// The foods matching what has been typed (two letters or more), best first: every typed word
-    /// must start a word of the name; a name that starts with what was typed leads; shorter names
-    /// before longer; then the list's own order.
-    public func search(_ typed: String, limit: Int = 5) -> [Food] {
-        let q = Self.words(typed)
+    /// must start a word of the name (or of its other words); a name that starts with what was typed
+    /// leads, the foods people log most before the rest, a common food whose other words hold it ("gin")
+    /// next to those; then shorter names before longer; then the list's own order.
+    public func search(_ typed: String, limit: Int = 6) -> [Food] {
+        let all = Self.words(typed), told = all.filter { !Self.small.contains($0) }
+        let q = (told.isEmpty ? all : told).map(Self.stem)
         guard typed.trimmingCharacters(in: .whitespaces).count >= 2, !q.isEmpty else { return [] }
-        var hits: [(rank: Int, len: Int, at: Int, food: Food)] = []
+        var hits: [(rank: Int, len: Int, at: Int)] = []
         for (i, food) in foods.enumerated() {
-            let w = Self.words(food.name)
-            guard q.allSatisfy({ t in w.contains { $0.hasPrefix(t) } }) else { continue }
-            let leads = w.first.map { $0.hasPrefix(q[0]) } ?? false
-            hits.append((leads ? 0 : 1, food.name.count, i, food))
+            let w = words[i]
+            guard q.allSatisfy({ t in w.name.contains { $0.hasPrefix(t) } || w.also.contains { $0.hasPrefix(t) } }) else { continue }
+            let leads = w.name.first.map { $0.hasPrefix(q[0]) } ?? false
+            let top = food.top == true
+            let known = top && q.allSatisfy { t in w.also.contains { Self.stem($0) == t } }
+            hits.append((leads ? (top ? 0 : 1) : known ? 1 : top ? 2 : 3, food.name.count, i))
         }
         hits.sort { a, b in a.rank != b.rank ? a.rank < b.rank : a.len != b.len ? a.len < b.len : a.at < b.at }
-        return hits.prefix(limit).map(\.food)
+        return hits.prefix(limit).map { foods[$0.at] }
     }
 
     /// Several foods as one meal: the numbers added, a missing carbs or fat counted as none only when

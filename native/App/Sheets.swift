@@ -238,8 +238,8 @@ struct MealSheetView: View {
         }
         .onAppear {
             // For the screenshots: something typed, or a food picked.
-            if FoodStore.shot == "mealfood" { name = "oat" }
-            if FoodStore.shot == "mealpick", let f = FoodStore.list.search("oat").first { pick(f) }
+            if FoodStore.shot == "mealfood" { name = "chicken" }
+            if FoodStore.shot == "mealpick", let f = FoodStore.list.search("flat white").first { pick(f) }
         }
     }
 
@@ -253,7 +253,7 @@ struct MealSheetView: View {
                 Button { pick(f) } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(f.name).studio(15, 500).foregroundStyle(theme.ink)
+                            Text(f.name).studio(15, 500).foregroundStyle(theme.ink).lineLimit(1)
                             Text(f.line).studio(12, 400).foregroundStyle(theme.dim)
                         }
                         Spacer(minLength: 0)

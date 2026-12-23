@@ -172,6 +172,11 @@ struct SettingsView: View {
                 // The common choices sit on the page itself (Units on Display, How hard to push on Devices).
                 if id == "display" { unitsInline(s, theme).padding(.top, 34) }
                 if id == "devices" { pushInline(s, theme).padding(.top, 34) }
+                // The credit the food list's licence asks for.
+                if id == "about", !FoodStore.list.foods.isEmpty {
+                    Text(FoodList.credit).studio(12, 400).foregroundStyle(theme.ink).opacity(0.7)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 28)
+                }
             }
             .padding(.horizontal, gutter).padding(.top, 48)
         }

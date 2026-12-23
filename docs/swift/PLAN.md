@@ -993,3 +993,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   `Resources/foods.json`. Packaged foods are read off the pack (photos) into `tools/food/packs.txt`, never copied from a
   website: shop and maker sites limit commercial use, so the 63 collected earlier are set aside unused
   (`web-panels-not-used.txt`). Idea, not started: photograph a panel in the app and save the food.
+- 2026-12-23 (the owner: "just add it", no email): the American list is replaced by AUSNUT 2023, the Australian food
+  survey's list (© Food Standards Australia New Zealand). The files carry no licence of their own; the site's general
+  one is CC BY 4.0 (commercial use with a credit), which is what we rely on. `[food-ausnut]` fetches (tools/
+  ausnut-fetch.py) -> `tools/food/ausnut/raw.jsonl` as published, `names.txt` our names for the most logged ->
+  `tools/ausnut-build.py` -> `ausnut.json` -> `food-build.mjs --write` -> `Resources/foods.json`. No figure is changed; infant
+  foods, spices and entries whose parts do not make their energy are left out. The credit is on the About page
+  (`FoodList.credit`): keep it while the list is in the app. AFCD (the composition database) is NOT used: it is
+  share-alike.

@@ -1,10 +1,10 @@
-// Makes native/App/Resources/foods.json, Fuel's food list, from tools/food/usda.json (fresh foods and basics, public
-// domain; tools/food-seed.mjs builds it) and tools/food/packs.txt (packaged foods, read off the pack).
+// Makes native/App/Resources/foods.json, Fuel's food list, from tools/food/ausnut.json (Australian foods, AUSNUT 2023,
+// © Food Standards Australia New Zealand; tools/ausnut-build.py makes it; the credit is on the About page) and tools/food/packs.txt (packaged foods, read off the pack).
 //   node tools/food-build.mjs            check every pack line and that the app's file is current
 //   node tools/food-build.mjs --write    write the app's file
 import { readFileSync, writeFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname, bad = [], out = [], names = new Set();
-for (const f of JSON.parse(readFileSync(root + "tools/food/usda.json", "utf8")).foods) { out.push({ id: f.id, name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, serves: f.serves }); names.add(f.name.toLowerCase()); }
+for (const f of JSON.parse(readFileSync(root + "tools/food/ausnut.json", "utf8"))) { out.push(f); names.add(f.name.toLowerCase()); }
 const basics = out.length;
 for (const line of readFileSync(root + "tools/food/packs.txt", "utf8").split("\n")) {
   if (!line.trim() || line.startsWith("#")) continue;
@@ -26,4 +26,4 @@ const json = JSON.stringify({ foods: out }) + "\n", path = root + "native/App/Re
 if (process.argv.includes("--write")) writeFileSync(path, json);
 else { let now = ""; try { now = readFileSync(path, "utf8"); } catch {}
   if (now !== json) { console.error("foods.json is out of date: node tools/food-build.mjs --write"); process.exit(1); } }
-console.log(`${basics} fresh foods and basics, ${out.length - basics} from packs, ${json.length} bytes`);
+console.log(`${basics} Australian foods, ${out.length - basics} from packs, ${json.length} bytes`);
