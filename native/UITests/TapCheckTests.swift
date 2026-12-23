@@ -41,13 +41,14 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength on Train")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
         XCTAssertTrue(row.exists, "no lifts under Strength")
-        row.swipeLeft()
+        // A finger's stroke across the card, starting on a lift's row.
+        drag(app, from: 0.8, to: 0.2, y: 0.62)
         sleep(1)
         shot(app, "plan-swiped")
         XCTAssertTrue(app.buttons["settings-train"].isHittable, "a swipe on the plan left Train")
         XCTAssertTrue(cardio.isSelected, "the swipe did not bring Cardio")
         XCTAssertTrue(app.buttons["Rower"].firstMatch.isHittable, "Cardio's machines do not show")
-        cardio.swipeRight()
+        drag(app, from: 0.2, to: 0.8, y: 0.62)
         sleep(1)
         XCTAssertTrue(lift.isSelected, "a swipe back did not bring Strength")
         app.buttons["Resume"].firstMatch.tap()
@@ -79,10 +80,19 @@ final class TapCheckTests: XCTestCase {
         shot(app, "lift-logged")
         XCTAssertTrue(app.buttons["Log set 2 of Lat Pulldown"].firstMatch.exists, "Log set did not log the set")
         XCTAssertTrue(app.buttons["Add 30 seconds"].firstMatch.exists, "no rest clock after a logged set")
-        app.swipeLeft()
+        // On the set rows, then on the figure: the stroke moves the cards from either.
+        let second = app.buttons["Log set 1 of Barbell Row"].firstMatch
+        drag(app, from: 0.85, to: 0.15, y: 0.62)
         sleep(1)
         shot(app, "lift-swiped")
-        XCTAssertTrue(app.buttons["Log set 1 of Barbell Row"].firstMatch.waitForExistence(timeout: 3), "the swipe did not bring the next lift")
+        let onRows = second.waitForExistence(timeout: 3) && second.isHittable
+        XCTAssertTrue(onRows, "a swipe on the set rows did not bring the next lift")
+        if !onRows {
+            drag(app, from: 0.85, to: 0.15, y: 0.4)
+            sleep(1)
+            shot(app, "lift-swiped-figure")
+            XCTAssertTrue(second.isHittable, "a swipe on the figure did not bring it either")
+        }
         // Held on its reps, the set goes, and letting go does not open the wheel.
         let reps = app.buttons.matching(identifier: "set-reps-1-2").firstMatch
         XCTAssertTrue(reps.isHittable, "no third set on the second lift")
@@ -91,6 +101,12 @@ final class TapCheckTests: XCTestCase {
         shot(app, "lift-held")
         XCTAssertTrue(app.buttons["Undo"].firstMatch.exists, "holding a set did not delete it")
         XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
+    }
+
+    /// A finger's stroke across the screen, at a height (all as parts of the screen).
+    private func drag(_ app: XCUIApplication, from a: CGFloat, to b: CGFloat, y: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: a, dy: y))
+            .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: b, dy: y)), withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     /// The same with the curtain skipped by a touch.
