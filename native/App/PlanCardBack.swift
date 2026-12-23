@@ -47,8 +47,8 @@ struct PlanCardBack<Extra: View>: View {
                         .contentShape(Rectangle()).onTapGesture(perform: turn).fadeContent()
                     }
                     .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fadesMore()
-                    // A lift just added, or a row just opened, comes into view.
-                    .onChange(of: face.lines.count) { was, now in if now > was { show(now - 1, scroll) } }
+                    // A lift just added, or a row just opened, comes to the middle, clear of both fades.
+                    .onChange(of: face.lines.count) { was, now in if now > was, MotionShots.screen != "trainbackmore" { show(now - 1, scroll) } }
                     .onChange(of: open) { if let i = open { show(i, scroll) } }
                 }
                 HStack {
@@ -68,7 +68,7 @@ struct PlanCardBack<Extra: View>: View {
     }
 
     private func show(_ i: Int, _ scroll: ScrollViewProxy) {
-        withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { scroll.scrollTo(i) }
+        withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { scroll.scrollTo(i, anchor: .center) }
     }
 
     private var head: some View {

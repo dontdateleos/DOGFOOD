@@ -228,12 +228,12 @@ final class AppModel {
             case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
-            case "trainlines", "trainback", "trainbackmore", "weeklines", "tracklines", "buildlines":
+            case "trainlines", "trainback", "trainbackmore", "trainbackend", "weeklines", "tracklines", "buildlines":
                 tab = s == "trainlines" || s.hasPrefix("trainback") || s == "weeklines" ? .train : s == "tracklines" ? .track : .build
                 trainWeek = s == "weeklines"
                 write([(key: "studio:contours", value: .string("on"))], quiet: true)
-                // More lifts than the back holds: it fades out at the foot.
-                if s == "trainbackmore" {
+                // More lifts than the back holds: it fades out at the foot, and scrolled to its end, at the top.
+                if s == "trainbackmore" || s == "trainbackend" {
                     for n in ["Pull-up", "Plank"] {
                         if let o = CardEdit.apply(.add(n), lift: 0, name: "", to: liftToday, nowMs: day.nowMs) { write(o.writes, quiet: true) }
                     }

@@ -207,34 +207,45 @@ extension View {
     func still() -> some View { allowsHitTesting(false).accessibilityHidden(true) }
 }
 
-/// A list that scrolls in a card fades out at the foot while there is more of it below.
+/// A list that scrolls in a card fades out at the foot while there is more of it below, and at the
+/// top while there is more above.
 /// `.fadeContent()` goes on what scrolls, `.fadesMore()` on its ScrollView.
 private struct FadeEnd: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+    struct Span: Equatable { var top: CGFloat = 0, end: CGFloat = 0 }
+    static let defaultValue = Span()
+    static func reduce(value: inout Span, nextValue: () -> Span) {
+        let n = nextValue()
+        value = Span(top: min(value.top, n.top), end: max(value.end, n.end))
+    }
 }
 private struct FadesMore: ViewModifier {
-    @State private var end: CGFloat = 0
+    @State private var span = FadeEnd.Span()
     @State private var height: CGFloat = 0
-    private var more: Bool { height > 0 && end > height + 4 }
+    private var more: Bool { height > 0 && span.end > height + 4 }
+    private var above: Bool { span.top < -4 }
     func body(content: Content) -> some View {
         content
             .coordinateSpace(name: "cardScroll")
-            .onPreferenceChange(FadeEnd.self) { end = $0 }
+            .onPreferenceChange(FadeEnd.self) { span = $0 }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .mask {
                 VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(above ? 0 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 30)
                     Rectangle()
                     LinearGradient(colors: [.black, .black.opacity(more ? 0 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 44)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: more)
+            .animation(.easeInOut(duration: 0.2), value: above)
     }
 }
 extension View {
     func fadesMore() -> some View { modifier(FadesMore()) }
     func fadeContent() -> some View {
-        background(GeometryReader { g in Color.clear.preference(key: FadeEnd.self, value: g.frame(in: .named("cardScroll")).maxY) })
+        background(GeometryReader { g in
+            let f = g.frame(in: .named("cardScroll"))
+            Color.clear.preference(key: FadeEnd.self, value: FadeEnd.Span(top: f.minY, end: f.maxY))
+        })
     }
 }
 
@@ -288,7 +299,7 @@ struct PlanCards<Extra: View>: View {
         // Set once the cards are there: a place given before they are laid out is not scrolled to.
         .onAppear {
             if at == nil { at = first }
-            if ["weekopen", "trainback", "trainbackmore", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
+            if ["weekopen", "trainback", "trainbackmore", "trainbackend", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
         }
         .onChange(of: at) { if at != out { out = nil } }
     }
