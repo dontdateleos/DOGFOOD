@@ -140,6 +140,12 @@ struct MealSheetView: View {
     @State private var msg: String? = nil
     @State private var food: Int? = nil
     @State private var mult = 1.0
+    // Food search (AppCore FoodList): the food picked, which of its serves, how many, and the foods
+    // already added to this meal.
+    @State private var picked: Food? = nil
+    @State private var serve = 0
+    @State private var count = 1.0
+    @State private var parts: [MealSheet.Meal] = []
 
     var body: some View {
         let theme = app.theme
@@ -188,6 +194,14 @@ struct MealSheetView: View {
             }
             if let h = m.healthLine(day) { Text(h).studio(13, 400).foregroundStyle(theme.dim).padding(.top, 14) }
             field("What was it?", m.defaultName, $name, .default, theme).padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
+            if editIdx == nil {
+                if let f = picked {
+                    pickedFood(f, theme)
+                } else {
+                    let found = FoodStore.list.search(name)
+                    if !found.isEmpty { foodResults(found, theme) }
+                }
+            }
             field("Calories", "e.g. 600", $cal, .numberPad, theme).padding(.top, 17)
             if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 6) }
             field("Protein, g (optional)", "e.g. 35", $pro, .numberPad, theme).padding(.top, 17)
@@ -222,10 +236,66 @@ struct MealSheetView: View {
                 .padding(.top, 9)
             }
         }
+        .onAppear {
+            // For the screenshots: something typed, or a food picked.
+            if FoodStore.shot == "mealfood" { name = "oat" }
+            if FoodStore.shot == "mealpick", let f = FoodStore.list.search("oat").first { pick(f) }
+        }
     }
 
     private func label(_ t: String, _ theme: Theme) -> some View {
         Text(t.uppercased()).kicker().foregroundStyle(theme.dim)
+    }
+    /// The foods matching what is typed: tap one and its numbers fill in.
+    private func foodResults(_ found: [Food], _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            ForEach(found, id: \.id) { f in
+                Button { pick(f) } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(f.name).studio(15, 500).foregroundStyle(theme.ink)
+                            Text(f.line).studio(12, 400).foregroundStyle(theme.dim)
+                        }
+                        Spacer(minLength: 0)
+                        Text("+").studio(20, 300).foregroundStyle(theme.ink)
+                    }
+                    .frame(height: 54).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
+                Rectangle().fill(theme.line).frame(height: 1)
+            }
+        }
+        .padding(.top, 4)
+    }
+    /// The food picked: its serves, how many, and adding another food to the same meal.
+    private func pickedFood(_ f: Food, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ChipFlow(spacing: 8) {
+                ForEach(Array(f.options.enumerated()), id: \.offset) { i, s in
+                    Button { serve = i; applyPicked() } label: {
+                        Text(s.name).studio(14, 500).foregroundStyle(serve == i ? theme.paper : theme.ink)
+                            .padding(.horizontal, 16).frame(height: 38)
+                            .background(Capsule().fill(serve == i ? theme.ink : .clear))
+                            .overlay(Capsule().strokeBorder(serve == i ? theme.ink : theme.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityAddTraits(serve == i ? .isSelected : [])
+                }
+            }
+            HStack(spacing: 16) {
+                stepButton("\u{2212}", theme) { count = max(0.5, ((count - 0.5) * 10).rounded() / 10); applyPicked() }
+                Text("\u{00D7}" + JS.str(count)).studio(15, 500).foregroundStyle(theme.ink)
+                stepButton("+", theme) { count = ((count + 0.5) * 10).rounded() / 10; applyPicked() }
+                Spacer(minLength: 0)
+                Button { addAnother() } label: { LinkLabel("Add another food").foregroundStyle(theme.ink.opacity(0.75)) }
+                    .buttonStyle(.studio)
+            }
+            .padding(.top, 12)
+            if !parts.isEmpty {
+                Text("With " + parts.map(\.n).joined(separator: " \u{00B7} ")).studio(12, 400).foregroundStyle(theme.dim).padding(.top, 10)
+            }
+        }
+        .padding(.top, 12)
     }
     private func chip(_ t: String, _ sub: String, filled: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
@@ -288,6 +358,27 @@ struct MealSheetView: View {
         .background(editIdx == i ? RoundedRectangle(cornerRadius: 14).stroke(theme.ink, lineWidth: 2) : nil)
     }
 
+    private func pick(_ f: Food) {
+        picked = f; serve = 0; count = 1; food = nil
+        applyPicked()
+    }
+    /// The picked food at its serve and count, with the foods already added: into the fields, which stay editable.
+    private func applyPicked() {
+        guard let f = picked else { return }
+        let s = f.options[min(serve, f.options.count - 1)]
+        var now = f.amount(grams: s.g * count)
+        now.n = f.label(serve: s, count: count)
+        guard let t = FoodList.total(parts + [now]) else { return }
+        name = t.n; cal = JS.str(t.cal); pro = t.p.map(JS.str) ?? ""; carb = t.c.map(JS.str) ?? ""; fat = t.f.map(JS.str) ?? ""; msg = nil
+    }
+    /// Keep this food in the meal and search for the next one.
+    private func addAnother() {
+        guard let f = picked else { return }
+        let s = f.options[min(serve, f.options.count - 1)]
+        var now = f.amount(grams: s.g * count)
+        now.n = f.label(serve: s, count: count)
+        parts.append(now); picked = nil; name = ""
+    }
     private func applyFood() {
         guard let i = food else { return }
         let f = MealSheet.foods[i]
@@ -324,7 +415,8 @@ struct MealSheetView: View {
         }
         func opt(_ s: String) -> Double? { Int(s.trimmingCharacters(in: .whitespaces)).flatMap { $0 >= 0 ? Double($0) : nil } }
         let n = name.trimmingCharacters(in: .whitespaces)
-        let meal = MealSheet.Meal(n: n.isEmpty ? m.defaultName : n, cal: Double(v), p: opt(pro), c: opt(carb), f: opt(fat))
+        // No name typed after adding foods: the foods' own names.
+        let meal = MealSheet.Meal(n: n.isEmpty ? (FoodList.total(parts)?.n ?? m.defaultName) : n, cal: Double(v), p: opt(pro), c: opt(carb), f: opt(fat))
         let wasEdit = editIdx != nil
         let before = FuelScreen(day: app.day, records: app.records, content: app.content)
         app.write([m.save(meal, on: day, replacing: editIdx, nowMs: Date().timeIntervalSince1970 * 1000)])
@@ -340,6 +432,20 @@ struct MealSheetView: View {
 }
 
 /// Chips that wrap onto the next line.
+/// Fuel's food list (Resources/foods.json; AppCore FoodList), read once.
+enum FoodStore {
+    static let list: FoodList = {
+        guard let url = Bundle.main.url(forResource: "foods", withExtension: "json"), let data = try? Data(contentsOf: url) else { return FoodList() }
+        return FoodList(json: data)
+    }()
+    #if DEBUG
+    /// -PMScreen mealfood: "oat" typed; mealpick: its first result picked (for the screenshots).
+    static let shot = UserDefaults.standard.string(forKey: "PMScreen")
+    #else
+    static let shot: String? = nil
+    #endif
+}
+
 struct ChipFlow: Layout {
     var spacing: CGFloat = 8
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

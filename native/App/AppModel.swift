@@ -223,7 +223,7 @@ final class AppModel {
             case "onboarding": tab = .train
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
-            case "meal": tab = .fuel; sheet = .meal
+            case "meal", "mealfood", "mealpick": tab = .fuel; sheet = .meal
             // Fuel with made-up Apple Health food, a long warm run and usual meals (AppCore FuelDemo).
             case "fuelplus", "hydration", "mealplus":
                 tab = .fuel; fuelChip = s == "hydration" ? 1 : 0

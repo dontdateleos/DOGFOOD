@@ -940,3 +940,14 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   (dontdateleos.github.io/dogfood/account.html has no copy on the new domain yet), the sku "Dogfood" (Apple does not
   let it change) and the Pacemade target names. State read 2026-12-23: 2.0 PREPARE_FOR_SUBMISSION, no build attached,
   no subscription groups yet, newest build 1300.
+- 2026-12-23 (food search in Fuel, the owner's ask): Log a meal finds foods as you type. `native/App/Resources/foods.json`
+  is the app's own list, 144 everyday foods under our names with our serves; the numbers per 100 g come from USDA
+  FoodData Central (public domain: Foundation Foods 2026-10 first, SR Legacy 2018-04 to fill in), chosen because the
+  owner wants no licence terms in the app (not Open Food Facts or the Australian government database: both are
+  share-alike). `tools/food/staples.txt` → `tools/food-seed.mjs find` (workflow `food-seed.yml`, `[food-find]`, the
+  files are fetched on the runner with the owner's OK) → picks in `tools/food/picks.json` → `[food-build]` prints the
+  list. AppCore `FoodList` (search by word starts, an amount of a food, several foods as one meal; tests on a made-up
+  list); `MealSheetView` shows results under What was it?, then the food's serves, a count and Add another food; the
+  fields stay editable and typing your own numbers is unchanged. Shots `mealfood`, `mealpick`. Next, not built: our
+  own names for more Australian staples, and (after a line in the privacy policy) sending only the names of foods the
+  list lacks so they can be found, checked and added. Not shipped.

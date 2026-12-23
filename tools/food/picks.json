@@ -210,16 +210,12 @@
    "name": "Potato, baked",
    "serves": [
     {
-     "name": "1 potato large (3\" to 4-1/4\" dia.",
-     "g": 299.0
+     "name": "1 medium",
+     "g": 173
     },
     {
-     "name": "1 potato medium",
-     "g": 173.0
-    },
-    {
-     "name": "1 potato small",
-     "g": 138.0
+     "name": "1 large",
+     "g": 299
     }
    ]
   },
