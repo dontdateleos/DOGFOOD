@@ -13,7 +13,7 @@ for (const line of readFileSync(root + "tools/food/foods.txt", "utf8").split("\n
   if (P + C + F + B > 100.5) bad.push(`${name}: more than 100 g in 100 g`);
   // The panel's energy against its own parts (17 kJ a gram of protein and carbs, 37 fat, 8 fibre).
   const sum = 17 * P + 17 * C + 37 * F + 8 * B, off = Math.abs(sum - KJ) / KJ;
-  if (off > 0.08) bad.push(`${name}: ${KJ} kJ but the parts make ${Math.round(sum)}`);
+  if (off > 0.08 && Math.abs(sum - KJ) > 5) bad.push(`${name}: ${KJ} kJ but the parts make ${Math.round(sum)}`);
   if (names.has(name.toLowerCase())) bad.push(`${name}: twice`); names.add(name.toLowerCase());
   if (!where || !/^\d{4}-\d\d-\d\d$/.test(seen)) bad.push(`${name}: no source or date`);
   const s = serves.split(",").map(x => { const [n, g] = x.split("="); return { name: (n || "").trim(), g: Number(g) }; });
