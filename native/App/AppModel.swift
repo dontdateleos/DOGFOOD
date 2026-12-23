@@ -228,8 +228,9 @@ final class AppModel {
             case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
-            case "trainlines", "tracklines", "buildlines":
-                tab = s == "trainlines" ? .train : s == "tracklines" ? .track : .build
+            case "trainlines", "weeklines", "tracklines", "buildlines":
+                tab = s == "trainlines" || s == "weeklines" ? .train : s == "tracklines" ? .track : .build
+                trainWeek = s == "weeklines"
                 write([(key: "studio:contours", value: .string("on"))], quiet: true)
             // A lift with every set in, and the whole session's card.
             case "logafter", "logsession": logOpen = true; logStage = .lifts; logCardDemo = s
