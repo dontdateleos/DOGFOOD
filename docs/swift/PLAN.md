@@ -47,7 +47,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
   and exercise names switches make that untrue. New wording is with the owner; settle it first.
 - The policy is in two places with the same words, `docs/privacy.html` and `SettingsModel.swift`. The website's copy is
   updated when a build with the new wording ships, not before.
-- One branch from here: work on `claude/voice`. `claude/hopeful-lovelace-kjcn27` stopped at f81a3f6a.
+- One branch from here: work on `claude/voice`. `claude/hopeful-lovelace-kjcn27` is in it up to 5858c58f.
 
 ## In progress
 
