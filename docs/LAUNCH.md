@@ -15,14 +15,13 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 - Launch promo: **offer codes, 1 month free**, for TestFlight testers, friends and launch-week posts
   (local gyms and run clubs). Redeemed from the paywall's "Redeem code" or the App Store.
 - Trials and codes live in App Store Connect only; the app reads them from StoreKit.
-- The product ids keep `.plus.` from before the one-tier decision. Nobody sees them, and an App
-  Store product id can't be renamed or reused once created. If the products aren't created yet,
+- An App Store product id can't be renamed or reused once created. If the products aren't created yet,
   new ids are possible: change AppCore `SubProducts`, the StoreKit file and this table together.
 - Join the **App Store Small Business Program** (under US$1M a year): Apple's cut drops from 30% to 15%.
 
 ## Legal (done in the app, build 2026.11.30.273)
 
-- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. It says what is true today: data stays on the phone, Apple Health is read-only, nothing is sold, no ads, no analytics. It also names the two off-by-default extras (Health Shortcut, personal sync).
+- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. It says what is true today: data stays on the phone, Apple Health is read, and only workouts logged in the app are written to it (Settings turns that off), nothing is sold, no ads, no analytics. It also names the two off-by-default extras (Health Shortcut, personal sync).
 - **Terms:** Apple's standard licence agreement (link in the app), plus a short plain section: not medical advice, train at your own risk, subscriptions are billed by Apple, and Australian Consumer Law rights are untouched. No custom Terms needed until a lawyer looks at it.
 - **Medical disclaimer:** a one-time "Before you start" screen with an **I understand** button, shown once per install. Automated test runs skip it.
 - The old draft with `[COMPANY NAME]`, Stripe and Oura/Garmin sections is gone. It described a server and account system the app does not have.
