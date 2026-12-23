@@ -973,7 +973,7 @@ struct LogSheetView: View {
                 .padding(.horizontal, -10).padding(.vertical, 4)
                 .animation(reduce ? nil : .easeOut(duration: 0.2), value: x.done)
         }
-        .holdToDelete(theme) { holdDelete(li, si) }
+        .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
     }
 
     private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
@@ -1653,7 +1653,7 @@ extension LogSheetView {
             .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
         .frame(height: 50)
-        .holdToDelete(theme) { holdDelete(li, si) }
+        .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
     }
 
     private func cardBox(_ v: String, _ unit: String, _ theme: Theme, done: Bool, spoken: String, unit say: String, tap: @escaping () -> Void) -> some View {
@@ -1848,40 +1848,106 @@ extension LogSheetView {
     // MARK: hold a set to delete it
 
     /// A row's button, unless the finger on it has just held the set until it was deleted.
-    fileprivate func free(_ act: () -> Void) { if holdFired { holdFired = false } else { act() } }
+    fileprivate func free(_ act: () -> Void) { if !holdFired { act() } }
     fileprivate func holdDelete(_ li: Int, _ si: Int) {
         holdFired = true
         withAnimation(Motion.collapse.animation) { deleteSet(li, si) }
         // Should the lift of the finger never be heard (its row is gone), the buttons come back by themselves.
-        Task { @MainActor in try? await Task.sleep(for: .milliseconds(1200)); holdFired = false }
+        Task { @MainActor in try? await Task.sleep(for: .seconds(2)); holdFired = false }
+    }
+    fileprivate func releaseHold() {
+        guard holdFired else { return }
+        Task { @MainActor in try? await Task.sleep(for: .milliseconds(120)); holdFired = false }
     }
 }
 
 /// Held, the row fills red from the left; full, it is deleted (with Undo). Let go early, or a
-/// swipe, and nothing happens. Only a hold: a drag listened for here, even after the hold, keeps the
-/// cards from swiping when the finger starts on a row (iOS 26).
+/// swipe, and nothing happens.
 private struct HoldToDelete: ViewModifier {
     let color: Color
     let act: () -> Void
-    @GestureState private var down = false
-    func body(content: Content) -> some View {
-        content
+    let released: () -> Void
+    @State private var down = false
+    @State private var fired = false
+    @State private var filling: Task<Void, Never>?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let row = content
             .background(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 9).fill(color.opacity(0.45))
                     .scaleEffect(x: down ? 1 : 0, anchor: .leading)
-                    .animation(down ? .linear(duration: 0.5).delay(0.2) : .easeOut(duration: 0.12), value: down)
+                    .animation(down ? .linear(duration: 0.5) : .easeOut(duration: 0.12), value: down)
                     .padding(.horizontal, -8)
             }
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: 0.7, maximumDistance: 10)
-                    .updating($down) { v, s, _ in s = v }
-                    .onEnded { _ in act() })
+        // SwiftUI's own hold keeps the cards from swiping when the finger starts on a row, from iOS 18 on.
+        if UserDefaults.standard.bool(forKey: "PMNoHold") { row }
+        else if #available(iOS 18.0, *) { row.gesture(HoldPress(began: began, ended: ended)) }
+        else {
+            row.simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.2, maximumDistance: 10)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .onChanged { v in
+                        guard case .second(true, let d) = v else { return }
+                        if let d, hypot(d.translation.width, d.translation.height) > 10 { ended() } else if !down, !fired { began() }
+                    }
+                    .onEnded { _ in ended() })
+        }
+    }
+
+    private func began() {
+        down = true; fired = false
+        filling?.cancel()
+        filling = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            fired = true; down = false; act()
+        }
+    }
+
+    /// The finger is up, or has moved off.
+    private func ended() {
+        filling?.cancel(); filling = nil
+        down = false
+        if fired { fired = false; released() }
+    }
+}
+
+/// The phone's own hold (0.2 s, then held still), which lets the cards scroll and the row's buttons work.
+@available(iOS 18.0, *)
+private struct HoldPress: UIGestureRecognizerRepresentable {
+    let began: () -> Void
+    let ended: () -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var from: CGPoint?
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let g = UILongPressGestureRecognizer()
+        g.minimumPressDuration = 0.2; g.allowableMovement = 10
+        g.cancelsTouchesInView = false; g.delegate = context.coordinator
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
+        let c = context.coordinator, p = g.location(in: nil)
+        switch g.state {
+        case .began: c.from = p; began()
+        case .changed:
+            // Moved: a swipe after all.
+            if let f = c.from, hypot(p.x - f.x, p.y - f.y) > 10 { c.from = nil; ended() }
+        case .ended, .cancelled, .failed: if c.from != nil { c.from = nil; ended() }
+        default: break
+        }
     }
 }
 
 private extension View {
-    func holdToDelete(_ theme: Theme, _ act: @escaping () -> Void) -> some View {
-        modifier(HoldToDelete(color: theme.bad, act: act))
+    func holdToDelete(_ theme: Theme, _ act: @escaping () -> Void, released: @escaping () -> Void) -> some View {
+        modifier(HoldToDelete(color: theme.bad, act: act, released: released))
     }
 }
 

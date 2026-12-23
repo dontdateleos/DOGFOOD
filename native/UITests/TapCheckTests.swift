@@ -110,6 +110,19 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
     }
 
+    /// The same swipe with the hold to delete switched off: tells whether the hold is what stops it.
+    func testLiftSwipeWithoutHold() throws {
+        let app = launch(["-PMScreen", "loglong", "-PMNoHold", "YES"])
+        XCTAssertTrue(app.buttons["Log set 1 of Lat Pulldown"].firstMatch.waitForExistence(timeout: 8), "no lift card")
+        drag(app, from: 0.85, to: 0.15, y: 0.62)
+        sleep(1)
+        XCTAssertTrue(app.buttons["Log set 1 of Barbell Row"].firstMatch.isHittable, "no swipe from a tick even without the hold")
+        drag(app, from: 0.55, to: 0.15, y: 0.62)
+        sleep(1)
+        shot(app, "lift-nohold")
+        XCTAssertFalse(app.buttons["Log set 1 of Barbell Row"].firstMatch.isHittable, "no swipe from the reps even without the hold")
+    }
+
     /// A finger's stroke across the screen, at a height (all as parts of the screen).
     private func drag(_ app: XCUIApplication, from a: CGFloat, to b: CGFloat, y: CGFloat) {
         app.coordinate(withNormalizedOffset: CGVector(dx: a, dy: y))
