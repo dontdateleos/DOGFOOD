@@ -34,14 +34,15 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
     }
 
-    /// Train's plan: a swipe brings the next kind without leaving Train, and Resume opens the lift.
+    /// Train's plan: a swipe brings the next kind without leaving Train, a tap turns the
+    /// card over to its lifts, which are changed there, and Resume opens the session.
     func testTodayPlan() throws {
         let app = launch(["-PMScreen", "train"])
         let lift = app.buttons["card-strength"].firstMatch, cardio = app.buttons["card-run"].firstMatch
         XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength on Train")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
-        XCTAssertTrue(row.exists, "no lifts under Strength")
-        // A finger's stroke across the card, starting on a lift's row.
+        XCTAssertFalse(row.exists, "the lifts show before the card is turned over")
+        // A finger's stroke across the card.
         drag(app, from: 0.8, to: 0.2, y: 0.62)
         sleep(1)
         shot(app, "plan-swiped")
@@ -51,7 +52,30 @@ final class TapCheckTests: XCTestCase {
         drag(app, from: 0.2, to: 0.8, y: 0.62)
         sleep(1)
         XCTAssertTrue(lift.isSelected, "a swipe back did not bring Strength")
-        app.buttons["Resume"].firstMatch.tap()
+        lift.tap()
+        sleep(1)
+        shot(app, "plan-back")
+        XCTAssertTrue(row.exists && row.isHittable, "a tap did not turn the card over to its lifts")
+        let third = app.buttons["back-lift-2"].firstMatch
+        third.tap()
+        sleep(1)
+        let more = app.buttons["One set more of Barbell Row"].firstMatch
+        XCTAssertTrue(more.isHittable, "a lift's row did not open")
+        more.tap()
+        sleep(1)
+        shot(app, "plan-back-edit")
+        XCTAssertTrue(third.label.contains("4 \u{00D7}"), "no set added: \(third.label)")
+        app.buttons["Remove Barbell Row"].firstMatch.tap()
+        sleep(1)
+        shot(app, "plan-back-removed")
+        XCTAssertFalse(third.label.contains("Barbell Row"), "the lift is still there")
+        app.buttons["Undo"].firstMatch.tap()
+        sleep(1)
+        XCTAssertTrue(third.label.contains("Barbell Row"), "Undo did not bring it back")
+        app.buttons["Turn the card back"].firstMatch.tap()
+        sleep(1)
+        XCTAssertFalse(row.exists, "the card did not turn back")
+        app.buttons["Resume, Full body"].firstMatch.tap()
         sleep(2)
         shot(app, "plan-resumed")
         // The session's cards are up.

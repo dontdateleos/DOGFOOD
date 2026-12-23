@@ -30,7 +30,9 @@ Each tab has one of the owner's poster pairs, the same strength in both themes, 
 - Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
   (`BandTop.swift`), never a one-off layout.
 - Train's sessions are cards, on Today and on Week (`PlanCard.swift`). The one you are on is lit in Train's
-  second colour. On Week a card shows the workout's name alone until it is tapped.
+  second colour and has its own filled button. On Week a card shows the workout's name alone until it is
+  tapped. On Today a tap turns the card over to today's lifts, which are changed there; the session is never
+  listed again under it (`PlanCardBack.swift`).
 - The contour lines drift slowly behind the page and stop at the cards.
 
 ## Name and logo

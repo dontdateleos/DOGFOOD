@@ -222,14 +222,14 @@ final class AppModel {
             case "log": logOpen = true; logStage = .warmup
             // The lift card with its line saying where today's weight came from.
             case "loglifts", "logwhy": logOpen = true; logStage = .lifts
-            // Train's plan with a why line under each lift (the sample as it is).
+            // Train's card on its back, its first lift open with its why line (trainback: none open).
             case "trainwhy": tab = .train
             // Back after 24 days off: the sample without its last lifting sessions (made-up data).
             case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
-            case "trainlines", "weeklines", "tracklines", "buildlines":
-                tab = s == "trainlines" || s == "weeklines" ? .train : s == "tracklines" ? .track : .build
+            case "trainlines", "trainback", "weeklines", "tracklines", "buildlines":
+                tab = s == "trainlines" || s == "trainback" || s == "weeklines" ? .train : s == "tracklines" ? .track : .build
                 trainWeek = s == "weeklines"
                 write([(key: "studio:contours", value: .string("on"))], quiet: true)
             // A lift with every set in, and the whole session's card.
@@ -984,6 +984,22 @@ final class AppModel {
     /// Today's plan for each kind of session.
     var todayCards: [TodayCard] {
         TodayCard.all([today("strength"), today(Cardio.pillType(records, today: day.today)), today("mobility")])
+    }
+    /// Today's lifting session, for the back of its card.
+    var liftToday: Today { today("strength") }
+    /// A change made there, with Undo (as long as nothing has been entered over it since).
+    func editCard(_ c: CardEdit.Change, lift: Int = 0, name: String = "") {
+        guard let o = CardEdit.apply(c, lift: lift, name: name, to: liftToday, nowMs: (clock.now.timeIntervalSince1970 * 1000).rounded()) else {
+            Haptics.play(.warning); return
+        }
+        let before: [RecordWrite] = o.writes.map { w in (key: w.key, value: records[w.key]) }
+        write(o.writes)
+        Haptics.play(.tick)
+        let after: [JSONValue?] = o.writes.map { w in records[w.key] }
+        showToast(o.say, undo: { [self] in
+            guard !logOpen, zip(before, after).allSatisfy({ records[$0.0.key] == $0.1 }) else { return }
+            write(before)
+        })
     }
     private func today(_ type: String?) -> Today {
         var t = model("today:\(type ?? "")", keep: true, Self.buildToday(type))

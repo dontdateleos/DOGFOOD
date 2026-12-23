@@ -40,9 +40,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## In progress
 
-- The latest build on TestFlight is 2.0 (1303). Nothing is waiting to go.
-- Train's Today lists the workout twice (on the card and under it). Options A, B and C are in
-  `screens/sec/today-options.png`; the owner has not picked yet.
+- The latest build on TestFlight is 2.0 (1303). Not on it yet: Train's Today card turns over to today's lifts.
 - Waiting on the owner: the GitHub and Supabase steps from the security pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
 - App Store set-up still to do: the checklist in `docs/LAUNCH.md`.
@@ -104,3 +102,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-23: Week's card says Resume and counts the sets when today's session is under way (it said Start beside Today's Resume). Not uploaded.
 - 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row does nothing on the newest iOS; a plain SwiftUI hold did not cure it, so hold to delete now uses UIKit's own recogniser on iOS 18 and later (`HoldPress`), and every tap check passes on GitHub's Mac. `-PMNoHold` turns the hold off for the check. Not uploaded.
 - 2026-12-23: 2.0 (1303) uploaded to TestFlight on the owner's word, from fff660f: name-only Week cards, Resume on Week, contour lines stopping at the cards, the workout's cards swiping from the set rows. GitHub had no Mac for its engine job on that code; the engine tests pass on Linux. Mock-ups drawn for Today so the workout shows once.
+- 2026-12-23: Today's card (owner's idea, on option A): the name and a Start / Resume button on the front; a tap turns it over to today's lifts, each opening to its why line, Swap, sets − and +, How to and Remove, with Add a lift at the foot (`PlanCardBack.swift`, AppCore `CardEdit`). Before anything is entered the plan itself changes (marked yours); once the log sheet has a draft, the draft does, logged sets kept. Undo on each. The list under the card is gone; a planned run's machines are on its back. Not uploaded.
