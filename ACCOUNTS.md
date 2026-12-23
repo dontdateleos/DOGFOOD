@@ -1,7 +1,8 @@
 # Accounts: the plan
 
-Not built yet. This is what we'd build, in what order, and the rules Apple adds once health data
-leaves the phone.
+The first plan, kept for its reasons and Apple's rules on health data. Optional account backup has since been
+built in the Swift app (`native/App/CloudBackupRun.swift`, `SyncClient.swift`, `Sync/`); where this differs, the
+code and the privacy policy are right.
 
 ## What an account is for
 

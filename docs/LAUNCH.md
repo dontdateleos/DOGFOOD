@@ -15,9 +15,6 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 - Launch promo: **offer codes, 1 month free**, for TestFlight testers, friends and launch-week posts
   (local gyms and run clubs). Redeemed from the paywall's "Redeem code" or the App Store.
 - Trials and codes live in App Store Connect only; the app reads them from StoreKit.
-- The product ids keep `.plus.` from before the one-tier decision. Nobody sees them, and an App
-  Store product id can't be renamed or reused once created. If the products aren't created yet,
-  new ids are possible: change AppCore `SubProducts`, the StoreKit file and this table together.
 - Join the **App Store Small Business Program** (under US$1M a year): Apple's cut drops from 30% to 15%.
 
 ## Legal (done in the app, build 2026.11.30.273)

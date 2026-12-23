@@ -1,40 +1,58 @@
-# Uptempo (repo: DOGFOOD; was Pacemade)
+# Uptempo (repo: DOGFOOD)
 
-A training app for two testers (the owner and their partner) on iPhones, shipped through TestFlight.
-App id `com.touringgroup.dogfood` stays as it is.
+An iPhone training app, shipped through TestFlight. The Swift app in `native/` is the product. The old web
+app, `index.html`, is the reference its answers and screens are checked against.
 
-**Now in progress: the move to Swift.** Read `docs/swift/PLAN.md` first and update its Progress log before
-the chat ends.
+Older names (Dogfood, Pacemade) live on in the repo, the targets, the storage keys and the app id
+`com.touringgroup.dogfood`. Leave them: phones, App Store Connect and the build depend on them.
 
-## The current app
+**How to work:** finish what the owner asked for without checking in on small things. Before long work, say the
+plan in a sentence. The rules under "Ask first" still hold.
 
-- The whole web app is `index.html` (~61k lines). Native code is `ios/App/App/*.swift` (Capacitor shell,
-  HealthBridge, Haptics). `IOS.md` explains the build.
-- Build the bundle: `node tools/build-web.mjs`, serve `www/` on port 8899
-  (`cd www && python3 -m http.server 8899`), then `node tools/engine-tests.mjs` (all must pass).
-- Swift CI (`.github/workflows/native.yml`): engine and release run on every push to native/ or spec/; the
-  screenshot job runs only when the pushed commit's message contains `[shots]`. Runs queue, they don't
-  cancel each other: when several workers share a branch, merge before pushing and push in batches.
-- `spec/` is generated from the running app by `node tools/spec-dump.mjs`. Never edit it by hand.
-- Version: `APP_VERSION` and the changelog map near it in index.html (`2026.11.30.NNN`), bumped once per
-  TestFlight release.
+## Where to look
 
-## Standing rules
+| Need | File |
+|---|---|
+| Decisions, what is open, what must happen before a release, the last few days | `docs/swift/PLAN.md`: read it before Swift work, and add a line or two when you finish something |
+| Why something older is the way it is | `docs/swift/LOG.md`: search it, don't read it through |
+| Which word to use on screen | `docs/swift/WORDS.md`; for tone, `VOICE.md` |
+| Stored data, and what was left out of Swift on purpose | `docs/swift/STORAGE.md`, `DATA.md`, `CUTS.md` |
+| Signing, TestFlight set-up, the widget's App Group | `IOS.md` |
+| Prices, legal and store tasks | `docs/LAUNCH.md` |
 
-- **Never ship** (push to `main`, run `testflight.yml`, or upload anything) unless the owner says ship,
-  push or TestFlight in this chat, and ship only what they named. Building with `ios.yml` on a branch to
-  check that it compiles is fine.
+## Build and test
+
+- Swift compiles and tests on GitHub's Macs (`native.yml`), on every push that touches `native/` or `spec/`. Put
+  `[shots]` in the commit message for screenshots, `[tabs]` or `[taps]` for those checks. Then
+  `tools/screens-from-log.py` pulls the pictures out of the job log.
+- Macs are scarce and only the newest waiting run is kept, so push in batches. A job that failed with no steps
+  never got a Mac: rerun it.
+- Engine tests, where Swift is installed: `cd native/Engine && swift test`.
+- Web reference: `node tools/build-web.mjs`, serve `www/` on port 8899, then `node tools/engine-tests.mjs`.
+- Generated, so change the source and rebuild: `spec/` (`tools/spec-dump.mjs`), `Resources/foods.json`
+  (`tools/food-build.mjs --write`), `Resources/exercises.json` (`tools/exercises-build.mjs`), the Xcode project
+  (`native/project.yml`).
+
+## Ask first
+
+- **Never ship** (push to `main`, run `testflight.yml`, or upload anything) unless the owner says ship, push or
+  TestFlight in this chat, and ship only what they named. Building on a branch to check that it compiles is fine.
 - Work on the branch the session gives you. No pull requests unless asked.
-- No model names in commits, code or docs.
+
+## Always
+
 - Tests use made-up data only. The owner's real data lives on their phone.
-- Keep `NSHealthUpdateUsageDescription` in Info.plist.
-- The owner reads on a phone: send screenshots as PNG files, keep text short, and put any approval question
-  in its own last paragraph.
-- Name and logo: Uptempo, wordmark UPTEMPO. The mark is the owner's contour lines (inner ring, middle
-  ring, outer arc, top arc), drawn once in `tools/art/uptempo-contours.json`; `tools/contour-mark.py`
-  writes the apps' copies and `tools/uptempo-mark.mjs` reads it. Cream #F3F0E8 on ink #0A0A0A for the icon
-  and launch, volt #D8FA36 kept for the widget mark; the wordmark is cream on dark, set in Unbounded 800
-  (launch screen only). Icon and launch art come from
-  `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
-- Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill
-  buttons, 22px side gutter. Short labels.
+- The repo and its build logs are public: no keys, contact details or personal data in either.
+- Keep `NSHealthUpdateUsageDescription` in Info.plist and `native/project.yml`. The app writes to Apple Health.
+- The privacy policy is in two places with the same words: `docs/privacy.html` and `SettingsModel.swift`.
+- No model names in commits, code or docs.
+- The owner reads on a phone: screenshots as PNG files, short text, and any approval question in its own last
+  paragraph.
+
+## Look
+
+- "Studio": White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill buttons, 22px
+  side gutter, short labels.
+- The mark is the owner's contour lines, cream #F3F0E8 on ink #0A0A0A, drawn once in
+  `tools/art/uptempo-contours.json`; the scripts in `tools/` make every copy. Volt #D8FA36 is for the widget only.
+- The wordmark is UPTEMPO, cream on dark, on the launch screen only.
