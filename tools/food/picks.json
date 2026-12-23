@@ -1,0 +1,1713 @@
+{
+ "_note": "The foods Fuel's search starts with: our name, USDA FoodData Central's id for the numbers, and the serves we offer (grams). Chosen by hand from tools/food-seed.mjs find; 'build' turns this into the app's list.",
+ "foods": [
+  {
+   "id": 2346396,
+   "name": "Oats, rolled",
+   "serves": [
+    {
+     "name": "½ cup",
+     "g": 40
+    },
+    {
+     "name": "1 cup",
+     "g": 80
+    }
+   ]
+  },
+  {
+   "id": 173905,
+   "name": "Porridge, made with water",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 234
+    }
+   ]
+  },
+  {
+   "id": 169040,
+   "name": "Wheat biscuits cereal",
+   "serves": [
+    {
+     "name": "2 biscuits",
+     "g": 35
+    }
+   ]
+  },
+  {
+   "id": 174648,
+   "name": "Cornflakes",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 28
+    }
+   ]
+  },
+  {
+   "id": 174924,
+   "name": "Bread, white",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 29
+    }
+   ]
+  },
+  {
+   "id": 172688,
+   "name": "Bread, wholemeal",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 32.0
+    }
+   ]
+  },
+  {
+   "id": 172675,
+   "name": "Bread, sourdough",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 50
+    }
+   ]
+  },
+  {
+   "id": 168013,
+   "name": "Bread, multigrain",
+   "serves": [
+    {
+     "name": "1 slice large",
+     "g": 41.0
+    },
+    {
+     "name": "1 slice regular",
+     "g": 26.0
+    }
+   ]
+  },
+  {
+   "id": 167535,
+   "name": "Wrap, flour tortilla",
+   "serves": [
+    {
+     "name": "1 tortilla",
+     "g": 49.0
+    }
+   ]
+  },
+  {
+   "id": 174899,
+   "name": "Bagel",
+   "serves": [
+    {
+     "name": "1 bagel",
+     "g": 105
+    }
+   ]
+  },
+  {
+   "id": 174994,
+   "name": "English muffin",
+   "serves": [
+    {
+     "name": "1 muffin",
+     "g": 57.0
+    }
+   ]
+  },
+  {
+   "id": 168878,
+   "name": "Rice, white, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 158
+    },
+    {
+     "name": "½ cup",
+     "g": 79
+    }
+   ]
+  },
+  {
+   "id": 169704,
+   "name": "Rice, brown, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 202.0
+    }
+   ]
+  },
+  {
+   "id": 169751,
+   "name": "Pasta, cooked",
+   "serves": [
+    {
+     "name": "1 cup rotini",
+     "g": 107.0
+    },
+    {
+     "name": "1 cup shells",
+     "g": 105.0
+    },
+    {
+     "name": "1 cup penne",
+     "g": 107.0
+    }
+   ]
+  },
+  {
+   "id": 169732,
+   "name": "Noodles, egg, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 160.0
+    }
+   ]
+  },
+  {
+   "id": 168917,
+   "name": "Quinoa, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 185.0
+    }
+   ]
+  },
+  {
+   "id": 169700,
+   "name": "Couscous, cooked",
+   "serves": [
+    {
+     "name": "1 cup, cooked",
+     "g": 157.0
+    }
+   ]
+  },
+  {
+   "id": 170114,
+   "name": "Potato, boiled",
+   "serves": [
+    {
+     "name": "½ cup",
+     "g": 78.0
+    },
+    {
+     "name": "1 potato",
+     "g": 136.0
+    }
+   ]
+  },
+  {
+   "id": 170435,
+   "name": "Potato, baked",
+   "serves": [
+    {
+     "name": "1 potato large (3\" to 4-1/4\" dia.",
+     "g": 299.0
+    },
+    {
+     "name": "1 potato medium",
+     "g": 173.0
+    },
+    {
+     "name": "1 potato small",
+     "g": 138.0
+    }
+   ]
+  },
+  {
+   "id": 168483,
+   "name": "Sweet potato, baked",
+   "serves": [
+    {
+     "name": "1 large",
+     "g": 180.0
+    },
+    {
+     "name": "1 small",
+     "g": 60.0
+    },
+    {
+     "name": "1 cup",
+     "g": 200.0
+    }
+   ]
+  },
+  {
+   "id": 170698,
+   "name": "Hot chips",
+   "serves": [
+    {
+     "name": "small serve",
+     "g": 71
+    },
+    {
+     "name": "medium serve",
+     "g": 117
+    },
+    {
+     "name": "large serve",
+     "g": 154
+    }
+   ]
+  },
+  {
+   "id": 171287,
+   "name": "Egg, whole",
+   "serves": [
+    {
+     "name": "1 large",
+     "g": 50
+    }
+   ]
+  },
+  {
+   "id": 173424,
+   "name": "Egg, boiled",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 8.5
+    },
+    {
+     "name": "1 large",
+     "g": 50.0
+    }
+   ]
+  },
+  {
+   "id": 173423,
+   "name": "Egg, fried",
+   "serves": [
+    {
+     "name": "1 large",
+     "g": 46.0
+    }
+   ]
+  },
+  {
+   "id": 172187,
+   "name": "Egg, scrambled",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 220.0
+    },
+    {
+     "name": "1 large",
+     "g": 61.0
+    },
+    {
+     "name": "1 tbsp",
+     "g": 13.7
+    }
+   ]
+  },
+  {
+   "id": 172183,
+   "name": "Egg white",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 243.0
+    },
+    {
+     "name": "1 large",
+     "g": 33.0
+    }
+   ]
+  },
+  {
+   "id": 171477,
+   "name": "Chicken breast, cooked",
+   "serves": [
+    {
+     "name": "1 breast",
+     "g": 170
+    },
+    {
+     "name": "palm-size piece",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 172388,
+   "name": "Chicken thigh, cooked",
+   "serves": [
+    {
+     "name": "1 thigh with skin",
+     "g": 137.0
+    },
+    {
+     "name": "1 thigh without skin",
+     "g": 116.0
+    }
+   ]
+  },
+  {
+   "id": 173635,
+   "name": "Chicken, roast, with skin",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 125
+    }
+   ]
+  },
+  {
+   "id": 174034,
+   "name": "Beef mince, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 125
+    }
+   ]
+  },
+  {
+   "id": 174028,
+   "name": "Beef mince, lean, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 125
+    }
+   ]
+  },
+  {
+   "id": 172171,
+   "name": "Beef steak, grilled",
+   "serves": [
+    {
+     "name": "1 steak",
+     "g": 165.0
+    }
+   ]
+  },
+  {
+   "id": 174457,
+   "name": "Lamb chop, grilled",
+   "serves": [
+    {
+     "name": "1 chop",
+     "g": 60
+    }
+   ]
+  },
+  {
+   "id": 172487,
+   "name": "Lamb, roast leg",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 125
+    }
+   ]
+  },
+  {
+   "id": 168235,
+   "name": "Pork chop, cooked",
+   "serves": [
+    {
+     "name": "1 chop",
+     "g": 206.0
+    }
+   ]
+  },
+  {
+   "id": 167914,
+   "name": "Bacon, cooked",
+   "serves": [
+    {
+     "name": "1 slice cooked",
+     "g": 8.1
+    }
+   ]
+  },
+  {
+   "id": 173864,
+   "name": "Ham, sliced",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 28.0
+    },
+    {
+     "name": "56 grams 1 serving",
+     "g": 56.0
+    }
+   ]
+  },
+  {
+   "id": 174618,
+   "name": "Sausage, beef, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 43.0
+    }
+   ]
+  },
+  {
+   "id": 174578,
+   "name": "Sausage, pork, cooked",
+   "serves": [
+    {
+     "name": "1 patty",
+     "g": 27.0
+    },
+    {
+     "name": "1 link",
+     "g": 23.0
+    },
+    {
+     "name": "1 serve",
+     "g": 48.0
+    }
+   ]
+  },
+  {
+   "id": 171496,
+   "name": "Turkey breast, cooked",
+   "serves": [
+    {
+     "name": "1 breast",
+     "g": 1413.0
+    }
+   ]
+  },
+  {
+   "id": 175168,
+   "name": "Salmon, cooked",
+   "serves": [
+    {
+     "name": "1 fillet",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 334194,
+   "name": "Tuna, canned in water",
+   "serves": [
+    {
+     "name": "1 total can contents",
+     "g": 142.0
+    },
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 173708,
+   "name": "Tuna, canned in oil",
+   "serves": [
+    {
+     "name": "1 can",
+     "g": 171.0
+    }
+   ]
+  },
+  {
+   "id": 175178,
+   "name": "White fish, cooked",
+   "serves": [
+    {
+     "name": "1 fillet",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 175180,
+   "name": "Prawns, cooked",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 172475,
+   "name": "Tofu, firm",
+   "serves": [
+    {
+     "name": "½ cup",
+     "g": 126.0
+    }
+   ]
+  },
+  {
+   "id": 175254,
+   "name": "Lentils, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 198.0
+    }
+   ]
+  },
+  {
+   "id": 173799,
+   "name": "Chickpeas, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 164.0
+    }
+   ]
+  },
+  {
+   "id": 175237,
+   "name": "Black beans, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 172.0
+    }
+   ]
+  },
+  {
+   "id": 2758983,
+   "name": "Baked beans",
+   "serves": [
+    {
+     "name": "½ can",
+     "g": 210
+    }
+   ]
+  },
+  {
+   "id": 175242,
+   "name": "Kidney beans, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 177.0
+    }
+   ]
+  },
+  {
+   "id": 321358,
+   "name": "Hummus",
+   "serves": [
+    {
+     "name": "2 tbsp",
+     "g": 33.9
+    },
+    {
+     "name": "1 serve",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 746782,
+   "name": "Milk, full cream",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 249.0
+    }
+   ]
+  },
+  {
+   "id": 746778,
+   "name": "Milk, reduced fat",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 245.0
+    }
+   ]
+  },
+  {
+   "id": 746776,
+   "name": "Milk, skim",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 246.0
+    }
+   ]
+  },
+  {
+   "id": 172446,
+   "name": "Soy milk",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 243.0
+    }
+   ]
+  },
+  {
+   "id": 1999631,
+   "name": "Almond milk, unsweetened",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 250
+    }
+   ]
+  },
+  {
+   "id": 2257046,
+   "name": "Oat milk",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 250
+    }
+   ]
+  },
+  {
+   "id": 2259793,
+   "name": "Yoghurt, plain",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 170.0
+    }
+   ]
+  },
+  {
+   "id": 2259794,
+   "name": "Yoghurt, Greek",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 170.0
+    }
+   ]
+  },
+  {
+   "id": 330137,
+   "name": "Yoghurt, Greek, no fat",
+   "serves": [
+    {
+     "name": "1 tub",
+     "g": 170
+    }
+   ]
+  },
+  {
+   "id": 328637,
+   "name": "Cheese, cheddar",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 17.0
+    },
+    {
+     "name": "1 serve",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 170845,
+   "name": "Cheese, mozzarella",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 30
+    }
+   ]
+  },
+  {
+   "id": 2259796,
+   "name": "Cheese, feta",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 325036,
+   "name": "Cheese, parmesan",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 7.6
+    },
+    {
+     "name": "1 serve",
+     "g": 5.0
+    }
+   ]
+  },
+  {
+   "id": 328841,
+   "name": "Cottage cheese",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 220.0
+    },
+    {
+     "name": "1 serve",
+     "g": 55.0
+    }
+   ]
+  },
+  {
+   "id": 2346385,
+   "name": "Cream cheese",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 30
+    }
+   ]
+  },
+  {
+   "id": 173410,
+   "name": "Butter",
+   "serves": [
+    {
+     "name": "1 pat",
+     "g": 5.0
+    },
+    {
+     "name": "1 cup",
+     "g": 227.0
+    },
+    {
+     "name": "1 tbsp",
+     "g": 14.2
+    }
+   ]
+  },
+  {
+   "id": 170859,
+   "name": "Cream",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 15.0
+    }
+   ]
+  },
+  {
+   "id": 167575,
+   "name": "Ice cream, vanilla",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 66.0
+    }
+   ]
+  },
+  {
+   "id": 171413,
+   "name": "Olive oil",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 13.5
+    },
+    {
+     "name": "1 tsp",
+     "g": 4.5
+    }
+   ]
+  },
+  {
+   "id": 172336,
+   "name": "Canola oil",
+   "serves": [
+    {
+     "name": "1 tsp",
+     "g": 4.5
+    },
+    {
+     "name": "1 cup",
+     "g": 218.0
+    },
+    {
+     "name": "1 tbsp",
+     "g": 14.0
+    }
+   ]
+  },
+  {
+   "id": 172470,
+   "name": "Peanut butter",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 258.0
+    },
+    {
+     "name": "2 tbsp",
+     "g": 32.0
+    }
+   ]
+  },
+  {
+   "id": 169640,
+   "name": "Honey",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 339.0
+    },
+    {
+     "name": "1 tbsp",
+     "g": 21.0
+    }
+   ]
+  },
+  {
+   "id": 169641,
+   "name": "Jam",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 20
+    }
+   ]
+  },
+  {
+   "id": 746784,
+   "name": "Sugar",
+   "serves": [
+    {
+     "name": "1 tsp",
+     "g": 4.0
+    },
+    {
+     "name": "1 cup",
+     "g": 188.0
+    },
+    {
+     "name": "1 serve",
+     "g": 8.0
+    }
+   ]
+  },
+  {
+   "id": 169661,
+   "name": "Maple syrup",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 20.0
+    },
+    {
+     "name": "1 cup",
+     "g": 315.0
+    },
+    {
+     "name": "1 serve",
+     "g": 83.0
+    }
+   ]
+  },
+  {
+   "id": 1105314,
+   "name": "Banana",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 115
+    }
+   ]
+  },
+  {
+   "id": 1750340,
+   "name": "Apple",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 180
+    }
+   ]
+  },
+  {
+   "id": 746771,
+   "name": "Orange",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 140
+    }
+   ]
+  },
+  {
+   "id": 169105,
+   "name": "Mandarin",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 88.0
+    },
+    {
+     "name": "1 small",
+     "g": 76.0
+    },
+    {
+     "name": "1 large",
+     "g": 120.0
+    }
+   ]
+  },
+  {
+   "id": 2346412,
+   "name": "Grapes",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 2346409,
+   "name": "Strawberries",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 2346411,
+   "name": "Blueberries",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 2346410,
+   "name": "Raspberries",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 169910,
+   "name": "Mango",
+   "serves": [
+    {
+     "name": "1 cup pieces",
+     "g": 165.0
+    }
+   ]
+  },
+  {
+   "id": 2346398,
+   "name": "Pineapple",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 167765,
+   "name": "Watermelon",
+   "serves": [
+    {
+     "name": "1 cup, diced",
+     "g": 152
+    }
+   ]
+  },
+  {
+   "id": 746770,
+   "name": "Rockmelon",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 69.0
+    },
+    {
+     "name": "1 large",
+     "g": 102.0
+    },
+    {
+     "name": "1 small",
+     "g": 441.0
+    }
+   ]
+  },
+  {
+   "id": 327046,
+   "name": "Kiwifruit",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 746773,
+   "name": "Pear",
+   "serves": [
+    {
+     "name": "1 medium",
+     "g": 178.0
+    },
+    {
+     "name": "1 large",
+     "g": 230.0
+    },
+    {
+     "name": "1 small",
+     "g": 148.0
+    }
+   ]
+  },
+  {
+   "id": 325430,
+   "name": "Peach",
+   "serves": [
+    {
+     "name": "1 small",
+     "g": 147.0
+    },
+    {
+     "name": "1 large",
+     "g": 173.0
+    }
+   ]
+  },
+  {
+   "id": 171705,
+   "name": "Avocado",
+   "serves": [
+    {
+     "name": "½ avocado",
+     "g": 75
+    },
+    {
+     "name": "1 avocado",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 168191,
+   "name": "Dates",
+   "serves": [
+    {
+     "name": "1 date, pitted",
+     "g": 24.0
+    }
+   ]
+  },
+  {
+   "id": 168164,
+   "name": "Sultanas",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 145.0
+    },
+    {
+     "name": "1 cup, packed",
+     "g": 165.0
+    }
+   ]
+  },
+  {
+   "id": 168510,
+   "name": "Broccoli, cooked",
+   "serves": [
+    {
+     "name": "1 stalk, large",
+     "g": 280.0
+    },
+    {
+     "name": "1 spear",
+     "g": 37.0
+    },
+    {
+     "name": "1 stalk, medium",
+     "g": 180.0
+    }
+   ]
+  },
+  {
+   "id": 2258586,
+   "name": "Carrot",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 168462,
+   "name": "Spinach",
+   "serves": [
+    {
+     "name": "1 leaf",
+     "g": 10.0
+    },
+    {
+     "name": "1 cup",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 746769,
+   "name": "Lettuce",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 170457,
+   "name": "Tomato",
+   "serves": [
+    {
+     "name": "1 medium whole",
+     "g": 123.0
+    },
+    {
+     "name": "1 slice, medium",
+     "g": 20.0
+    },
+    {
+     "name": "1 large whole",
+     "g": 182.0
+    }
+   ]
+  },
+  {
+   "id": 2346406,
+   "name": "Cucumber",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 170108,
+   "name": "Capsicum, red",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 9.3
+    },
+    {
+     "name": "1 cup, sliced",
+     "g": 92.0
+    }
+   ]
+  },
+  {
+   "id": 790577,
+   "name": "Onion",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 169251,
+   "name": "Mushrooms",
+   "serves": [
+    {
+     "name": "1 small",
+     "g": 10.0
+    },
+    {
+     "name": "1 cup, pieces or slices",
+     "g": 70.0
+    },
+    {
+     "name": "1 slice",
+     "g": 6.0
+    }
+   ]
+  },
+  {
+   "id": 2685568,
+   "name": "Zucchini",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 170526,
+   "name": "Pumpkin, cooked",
+   "serves": [
+    {
+     "name": "1 cup, mashed",
+     "g": 245.0
+    }
+   ]
+  },
+  {
+   "id": 168525,
+   "name": "Corn, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 149.0
+    },
+    {
+     "name": "1 ear small",
+     "g": 89.0
+    },
+    {
+     "name": "1 ear large",
+     "g": 118.0
+    }
+   ]
+  },
+  {
+   "id": 170102,
+   "name": "Peas, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 160.0
+    }
+   ]
+  },
+  {
+   "id": 169321,
+   "name": "Green beans, cooked",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 125.0
+    }
+   ]
+  },
+  {
+   "id": 168520,
+   "name": "Cauliflower, cooked",
+   "serves": [
+    {
+     "name": "½ cup",
+     "g": 62.0
+    }
+   ]
+  },
+  {
+   "id": 2346407,
+   "name": "Cabbage",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 323505,
+   "name": "Kale",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 169146,
+   "name": "Beetroot, cooked",
+   "serves": [
+    {
+     "name": "½ cup slices",
+     "g": 85.0
+    }
+   ]
+  },
+  {
+   "id": 2346393,
+   "name": "Almonds",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 2346394,
+   "name": "Walnuts",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 2515374,
+   "name": "Cashews",
+   "serves": [
+    {
+     "name": "1 serve",
+     "g": 30.0
+    }
+   ]
+  },
+  {
+   "id": 174262,
+   "name": "Peanuts, roasted",
+   "serves": [
+    {
+     "name": "1 handful",
+     "g": 30
+    }
+   ]
+  },
+  {
+   "id": 168599,
+   "name": "Mixed nuts",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 137.0
+    }
+   ]
+  },
+  {
+   "id": 170554,
+   "name": "Chia seeds",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 12
+    }
+   ]
+  },
+  {
+   "id": 170556,
+   "name": "Pumpkin seeds",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 129.0
+    }
+   ]
+  },
+  {
+   "id": 170562,
+   "name": "Sunflower seeds",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 140.0
+    }
+   ]
+  },
+  {
+   "id": 169098,
+   "name": "Orange juice",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 248.0
+    }
+   ]
+  },
+  {
+   "id": 167771,
+   "name": "Apple juice",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 248.0
+    }
+   ]
+  },
+  {
+   "id": 174852,
+   "name": "Cola",
+   "serves": [
+    {
+     "name": "1 can (375 ml)",
+     "g": 390
+    }
+   ]
+  },
+  {
+   "id": 168746,
+   "name": "Beer",
+   "serves": [
+    {
+     "name": "1 can or stubby (375 ml)",
+     "g": 375
+    },
+    {
+     "name": "1 schooner (425 ml)",
+     "g": 425
+    }
+   ]
+  },
+  {
+   "id": 173190,
+   "name": "Wine, red",
+   "serves": [
+    {
+     "name": "1 glass (150 ml)",
+     "g": 147
+    }
+   ]
+  },
+  {
+   "id": 174837,
+   "name": "Wine, white",
+   "serves": [
+    {
+     "name": "1 glass (150 ml)",
+     "g": 147
+    }
+   ]
+  },
+  {
+   "id": 171881,
+   "name": "Coffee, black",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 248
+    }
+   ]
+  },
+  {
+   "id": 170273,
+   "name": "Dark chocolate",
+   "serves": [
+    {
+     "name": "2 squares",
+     "g": 20
+    }
+   ]
+  },
+  {
+   "id": 167587,
+   "name": "Milk chocolate",
+   "serves": [
+    {
+     "name": "4 squares",
+     "g": 25
+    }
+   ]
+  },
+  {
+   "id": 169677,
+   "name": "Potato crisps",
+   "serves": [
+    {
+     "name": "small bag",
+     "g": 28
+    },
+    {
+     "name": "share bag",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 167959,
+   "name": "Popcorn",
+   "serves": [
+    {
+     "name": "1 cup",
+     "g": 8.0
+    }
+   ]
+  },
+  {
+   "id": 170250,
+   "name": "Rice cakes",
+   "serves": [
+    {
+     "name": "1 cake",
+     "g": 9.0
+    }
+   ]
+  },
+  {
+   "id": 172746,
+   "name": "Crackers",
+   "serves": [
+    {
+     "name": "1 cracker square",
+     "g": 3.0
+    },
+    {
+     "name": "1 cup oyster crackers",
+     "g": 45.0
+    },
+    {
+     "name": "1 cup, crushed",
+     "g": 70.0
+    }
+   ]
+  },
+  {
+   "id": 167542,
+   "name": "Muesli bar",
+   "serves": [
+    {
+     "name": "1 bar",
+     "g": 21.0
+    }
+   ]
+  },
+  {
+   "id": 174967,
+   "name": "Biscuit, sweet",
+   "serves": [
+    {
+     "name": "1 cookie",
+     "g": 11.8
+    }
+   ]
+  },
+  {
+   "id": 175009,
+   "name": "Pancake",
+   "serves": [
+    {
+     "name": "1 pancake",
+     "g": 77.0
+    }
+   ]
+  },
+  {
+   "id": 174987,
+   "name": "Croissant",
+   "serves": [
+    {
+     "name": "1 croissant, mini",
+     "g": 28.0
+    },
+    {
+     "name": "1 croissant, medium",
+     "g": 57.0
+    },
+    {
+     "name": "1 croissant, large",
+     "g": 67.0
+    }
+   ]
+  },
+  {
+   "id": 172765,
+   "name": "Muffin, blueberry",
+   "serves": [
+    {
+     "name": "1 small",
+     "g": 66.0
+    },
+    {
+     "name": "1 muffin",
+     "g": 31.0
+    }
+   ]
+  },
+  {
+   "id": 170317,
+   "name": "Pizza, cheese",
+   "serves": [
+    {
+     "name": "1 slice",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 170693,
+   "name": "Hamburger",
+   "serves": [
+    {
+     "name": "1 sandwich",
+     "g": 78.0
+    }
+   ]
+  },
+  {
+   "id": 168556,
+   "name": "Tomato sauce",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 17.0
+    },
+    {
+     "name": "1 cup",
+     "g": 240.0
+    }
+   ]
+  },
+  {
+   "id": 171009,
+   "name": "Mayonnaise",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 13.8
+    },
+    {
+     "name": "1 cup",
+     "g": 220.0
+    }
+   ]
+  },
+  {
+   "id": 174277,
+   "name": "Soy sauce",
+   "serves": [
+    {
+     "name": "1 tbsp",
+     "g": 16.0
+    },
+    {
+     "name": "1 tsp",
+     "g": 5.3
+    },
+    {
+     "name": "1 cup",
+     "g": 255.0
+    }
+   ]
+  }
+ ]
+}
