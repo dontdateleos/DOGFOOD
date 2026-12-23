@@ -1,0 +1,16 @@
+# Fetches the public AUSNUT 2023 food files (© Food Standards Australia New Zealand) for tools/ausnut-build.mjs, only
+# when the pushed commit's message has [food-ausnut]. Reads only; no secrets.
+name: AUSNUT list
+on:
+  push:
+    paths: [tools/ausnut-fetch.py, .github/workflows/food-ausnut.yml]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    if: contains(github.event.head_commit.message, '[food-ausnut]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q openpyxl && python tools/ausnut-fetch.py
