@@ -1,0 +1,62 @@
+# How-to cues for lifts already in the plan library, by its id: id | cue; cue; cue | common mistake
+back_squat | Bar on the muscle of the upper back, not the neck.; Big breath, brace, then sit down between the hips.; Knees follow the toes, whole foot down. | Hips rising first, so it turns into a good morning.
+front_squat | Elbows high, bar on the shoulders.; Sit straight down, torso upright.; Drive the elbows up out of the bottom. | Elbows dropping and the bar rolling forward.
+goblet_squat | Weight held against the chest.; Elbows inside the knees at the bottom.; Stand tall between reps. | Letting the weight drift away from you.
+box_squat | Sit back to the box under control.; Stay braced while you sit.; Drive up without rocking. | Dropping onto the box.
+cossack_squat | Wide stance, sit to one side.; Bent-leg heel stays down.; Other leg straight, toes up. | Lifting the heel to get lower.
+bulgarian_split_squat | Back foot on a low bench.; Most of the weight on the front leg.; Lower straight down. | Front foot too close, so the heel lifts.
+walking_lunge | Long, even steps.; Back knee close to the floor.; Push through the front foot into the next step. | Narrow steps on one line, so you wobble.
+leg_press | Lower back stays on the pad.; Knees follow the toes.; Stop before the hips curl up. | Going so deep that the hips roll off the seat.
+leg_extension | Knee in line with the pivot.; Pause with the leg straight.; Lower for three seconds. | Kicking the weight up.
+hack_squat | Back and hips flat on the pad.; Feet mid platform.; Go as deep as you can hold. | Pushing through the toes.
+deadlift | Bar over the middle of the foot.; Pull the slack out before it moves.; Push the floor away, then stand tall. | Jerking the bar with bent arms.
+trap_bar_deadlift | Stand in the middle of the bar.; Hips between a squat and a deadlift.; Push the floor away. | Tipping forward onto the toes.
+rdl | Soft knees that stay put.; Hips back, bar on the thighs.; Stop when the hips stop moving. | Bending the knees to reach lower.
+good_morning | Light weight, soft knees.; Hips straight back.; Stop when the back wants to round. | Loading it like a squat.
+hip_thrust | Shoulder blades on the edge of the bench.; Chin down, ribs down.; Shins upright at the top. | Arching the back to finish.
+leg_curl | Hips pressed into the pad.; Curl all the way.; Lower for three seconds. | Hips lifting to help.
+seated_leg_curl | Thigh pad snug.; Lean forward a little for more stretch.; Slow return. | Letting the stack drop.
+nordic_curl | Hips straight.; Lower as slowly as you can.; Catch yourself with the hands. | Folding at the hips.
+bench_press | Shoulder blades back and down, feet planted.; Bar to the lower chest.; Press up and slightly back over the shoulders. | Elbows flared straight out.
+incline_press | Bench at 15 to 30 degrees.; Bar to the upper chest.; Shoulder blades stay back. | Bench too steep, so it becomes a shoulder press.
+dumbbell_bench_press | Dumbbells over the elbows.; Lower to the sides of the chest.; Press up and slightly together. | Dropping the elbows too low, too fast.
+incline_dumbbell_press | Low incline.; Forearms vertical.; Lower for two seconds. | Pressing out toward the feet.
+machine_chest_press | Handles level with the mid chest.; Shoulder blades on the pad.; Do not let the stack rest. | Seat too low, so the shoulders take it.
+cable_fly | Soft elbows that stay fixed.; Hands meet in front of the chest.; Open slowly to a stretch. | Bending the arms and pressing.
+overhead_press | Squeeze the glutes, ribs down.; Bar close to the face.; Head through once it passes. | Leaning back into an incline press.
+dumbbell_shoulder_press | Elbows slightly in front.; Press up over the shoulders.; Lower to ear height. | Arching the lower back.
+lateral_raise | Slight lean forward.; Lead with the elbows.; Stop at shoulder height. | Shrugging or swinging.
+push_up | Body in one line.; Elbows about 45° from your sides.; Chest to the floor. | Hips sagging or poking up.
+dip | Shoulders down before you start.; Lean forward a little for chest.; Upper arm to about parallel. | Sinking too deep at the shoulder.
+pull_up | Start from a full hang.; Shoulders down, then elbows.; Chin clearly over the bar. | Kicking and cutting the bottom short.
+chin_up | Palms toward you, shoulder width.; Elbows to the ribs.; Lower all the way. | Stopping halfway down.
+lat_pulldown | Thighs locked under the pad.; Elbows down to the ribs.; Bar to the upper chest. | Leaning back and rowing it.
+barbell_row | Hinge and keep that angle.; Pull to the lower ribs.; Lower under control. | Standing up a little more each rep.
+pendlay_row | Back flat, near parallel to the floor.; Bar starts dead on the floor.; Pull fast to the lower chest. | Lifting the chest to meet the bar.
+dumbbell_row | Hand and knee on the bench, or lean on a rack.; Pull the elbow to the hip.; Let it stretch at the bottom. | Twisting open to lift more.
+seated_cable_row | Sit tall.; Shoulder blades first, then elbows.; Reach forward without rounding low. | Rocking back and forth.
+chest_supported_row | Chest stays on the pad.; Elbows back.; Pause at the top. | Lifting the chest to finish.
+face_pull | Rope to the forehead.; Elbows high, hands back.; Pause at the end. | Too heavy, so it becomes a row.
+bicep_curl | Elbows by your sides.; Turn the palms up as you lift.; Lower all the way. | Swinging the body.
+hammer_curl | Thumbs up the whole way.; Elbows still.; Slow down. | Curling across with the shoulder.
+preacher_curl | Armpits on the top of the pad.; Lower nearly straight.; No bounce at the bottom. | Dropping the weight into the stretch.
+incline_db_curl | Lie back, arms hanging behind you.; Upper arms still.; Full stretch. | Elbows swinging forward.
+tricep_pushdown | Elbows pinned to your sides.; Straighten fully.; Slow back to a right angle. | Leaning on the cable with body weight.
+skull_crusher | Elbows point at the ceiling.; Lower to the forehead or just behind.; Only the forearms move. | Elbows spreading wide.
+overhead_tricep_extension | Elbows beside the head.; Full stretch behind you.; Straighten without moving the elbows. | Arching the back.
+close_grip_bench_press | Hands about shoulder width.; Elbows close to the ribs.; Bar to the lower chest. | Hands so close that the wrists hurt.
+calf_raise | Full stretch at the bottom.; Pause at the top.; Two to three seconds down. | Bouncing.
+seated_calf_raise | Pad just above the knees.; Sink into the stretch.; Pause at the top. | Fast half reps.
+plank | Elbows under the shoulders.; Glutes tight, ribs down.; Breathe normally. | Hips sagging as you tire.
+side_plank | Elbow under the shoulder.; Hips high and stacked.; Top hand on the hip. | Rolling forward.
+hanging_leg_raise | Shoulders active.; Tilt the hips up at the top.; Lower slowly. | Swinging for momentum.
+ab_wheel_rollout | Start on the knees.; Ribs down, hips forward with you.; Only as far as the back stays flat. | Lower back sagging.
+cable_crunch | Hips stay still.; Curl the ribs to the hips.; Slow up. | Pulling with the arms or sitting back.
+pallof_press | Side on to the cable.; Press straight out and hold.; Do not let it turn you. | Standing so close there is no pull.
+kettlebell_swing | Hike the bell back between the legs.; Snap the hips, arms loose.; Plank at the top. | Squatting it and lifting with the arms.
+farmers_carry | Stand tall, shoulders back.; Short quick steps.; Squeeze the handles hard. | Leaning or rushing.
+step_up | Whole foot on the box.; Lean slightly over the front leg.; Lower slowly. | Pushing off the floor foot.
+hip_abduction | Hips square.; Push out and hold a beat.; Slow in. | Bouncing off the stack.
+hip_adduction_machine | Start from a stretch you can hold.; Squeeze in smoothly.; Slow out. | Letting the pads fly open.
+inverted_row | Body in one line.; Chest to the bar.; Lower all the way. | Hips dropping.
+box_jump | Swing and jump.; Land softly in a part squat.; Step down. | A box so high you land in a deep tuck.

@@ -13,6 +13,8 @@ public enum LiftSwap {
     }
     public struct Row: Equatable, Identifiable {
         public var key: String, name: String, sub: String, haystack: String
+        /// One of the catalogue's: found by searching, never offered as a same-muscle suggestion.
+        public var more = false
         public var id: String { key }
     }
 
@@ -55,6 +57,7 @@ public enum LiftSwap {
         }
         var aliasOf: [String: String] = [:]
         for id in content.libraryOrder { if let x = content.library[id] { aliasOf[histKey(x.name)] = x.aliases.joined(separator: " ") } }
+        for x in content.catalog.items { aliasOf[histKey(x.name)] = x.aliases.joined(separator: " ") }
         var rows = by.map { k, r in
             Row(key: k, name: r.name, sub: "\(r.sessions) session\(r.sessions == 1 ? "" : "s")", haystack: (k + " " + (aliasOf[k] ?? "")).lowercased())
         }
@@ -73,6 +76,13 @@ public enum LiftSwap {
             let area = x.area.flatMap { content.planConstants["BODY_AREAS"][$0].str } ?? ""
             rows.append(Row(key: key, name: x.name, sub: area, haystack: (key + " " + x.aliases.joined(separator: " ")).lowercased()))
         }
+        for x in content.catalog.items {
+            let key = histKey(x.name)
+            if seen.contains(key) { continue }
+            seen.insert(key)
+            rows.append(Row(key: key, name: x.name, sub: content.planConstants["BODY_AREAS"][x.area].str ?? "",
+                            haystack: (key + " " + x.aliases.joined(separator: " ")).lowercased(), more: true))
+        }
         return rows
     }
 
@@ -80,12 +90,12 @@ public enum LiftSwap {
     /// same muscle (not the lift itself). At most 40.
     public static func choices(_ rows: [Row], for target: Item, query: String, content: EngineContent) -> [Row] {
         let t = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        func libArea(_ name: String) -> String? { content.guess(name).flatMap { content.library[$0.exerciseId]?.area } }
+        func libArea(_ name: String) -> String? { content.about(name)?.area }
         let ta = libArea(target.name) ?? target.area
         var out = rows
-        if !t.isEmpty { out = out.filter { $0.haystack.contains(t) } }
+        if !t.isEmpty { out = out.filter { $0.haystack.contains(t) || ExerciseCatalog.matches($0.haystack, t) } }
         else if let ta, !ta.isEmpty {
-            out = out.filter { r in libArea(r.name) == ta && histKey(r.name) != histKey(target.name) }
+            out = out.filter { r in !r.more && libArea(r.name) == ta && histKey(r.name) != histKey(target.name) }
         }
         return Array(out.prefix(40))
     }
@@ -97,11 +107,11 @@ public enum LiftSwap {
         guard var v = records.object(key), var d = v.object("details"), var exs = d["exercises"]?.array,
               exs.indices.contains(item.k), var ex = exs[item.k].object else { return nil }
         let was = ex.string("name") ?? ""
-        let g = content.guess(name)
+        let g = content.guess(name), own = content.catalog[name]
         ex["name"] = .string(name)
-        if let p = g?.primary, !p.isEmpty { ex["area"] = .string(p) }
-        ex["secondaryArea"] = .string(g?.secondary ?? "")
-        if let m = g?.movement, !m.isEmpty { ex["movement"] = .string(m) }
+        if let p = own?.area ?? g?.primary, !p.isEmpty { ex["area"] = .string(p) }
+        ex["secondaryArea"] = .string(own?.secondaryArea ?? g?.secondary ?? "")
+        if let m = own?.movement ?? g?.movement, !m.isEmpty { ex["movement"] = .string(m) }
         if let id = g?.exerciseId, !id.isEmpty { ex["exerciseId"] = .string(id) } else { ex["exerciseId"] = nil }
         ex["weight"] = .null
         if let w = ex["weightPerSet"]?.array { ex["weightPerSet"] = .array(w.map { _ in .null }) }

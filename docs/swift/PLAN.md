@@ -966,3 +966,20 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   deploy that page from this branch until the build that has the switch ships. Fuel › Nutrition ends with a
   "Food search · Beta" row (`FuelView.foodBeta`): tapped, it says what the list is and shows the same Help grow the
   food list switch as Settings › Backup & data.
+- 2026-12-23 (the owner: drop the American food list, start our own): the USDA list, its script, picks and workflow are
+  gone. With no `Resources/foods.json` the list is empty, and food search, the Beta row, the food switch and the
+  sending of food names all stay hidden or off; they come back by themselves when our own file is added. Our own
+  list: figures from makers' and supermarkets' nutrition panels (Australian labels, so carbs without fibre), each
+  with its source and date, in `tools/food/`. The privacy policy's "Food names" paragraph must not go out in a build
+  whose list is still empty.
+- 2026-12-23 (the owner: a comprehensive exercise database, for easier logging, not for the plan to pick from): AppCore
+  `ExerciseCatalog` reads `Resources/exercises.json`, made by `node tools/exercises-build.mjs` from
+  `tools/exercises/new.txt` (200 exercises the library lacks: other names, muscle, movement, kit, three cues, the common
+  mistake; our own words) and `cues.txt` (how-to for 61 of the library's 254; the rest keep their pattern's cues). The
+  planner reads only `spec/libraries.json`, so no plan changes. Add a lift lists the lifts you log most first and
+  searches every other name; Body guide's search finds them; a search in Swap finds them but they are never
+  suggested. A lift the catalogue has by name is saved with its own muscle (`EngineContent.about`). Adding a lift under
+  a name we lack can send that name alone (AppCore `LiftWanted`, UserDefaults `liftNames`, off by default,
+  `Sync/supabase-6.sql`, NOT yet run). It needs its own privacy line, with the owner, before it ships. Not done: Swap
+  exercise in the log sheet still offers library lifts only; figures for the new ones. Shots `addlift`,
+  `addliftfind`, `howtomore`.

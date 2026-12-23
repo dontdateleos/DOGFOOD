@@ -19,6 +19,8 @@ public struct EngineContent {
     /// ("libraries"), key order kept. Constants are .undef without the constants file.
     public let planConstants: Plan.V
     public let planLibraries: Plan.V
+    /// More exercises for logging and looking up, and lift by lift how-to; the planner never reads it.
+    public let catalog: ExerciseCatalog
     /// SR_COMPONENT_LABELS: what each part of the score is called (empty without the constants).
     public var componentLabels: [String: String] {
         var out: [String: String] = [:]
@@ -26,7 +28,8 @@ public struct EngineContent {
         return out
     }
 
-    public init(librariesJSON data: Data, constantsJSON: Data? = nil) throws {
+    public init(librariesJSON data: Data, constantsJSON: Data? = nil, exercisesJSON: Data? = nil) throws {
+        catalog = exercisesJSON.map(ExerciseCatalog.init(json:)) ?? ExerciseCatalog()
         if let c = constantsJSON, let root = try? JSONParser.parse(bytes: Array(c)),
            let cond = root["constants"]?["COND_BY_KEY"]?.object {
             var items: [String: Charge.CondItem] = [:]

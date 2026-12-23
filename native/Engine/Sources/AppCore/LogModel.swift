@@ -289,7 +289,7 @@ public struct LogSheet {
     static let bareImplementKg: [String: Double] = ["barbell": 20, "trap_bar": 25, "ez_bar": 10]
     /// startingLoadFor with no history: the bare bar of the lift's first listed implement that has one.
     public static func startingLoad(_ name: String, content: EngineContent) -> Double? {
-        guard let id = content.guess(name)?.exerciseId, let eq = content.library[id]?.equipment else { return nil }
+        guard let eq = content.about(name)?.equipment else { return nil }
         for k in eq { if let kg = bareImplementKg[k] { return kg } }
         return nil
     }
@@ -377,7 +377,7 @@ public struct LogSheet {
     /// A lift by name, the way a new row opens: last time's sets, else the bare bar at the plan's reps.
     public func newLift(_ name: String, like old: Lift? = nil) -> Lift {
         let id = today.content.guess(name)?.exerciseId
-        let lib = today.content.library[id]
+        let lib = today.content.about(name)
         var e = JSONObject([("name", .string(name))])
         if let id { e["exerciseId"] = .string(id) }
         if let a = lib?.area { e["area"] = .string(a) }

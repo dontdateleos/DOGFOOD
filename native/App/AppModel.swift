@@ -142,7 +142,8 @@ final class AppModel {
         themeOverride = launch.theme
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
         let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
-        content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
+        content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) },
+                                     exercisesJSON: Bundle.main.url(forResource: "exercises", withExtension: "json").flatMap { try? Data(contentsOf: $0) })
         // The store. If it will not open (a damaged file, or a later build's model it cannot
         // read), the file is left exactly as it is and the app opens on an error page over an
         // empty store that is not kept, rather than crashing at every launch.
@@ -236,6 +237,8 @@ final class AppModel {
             case "why": tab = .recover; sheet = .why
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "howto": tab = .train; sheet = .howTo("Back Squat")
+            case "howtomore": tab = .train; sheet = .howTo("Machine Row")
+            case "addlift", "addliftfind": logOpen = true; logStage = .lifts
             case "trainweek": tab = .train; trainWeek = true
             case "history": tab = .track; trackView = "history"
             case "muscles": tab = .track; trackView = "muscles"

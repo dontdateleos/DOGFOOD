@@ -65,7 +65,7 @@ struct FuelView: View {
                     }
                     .padding(.horizontal, gutter).padding(.top, 20).rise(4)
                     if more && !hydra { macroCard(s.macros, theme).padding(.horizontal, gutter + 4).padding(.top, 16) }
-                    if !hydra { foodBeta(theme).padding(.horizontal, gutter).padding(.top, 8) }
+                    if !hydra, !FoodStore.list.foods.isEmpty { foodBeta(theme).padding(.horizontal, gutter).padding(.top, 8) }
                 }
                 Spacer(minLength: 140)
             }

@@ -419,7 +419,7 @@ struct MealSheetView: View {
         let meal = MealSheet.Meal(n: n.isEmpty ? (FoodList.total(parts)?.n ?? m.defaultName) : n, cal: Double(v), p: opt(pro), c: opt(carb), f: opt(fat))
         let wasEdit = editIdx != nil
         // A food typed by hand that the list lacks: its name alone, only when switched on (AppCore FoodWanted).
-        if !wasEdit, picked == nil, parts.isEmpty, !MotionShots.still, UserDefaults.standard.bool(forKey: FoodWanted.key),
+        if !FoodStore.list.foods.isEmpty, !wasEdit, picked == nil, parts.isEmpty, !MotionShots.still, UserDefaults.standard.bool(forKey: FoodWanted.key),
            let want = FoodWanted.name(for: n, list: FoodStore.list) {
             Task { await SyncClient.shared.wantFood(want) }
         }
@@ -437,7 +437,8 @@ struct MealSheetView: View {
 }
 
 /// Chips that wrap onto the next line.
-/// Fuel's food list (Resources/foods.json; AppCore FoodList), read once.
+/// Fuel's food list (Resources/foods.json; AppCore FoodList), read once. Until our own list is in the
+/// app there is no file: the list is empty, and food search, its Beta row and its switch stay hidden.
 enum FoodStore {
     static let list: FoodList = {
         guard let url = Bundle.main.url(forResource: "foods", withExtension: "json"), let data = try? Data(contentsOf: url) else { return FoodList() }

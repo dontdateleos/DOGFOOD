@@ -186,8 +186,11 @@ final class SyncClient {
 
     /// A food the list lacks (AppCore FoodWanted): its tidied name alone, sent with the app's public key
     /// and no account, so nothing ties it to a person. Best effort: a failure is dropped.
-    func wantFood(_ name: String) async {
-        guard let base, let key, let url = URL(string: base.absoluteString + "/rest/v1/rpc/food_want") else { return }
+    func wantFood(_ name: String) async { await want("food_want", name) }
+    /// The same for a lift the app does not have (AppCore LiftWanted).
+    func wantLift(_ name: String) async { await want("lift_want", name) }
+    private func want(_ function: String, _ name: String) async {
+        guard let base, let key, let url = URL(string: base.absoluteString + "/rest/v1/rpc/" + function) else { return }
         var r = URLRequest(url: url)
         r.httpMethod = "POST"
         r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")

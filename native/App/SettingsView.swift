@@ -14,6 +14,7 @@ import StoreCore
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(FoodWanted.key) private var foodNames = false
+    @AppStorage(LiftWanted.key) private var liftNames = false
     let topInset: CGFloat
     @State private var toast: String? = nil
     @State private var importing = false
@@ -109,6 +110,23 @@ struct SettingsView: View {
 
     private func close() { if app.settingsPath.isEmpty { app.settingsOpen = false } else { app.settingsPath.removeLast() } }
     private func open(_ p: String) { app.settingsPath.append(p) }
+    /// A switch that sends only a name we lack: a tick, what it is, and what goes.
+    private func growRow(_ title: String, _ sub: String, _ on: Binding<Bool>, _ theme: Theme) -> some View {
+        Button { on.wrappedValue.toggle() } label: {
+            HStack(spacing: 18) {
+                TickCircle(on: on.wrappedValue, theme: theme)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).studio(16, 500).foregroundStyle(theme.ink)
+                    Text(sub).studio(13.5, 400).foregroundStyle(theme.ink).opacity(0.8)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 73).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
+    }
+
     private func show(_ t: String) {
         toast = t
         Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
@@ -295,19 +313,11 @@ struct SettingsView: View {
                 }
                 ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 // Off unless switched on: the names of foods typed by hand that the list lacks (AppCore FoodWanted).
-                Button { foodNames.toggle() } label: {
-                    HStack(spacing: 18) {
-                        TickCircle(on: foodNames, theme: theme)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Help grow the food list").studio(16, 500).foregroundStyle(theme.ink)
-                            Text("Sends only the names of foods it doesn\u{2019}t have yet").studio(13.5, 400).foregroundStyle(theme.ink).opacity(0.8)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .frame(height: 73).contentShape(Rectangle())
+                if !FoodStore.list.foods.isEmpty {
+                    growRow("Help grow the food list", "Sends only the names of foods it doesn\u{2019}t have yet", $foodNames, theme)
                 }
-                .buttonStyle(.studio)
-                .accessibilityAddTraits(foodNames ? .isSelected : [])
+                // The same for lifts added by typing a name the app does not know (AppCore LiftWanted).
+                growRow("Help grow the exercise list", "Sends only the names of lifts it doesn\u{2019}t have yet", $liftNames, theme)
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
                 }

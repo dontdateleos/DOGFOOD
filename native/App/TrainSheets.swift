@@ -60,7 +60,7 @@ struct StudioSheetFrame<Content: View>: View {
 /// A list to pick one from: Swap exercise (with a lead line) or Add a lift (with a search).
 struct PickListSheet: View {
     @Environment(AppModel.self) private var app
-    struct Item: Identifiable { var id: String; var title: String; var sub: String }
+    struct Item: Identifiable { var id: String; var title: String; var sub: String; var also: String = "" }
     let title: String
     let lead: String?
     let items: [Item]
@@ -90,8 +90,9 @@ struct PickListSheet: View {
                     .padding(.horizontal, 14).frame(height: 46)
                     .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                     .padding(.vertical, 8)
+                    .onAppear { if FoodStore.shot == "addliftfind" { q = "smith" } }
             }
-            let shown = q.isEmpty ? items : items.filter { $0.title.localizedCaseInsensitiveContains(q) }
+            let shown = q.isEmpty ? items : items.filter { $0.title.localizedCaseInsensitiveContains(q) || ExerciseCatalog.matches($0.title + " " + $0.also, q) }
             let typed = q.trimmingCharacters(in: .whitespaces)
             // Add a lift takes any name, as the web's free-typed row: one not in the library goes in as typed.
             if search, !typed.isEmpty, !items.contains(where: { $0.title.caseInsensitiveCompare(typed) == .orderedSame }) {

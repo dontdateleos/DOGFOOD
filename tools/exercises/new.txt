@@ -1,0 +1,214 @@
+# Exercises the plan library does not have. Our own words. One a line:
+# name | other names, comma separated | area | second area | movement | equipment | level 1-3 | cue; cue; cue | common mistake
+# QUADS AND SQUATS
+Smith Machine Squat | smith squat | quads_knees | glutes | squat | smith | 1 | Feet slightly ahead of the bar.; Sit straight down, not back.; Turn the bar hooks clear before the first rep. | Feet so far forward that the lower back rounds at the bottom.
+Pause Squat | paused squat, paused back squat | quads_knees | glutes | squat | barbell | 2 | Hold the bottom for two full seconds.; Stay tight, keep the air in.; Drive up without bouncing. | Relaxing in the hole and losing position.
+Tempo Squat | tempo back squat, slow squat | quads_knees | glutes | squat | barbell | 2 | Count three to four seconds down.; Same speed all the way.; Stand at normal speed. | Slowing only the top half, then dropping.
+Zercher Squat | | quads_knees | core | squat | barbell | 3 | Bar in the crook of the elbows, hands together.; Elbows tight to the body.; Sit between the knees, chest up. | Letting the bar pull the upper back round.
+Overhead Squat | ohs | quads_knees | shoulders | squat | barbell | 3 | Wide grip, arms locked.; Bar stays over the middle of the foot.; Push up into the bar all the way down. | Bar drifting forward as you sit.
+Belt Squat | hip belt squat | quads_knees | glutes | squat | machine | 1 | Belt low on the hips.; Stand tall before you sit.; Use the handles for balance only. | Pulling yourself up with your arms.
+Pendulum Squat | | quads_knees | glutes | squat | machine | 2 | Back flat on the pad.; Go as deep as your hips stay down.; Slow at the bottom. | Bouncing out of the deepest point.
+V-Squat | v squat machine | quads_knees | glutes | squat | machine | 1 | Shoulders firm under the pads.; Feet mid platform.; Knees follow the toes. | Heels lifting at the bottom.
+Heel-Elevated Goblet Squat | cyclist squat, heels elevated squat | quads_knees | | squat | dumbbell, kettlebell | 1 | Heels on a small wedge or plate.; Weight close to the chest.; Let the knees travel forward. | Leaning forward to miss the hard part.
+Dumbbell Squat | db squat | quads_knees | glutes | squat | dumbbell | 1 | Dumbbells by your sides.; Chest up as you sit.; Whole foot on the floor. | Turning it into a deadlift by leaning over.
+Air Squat | bodyweight squat, free squat | quads_knees | glutes | squat | bodyweight | 1 | Feet shoulder width.; Hips down between the heels.; Stand all the way up. | Cutting the depth as you tire.
+Wall Sit | wall squat hold | quads_knees | | squat | bodyweight | 1 | Back flat on the wall.; Knees at about a right angle.; Breathe steadily. | Hands pushing on the thighs.
+Single-Leg Press | single leg press, one leg press | quads_knees | glutes | squat | machine | 1 | Foot in the middle of its side.; Hips level on the seat.; Control the way down. | Hips twisting off the pad.
+Single-Leg Extension | single leg extension, one leg extension | quads_knees | | isolation | machine | 1 | Knee in line with the pivot.; Straighten fully and hold a beat.; Three seconds down. | Swinging the leg up.
+Shrimp Squat | | quads_knees | glutes | squat | bodyweight | 3 | Hold the back foot behind you.; Back knee down softly.; Chest forward for balance. | Dropping the last few centimetres.
+Step-Down | step down, heel tap, eccentric step down | quads_knees | hips | squat | box, bodyweight | 1 | Stand tall on a low step.; Lower slowly to tap the heel.; Knee over the middle toes. | Pushing off the floor foot.
+# LUNGES
+Reverse Lunge | backward lunge, reverse lunges | quads_knees | glutes | lunge | dumbbell, barbell, bodyweight | 1 | Step straight back.; Front foot stays flat.; Push the floor away to stand. | Pushing off the back foot.
+Forward Lunge | static lunge, forward lunges | quads_knees | glutes | lunge | dumbbell, barbell, bodyweight | 1 | Step long enough to keep the heel down.; Lower straight, then push back.; Torso tall. | Front heel lifting.
+Deficit Reverse Lunge | | glutes | quads_knees | lunge | dumbbell, bodyweight | 2 | Stand on a low plate or step.; Reach back softly.; Lean slightly over the front thigh. | Stepping too short to use the extra depth.
+Curtsy Lunge | curtsey lunge | glutes | adductors | lunge | dumbbell, bodyweight | 2 | Step back and across.; Hips face forward.; Small range first. | Twisting the hips to reach further.
+Front-Foot-Elevated Split Squat | front foot elevated split squat, ffess | quads_knees | glutes | lunge | dumbbell, bodyweight | 2 | Front foot on a low step.; Knee travels over the toes.; Back knee close to the floor. | Pushing back off the rear leg.
+Smith Machine Split Squat | smith split squat, smith lunge | quads_knees | glutes | lunge | smith | 1 | Front foot ahead of the bar.; Lower straight down.; Most of the weight on the front leg. | Feet in one line, so you wobble.
+Barbell Step-Up | | glutes | quads_knees | lunge | barbell, box | 2 | Whole foot on the box.; Lean into the front leg.; Step down slowly. | Springing off the floor leg.
+# HINGES, GLUTES AND HAMSTRINGS
+Sumo Deadlift | sumo dl | glutes | adductors | hinge | barbell | 2 | Wide feet, toes out, shins upright.; Hands inside the knees.; Push the floor apart. | Hips shooting up before the bar moves.
+Deficit Deadlift | | hamstrings | lower_back | hinge | barbell | 3 | Stand on a plate a few centimetres high.; Pull the slack out first.; Keep the bar on the legs. | Too much height, so the back rounds.
+Rack Pull | block pull, pin pull | lower_back | thoracic | hinge | barbell | 2 | Bar set around the knee.; Hinge into the start.; Stand tall, shoulders back. | Leaning back at the top.
+Paused Deadlift | pause deadlift | hamstrings | lower_back | hinge | barbell | 3 | Stop just off the floor for two seconds.; Lats tight.; Finish at the same angle. | Pausing with the bar away from the legs.
+Dumbbell Deadlift | db deadlift | hamstrings | glutes | hinge | dumbbell | 1 | Dumbbells beside or in front of the feet.; Hips back, chest long.; Stand by squeezing the glutes. | Squatting it instead of hinging.
+Kettlebell Deadlift | kb deadlift | hamstrings | glutes | hinge | kettlebell | 1 | Bell between the ankles.; Reach the hips back.; Arms loose as ropes. | Lifting with bent arms.
+Dumbbell Romanian Deadlift | db rdl, dumbbell rdl | hamstrings | glutes | hinge | dumbbell | 1 | Soft knees, hips back.; Dumbbells slide down the thighs.; Stop when the hips stop moving. | Reaching for the floor with the back.
+B-Stance RDL | b stance rdl, kickstand rdl, staggered rdl | hamstrings | glutes | hinge | dumbbell, barbell | 2 | Back toes down as a kickstand.; Weight on the front heel.; Hips square. | Sharing the load evenly between both legs.
+Snatch-Grip Deadlift | snatch grip deadlift | thoracic | hamstrings | hinge | barbell | 3 | Hands wide, lats on.; Start with the hips a little lower.; Bar brushes the thighs. | Rounding the upper back off the floor.
+Cable Pull-Through | cable pull through, pull through | glutes | hamstrings | hinge | cable | 1 | Rope between the legs, face away.; Hips back until the hamstrings pull.; Finish tall, glutes tight. | Pulling the rope with the arms.
+Smith Machine Hip Thrust | smith hip thrust | glutes | hamstrings | hinge | smith, bench | 1 | Shoulder blades on the bench edge.; Chin tucked, ribs down.; Hold the top for a beat. | Arching the back to get higher.
+Dumbbell Hip Thrust | db hip thrust | glutes | hamstrings | hinge | dumbbell, bench | 1 | Dumbbell across the hips.; Shins upright at the top.; Lower under control. | Feet too far out, so the hamstrings take over.
+Single-Leg Hip Thrust | single leg hip thrust | glutes | hamstrings | hinge | bodyweight, bench | 2 | One foot flat, other knee up.; Hips level.; Squeeze at the top. | Hips tipping to one side.
+Hip Thrust Machine | glute drive, machine hip thrust | glutes | hamstrings | hinge | machine | 1 | Belt snug across the hips.; Push through the heels.; Pause at the top. | Half reps with too much weight.
+Glute Kickback Machine | machine kickback | glutes | hamstrings | hinge | machine | 1 | Hips square to the pad.; Push back through the heel.; Stop before the back arches. | Swinging the leg for height.
+Donkey Kick | quadruped hip extension | glutes | | isolation | bodyweight, band | 1 | On all fours, back flat.; Push the heel to the ceiling.; Hold the top for a beat. | Arching the back to lift higher.
+Fire Hydrant | quadruped hip abduction | hips | glutes | isolation | bodyweight, band | 1 | Knee bent, lift to the side.; Weight even on both hands.; Small and slow. | Leaning away to get the knee up.
+Side-Lying Hip Abduction | side lying leg raise, side leg raise | hips | glutes | isolation | bodyweight | 1 | Bottom knee bent for balance.; Top leg slightly behind you.; Heel leads the way up. | Rolling back and using the hip flexor.
+Frog Pump | frog pumps | glutes | adductors | hinge | bodyweight, dumbbell | 1 | Soles together, knees out.; Heels close to you.; Short, hard squeezes. | Pushing with the back.
+Glute-Ham Raise | glute ham raise, ghr, ghd raise | hamstrings | glutes | isolation | machine | 3 | Hips straight, body in one line.; Lower slowly.; Pull with the hamstrings to come up. | Bending at the hips.
+Standing Leg Curl | single leg curl, single-leg curl | hamstrings | | isolation | machine | 1 | Knee just off the pad.; Heel to the seat.; Lower for three seconds. | Swinging from the hip.
+Swiss Ball Leg Curl | stability ball leg curl, ball hamstring curl | hamstrings | glutes | isolation | ball | 2 | Heels on the ball, hips up.; Pull the ball in.; Hips stay high throughout. | Hips sinking as the ball rolls in.
+Dumbbell Leg Curl | db leg curl | hamstrings | | isolation | dumbbell, bench | 2 | Lie face down, dumbbell between the feet.; Squeeze the feet together.; Lower slowly. | Hips popping off the bench.
+45-Degree Back Extension | 45 degree back extension, roman chair, glute back extension | glutes | hamstrings | hinge | machine, bodyweight | 1 | Pad just below the hip crease.; Hinge, do not curl.; Stop in a straight line. | Swinging past straight at the top.
+# CHEST AND PRESSING
+Decline Bench Press | decline press | chest | triceps | push | barbell, bench | 2 | Legs locked in first.; Bar to the lower chest.; Have someone hand the bar out. | Bar drifting toward the neck.
+Paused Bench Press | pause bench | chest | triceps | push | barbell, bench | 2 | Bar still on the chest for a full second.; Stay tight, do not sink.; Press on your own count. | Relaxing the chest during the pause.
+Floor Press | barbell floor press, dumbbell floor press | chest | triceps | push | barbell, dumbbell | 1 | Upper arms touch the floor softly.; Pause, then press.; Forearms upright. | Bouncing the elbows off the floor.
+Spoto Press | | chest | triceps | push | barbell, bench | 3 | Stop just above the chest.; Hold it dead still.; Press without dipping. | Touching the chest to rest.
+Wide-Grip Bench Press | wide grip bench | chest | | push | barbell, bench | 2 | Hands a palm wider than usual.; Elbows under the bar.; Lighter than your normal bench. | Elbows flared straight out.
+Smith Machine Bench Press | smith bench, smith bench press | chest | triceps | push | smith, bench | 1 | Bench set so the bar meets the lower chest.; Shoulder blades back.; Set the safety stops. | Bench too far forward, bar over the neck.
+Smith Machine Incline Press | smith incline, smith incline bench | chest | shoulders | push | smith, bench | 1 | Bench at a low incline.; Bar to the upper chest.; Lower for two to three seconds. | Too steep, so the shoulders do the work.
+Decline Dumbbell Press | db decline press | chest | triceps | push | dumbbell, bench | 2 | Legs locked in.; Press up and slightly together.; Elbows about 45°. | Losing control of the dumbbells at the bottom.
+Neutral-Grip Dumbbell Press | hammer press, neutral grip bench | chest | triceps | push | dumbbell, bench | 1 | Palms face each other.; Elbows close.; Press straight up. | Letting the wrists bend back.
+Squeeze Press | hex press, champagne press | chest | triceps | push | dumbbell, bench | 1 | Dumbbells pressed together throughout.; Slow both ways.; Keep squeezing at the bottom. | Dumbbells drifting apart.
+Incline Machine Press | incline chest press machine | chest | shoulders | push | machine | 1 | Handles level with the upper chest.; Back flat on the pad.; Do not let the stack rest. | Shoulders rolling forward to finish.
+Dumbbell Fly | db fly, dumbbell flye, flat fly | chest | | isolation | dumbbell, bench | 1 | Slight bend in the elbows, held.; Open until you feel a stretch.; Hug back to the top. | Bending the arms and turning it into a press.
+Incline Dumbbell Fly | incline fly, incline db fly | chest | shoulders | isolation | dumbbell, bench | 1 | Low incline.; Wide arc, soft elbows.; Lighter than you think. | Going too deep with too much weight.
+Pec Deck | pec dec, machine fly, chest fly machine | chest | | isolation | machine | 1 | Seat so the hands are chest height.; Shoulder blades back.; Squeeze, then open slowly. | Shoulders rolling forward at the squeeze.
+Low-to-High Cable Fly | low cable fly, low to high cable fly | chest | shoulders | isolation | cable | 1 | Handles from the bottom.; Sweep up to eye level.; Chest leads. | Curling the handles up.
+High-to-Low Cable Fly | high cable fly, cable crossover, crossover | chest | | isolation | cable | 1 | Handles from the top.; Sweep down to the hips.; Lean in slightly. | Rounding over to push the weight.
+Cable Chest Press | standing cable press | chest | triceps | push | cable | 1 | Split stance.; Press at chest height.; Ribs down. | Leaning the whole body into it.
+Landmine Press | single arm landmine press | shoulders | chest | push | barbell, landmine | 1 | Bar end at the shoulder.; Press up and forward.; Ribs down. | Leaning back to finish.
+Dumbbell Pullover | db pullover, pullover | thoracic | chest | isolation | dumbbell, bench | 1 | Hips low, ribs down.; Arms nearly straight.; Reach back until the ribs want to lift. | Flaring the ribs for more range.
+Decline Push-up | feet elevated push up, decline push up | chest | shoulders | push | bodyweight | 2 | Feet on a bench or step.; Body in one line.; Chest to the floor. | Hips sagging.
+Incline Push-up | incline push up, hands elevated push up | chest | triceps | push | bodyweight | 1 | Hands on a bench or bar.; Body in one line.; Lower the hands as you get stronger. | Poking the head forward.
+Knee Push-up | knee push up, kneeling push up | chest | triceps | push | bodyweight | 1 | Straight line from knees to head.; Elbows about 45°.; Chest to the floor. | Hips staying behind.
+Archer Push-up | archer push up | chest | triceps | push | bodyweight | 3 | Hands very wide.; Lower to one side, other arm straight.; Hips level. | Twisting the trunk.
+Ring Push-up | ring push up, suspended push up, trx push up | chest | triceps | push | rings | 2 | Rings close to the body.; Turn the hands out at the top.; Slow down. | Rings drifting wide.
+One-Arm Push-up | one arm push up | chest | triceps | push | bodyweight | 3 | Feet wide.; Free hand on the thigh.; Stay square to the floor. | Rolling the shoulder open.
+Assisted Dip | assisted dips, dip machine, machine dip | chest | triceps | push | machine | 1 | Knees or feet on the pad.; Shoulders down.; Elbows to about a right angle. | Dropping too deep at the shoulder.
+Weighted Dip | weighted dips | chest | triceps | push | bodyweight, plate | 3 | Weight hangs still before you start.; Shoulders down.; Upper arm to parallel. | Swinging the weight.
+# SHOULDERS
+Seated Dumbbell Press | seated db press, seated shoulder press | shoulders | triceps | push | dumbbell, bench | 1 | Bench nearly upright.; Forearms vertical.; Press up without clashing. | Arching into an incline press.
+Seated Barbell Press | seated overhead press, seated military press | shoulders | triceps | push | barbell, bench | 2 | Bar clears the chin.; Finish over the ears.; Feet flat. | Pressing out in front.
+Arnold Press | | shoulders | triceps | push | dumbbell | 2 | Start palms facing you.; Turn as you press.; Reverse it on the way down. | Rushing the turn.
+Machine Shoulder Press | shoulder press machine | shoulders | triceps | push | machine | 1 | Handles at ear height.; Back on the pad.; Stop just before locking out. | Shrugging the weight up.
+Smith Machine Shoulder Press | smith shoulder press, smith overhead press | shoulders | triceps | push | smith, bench | 1 | Bar just in front of the face.; Elbows under the bar.; Lower to the chin. | Bench too far back, so you press forward.
+Z Press | | shoulders | core | push | barbell, dumbbell | 3 | Sit on the floor, legs straight.; Sit as tall as you can.; Press straight up. | Leaning back.
+Single-Arm Dumbbell Press | single arm shoulder press, one arm press | shoulders | core | push | dumbbell | 1 | Free hand out for balance.; Squeeze the glutes.; Press beside the ear. | Leaning away from the weight.
+Kettlebell Press | kb press | shoulders | triceps | push | kettlebell | 2 | Bell rests on the forearm.; Wrist straight.; Press in a slight arc. | Wrist folding back.
+Bottoms-Up Kettlebell Press | bottoms up press | shoulders | forearms | push | kettlebell | 3 | Crush the handle.; Move slowly.; Start very light. | Too heavy to hold still.
+Bradford Press | | shoulders | triceps | push | barbell | 3 | Just clear the head, front to back.; Keep it moving.; Light weight only. | Forcing it behind a stiff neck.
+Seated Lateral Raise | seated side raise | side_delts | | isolation | dumbbell, bench | 1 | Sit tall.; Lead with the elbows.; Stop at shoulder height. | Shrugging.
+Machine Lateral Raise | lateral raise machine | side_delts | | isolation | machine | 1 | Pads on the upper arms.; Push out, not up.; Slow return. | Lifting the shoulders to the ears.
+Lean-Away Lateral Raise | leaning lateral raise | side_delts | | isolation | dumbbell, cable | 2 | Hold a post and lean out.; Raise to shoulder height.; Control the bottom. | Swinging the start.
+Upright Row | wide grip upright row | side_delts | thoracic | pull | barbell, dumbbell, cable | 2 | Hands at least shoulder width.; Elbows lead.; Stop at chest height. | Narrow grip pulled to the chin, which can pinch the shoulder.
+Front Raise | dumbbell front raise, plate front raise | shoulders | | isolation | dumbbell, plate, cable | 1 | Raise to eye level.; Ribs down.; Lower slowly. | Leaning back to swing it.
+Rear Delt Fly Machine | reverse pec deck machine, rear delt machine | rear_delts | thoracic | isolation | machine | 1 | Chest on the pad.; Sweep wide, soft elbows.; Pause at the back. | Pinching the shoulder blades and missing the rear delt.
+Incline Rear Delt Raise | chest supported rear delt fly, incline reverse fly | rear_delts | thoracic | isolation | dumbbell, bench | 1 | Chest on a low incline.; Little fingers lead.; Light and slow. | Rowing it with bent arms.
+Cuban Press | | shoulders | rear_delts | isolation | dumbbell, barbell | 2 | Elbows up to shoulder height.; Turn the forearms up.; Press, then reverse. | Using a pressing weight.
+Arm Bar | kettlebell arm bar | shoulders | thoracic | isolation | kettlebell | 2 | Bell stacked over the shoulder.; Roll slowly toward the floor.; Eyes on the bell. | Rushing the roll.
+Turkish Get-up | turkish get up, tgu, get up | full_body | shoulders | core | kettlebell, dumbbell | 3 | Eyes on the weight.; Learn each step with no weight.; Arm vertical the whole way. | Hurrying between positions.
+Kettlebell Halo | halo | shoulders | core | isolation | kettlebell, plate | 1 | Circle close to the head.; Ribs down.; Both directions. | Moving the head around the bell.
+# BACK AND PULLING
+T-Bar Row | t bar row, tbar row | thoracic | biceps | pull | barbell, machine | 2 | Hinge and hold it.; Pull to the lower chest.; Let the shoulder blades stretch. | Standing up as you pull.
+Machine Row | seated machine row, row machine, hammer strength row | thoracic | biceps | pull | machine | 1 | Chest on the pad.; Elbows back, not up.; Full stretch forward. | Pushing off the pad to jerk it.
+Meadows Row | | thoracic | biceps | pull | barbell, landmine | 2 | Stand side on to the bar end.; Elbow out a little.; Pull to the hip. | Twisting to lift it.
+Seal Row | bench row | thoracic | biceps | pull | barbell, dumbbell, bench | 2 | Lie flat on a high bench.; Pull to the bench.; Pause at the top. | Legs kicking.
+Underhand Barbell Row | yates row, reverse grip row, underhand row | thoracic | biceps | pull | barbell | 2 | Palms up, shoulder width.; Pull to the belly.; Torso fixed. | Curling the bar.
+Smith Machine Row | smith row | thoracic | biceps | pull | smith | 1 | Hinge with a flat back.; Pull to the lower ribs.; Lower fully. | Standing too upright.
+Single-Arm Cable Row | single arm cable row, one arm cable row | thoracic | biceps | pull | cable | 1 | Let the shoulder reach forward.; Pull the elbow to the hip.; Do not turn. | Twisting for extra range.
+Wide-Grip Cable Row | wide grip row | thoracic | rear_delts | pull | cable | 1 | Elbows out.; Pull to the chest.; Squeeze the shoulder blades. | Leaning back.
+Kroc Row | heavy dumbbell row | thoracic | forearms | pull | dumbbell | 3 | Heavy, high reps.; Let the shoulder stretch.; Keep the back flat. | Heaving with the lower back.
+Renegade Row | plank row | thoracic | core | pull | dumbbell | 2 | Feet wide in a plank.; Row without tipping.; Slow. | Hips rocking side to side.
+Kettlebell Row | kb row | thoracic | biceps | pull | kettlebell | 1 | Hinge, flat back.; Pull to the hip.; Lower fully. | Shrugging the bell up.
+Band Row | banded row, resistance band row | thoracic | biceps | pull | band | 1 | Anchor at chest height.; Elbows back.; Control the return. | Letting the band snap you forward.
+Ring Row | trx row, suspended row | thoracic | biceps | pull | rings | 1 | Body in one line.; Chest to the rings.; Walk the feet in to make it harder. | Hips sagging.
+Assisted Pull-up | assisted pull up, pull up machine, band assisted pull up | thoracic | biceps | pull | machine, band | 1 | Start from a full hang.; Chest to the bar.; Use less help over time. | Half reps with a lot of help.
+Neutral-Grip Pull-up | neutral grip pull up, hammer grip pull up | thoracic | biceps | pull | bodyweight | 2 | Palms face each other.; Elbows to the ribs.; Full hang each time. | Kicking to finish.
+Wide-Grip Pull-up | wide grip pull up | thoracic | | pull | bodyweight | 3 | Hands wider than the shoulders.; Chest up.; Shoulders down first. | Short reps at the top.
+Negative Pull-up | negative pull up, eccentric pull up | thoracic | biceps | pull | bodyweight | 1 | Step or jump to the top.; Lower for five seconds.; Step back up. | Dropping the last third.
+Scapular Pull-up | scap pull up, scapular pull up | thoracic | shoulders | pull | bodyweight | 1 | Hang with straight arms.; Pull only the shoulders down.; Hold, then release. | Bending the elbows.
+Close-Grip Lat Pulldown | close grip pulldown, v bar pulldown | thoracic | biceps | pull | cable | 1 | Pull to the upper chest.; Elbows down and in.; Full stretch at the top. | Leaning right back.
+Wide-Grip Lat Pulldown | wide grip pulldown | thoracic | biceps | pull | cable | 1 | Hands just past shoulder width.; Pull to the collarbone.; Chest tall. | Pulling behind the neck.
+Underhand Lat Pulldown | reverse grip pulldown, underhand pulldown | thoracic | biceps | pull | cable | 1 | Palms toward you.; Elbows to the ribs.; Slow up. | Curling it down.
+Single-Arm Lat Pulldown | single arm pulldown | thoracic | biceps | pull | cable | 1 | Reach up tall.; Elbow to the back pocket.; Stay square. | Leaning sideways to finish.
+Machine Pulldown | hammer strength pulldown, plate loaded pulldown | thoracic | biceps | pull | machine | 1 | Thighs locked in.; Elbows lead.; Full stretch. | Yanking the first part.
+Barbell Shrug | bb shrug | thoracic | forearms | pull | barbell | 1 | Straight up, straight down.; Hold the top for a beat.; Arms long. | Rolling the shoulders.
+Trap Bar Shrug | hex bar shrug | thoracic | forearms | pull | trap_bar | 1 | Stand tall.; Shoulders to ears.; Pause. | Bouncing the weight.
+Cable Shrug | | thoracic | | pull | cable | 1 | Arms long.; Lift slightly back.; Slow down. | Bending the elbows.
+Kelso Shrug | chest supported shrug | thoracic | rear_delts | pull | dumbbell, bench | 2 | Chest on an incline.; Pinch the shoulder blades only.; Arms straight. | Turning it into a row.
+Machine Back Extension | back extension machine, seated back extension | lower_back | | hinge | machine | 1 | Pad across the shoulder blades.; Push back smoothly.; Stop when straight. | Throwing the weight back.
+Jefferson Curl | | lower_back | hamstrings | hinge | dumbbell, kettlebell, barbell | 2 | Roll down one joint at a time.; Very light.; Roll back up slowly. | Loading it like a deadlift.
+Reverse Snow Angel | reverse snow angels | thoracic | rear_delts | isolation | bodyweight | 1 | Lie face down.; Sweep the arms from hips to overhead.; Keep the hands off the floor. | Craning the neck up.
+# ARMS
+Barbell Curl | bb curl, standing barbell curl | biceps | forearms | isolation | barbell | 1 | Elbows by your sides.; Full stretch at the bottom.; No body swing. | Rocking back to start the rep.
+EZ Bar Curl | ez curl, ez bar bicep curl | biceps | forearms | isolation | ez_bar | 1 | Hands on the angled grips.; Elbows still.; Lower for two seconds. | Elbows drifting forward.
+Spider Curl | | biceps | | isolation | dumbbell, ez_bar, bench | 1 | Chest on an incline, arms hanging.; Curl without moving the upper arm.; Squeeze the top. | Swinging from the shoulder.
+Cross-Body Hammer Curl | cross body curl | biceps | forearms | isolation | dumbbell | 1 | Curl toward the other shoulder.; Thumb leads.; One arm at a time. | Turning the trunk.
+Rope Hammer Curl | cable hammer curl, rope curl | biceps | forearms | isolation | cable | 1 | Palms face each other.; Elbows fixed.; Spread the rope at the top. | Leaning back.
+Bayesian Curl | behind body cable curl | biceps | | isolation | cable | 1 | Face away, arm behind you.; Curl without the elbow moving forward.; Slow stretch. | Stepping so far out that the shoulder pulls.
+Machine Curl | bicep curl machine | biceps | | isolation | machine | 1 | Elbows in line with the pivot.; Full range.; Slow return. | Shoulders lifting off the pad.
+Zottman Curl | | biceps | forearms | isolation | dumbbell | 1 | Curl palms up.; Turn palms down at the top.; Lower for three seconds. | Rushing the way down.
+21s Curl | 21s, twenty ones | biceps | | isolation | barbell, ez_bar | 2 | Seven low, seven high, seven full.; Go lighter than usual.; Keep the elbows still. | Swinging the last seven.
+EZ Bar Skull Crusher | lying tricep extension, ez skull crusher | triceps | | isolation | ez_bar, bench | 2 | Lower just behind the head.; Elbows point up.; Upper arms still. | Elbows flaring wide.
+Dumbbell Skull Crusher | db skull crusher | triceps | | isolation | dumbbell, bench | 1 | Palms face each other.; Lower beside the ears.; Elbows still. | Turning it into a press.
+Rope Pushdown | rope tricep pushdown | triceps | | isolation | cable | 1 | Elbows at your sides.; Spread the rope at the bottom.; Slow up. | Leaning over the cable.
+Single-Arm Pushdown | single arm tricep pushdown | triceps | | isolation | cable | 1 | Elbow pinned.; Straighten fully.; Same reps each side. | Shoulder rolling forward.
+Cable Tricep Kickback | cable kickback triceps | triceps | | isolation | cable | 1 | Hinge, upper arm level.; Straighten behind you.; Hold a beat. | Dropping the elbow.
+Machine Tricep Extension | tricep extension machine | triceps | | isolation | machine | 1 | Elbows on the pad.; Straighten fully.; Slow return. | Shoulders lifting.
+Tate Press | | triceps | chest | isolation | dumbbell, bench | 2 | Elbows out.; Dumbbells to the chest, thumbs down.; Straighten up. | Too heavy for the elbows.
+Behind-the-Back Wrist Curl | behind back wrist curl | forearms | | isolation | barbell | 1 | Bar behind you, arms long.; Let it roll to the fingers.; Curl the wrists. | Bending the elbows.
+Gripper | hand gripper, grip trainer | forearms | | isolation | other | 1 | Close it fully.; Hold for two seconds.; Open slowly. | Half closes.
+Barbell Hold | static hold, bar hold | forearms | thoracic | carry | barbell | 1 | Stand tall in a rack.; Squeeze hard.; Set it down before it slips. | Shoulders rounding forward.
+# CALVES AND SHINS
+Leg Press Calf Raise | calf press, leg press calf press | calves | | isolation | machine | 1 | Balls of the feet on the edge.; Knees almost straight.; Full stretch, pause. | Bouncing at the bottom.
+Smith Machine Calf Raise | smith calf raise | calves | | isolation | smith | 1 | Stand on a plate or step.; Rise straight up.; Pause at the top and bottom. | Short fast reps.
+Standing Calf Raise Machine | standing calf machine, machine calf raise | calves | | isolation | machine | 1 | Knees straight, not locked hard.; Full stretch.; Hold the top. | Bending the knees to help.
+Dumbbell Calf Raise | db calf raise | calves | | isolation | dumbbell | 1 | Dumbbell in one hand, wall in the other.; Rise tall.; Three seconds down. | Rolling to the outside of the foot.
+Jump Rope | skipping, skip rope, double unders | calves | full_body | isolation | other | 1 | Small jumps.; Turn from the wrists.; Land softly on the balls of the feet. | Jumping too high.
+# CORE
+Crunch | crunches, ab crunch | core | | core | bodyweight | 1 | Ribs toward the hips.; Lower back stays down.; Breathe out as you lift. | Pulling on the neck.
+Sit-up | sit up, situp, sit ups | core | hips | core | bodyweight | 1 | Curl up, do not jerk.; Roll down slowly.; Feet free if you can. | Throwing the arms.
+Bicycle Crunch | bicycles | core | | core | bodyweight | 1 | Shoulder toward the opposite knee.; Slow.; Lower back down. | Racing through and pulling the neck.
+Russian Twist | russian twists | core | | core | bodyweight, plate, medicine_ball | 1 | Sit tall and lean back a little.; Turn the ribs, not just the arms.; Slow. | Rounding the back.
+Mountain Climber | mountain climbers | core | full_body | core | bodyweight | 1 | Strong plank.; Knees to the chest.; Hips low. | Hips bouncing up.
+V-up | v ups, v up, jackknife | core | hips | core | bodyweight | 2 | Reach the hands to the feet.; Lower slowly.; Keep the legs long. | Dropping to the floor.
+Toes to Bar | toes to bar, t2b | core | forearms | core | bodyweight | 3 | Shoulders active.; Curl the hips up.; Control the swing. | Kicking with a loose body.
+Hanging Knee Raise | hanging knee raises, knee raise | core | hips | core | bodyweight | 1 | Curl the hips up, not just the knees.; Pause.; Lower slowly. | Swinging.
+Captain's Chair Leg Raise | captains chair, roman chair leg raise | core | hips | core | machine | 1 | Forearms on the pads.; Tilt the pelvis up.; Slow down. | Lifting only the thighs.
+Lying Leg Raise | lying leg raises, floor leg raise | core | hips | core | bodyweight | 1 | Lower back pressed down.; Lower only as far as it stays there.; Slow. | Back arching off the floor.
+Flutter Kick | flutter kicks | core | hips | core | bodyweight | 1 | Legs low and long.; Small kicks.; Back down. | Holding the breath.
+Toe Touch | toe touches, lying toe touch | core | | core | bodyweight | 1 | Legs up.; Reach up, not forward.; Lower with control. | Jerking the head.
+Machine Crunch | ab machine, ab crunch machine | core | | core | machine | 1 | Pull with the ribs.; Hips still.; Breathe out. | Pulling with the arms.
+Stir the Pot | | core | shoulders | core | ball | 3 | Forearms on the ball.; Small circles.; Squeeze the glutes. | Hips dropping.
+Plank Shoulder Tap | shoulder taps, plank tap | core | shoulders | core | bodyweight | 1 | Feet wide.; Tap slowly.; Hips level. | Rocking side to side.
+Body Saw | plank saw | core | shoulders | core | other | 3 | Feet on sliders.; Rock back a little.; Ribs down. | Lower back sagging.
+Bear Crawl | | core | shoulders | core | bodyweight | 1 | Knees just off the floor.; Opposite hand and foot.; Back flat. | Hips swaying.
+Dumbbell Pullover Crunch | pullover crunch | core | thoracic | core | dumbbell | 1 | Weight over the chest.; Lift it and the shoulders together.; Slow down. | Swinging the weight.
+Windmill | kettlebell windmill | core | hips | core | kettlebell | 3 | Bell locked overhead.; Push the hip out to the side.; Eyes on the bell. | Bending the arm.
+# CARRIES
+Front Rack Carry | front rack walk, kettlebell front carry | core | thoracic | carry | kettlebell, dumbbell | 2 | Elbows close.; Ribs down.; Short steps. | Leaning back.
+Overhead Carry | waiter carry, waiter walk | shoulders | core | carry | dumbbell, kettlebell | 2 | Arm by the ear.; Ribs down.; Walk slowly. | Arching the back.
+Sandbag Carry | bear hug carry | full_body | core | carry | other | 1 | Hug it high on the chest.; Breathe behind the brace.; Short steps. | Leaning back under it.
+Yoke Walk | yoke carry | full_body | core | carry | other | 3 | Big brace first.; Quick small steps.; Eyes ahead. | Long strides that make it swing.
+# OLYMPIC, POWER AND STRONGMAN
+Clean and Jerk | clean & jerk | full_body | shoulders | hinge | barbell | 3 | Legs first, then pull under.; Reset your breath at the shoulders.; Lock out before you stand. | Pulling early with the arms.
+Squat Clean | clean, full clean | full_body | quads_knees | hinge | barbell | 3 | Patient off the floor.; Stand tall, then drop.; Elbows through fast. | Catching with low elbows.
+Snatch | squat snatch, full snatch | full_body | shoulders | hinge | barbell | 3 | Wide grip.; Bar close all the way.; Punch up as you drop under. | Swinging the bar around the body.
+Split Jerk | | shoulders | quads_knees | push | barbell | 3 | Dip straight down.; Drive, then split.; Front foot back first. | Dipping forward.
+Clean and Press | clean & press | full_body | shoulders | hinge | barbell, dumbbell, kettlebell | 2 | Clean it to the shoulders.; Brace again.; Press beside the head. | Joining the two into a heave.
+Kettlebell Clean | kb clean | full_body | hips | hinge | kettlebell | 2 | Bell stays close.; Hips drive it.; Hand goes round the handle. | Bell flipping onto the wrist.
+Dumbbell Clean | db clean, hang dumbbell clean | full_body | hips | hinge | dumbbell | 2 | Jump, then shrug.; Elbows through.; Soft knees to catch. | Curling it up.
+Thruster | thrusters, squat to press | full_body | quads_knees | squat | barbell, dumbbell, kettlebell | 2 | Full squat first.; Drive straight into the press.; One breath a rep. | Pressing before the legs finish.
+Wall Ball | wall balls | full_body | quads_knees | squat | medicine_ball | 1 | Ball at the chest.; Squat, then throw.; Catch it into the next squat. | Short squats as you tire.
+Burpee | burpees | full_body | chest | push | bodyweight | 1 | Chest down, jump the feet in.; Stand fully.; Find a pace you can hold. | Sagging through the back.
+Man Maker | man makers | full_body | shoulders | push | dumbbell | 3 | Push-up, row each side, clean, press.; Reset between parts.; Light to start. | Twisting through the rows.
+Devil Press | devils press | full_body | shoulders | hinge | dumbbell | 3 | Burpee over the dumbbells.; Swing them between the legs.; Finish overhead. | Pulling with a round back.
+Battle Ropes | battle rope, rope waves | full_body | shoulders | isolation | other | 1 | Athletic stance.; Waves all the way to the anchor.; Keep breathing. | Standing upright and using only the arms.
+Tyre Flip | tire flip | full_body | hips | hinge | other | 3 | Chest on the tyre, hands wide.; Drive forward, not up.; Turn the hands and push. | Lifting it with the arms or a round back.
+Atlas Stone | stone lift, stone to shoulder | full_body | lower_back | hinge | other | 3 | Straddle it, squeeze hard.; Lap it first.; Hips drive it up. | Pulling with bent arms.
+Sandbag Clean | sandbag to shoulder | full_body | hips | hinge | other | 2 | Grip under the bag.; Lap it if heavy.; Drive the hips through. | Curling the bag.
+Sled Pull | sled drag, backward sled drag | quads_knees | thoracic | isolation | sled | 1 | Lean away.; Small steady steps.; Push through the toes. | Standing up tall.
+Log Press | log clean and press | shoulders | triceps | push | other | 3 | Roll it up the body.; Elbows high.; Dip and drive. | Pressing it out in front.
+# HOME, SKILL AND JOINT WORK
+Bodyweight Row Under Table | table row | thoracic | biceps | pull | bodyweight | 1 | Check the table is solid.; Body in one line.; Chest to the edge. | Using a table that can tip.
+Pseudo Planche Push-up | pseudo planche push up | shoulders | chest | push | bodyweight | 3 | Hands by the waist, fingers out.; Lean forward and stay there.; Slow. | Losing the lean on the way up.
+Hindu Push-up | hindu push up, dive bomber | shoulders | chest | push | bodyweight | 2 | Start with the hips high.; Sweep the chest through.; Push back the same way. | Collapsing into the lower back.
+Handstand Hold | wall handstand, handstand | shoulders | core | push | bodyweight | 2 | Push the floor away.; Ribs in.; Toes light on the wall. | Arching like a banana.
+Wall Walk | wall walks | shoulders | core | push | bodyweight | 2 | Small steps with hands and feet.; Stop where you stay tight.; Walk down slowly. | Falling out of the bottom.
+Pistol Squat to Box | box pistol, assisted pistol squat | quads_knees | glutes | squat | bodyweight, box | 2 | Sit back to a box on one leg.; Touch, do not rest.; Lower the box over time. | Falling the last part.
+Tib Bar Raise | tib bar | ankles | | isolation | other | 1 | Heels on the edge.; Pull the toes up hard.; Slow down. | Short quick reps.
+Reverse Nordic Curl | reverse nordic, reverse nordics | quads_knees | | isolation | bodyweight | 2 | Kneel tall, hips straight.; Lean back as one piece.; Only as far as you control. | Bending at the hips.
+Adductor Slide | adductor slides, sliding side lunge | adductors | | isolation | other | 2 | Slide one leg out slowly.; Pull it back in.; Hold something if you need to. | Sliding out faster than you can stop.
+Shoulder Dislocate | shoulder pass through, band pass through | shoulders | thoracic | isolation | band, other | 1 | Wide grip.; Straight arms over and back.; Narrow the grip slowly over weeks. | Bending the arms to force it.

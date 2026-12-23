@@ -102,6 +102,8 @@ struct LogSheetView: View {
                     }
                     #if DEBUG
                     .task {
+                        // -PMScreen addlift, addliftfind: Add a lift open (and something typed).
+                        if (FoodStore.shot ?? "").hasPrefix("addlift") { try? await Task.sleep(for: .milliseconds(600)); pick = .add; return }
                         // -PMScreen loghero: the lift being logged, its figure in the middle of the screen.
                         if app.logMenuDemo {
                             // -PMScreen logmenu: the first lift's ⋯ open, in the middle of the screen.
@@ -725,6 +727,18 @@ struct LogSheetView: View {
         .accessibilityLabel(t)
     }
 
+    /// Add a lift's list: the lifts you log, most often first, then every other one we have.
+    private var addable: [PickListSheet.Item] {
+        app.model("liftIndex") { LiftSwap.index(records: $0.records, content: $0.content) }
+            .map { .init(id: $0.key, title: $0.name, sub: $0.sub, also: $0.haystack) }
+    }
+    /// A lift added under a name we do not have: that name alone, only when switched on (AppCore LiftWanted).
+    private func wantLift(_ it: PickListSheet.Item) {
+        guard !MotionShots.still, UserDefaults.standard.bool(forKey: LiftWanted.key),
+              let name = LiftWanted.name(for: it.title, content: app.content) else { return }
+        Task { await SyncClient.shared.wantLift(name) }
+    }
+
     /// Swap lift, Add a lift and Edit tags, as list sheets over the log sheet.
     @ViewBuilder private func pickSheet(_ p: LogPick, _ s: LogSheet) -> some View {
         switch p {
@@ -734,8 +748,8 @@ struct LogSheetView: View {
                           pick: { it in change { $0.swapLift(li, to: it.title) }; pick = nil; app.showToast("Swapped to \(it.title).") },
                           close: { pick = nil }, pinnable: true)
         case .add:
-            PickListSheet(title: "Add a lift", lead: nil, items: s.liftNames.map { .init(id: $0, title: $0, sub: "") }, search: true,
-                          pick: { it in change { $0.addLift(it.title) }; pick = nil },
+            PickListSheet(title: "Add a lift", lead: nil, items: addable, search: true,
+                          pick: { it in change { $0.addLift(it.title) }; pick = nil; wantLift(it) },
                           close: { pick = nil })
         case .tags(let li):
             let e = s.lifts[li].exercise

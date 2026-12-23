@@ -133,6 +133,12 @@ extension LogSheet {
     func tags(_ l: Lift) -> (area: String, secondary: String, movement: String, id: String?) {
         var area = l.exercise.string("area") ?? "", sec = l.exercise.string("secondaryArea") ?? "", mv = l.exercise.string("movement") ?? ""
         let g = l.name.isEmpty ? nil : today.content.guess(l.name)
+        // A lift the catalogue has by name: its own muscle, not the nearest library lift's.
+        if area.isEmpty, let own = today.content.catalog[l.name] {
+            area = own.area
+            if sec.isEmpty { sec = own.secondaryArea }
+            if mv.isEmpty { mv = own.movement }
+        }
         if let g, area.isEmpty {
             area = g.primary ?? ""
             if sec.isEmpty { sec = g.secondary ?? "" }

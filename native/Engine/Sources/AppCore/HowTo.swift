@@ -32,7 +32,9 @@ public struct HowTo: Equatable {
         let e = id.flatMap { content.library.byId[$0] }
         let key = e?.category == "isolation" ? "isolation" : (e?.movement ?? "push")
         let t = Self.tips[key] ?? Self.tips["push"]!
-        cues = t.cues; bad = t.bad
+        // The lift's own cues when we have written them (ExerciseCatalog), else its pattern's.
+        if let own = content.catalog[name] { cues = own.cues; bad = own.bad; why = nil; return }
+        if let id, let own = content.catalog.cues[id] { cues = own.cues; bad = own.bad } else { cues = t.cues; bad = t.bad }
         let note = id.flatMap { content.planLibraries["EXERCISE_LIBRARY"][$0]["tierNote"].str }
         why = (note?.isEmpty ?? true) ? nil : note
     }
