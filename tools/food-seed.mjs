@@ -45,7 +45,7 @@ if (MODE === "find") {
     const [label, query] = line.split("|").map(s => s.trim());
     const words = query.toLowerCase().split(/\s+/);
     const scored = all.map(f => { const d = f.name.toLowerCase(); const hit = words.filter(w => d.includes(w)).length;
-      return { f, score: hit / words.length - d.length / 2000 + (f.set === "foundation" ? 0.05 : 0) - (/(babyfood|infant|restaurant|school|alaska native|usda commodity)/i.test(d) ? 0.5 : 0) }; })
+      return { f, score: hit / words.length - d.length / 2000 + (f.set === "foundation" ? 0.05 : 0) + (d === words[0] || d.startsWith(words[0] + ",") ? 0.1 : 0) - (/(babyfood|infant|restaurant|school|alaska native|usda commodity|rind only|honeydew)/i.test(d) ? 0.5 : 0) }; })
       .filter(x => x.score > 0.45).sort((a, b) => b.score - a.score).slice(0, 4);
     console.log(`\n# ${label}`);
     for (const { f } of scored) console.log(`  ${f.id} [${f.set}] ${f.name} | ${round(f.kcal, 0)} kcal, P ${round(f.p)}, C ${round(f.c)}, F ${round(f.fat)} | ${f.serves.map(s => `${s.name}=${s.g}g`).join("; ")}`);

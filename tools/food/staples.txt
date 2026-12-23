@@ -1,11 +1,11 @@
 # Everyday foods to seed Fuel's food search with: one per line, "the name people see | words to find it in USDA".
 # Pass one (tools/food-seed.mjs find) prints USDA's closest entries for each; the picks then go in picks.json.
 Oats, rolled | oats rolled dry
-Porridge, made with water | oatmeal cooked water
-Wheat biscuits cereal | wheat biscuits cereal ready-to-eat
-Muesli | muesli granola
+Porridge, made with water | oats regular quick cooked water without salt
+Wheat biscuits cereal | weetabix
+Muesli | muesli dried fruit nuts
 Cornflakes | corn flakes cereal
-Bread, white | bread white commercially
+Bread, white | bread white commercially prepared soft crumbs
 Bread, wholemeal | bread whole-wheat commercially
 Bread, sourdough | bread sourdough french
 Bread, multigrain | bread multi-grain
@@ -20,33 +20,33 @@ Quinoa, cooked | quinoa cooked
 Couscous, cooked | couscous cooked
 Potato, boiled | potatoes boiled flesh
 Potato, baked | potatoes baked flesh skin
-Sweet potato, baked | sweet potato baked
-Hot chips | potatoes french fried
+Sweet potato, baked | sweet potato cooked baked in skin flesh without
+Hot chips | fast foods potato french fried vegetable oil
 Egg, whole | egg whole raw fresh
 Egg, boiled | egg whole cooked hard-boiled
 Egg, fried | egg whole cooked fried
 Egg, scrambled | egg whole cooked scrambled
-Egg white | egg white raw
+Egg white | egg white raw fresh
 Chicken breast, cooked | chicken breast meat only cooked roasted
-Chicken thigh, cooked | chicken thigh meat only cooked
+Chicken thigh, cooked | chicken thigh meat only cooked roasted
 Chicken, roast, with skin | chicken roasting meat skin cooked roasted
 Beef mince, cooked | beef ground 85% lean cooked pan-browned
-Beef mince, lean, cooked | beef ground 95% lean cooked
+Beef mince, lean, cooked | beef ground 95% lean crumbles pan-browned
 Beef steak, grilled | beef sirloin steak cooked grilled
 Lamb chop, grilled | lamb loin chop cooked
 Lamb, roast leg | lamb leg roasted
 Pork chop, cooked | pork loin chop cooked
 Bacon, cooked | pork cured bacon cooked
 Ham, sliced | ham sliced regular
-Sausage, beef, cooked | sausage beef cooked
-Sausage, pork, cooked | sausage pork cooked
+Sausage, beef, cooked | beef sausage fresh cooked
+Sausage, pork, cooked | pork sausage link patty cooked pan-fried
 Turkey breast, cooked | turkey breast meat only roasted
-Salmon, cooked | salmon atlantic cooked
+Salmon, cooked | salmon atlantic farmed cooked dry heat
 Tuna, canned in water | tuna light canned water drained
 Tuna, canned in oil | tuna light canned oil drained
 White fish, cooked | fish cod cooked
 Prawns, cooked | shrimp cooked
-Tofu, firm | tofu firm
+Tofu, firm | tofu raw firm calcium sulfate
 Lentils, cooked | lentils cooked boiled
 Chickpeas, cooked | chickpeas cooked boiled
 Black beans, cooked | beans black cooked boiled
@@ -60,7 +60,7 @@ Soy milk | soymilk original
 Almond milk, unsweetened | almond milk unsweetened
 Oat milk | oat milk
 Yoghurt, plain | yogurt plain whole milk
-Yoghurt, Greek | yogurt greek plain
+Yoghurt, Greek | yogurt greek plain whole milk
 Yoghurt, Greek, low fat | yogurt greek plain nonfat
 Cheese, cheddar | cheese cheddar
 Cheese, mozzarella | cheese mozzarella whole milk
@@ -71,14 +71,14 @@ Cream cheese | cheese cream
 Butter | butter salted
 Cream | cream heavy whipping
 Ice cream, vanilla | ice creams vanilla
-Olive oil | oil olive
+Olive oil | oil olive extra virgin
 Canola oil | oil canola
-Peanut butter | peanut butter smooth
+Peanut butter | peanut butter smooth style with salt
 Honey | honey
 Jam | jams preserves
 Sugar | sugars granulated
 Maple syrup | syrups maple
-Banana | bananas raw
+Banana | bananas ripe slightly ripe raw
 Apple | apples raw with skin
 Orange | oranges raw
 Mandarin | tangerines raw
@@ -93,11 +93,11 @@ Rockmelon | melons cantaloupe raw
 Kiwifruit | kiwifruit green raw
 Pear | pears raw
 Peach | peaches raw
-Avocado | avocados raw
+Avocado | avocados raw all commercial varieties
 Dates | dates medjool
 Sultanas | raisins seedless
 Broccoli, cooked | broccoli cooked boiled
-Carrot | carrots raw
+Carrot | carrots mature raw
 Spinach | spinach raw
 Lettuce | lettuce cos romaine raw
 Tomato | tomatoes red ripe raw
@@ -111,7 +111,7 @@ Corn, cooked | corn sweet yellow cooked boiled
 Peas, cooked | peas green cooked boiled
 Green beans, cooked | beans snap green cooked boiled
 Cauliflower, cooked | cauliflower cooked boiled
-Cabbage | cabbage raw
+Cabbage | cabbage green raw
 Kale | kale raw
 Beetroot, cooked | beets cooked boiled
 Almonds | nuts almonds
@@ -122,11 +122,10 @@ Mixed nuts | nuts mixed dry roasted
 Chia seeds | seeds chia dried
 Pumpkin seeds | seeds pumpkin squash kernels
 Sunflower seeds | seeds sunflower kernels dried
-Protein powder, whey | whey protein powder isolate
 Orange juice | orange juice raw
-Apple juice | apple juice unsweetened
+Apple juice | apple juice canned bottled unsweetened
 Cola | beverages carbonated cola
-Sports drink | sports drink
+Sports drink | gatorade
 Beer | alcoholic beverage beer regular
 Wine, red | alcoholic beverage wine table red
 Wine, white | alcoholic beverage wine table white
@@ -136,9 +135,9 @@ Milk chocolate | candies milk chocolate
 Potato crisps | snacks potato chips plain salted
 Popcorn | snacks popcorn air-popped
 Rice cakes | snacks rice cakes brown rice plain
-Crackers | crackers saltines
+Crackers | crackers saltines includes oyster soda soup
 Muesli bar | snacks granola bars hard plain
-Biscuit, sweet | cookies shortbread
+Biscuit, sweet | cookies shortbread commercially prepared plain
 Pancake | pancakes plain prepared
 Croissant | croissants butter
 Muffin, blueberry | muffins blueberry commercially
@@ -146,4 +145,4 @@ Pizza, cheese | pizza cheese regular crust
 Hamburger | fast foods hamburger single patty plain
 Tomato sauce | catsup
 Mayonnaise | salad dressing mayonnaise regular
-Soy sauce | soy sauce
+Soy sauce | soy sauce made from soy and wheat shoyu
