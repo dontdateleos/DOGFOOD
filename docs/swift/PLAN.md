@@ -69,6 +69,11 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
     measure as the big figure does, against last month, mint when better. History's bars and sessions, Lifts (best
     weight and how far it moved in four weeks) and Cardio match. Muscles stays as it is, the owner's call.
   - Still to build, in this order: Fuel, Recover, Plan, with real screenshots to the owner after each.
+  - Simplify pass, tab by tab, as pictures before building. Train, agreed: logging a lift (logged sets turn
+    dark and the tick column goes, one plain line for the aim, "+ Set" and the dots become More, Injury
+    leaves the header), warm-up (cards to tick, one Start lifts button, a skip link) and session done (one
+    line for the week in place of the score row and week dots). Train's main page, cardio card and week stay
+    as they are. Fuel's simpler version is drawn and waiting for an answer.
 - The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
   `claude/studio-orange` too. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
