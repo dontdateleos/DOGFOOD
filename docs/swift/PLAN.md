@@ -51,6 +51,19 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## In progress
 
+- New layout for Fuel, Recover, Plan and Progress: drawn as pictures only, nothing built. Every page of a tab is
+  agreed before it is built. The rule is Recover's Heart card: one headline, one line, one picture, one button.
+  Each tab becomes one page (no headings along the top; the date sits there as on Train), and a card opens in place,
+  full width, in the tab's second colour with BACK.
+  - Fuel, agreed: Protein, Carbs and Water as tall cards that fill. Opened: what is left, two foods with a plus,
+    Log a meal; Water opens to glasses to tap. Week is one sentence and the bars that show it (today left out of the
+    average). Log a meal: swipe the usual meals for that time (half, one, double), under a typing box that
+    suggests as you type, your own meals first; an unknown food asks how big it was. Your targets has three boxes.
+  - Recover, agreed: Charge and Sleep on one page. Last night, Tonight (drag the bedtime), Heart and Tomorrow open in
+    place; the Charge figure and See why open the same card. The sleep-stage picture needs the time of each stage,
+    which the app does not save yet (totals only). Injury in two steps; its warning signs stay.
+  - Plan, drawn and waiting for a yes: the block as tiles, one a session; Goal, Skill, Weight and the week open in place.
+  - Progress: main page still to be picked.
 - The latest build on TestFlight is 2.0 (1305), from `claude/studio-orange`, which holds both branches. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
   pass (`AUDIT.md`); whether the app
