@@ -222,12 +222,12 @@ struct BuildView: View {
     }
 
     private func tiles(_ marks: [BlockRing.Mark], across: Int, side: CGFloat, gap: CGFloat, _ theme: Theme) -> some View {
-        let rows = stride(from: 0, to: marks.count, by: across).map { Array(marks[$0..<min($0 + across, marks.count)].enumerated().map { ($0.offset, $0.element) }) }
+        let rows: [[BlockRing.Mark]] = stride(from: 0, to: marks.count, by: across).map { Array(marks[$0..<min($0 + across, marks.count)]) }
         return VStack(alignment: .leading, spacing: gap) {
             ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
                 HStack(spacing: gap) {
-                    ForEach(row, id: \.0) { c, m in
-                        SessionTile(mark: m, place: r * across + c, theme: theme).frame(width: side, height: side)
+                    ForEach(row.indices, id: \.self) { c in
+                        SessionTile(mark: row[c], place: r * across + c, theme: theme).frame(width: side, height: side)
                     }
                 }
             }
