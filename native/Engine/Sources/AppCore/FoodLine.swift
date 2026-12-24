@@ -36,6 +36,26 @@ public struct FoodLine: Equatable {
         return .init(n: k.compactMap(\.name).joined(separator: ", "), cal: cal, p: sum(\.p), c: sum(\.c), f: sum(\.f))
     }
 
+    // MARK: a food it does not know
+
+    /// How big was it? A food the line could not read still counts, at one of three sizes.
+    public static let howBig: [(label: String, cal: Double)] = [("Light", 400), ("Normal", 650), ("Big", 950)]
+    public var unknown: [Item] { items.filter { $0.name == nil } }
+    /// What was typed as a meal's name: its first letter a capital.
+    public static func title(_ typed: String) -> String {
+        let t = typed.trimmingCharacters(in: .whitespaces)
+        return t.prefix(1).uppercased() + t.dropFirst()
+    }
+    /// What the line logs with `parts` (foods picked from the list) added: one meal of everything read,
+    /// then each food it did not know as a meal of its own at the size picked (Normal until one is),
+    /// so its name is known the next time it is typed.
+    public func meals(parts: [MealSheet.Meal] = [], sized: [String: Double] = [:]) -> [MealSheet.Meal] {
+        var out: [MealSheet.Meal] = []
+        if let all = FoodList.total(parts + (meal.map { [$0] } ?? [])) { out.append(all) }
+        for u in unknown { out.append(.init(n: Self.title(u.typed), cal: sized[u.typed] ?? Self.howBig[1].cal)) }
+        return out
+    }
+
     // MARK: the foods
 
     struct Food { let name: String, words: [String], kcal: Double, p: Double, c: Double, f: Double, one: Double, cup: Double, drink: Bool }

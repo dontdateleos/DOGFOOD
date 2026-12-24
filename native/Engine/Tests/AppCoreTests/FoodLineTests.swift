@@ -75,4 +75,23 @@ final class FoodLineTests: XCTestCase {
         XCTAssertTrue(w.allSatisfy { $0.cal >= $0.floor }); XCTAssertTrue(e.allSatisfy { $0 >= -150 })
         XCTAssertTrue(week("maintain", 18).allSatisfy { $0.eased == 0 }); XCTAssertTrue(week("gain", 18).allSatisfy { $0.eased == 0 })
     }
+
+    /// A food it does not know is asked for its size, logged as a meal of its own, and known the next time.
+    func testUnknownFoodTakesASize() {
+        let r = FoodLine("2 eggs, mum\u{2019}s stew")
+        XCTAssertEqual(r.unknown.map(\.typed), ["mum\u{2019}s stew"])
+        let ms = r.meals()
+        XCTAssertEqual(ms.count, 2)
+        XCTAssertEqual(ms[1].n, "Mum\u{2019}s stew")
+        XCTAssertEqual(ms[1].cal, 650)
+        XCTAssertEqual(r.meals(sized: ["mum\u{2019}s stew": 950])[1].cal, 950)
+        // A food picked from the list joins what was read, as one meal.
+        let with = r.meals(parts: [MealSheet.Meal(n: "Flat white", cal: 120, p: 6)])
+        XCTAssertEqual(with.count, 2)
+        XCTAssertEqual(with[0].cal, 120 + (r.meal?.cal ?? 0))
+        XCTAssertEqual(FoodLine("").meals(parts: []).count, 0)
+        let again = FoodLine("mum\u{2019}s stew", own: [ms[1]])
+        XCTAssertTrue(again.unknown.isEmpty)
+        XCTAssertEqual(again.meal?.cal, 650)
+    }
 }

@@ -159,8 +159,14 @@ struct MealSheetView: View {
     @State private var dayPick: String? = nil
     @State private var editIdx: Int? = nil
     @State private var msg: String? = nil
-    @State private var food: Int? = nil
-    @State private var mult = 1.0
+    /// The numbers typed by hand, opened from the link (or to change a logged meal).
+    @State private var hand = false
+    /// Half, one or double, for each usual meal's card.
+    @State private var mults: [String: Double] = [:]
+    /// The size picked for each food the typed line did not know.
+    @State private var sized: [String: Double] = [:]
+    /// Foods taken from the suggestions under the typing box.
+    @State private var adds: [MealSheet.Meal] = []
     // Food search (AppCore FoodList): the food picked, which of its serves, how many, and the foods
     // already added to this meal.
     @State private var picked: Food? = nil
@@ -173,108 +179,288 @@ struct MealSheetView: View {
         let m = MealSheet(day: app.day, records: app.records)
         let day = dayPick ?? opened ?? app.day.today
         let ms = m.meals(day)
+        let typing = !typed.trimmingCharacters(in: .whitespaces).isEmpty || !adds.isEmpty
         VStack(alignment: .leading, spacing: 0) {
             if opened != nil { loggedList(m, day, ms, theme) }
             if scan {
-                BarcodeScan(theme: theme, add: { quick(m, [$0], "Meal added.") }, byHand: { name = $0; scan = false; scrollTo("mealForm") }, close: { scan = false })
-            } else {
-                typeLine(m, theme)
-            }
-            if day == app.day.today {
-                let fits = WhatFits(day: app.day, records: app.records, content: app.content).picks
-                if !fits.isEmpty {
-                    label("Fits what\u{2019}s left", theme).padding(.top, 21)
-                    ChipFlow(spacing: 8) {
-                        ForEach(fits, id: \.name) { p in chip(p.name, p.sub, filled: false, theme) { quick(m, p.meals, p.meals.count > 1 ? "Meals added." : "Meal added.") } }
+                BarcodeScan(theme: theme, add: { quick(m, [$0]) }, byHand: { name = $0; scan = false; hand = true; scrollTo("mealForm") }, close: { scan = false })
+            } else if editIdx == nil {
+                if !typing { usuals(m, theme) }
+                typeBox(typing, theme)
+                if typing { soFar(m, theme) }
+                else if !m.yesterday.isEmpty {
+                    Button { put(m.again(on: day), "Yesterday\u{2019}s meals") } label: {
+                        Text("Same as yesterday, " + groupedNumber(m.yesterday.reduce(0) { $0 + $1.cal }) + " cal").studio(13, 500).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 46).overlay(Capsule().strokeBorder(theme.ink.opacity(0.6), lineWidth: 1)).contentShape(Capsule())
                     }
-                    .padding(.top, 9)
-                }
-            }
-            if !m.saved.isEmpty {
-                label("Saved", theme).padding(.top, 21)
-                ChipFlow(spacing: 8) {
-                    ForEach(Array(m.saved.enumerated()), id: \.offset) { _, f in
-                        chip(f.n, f.chip, filled: false, theme) { quick(m, [f], "Meal added.") }
-                    }
-                }
-                .padding(.top, 9)
-            }
-            if !m.recent.isEmpty || !m.yesterday.isEmpty {
-                label("Recent", theme).padding(.top, 19)
-                ChipFlow(spacing: 8) {
-                    ForEach(Array(m.recent.enumerated()), id: \.offset) { _, f in
-                        chip(f.n, f.chip, filled: false, theme) { quick(m, [f], "Meal added.") }
-                    }
-                    if !m.yesterday.isEmpty {
-                        chip("Same as yesterday", m.yesterdayLine, filled: false, theme) {
-                            put(m.again(on: day), m.yesterday.count > 1 ? "Yesterday\u{2019}s meals added." : "Meal added.")
-                        }
-                    }
-                }
-                .padding(.top, 9)
-            }
-            if m.showFoods {
-                ChipFlow(spacing: 8) {
-                    ForEach(Array(MealSheet.foods.enumerated()), id: \.offset) { i, f in
-                        chip(f.name, "\(JS.str(f.cal)) cal \u{00B7} \(JS.str(f.p)) g", filled: food == i, theme) { food = i; mult = 1; applyFood() }
-                    }
-                }
-                .padding(.top, 21)
-                if food != nil {
-                    HStack(spacing: 16) {
-                        stepButton("\u{2212}", theme) { mult = max(0.5, ((mult - 0.5) * 10).rounded() / 10); applyFood() }
-                        Text("\u{00D7}" + JS.str(mult)).studio(15, 500).foregroundStyle(theme.ink)
-                        stepButton("+", theme) { mult = ((mult + 0.5) * 10).rounded() / 10; applyFood() }
-                    }
-                    .padding(.top, 12)
+                    .buttonStyle(.studioPill).padding(.top, 11)
                 }
             }
             if let h = m.healthLine(day) { Text(h).studio(13, 400).foregroundStyle(theme.dim).padding(.top, 14) }
-            field("What was it?", m.defaultName, $name, .default, theme).id("mealForm").padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
-            if editIdx == nil {
-                if let f = picked {
-                    pickedFood(f, theme)
-                } else {
-                    let found = FoodStore.list.search(name)
-                    if !found.isEmpty { foodResults(found, theme) }
-                }
-            }
-            field("Calories", "e.g. 600", $cal, .numberPad, theme).padding(.top, 17)
-            if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 6) }
-            field("Protein, g (optional)", "e.g. 35", $pro, .numberPad, theme).padding(.top, 17)
-            if more {
-                field("Carbs, g (optional)", "", $carb, .numberPad, theme).padding(.top, 17)
-                field("Fat, g (optional)", "", $fat, .numberPad, theme).padding(.top, 17)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Day").studio(13, 500).foregroundStyle(theme.ink)
-                    Picker("Day", selection: Binding(get: { day }, set: { dayPick = $0 })) {
-                        ForEach(m.dayOptions(), id: \.date) { Text($0.label).tag($0.date) }
-                    }
-                    .pickerStyle(.menu).tint(theme.ink).disabled(editIdx != nil)
-                }
-                .padding(.top, 17)
-            } else {
-                Button { more = true } label: {
-                    LinkLabel("More: carbs, fat, day").foregroundStyle(theme.ink.opacity(0.75))
-                }
-                .buttonStyle(.studio).padding(.top, 13)
-            }
-            Button { save(m, day) } label: {
-                Text((editIdx != nil ? "Save changes" : "Save meal").uppercased()).kicker()
-                    .foregroundStyle(theme.paper).frame(maxWidth: .infinity).frame(height: 54)
-                    .background(Capsule().fill(theme.ink))
-            }
-            .buttonStyle(.studio).padding(.top, 15)
-            if editIdx != nil {
-                Button { stopEditing() } label: { LinkLabel("Cancel").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 13)
+            if hand || editIdx != nil { numbers(m, day, theme) }
+            else if !scan {
+                Button { hand = true; scrollTo("mealForm") } label: { Text("Know the numbers? Type them in.").studio(13, 500).underline().foregroundStyle(theme.ink).tapArea(12) }
+                    .buttonStyle(.studio).padding(.top, 16)
             }
             if opened == nil { loggedList(m, day, ms, theme) }
         }
         .onAppear {
-            // For the screenshots: something typed, or a food picked.
-            if FoodStore.shot == "mealfood" { name = "chicken" }
-            if FoodStore.shot == "mealpick", let f = FoodStore.list.search("flat white").first { pick(f) }
+            // For the screenshots: something typed in the form, or a food picked.
+            if FoodStore.shot == "mealfood" { hand = true; name = "chicken" }
+            if FoodStore.shot == "mealpick", let f = FoodStore.list.search("flat white").first { hand = true; pick(f) }
         }
+    }
+
+    /// Your usual meals as cards to swipe: what you have about now first, then the saved and the recent.
+    /// Half, One or Double, then Log it.
+    @ViewBuilder private func usuals(_ m: MealSheet, _ theme: Theme) -> some View {
+        let now = m.usualNow
+        let rest = (m.saved + m.recent).filter { r in !now.contains { $0.favKey == r.favKey } }
+        let all = Array((now + rest).prefix(6))
+        if !all.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 11) {
+                    ForEach(Array(all.enumerated()), id: \.offset) { i, u in
+                        usualCard(m, u, label: i < now.count ? "Your usual " + m.defaultName.lowercased() : "Also", lead: i == 0, theme)
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.horizontal, gutter)
+            }
+            .scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden)
+            .padding(.horizontal, -gutter).padding(.top, 14)
+            Text("SOMETHING ELSE").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 22)
+        }
+    }
+
+    private func usualCard(_ m: MealSheet, _ u: MealSheet.Meal, label: String, lead: Bool, _ theme: Theme) -> some View {
+        let ink: Color = lead ? Tab.fuel.onPop : theme.ink
+        let k = mults[u.favKey] ?? 1
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(label.uppercased()).studio(11, 500, tracking: 0.99)
+            Text(u.n).studio(34, 300, tracking: -1.4).lineLimit(2).minimumScaleFactor(0.6).lineSpacing(-3)
+                .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading).padding(.top, 12).padding(.leading, -1)
+            Text(Self.scaled(u, k).macros).studio(13, 500).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 6)
+            Spacer(minLength: 12)
+            Text("How much?").studio(12, 500).opacity(0.75)
+            HStack(spacing: 6) {
+                ForEach([(0.5, "Half"), (1.0, "One"), (2.0, "Double")], id: \.0) { v, t in
+                    Button { mults[u.favKey] = v } label: {
+                        Text(t).studio(13, 500).foregroundStyle(k == v ? (lead ? Tab.fuel.pop : theme.paper) : ink)
+                            .frame(maxWidth: .infinity).frame(height: 34)
+                            .background(Capsule().fill(k == v ? ink : .clear))
+                            .overlay(Capsule().strokeBorder(ink.opacity(k == v ? 1 : 0.7), lineWidth: 1)).contentShape(Capsule())
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityAddTraits(k == v ? .isSelected : [])
+                }
+            }
+            .padding(.top, 8)
+            Button { quick(m, [Self.scaled(u, k)]) } label: {
+                Text("LOG IT").studio(11, 500, tracking: 1.2).foregroundStyle(lead ? Tab.fuel.pop : theme.paper)
+                    .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(ink)).tapArea(5)
+            }
+            .buttonStyle(.studioPill).padding(.top, 12)
+            .accessibilityLabel("Log \(u.n)")
+        }
+        .foregroundStyle(ink)
+        .padding(18).frame(width: 276, height: 292, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(lead ? Tab.fuel.pop : theme.card(lead: false).ground))
+    }
+
+    /// A usual meal at half or double: its name says so, its numbers follow.
+    static func scaled(_ u: MealSheet.Meal, _ k: Double) -> MealSheet.Meal {
+        guard k != 1 else { return u }
+        func x(_ v: Double?) -> Double? { v.map { JS.round($0 * k) } }
+        return MealSheet.Meal(n: MealSheet.foodName(u.n, k), cal: JS.round(u.cal * k), p: x(u.p), c: x(u.c), f: x(u.f))
+    }
+
+    /// The typing box: a meal written like a note. Scan sits in it until something is typed.
+    private func typeBox(_ typing: Bool, _ theme: Theme) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            TextField("", text: $typed, prompt: Text("Type it: 2 eggs, toast").foregroundColor(theme.ink.opacity(0.45)), axis: .vertical)
+                .font(Inter.font(typing ? 24 : 17, typing ? 300 : 400)).foregroundStyle(theme.ink).lineLimit(1...4)
+                .autocorrectionDisabled().accessibilityLabel("Type a meal")
+            if !typing {
+                Button { scan = true } label: {
+                    Text("SCAN").studio(11, 500, tracking: 1.2).foregroundStyle(theme.paper)
+                        .padding(.horizontal, 16).frame(height: 36).background(Capsule().fill(theme.ink)).tapArea(4)
+                }
+                .buttonStyle(.studioPill).accessibilityLabel("Scan a barcode")
+            }
+        }
+        .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 10).frame(minHeight: 56)
+        .modifier(TileGround(theme: theme))
+        .padding(.top, 11)
+    }
+
+    /// What is typed so far, added up: each food it read, the foods picked from the list, and a size to
+    /// pick for each one it does not know; then one button for all of it. Under it, foods that match
+    /// the words being typed.
+    @ViewBuilder private func soFar(_ m: MealSheet, _ theme: Theme) -> some View {
+        let read = FoodLine(typed, own: m.usual), ink = Tab.fuel.onPop
+        let meals = read.meals(parts: adds, sized: sized)
+        let cal = meals.reduce(0) { $0 + $1.cal }, pro = meals.reduce(0) { $0 + ($1.p ?? 0) }
+        ForEach(read.unknown, id: \.typed) { u in
+            VStack(alignment: .leading, spacing: 0) {
+                Text("NEW TO THE APP").studio(11, 500, tracking: 0.99)
+                Text(FoodLine.title(u.typed)).studio(26, 300, tracking: -0.8).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8)
+                Text("How big was it?").studio(12, 500).foregroundStyle(theme.dim).padding(.top, 10)
+                HStack(spacing: 6) {
+                    ForEach(FoodLine.howBig, id: \.label) { s in
+                        let on = (sized[u.typed] ?? FoodLine.howBig[1].cal) == s.cal
+                        Button { sized[u.typed] = s.cal } label: {
+                            VStack(spacing: 2) {
+                                Text(s.label).studio(14, 500)
+                                Text("~\(groupedNumber(s.cal)) cal").studio(11.5, 400).opacity(0.8)
+                            }
+                            .foregroundStyle(on ? Tab.fuel.onPop : theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 52)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Tab.fuel.pop : theme.ink.opacity(0.06)))
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("\(s.label), about \(groupedNumber(s.cal)) calories")
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .foregroundStyle(theme.ink)
+            .padding(18).modifier(TileGround(theme: theme)).padding(.top, 11)
+        }
+        if !meals.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text(read.unknown.isEmpty ? "SO FAR" : "THAT\u{2019}S ABOUT").studio(11, 500, tracking: 0.99)
+                    Spacer()
+                    if pro > 0 { Text("\(JS.str(JS.round(pro))) G PROTEIN").studio(11, 500, tracking: 0.99) }
+                }
+                Text("\(groupedNumber(JS.round(cal))) cal").studio(40, 300, tracking: -1.8).padding(.top, 6).padding(.leading, -2)
+                ForEach(Array(read.known.enumerated()), id: \.offset) { _, x in
+                    soFarRow(x.name ?? x.typed, groupedNumber(JS.round(x.cal)), ink, remove: nil)
+                }
+                ForEach(Array(adds.enumerated()), id: \.offset) { i, x in
+                    soFarRow(x.n, groupedNumber(JS.round(x.cal)), ink) { adds.remove(at: i) }
+                }
+                Button { logTyped(m, read, meals) } label: {
+                    Text("LOG \(groupedNumber(JS.round(cal))) CAL").studio(11, 500, tracking: 1.2).foregroundStyle(Tab.fuel.pop)
+                        .frame(maxWidth: .infinity).frame(height: 46).background(Capsule().fill(ink))
+                }
+                .buttonStyle(.studioPill).padding(.top, 14)
+                .accessibilityLabel("Log \(groupedNumber(JS.round(cal))) calories")
+            }
+            .foregroundStyle(ink)
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Tab.fuel.pop))
+            .padding(.top, 11)
+        }
+        // The words after the last comma, looked up as you type: your own meals first, then the list.
+        let last = Self.lastPart(typed)
+        let own = last.count < 2 ? [] : m.usual.filter { $0.n.lowercased().hasPrefix(last.lowercased()) }.prefix(2)
+        let found = FoodStore.list.search(last, limit: 3)
+        if !own.isEmpty || !found.isEmpty {
+            ChipFlow(spacing: 8) {
+                ForEach(Array(own.enumerated()), id: \.offset) { _, o in
+                    suggest(o.n, theme) { take(o) }
+                }
+                ForEach(found, id: \.id) { f in
+                    suggest(f.name, theme) { if let s = f.options.first { var a = f.amount(grams: s.g); a.n = f.label(serve: s, count: 1); take(a) } }
+                }
+            }
+            .padding(.top, 14)
+        }
+        if !read.unknown.isEmpty {
+            Text("It remembers a new food by its name, so next time it just works.").studio(12.5, 400).foregroundStyle(theme.dim)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+        }
+    }
+
+    private func soFarRow(_ name: String, _ cal: String, _ ink: Color, remove: (() -> Void)?) -> some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(ink.opacity(0.2)).frame(height: 1)
+            HStack(spacing: 8) {
+                Text(name).studio(14, 500).lineLimit(1)
+                Spacer(minLength: 8)
+                Text(cal).studio(14, 400)
+                if let remove {
+                    Button(action: remove) {
+                        CrossMark().stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 9, height: 9).frame(width: 30, height: 36).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio).accessibilityLabel("Remove \(name)")
+                }
+            }
+            .frame(height: 38)
+        }
+        .padding(.top, 2)
+    }
+
+    private func suggest(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            Text(t).studio(13, 500).foregroundStyle(theme.ink).lineLimit(1)
+                .padding(.horizontal, 16).frame(height: 38)
+                .modifier(TileGround(theme: theme, corner: 19)).contentShape(Capsule())
+        }
+        .buttonStyle(.studio)
+        .accessibilityHint("Adds it")
+    }
+
+    /// The words after the last comma: what is being typed now.
+    static func lastPart(_ s: String) -> String {
+        (s.components(separatedBy: CharacterSet(charactersIn: ",;+\n")).last ?? "").trimmingCharacters(in: .whitespaces)
+    }
+    /// A suggestion tapped: it joins the meal, and the words that found it leave the line.
+    private func take(_ meal: MealSheet.Meal) {
+        adds.append(meal)
+        if let cut = typed.lastIndex(where: { ",;+\n".contains($0) }) { typed = String(typed[...cut]) + " " } else { typed = "" }
+    }
+    /// Log what is typed: everything read as one meal, each new food as its own.
+    private func logTyped(_ m: MealSheet, _ read: FoodLine, _ meals: [MealSheet.Meal]) {
+        // A food the list lacks: its name alone, only when switched on (AppCore FoodWanted).
+        if !FoodStore.list.foods.isEmpty, !MotionShots.still, UserDefaults.standard.bool(forKey: FoodWanted.key) {
+            for u in read.unknown { if let want = FoodWanted.name(for: u.typed, list: FoodStore.list) { Task { await SyncClient.shared.wantFood(want) } } }
+        }
+        quick(m, meals)
+    }
+
+    /// The numbers typed by hand (and a logged meal being changed): its name, with the food list under
+    /// it as you type, calories, protein, and the rest behind More.
+    @ViewBuilder private func numbers(_ m: MealSheet, _ day: String, _ theme: Theme) -> some View {
+        field("What was it?", m.defaultName, $name, .default, theme).id("mealForm").padding(.top, 21)
+        if editIdx == nil {
+            if let f = picked {
+                pickedFood(f, theme)
+            } else {
+                let found = FoodStore.list.search(name)
+                if !found.isEmpty { foodResults(found, theme) }
+            }
+        }
+        field("Calories", "e.g. 600", $cal, .numberPad, theme).padding(.top, 17)
+        if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 6) }
+        field("Protein, g (optional)", "e.g. 35", $pro, .numberPad, theme).padding(.top, 17)
+        if more {
+            field("Carbs, g (optional)", "", $carb, .numberPad, theme).padding(.top, 17)
+            field("Fat, g (optional)", "", $fat, .numberPad, theme).padding(.top, 17)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Day").studio(13, 500).foregroundStyle(theme.ink)
+                Picker("Day", selection: Binding(get: { day }, set: { dayPick = $0 })) {
+                    ForEach(m.dayOptions(), id: \.date) { Text($0.label).tag($0.date) }
+                }
+                .pickerStyle(.menu).tint(theme.ink).disabled(editIdx != nil)
+            }
+            .padding(.top, 17)
+        } else {
+            Button { more = true } label: {
+                LinkLabel("More: carbs, fat, day").foregroundStyle(theme.ink.opacity(0.75))
+            }
+            .buttonStyle(.studio).padding(.top, 13)
+        }
+        Button { save(m, day) } label: {
+            Text((editIdx != nil ? "Save changes" : "Save meal").uppercased()).kicker()
+                .foregroundStyle(theme.paper).frame(maxWidth: .infinity).frame(height: 54)
+                .background(Capsule().fill(theme.ink))
+        }
+        .buttonStyle(.studio).padding(.top, 15)
+        Button { if editIdx != nil { stopEditing() } else { hand = false } } label: { LinkLabel("Cancel").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 13)
     }
 
     @ViewBuilder private func loggedList(_ m: MealSheet, _ day: String, _ ms: [MealSheet.Meal], _ theme: Theme) -> some View {
@@ -287,38 +473,6 @@ struct MealSheetView: View {
         } else if opened != nil {
             Text("Nothing logged here that day.").studio(15, 400).foregroundStyle(theme.dim).padding(.top, 21)
         }
-    }
-
-    /// Type a meal in a line: what each part was read as, then one button for all of it (FoodLine).
-    @ViewBuilder private func typeLine(_ m: MealSheet, _ theme: Theme) -> some View {
-        let read = FoodLine(typed, own: m.usual)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                label("Type it", theme)
-                Spacer()
-                Button { scan = true } label: { LinkLabel("Scan a barcode").foregroundStyle(theme.ink) }.buttonStyle(.studio)
-            }
-            TextField("", text: $typed, prompt: Text("2 eggs, toast, 250 g chicken").foregroundColor(theme.ink.opacity(0.45)), axis: .vertical)
-                .font(Inter.font(17, 400)).foregroundStyle(theme.ink).lineLimit(1...4)
-                .padding(.vertical, 12).accessibilityLabel("Type a meal")
-            Rectangle().fill(theme.line).frame(height: 1)
-            if !read.items.isEmpty {
-                ForEach(Array(read.items.enumerated()), id: \.offset) { _, x in
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(x.name ?? x.typed).studio(15, 500).foregroundStyle(x.name == nil ? theme.dim : theme.ink)
-                        Spacer(minLength: 12)
-                        Text(x.sub).studio(13, 400).foregroundStyle(theme.dim).multilineTextAlignment(.trailing)
-                    }
-                    .padding(.top, 12)
-                    .accessibilityElement(children: .combine)
-                }
-                if let meal = read.meal {
-                    PillButton(title: read.button, theme: theme, size: .wide) { quick(m, [meal], "Meal added.") }.padding(.top, 16)
-                }
-                Text("Average values for each food.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 10)
-            }
-        }
-        .padding(.top, 21)
     }
 
     private func label(_ t: String, _ theme: Theme) -> some View {
@@ -375,19 +529,6 @@ struct MealSheetView: View {
         }
         .padding(.top, 12)
     }
-    private func chip(_ t: String, _ sub: String, filled: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(t).studio(15, 500)
-                Text(sub).studio(11.5, 400).opacity(filled ? 0.7 : 0.75)
-            }
-            .foregroundStyle(filled ? theme.paper : theme.ink)
-            .padding(.horizontal, 18).frame(height: 50, alignment: .leading)
-            .background(Capsule().fill(filled ? theme.ink : .clear))
-            .overlay(Capsule().strokeBorder(filled ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
-        }
-        .buttonStyle(.studio)
-    }
     private func stepButton(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(t).studio(18, 500).foregroundStyle(theme.ink).frame(width: 36, height: 36)
@@ -437,7 +578,7 @@ struct MealSheetView: View {
     }
 
     private func pick(_ f: Food) {
-        picked = f; serve = 0; count = 1; food = nil
+        picked = f; serve = 0; count = 1
         applyPicked()
     }
     /// The picked food at its serve and count, with the foods already added: into the fields, which stay editable.
@@ -457,11 +598,6 @@ struct MealSheetView: View {
         now.n = f.label(serve: s, count: count)
         parts.append(now); picked = nil; name = ""
     }
-    private func applyFood() {
-        guard let i = food else { return }
-        let f = MealSheet.foods[i]
-        name = MealSheet.foodName(f.name, mult); cal = JS.str(JS.round(f.cal * mult)); pro = JS.str(JS.round(f.p * mult)); msg = nil
-    }
     /// Tapped again, or Cancel: the form is empty for a new meal.
     private func stopEditing() {
         editIdx = nil; name = ""; cal = ""; pro = ""; carb = ""; fat = ""; msg = nil
@@ -473,14 +609,22 @@ struct MealSheetView: View {
         msg = nil
         scrollTo("mealForm")
     }
-    private func quick(_ m: MealSheet, _ add: [MealSheet.Meal], _ say: String) {
-        put(m.quick(add, on: dayPick ?? opened ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), say)
+    /// Logged in one tap: the toast is the meal's name, with Undo.
+    private func quick(_ m: MealSheet, _ add: [MealSheet.Meal]) {
+        guard let first = add.first else { return }
+        put(m.quick(add, on: dayPick ?? opened ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), add.count > 1 ? first.n + " + \(add.count - 1) more" : first.n)
     }
     private func put(_ w: RecordWrite, _ say: String) {
         // Undo puts the day's meals back as they were.
         let old: JSONValue? = app.records[w.key]
+        let before = FuelScreen(day: app.day, records: app.records, content: app.content)
         app.write([w])
         app.sheet = nil
+        // CELEBRATE: a log that crosses the day's Fuel target, once a day.
+        let after = FuelScreen(day: app.day, records: app.records, content: app.content)
+        if w.key == "fuel:\(app.day.today)", after.targetHit, !before.targetHit, after.caloriesEaten > before.caloriesEaten {
+            app.celebrateOnce(Celebration.fuelKey(day: app.day.today), say: "Fuel target hit for today")
+        }
         app.showToast(say, undo: { [app] in app.write([(key: w.key, value: old)]) })
     }
     private func remove(_ m: MealSheet, _ day: String, _ i: Int) {
@@ -514,7 +658,7 @@ struct MealSheetView: View {
             app.celebrateOnce(Celebration.fuelKey(day: app.day.today), say: "Fuel target hit for today")
         }
         let label = m.dayOptions().first { $0.date == day }?.label ?? day
-        app.showToast(wasEdit ? "Meal updated." : day == app.day.today ? "Meal saved." : "Meal saved to " + (day == Day.shift(app.day.today, -1) ? "yesterday" : label) + ".")
+        app.showToast(wasEdit ? "Meal updated." : day == app.day.today ? meal.n : "Meal saved to " + (day == Day.shift(app.day.today, -1) ? "yesterday" : label) + ".")
     }
 }
 
@@ -528,28 +672,76 @@ struct TargetsSheetView: View {
     @State private var wat: String? = nil
     @State private var msg: String? = nil
 
+    /// The number being typed: "cal", "protein" or "water".
+    @State private var editing: String? = nil
+
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme, ink = Tab.fuel.onPop
         let s = TargetsSheet(day: app.day, records: app.records, content: app.content)
+        let ownCal = !(cal ?? s.cal).isEmpty, ownPro = !(pro ?? s.protein).isEmpty, ownWat = !(wat ?? s.water).isEmpty
         VStack(alignment: .leading, spacing: 0) {
-            Text("BODY WEIGHT").kicker().foregroundStyle(theme.dim).padding(.top, 21)
             HStack(spacing: 8) {
                 ForEach(TargetsSheet.goals, id: \.key) { g in goalPill(g.key, g.label, on: g.key == s.goal, theme) }
             }
-            .padding(.top, 9)
-            Text(s.goalLine).studio(15, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-            Text(s.learnedLine).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            Text("YOUR OWN NUMBERS").kicker().foregroundStyle(theme.dim).padding(.top, 30)
-            Text("Leave a box empty and it is worked out for you.").studio(13, 400).foregroundStyle(theme.dim).padding(.top, 6)
-            field("Calories a day", "Automatic, " + groupedNumber(s.targets.cal), box($cal, s.cal), .numberPad, theme).padding(.top, 17)
-            field("Protein, g", "Automatic, " + JS.str(s.targets.protein), box($pro, s.protein), .numberPad, theme).padding(.top, 17)
-            field("Water, L", "Automatic, " + toFixed(s.targets.water / 1000, 1), box($wat, s.water), .decimalPad, theme).padding(.top, 17)
+            .padding(.top, 16)
+            // Calories, on the tab's second colour: worked out for you unless you set your own.
+            Button { open("cal") } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Text("CALORIES TODAY").studio(11, 500, tracking: 0.99)
+                        Spacer(minLength: 8)
+                        Text(ownCal ? "YOURS" : "WORKED OUT FOR YOU").studio(11, 500, tracking: 0.99)
+                    }
+                    Text(ownCal ? (cal ?? s.cal) : groupedNumber(s.targets.cal)).studio(56, 300, tracking: -3).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 10).padding(.leading, -3)
+                    Text(s.goalLine).studio(13.5, 500).opacity(0.85).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+                }
+                .foregroundStyle(ink)
+                .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Tab.fuel.pop))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.studio).padding(.top, 11)
+            .accessibilityHint("Sets your own calories")
+            HStack(spacing: 11) {
+                box("Protein", ownPro ? (pro ?? s.protein) : JS.str(s.targets.protein), "g a day", ownPro, theme) { open("protein") }
+                box("Carbs", groupedNumber(s.targets.carbs), "g today", false, theme, tap: nil)
+                box("Water", ownWat ? (wat ?? s.water) : toFixed(s.targets.water / 1000, 1), ownWat ? "L a day" : "L today", ownWat, theme) { open("water") }
+            }
+            .padding(.top, 11)
+            if editing == "cal" { field("Your own calories a day", "Automatic, " + groupedNumber(s.targets.cal), typedBox($cal, s.cal), .numberPad, theme).padding(.top, 19) }
+            if editing == "protein" { field("Your own protein, g", "Automatic, " + JS.str(s.targets.protein), typedBox($pro, s.protein), .numberPad, theme).padding(.top, 19) }
+            if editing == "water" { field("Your own water, L", "Automatic, " + toFixed(s.targets.water / 1000, 1), typedBox($wat, s.water), .decimalPad, theme).padding(.top, 19) }
             if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
-            PillButton(title: "Save", theme: theme, size: .wide) { save(s) }.padding(.top, 22)
+            Text(editing == nil ? "Tap a box to set your own number, or to put it back to automatic." : "Leave it empty and it is worked out for you.")
+                .studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            Text(s.learnedLine).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            PillButton(title: "Done", theme: theme, size: .wide) { save(s) }.padding(.top, 20)
         }
     }
 
-    private func box(_ v: Binding<String?>, _ kept: String) -> Binding<String> {
+    private func open(_ k: String) { withAnimation(Motion.collapse.animation) { editing = editing == k ? nil : k } }
+
+    /// One of the three: its number, what it is in, and whether it is yours or worked out.
+    private func box(_ title: String, _ value: String, _ unit: String, _ own: Bool, _ theme: Theme, tap: (() -> Void)?) -> some View {
+        Button { tap?() } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title.uppercased()).studio(11, 500, tracking: 0.99)
+                Text(value).studio(31, 300, tracking: -1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14)
+                Text(unit).studio(12, 500).foregroundStyle(theme.dim).padding(.top, 2)
+                Text(own ? "Yours" : "Automatic").studio(12, 500).foregroundStyle(own ? theme.ink : theme.dim).padding(.top, 14)
+            }
+            .foregroundStyle(theme.ink)
+            .padding(.horizontal, 14).padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(TileGround(theme: theme))
+            .overlay { if editing == title.lowercased() { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(theme.ink, lineWidth: 1.5) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio).disabled(tap == nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(value) \(unit), \(own ? "yours" : "automatic")")
+    }
+
+    private func typedBox(_ v: Binding<String?>, _ kept: String) -> Binding<String> {
         Binding<String>(get: { v.wrappedValue ?? kept }, set: { v.wrappedValue = $0; msg = nil })
     }
     private func goalPill(_ key: String, _ label: String, on: Bool, _ theme: Theme) -> some View {

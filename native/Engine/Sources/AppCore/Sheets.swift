@@ -48,7 +48,7 @@ public struct MealSheet {
             if let t { o["t"] = .number(t) }
             return .object(o)
         }
-        var favKey: String { "\(n)|\(JS.str(cal))" }
+        public var favKey: String { "\(n)|\(JS.str(cal))" }
         /// "420 cal · 18 g": a chip's second line.
         public var chip: String { groupedNumber(cal) + " cal" + (p.map { " \u{00B7} \(JS.str($0)) g" } ?? "") }
         /// "250 cal · 18 g protein · 60 g carbs": a logged meal's line.
