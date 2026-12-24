@@ -270,7 +270,7 @@ private struct MetricDetailPage: View {
                 if let big = d.big {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
-                        Text(big).studio(96, 300, tracking: -7.2).lineLimit(1).fixedSize()
+                        Text(big).studio(96, 400, tracking: -7.2).lineLimit(1).fixedSize()
                         if let u = d.unit { Text(u).studio(24, 400) }
                     }
                     .foregroundStyle(theme.ink).frame(height: 81).padding(.leading, -4)
@@ -541,7 +541,7 @@ private struct LiftPageView: View {
             if let big = l.big {
                 HStack(alignment: .center, spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        CountUp(text: big) { Text($0).studio(96, 300, tracking: -7.2).fixedSize() }
+                        CountUp(text: big) { Text($0).studio(96, 400, tracking: -7.2).fixedSize() }
                         Text(l.unit).studio(22, 400).fixedSize()
                     }
                     .fixedSize()

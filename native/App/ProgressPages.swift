@@ -22,7 +22,7 @@ private func sectionHead(_ text: String, _ theme: Theme) -> some View {
 private func pageFigure(_ figure: String, _ unit: String, spoken: String, _ theme: Theme) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
         // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
-        Text(figure).studio(96, 300, tracking: -6).lineLimit(1).fixedSize()
+        Text(figure).studio(96, 400, tracking: -6).lineLimit(1).fixedSize()
         Text(unit).studio(24, 400)
     }
     .foregroundStyle(theme.ink).frame(height: 81).padding(.leading, -4)

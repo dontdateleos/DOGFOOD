@@ -895,7 +895,7 @@ struct ChargeWhyView: View {
     /// What is left, large, with its band beside it.
     private func figure(_ w: ChargeWhy, _ theme: Theme) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(w.value.map(JS.str) ?? "\u{2013}").studio(72, 300, tracking: -3).foregroundStyle(theme.ink)
+            Text(w.value.map(JS.str) ?? "\u{2013}").studio(72, 400, tracking: -3).foregroundStyle(theme.ink)
             if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
             Spacer(minLength: 0)
         }

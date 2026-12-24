@@ -118,12 +118,12 @@ struct BandFigure: View {
             if let b = beside { Text(b).studio(34, 300, tracking: -1.2).lineLimit(1).minimumScaleFactor(0.6).opacity(still ? 1 : 0.85) }
         }
     }
-    private func number(_ s: String) -> some View { Text(s).studio(80, 300, tracking: -5).lineLimit(1).fixedSize() }
+    private func number(_ s: String) -> some View { Text(s).studio(80, 400, tracking: -5).lineLimit(1).fixedSize() }
 }
 /// A session's name in the figure's place.
 struct BandTitle: View {
     let text: String
-    var body: some View { Text(text).studio(64, 300, tracking: -2.6).lineLimit(1).minimumScaleFactor(0.5) }
+    var body: some View { Text(text).studio(64, 400, tracking: -2.6).lineLimit(1).minimumScaleFactor(0.5) }
 }
 
 /// "12 / 100" as the number and what goes beside it; other figures whole.

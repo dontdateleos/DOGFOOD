@@ -72,7 +72,7 @@ struct SessionDoneView: View {
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(done.headline.split(separator: "\n").enumerated()), id: \.offset) { _, l in
-                    Text(String(l)).studio(64, 300, tracking: -3.84).fixedSize().frame(height: 60.8)
+                    Text(String(l)).studio(64, 400, tracking: -3.84).fixedSize().frame(height: 60.8)
                 }
             }
                 .foregroundStyle(ink)

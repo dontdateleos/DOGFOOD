@@ -671,7 +671,7 @@ struct TrainView: View {
                     Text(EmptyText.trainWeek.line).studio(14, 500).opacity(0.88).padding(.top, 12)
                 } else {
                     HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        Text("\(w.sets)").studio(80, 300, tracking: -5).fixedSize()
+                        Text("\(w.sets)").studio(80, 400, tracking: -5).fixedSize()
                         Text("sets").studio(22, 400, tracking: -0.22)
                     }
                     .frame(height: 78).padding(.leading, -4).padding(.top, 7)
