@@ -62,9 +62,11 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
   - Recover, agreed: Charge and Sleep on one page. Last night, Tonight (drag the bedtime), Heart and Tomorrow open in
     place; the Charge figure and See why open the same card. The sleep-stage picture needs the time of each stage,
     which the app does not save yet (totals only). Injury in two steps; its warning signs stay.
-  - Plan, drawn and waiting for a yes: the block as tiles, one a session; Goal, Skill, Weight and the week open in place.
+  - Plan, drawn and waiting for a yes: the block leads (its weeks fill as sessions are done), with Goal, Skill and
+    Weight under it, opening in place. The goal does not lead, because it may be a general one with no number.
   - Progress: main page still to be picked.
-- The latest build on TestFlight is 2.0 (1305), from `claude/studio-orange`, which holds both branches. Work from there.
+- The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
+  `claude/studio-orange` too. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
   pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
@@ -222,3 +224,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-24: 2.0 (1305) uploaded to TestFlight on the owner's word, from 19159d8 on `claude/studio-orange`: both branches as one, the tiles logo throughout, Fuel in the studio orange. The website's privacy page took the app's wording the same day (the owner approved it, the period dates line included).
 - 2026-12-24: Contour lines no longer show through UPTEMPO, the tabs' big figures or the lit half of Today / Week (owner saw it on 1304). Week's cards turn over (owner asked): a done one shows the sets, reps and weights logged and the change since last time (`WorkoutPage.lifts`), today's is changed there as on Today, a session known only from Apple Health says "As planned". Screens `weekopen`, `weekdone`. Not on TestFlight.
 - 2026-12-24: 758632a of `claude/studio-orange` (1305, with the food and exercise lists and the tiles logo) merged in here before the next upload, so 1306's number was used and stopped: from this branch alone it would have taken 1305's work off the phones. Before any upload, check what the last one was built from.
+- 2026-12-24: TestFlight 2.0 (1307) uploaded: no lines through the UPTEMPO title, and Train's Week cards turn over to show what was done. New layouts for the other tabs being drawn (In progress, above); nothing of them built.
