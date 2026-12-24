@@ -894,10 +894,15 @@ extension LogSheet {
         // A jump or a throw turns in cm or m, whatever your units.
         if lifts.indices.contains(li), let u = lifts[li].resultUnit {
             let top = max(weights.max() ?? 0, lifts[li].best ?? 0)
-            return u == "m" ? Wheel(title: "Metres", min: 0, max: max(30, top.rounded(.up) * 2), step: 0.1, decimals: 2, unit: u)
+            var w = u == "m" ? Wheel(title: "Metres", min: 0, max: max(30, top.rounded(.up) * 2), step: 0.1, decimals: 2, unit: u)
                 : Wheel(title: "Centimetres", min: 0, max: max(200, top.rounded(.up) * 2), step: weights.contains { $0 != $0.rounded() } ? 0.5 : 1, decimals: weights.contains { $0 != $0.rounded() } ? 1 : 0, unit: u)
+            w.typedMax = w.max
+            return w
         }
-        return units.liftWheel(weightsKg: weights, plateJump: plateJump)
+        var w = units.liftWheel(weightsKg: weights, plateJump: plateJump)
+        // Heavier than anyone lifts is a missed decimal point, unless the sets already hold it.
+        w.typedMax = max(w.max, units.lb ? 1500 : 700)
+        return w
     }
 
     /// The reps wheel, or a hold's seconds: long enough for what the sets hold, and by one second when

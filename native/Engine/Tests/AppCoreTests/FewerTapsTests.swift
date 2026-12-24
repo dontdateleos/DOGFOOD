@@ -77,6 +77,27 @@ final class FewerTapsTests: XCTestCase {
         XCTAssertEqual(l.kgWheel(lift: 0).step, 0.25)
     }
 
+    /// A weight between the wheel's steps, typed.
+    func testTypedWeight() {
+        var l = LogSheet(TrainTests.today)
+        let w = l.kgWheel(lift: 0)
+        XCTAssertEqual(w.typed("41.3"), "41.3")
+        XCTAssertEqual(w.typed(" 41,35 "), "41.35")
+        XCTAssertEqual(w.typed("60.0"), "60")
+        XCTAssertEqual(w.typed("0"), "0")
+        XCTAssertEqual(w.typed("41.337"), "41.34")
+        for bad in ["", ".", "abc", "-5", "1025", "1e9"] { XCTAssertNil(w.typed(bad), bad) }
+        XCTAssertNil(l.repsWheel(lift: 0).typed("5"))
+        // Into the set and the ones after it, and kept when the wheel opens on it again.
+        l.setValue(lift: 0, set: 0, field: "kg", l.units.kg(fromInput: "41.3"))
+        XCTAssertEqual(l.lifts[0].sets[0].weight, 41.3)
+        XCTAssertEqual(l.units.weightNumber(41.3), "41.3")
+        // In lb it reads back as it was typed.
+        let lb = Units(lb: true)
+        let kg = lb.kg(fromInput: w.typed("91.3")!)!
+        XCTAssertEqual(lb.weightNumber(kg), "91.3")
+    }
+
     // Item 6: Plan the week saves the setup as it changes; Generate only replans.
     func testProgramSetupSavesAsItChanges() {
         var recs = BuildTrackTests.records

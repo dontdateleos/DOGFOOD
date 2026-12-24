@@ -2,7 +2,8 @@ import SwiftUI
 import AppCore
 
 /* The session card Train shares between Today (Strength, Cardio, Mobility) and Week (the week's
-   sessions): what is in the session between hairlines, the owner's contour lines faint behind it.
+   sessions): the session's name over the owner's contour lines, and its button. A tap on Today's
+   turns it over to what is in it (PlanCardBack.swift); on Week it opens the list in place.
    The card you are on is lit; the rest are plain tiles. */
 struct PlanCardFace: Equatable, Identifiable {
     var id: String
@@ -18,9 +19,13 @@ struct PlanCardFace: Equatable, Identifiable {
     var lifts = false
     /// Week's: the name alone until it is tapped, then its list; what it does is a button of its own.
     var folds = false
+    /// Today's: the name on the front, what is in it on the back.
+    var flips = false
+    /// The lifts can be changed on the back.
+    var edits = false
     var spoken: String, hint: String
 
-    /// As many lines as the card holds; Today lists the rest under it.
+    /// As many lines as the card holds; past that they scroll in it.
     static let room = 4
     static let size = CGSize(width: 300, height: 324)
 }
@@ -30,22 +35,36 @@ struct PlanCardView<Extra: View>: View {
     let face: PlanCardFace
     let theme: Theme
     let lit: Bool
-    /// A folding card with its list out.
+    /// A folding card with its list out, or a flipping one on its back.
     var out = false
     let tap: () -> Void
-    /// A folding card's button.
+    /// The card's button: starts, opens or changes the session.
     var act: () -> Void = {}
     /// In the empty card, under its line (Cardio's machines).
     @ViewBuilder let extra: () -> Extra
 
-    private var shut: Bool { face.folds && !out }
+    private var shut: Bool { face.flips || (face.folds && !out) }
     /// Stronger where no words lie over them.
     private var lines: Double { lit ? (shut ? 0.32 : 0.18) : (shut ? 0.14 : 0.08) }
     private var contours: Bool { app.records.string("studio:contours") != "off" }
 
     var body: some View {
+        ZStack {
+            front.modifier(CardSide(angle: face.flips && out ? 180 : 0, back: false))
+            if face.flips {
+                PlanCardBack(face: face, theme: theme, lit: lit, contours: contours, turn: tap, act: act, extra: extra)
+                    .modifier(CardSide(angle: out ? 180 : 0, back: true))
+            }
+        }
+        .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
+        // The card has lines of its own: the page's stop at its edge.
+        .aboveLines(corner: 22)
+        .animation(.easeInOut(duration: 0.2), value: lit)
+    }
+
+    private var front: some View {
         let c = theme.planCard(lit: lit)
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             // The card itself is the button; only a lift's name (and a machine) sits over it.
             Button(action: tap) {
                 ZStack {
@@ -55,21 +74,18 @@ struct PlanCardView<Extra: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .accessibilityLabel(out ? voice(face.spoken, listed) : face.spoken)
+            .accessibilityLabel(out && face.folds ? voice(face.spoken, listed) : face.spoken)
             .accessibilityHint(face.hint)
             .accessibilityAddTraits(lit ? .isSelected : [])
             .accessibilityIdentifier("card-\(face.id)")
-            words(c.words)
+            words(c.words, c.ground)
         }
         .foregroundStyle(c.words)
         .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        // The card has lines of its own: the page's stop at its edge.
-        .aboveLines(corner: 22)
-        .animation(.easeInOut(duration: 0.2), value: lit)
     }
 
-    private func words(_ ink: Color) -> some View {
+    private func words(_ ink: Color, _ ground: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 small(face.label)
@@ -88,7 +104,7 @@ struct PlanCardView<Extra: View>: View {
             Spacer(minLength: 0)
             // An open week card has no room for them over its button; its count says it.
             if face.setsTotal > 0, shut || !face.folds { ticks(ink).padding(.bottom, 14).still() }
-            foot(ink)
+            foot(ink, ground)
         }
         .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
     }
@@ -99,15 +115,15 @@ struct PlanCardView<Extra: View>: View {
     @ViewBuilder private func list(_ ink: Color) -> some View {
             if face.lines.isEmpty {
                 line(ink)
-                if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 13).still() }
-                extra().padding(.top, 14)
+                if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 10).still() }
+                extra().padding(.top, 10)
             } else if face.folds, face.lines.count > PlanCardFace.room {
                 // Nothing lists the rest under a week's card: they scroll in it.
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) { rows(face.lines, ink) }
-                        .contentShape(Rectangle()).onTapGesture(perform: tap)
+                        .contentShape(Rectangle()).onTapGesture(perform: tap).fadeContent()
                 }
-                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(.bottom, 10)
+                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fadesMore().padding(.bottom, 10)
             } else { rows(Array(face.lines.prefix(PlanCardFace.room)), ink) }
     }
 
@@ -118,19 +134,14 @@ struct PlanCardView<Extra: View>: View {
         }
     }
 
-    private func foot(_ ink: Color) -> some View {
+    private func foot(_ ink: Color, _ ground: Color) -> some View {
         HStack {
-            if face.folds && lit {
-                Button(action: act) {
-                    small(face.action).padding(.horizontal, 16).frame(height: 34)
-                        .overlay(Capsule().strokeBorder(ink, lineWidth: 1.2)).tapArea(5)
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel(voice(face.action, face.title))
-            } else { small(face.action).still() }
+            if lit { CardButton(title: face.action, spoken: voice(face.action, face.title), ink: ink, ground: ground, act: act) } else { small(face.action).still() }
             Spacer(minLength: 8)
-            small(face.foot).opacity(0.7).still()
+            // On a card that turns over, what is on its back.
+            small(face.foot).underline(face.flips && lit).opacity(0.7).still()
         }
+        .frame(height: 34)
     }
 
     private func small(_ s: String) -> some View { Text(s.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1) }
@@ -162,13 +173,84 @@ struct PlanCardView<Extra: View>: View {
     }
 }
 
-private extension View {
+/// The filled button on a lit card.
+struct CardButton: View {
+    let title: String, spoken: String
+    let ink: Color, ground: Color
+    let act: () -> Void
+    var body: some View {
+        Button(action: act) {
+            Text(title.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1).foregroundStyle(ground)
+                .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(ink)).tapArea(5)
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(spoken)
+    }
+}
+
+/// One side of a card that turns over: there only while it faces you. (Kept hidden behind the other,
+/// the back's scrolling list stayed deaf to touches once it came round.)
+struct CardSide: ViewModifier, Animatable {
+    var angle: Double
+    let back: Bool
+    var animatableData: Double { get { angle } set { angle = newValue } }
+    private var facing: Bool { back ? angle >= 90 : angle < 90 }
+    func body(content: Content) -> some View {
+        ZStack { if facing { content.transition(.identity) } }
+            .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
+            .rotation3DEffect(.degrees(back ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.35)
+    }
+}
+
+extension View {
     /// Drawn on the card, not touched or read: the card under it is the button.
     func still() -> some View { allowsHitTesting(false).accessibilityHidden(true) }
 }
 
+/// A list that scrolls in a card fades out at the foot while there is more of it below, and at the
+/// top while there is more above.
+/// `.fadeContent()` goes on what scrolls, `.fadesMore()` on its ScrollView.
+private struct FadeEnd: PreferenceKey {
+    struct Span: Equatable { var top: CGFloat = 0, end: CGFloat = 0 }
+    static let defaultValue = Span()
+    static func reduce(value: inout Span, nextValue: () -> Span) {
+        let n = nextValue()
+        value = Span(top: min(value.top, n.top), end: max(value.end, n.end))
+    }
+}
+private struct FadesMore: ViewModifier {
+    @State private var span = FadeEnd.Span()
+    @State private var height: CGFloat = 0
+    private var more: Bool { height > 0 && span.end > height + 4 }
+    private var above: Bool { span.top < -4 }
+    func body(content: Content) -> some View {
+        content
+            .coordinateSpace(name: "cardScroll")
+            .onPreferenceChange(FadeEnd.self) { span = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(above ? 0 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 30)
+                    Rectangle()
+                    LinearGradient(colors: [.black, .black.opacity(more ? 0 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 44)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: more)
+            .animation(.easeInOut(duration: 0.2), value: above)
+    }
+}
+extension View {
+    func fadesMore() -> some View { modifier(FadesMore()) }
+    func fadeContent() -> some View {
+        background(GeometryReader { g in
+            let f = g.frame(in: .named("cardScroll"))
+            Color.clear.preference(key: FadeEnd.self, value: FadeEnd.Span(top: f.minY, end: f.maxY))
+        })
+    }
+}
+
 /// The mark's four lines, large, running off the card's right side.
-private struct CardContours: Shape {
+struct CardContours: Shape {
     func path(in r: CGRect) -> Path {
         ContourMarkShape.centrelines(in: CGRect(x: r.width - 237, y: -21, width: 386, height: 325))
     }
@@ -187,7 +269,7 @@ struct PlanCards<Extra: View>: View {
     let open: (String) -> Void
     @ViewBuilder let extra: (String) -> Extra
 
-    /// The folding card with its list out (-PMScreen weekopen: the one it opens on).
+    /// The card with its list out or on its back (-PMScreen weekopen, trainback, trainwhy: the one it opens on).
     @State private var out: String?
     private var lit: String? { at ?? first }
 
@@ -217,17 +299,18 @@ struct PlanCards<Extra: View>: View {
         // Set once the cards are there: a place given before they are laid out is not scrolled to.
         .onAppear {
             if at == nil { at = first }
-            if MotionShots.screen == "weekopen" { out = first }
+            if ["weekopen", "trainback", "trainbackmore", "trainbackend", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
         }
         .onChange(of: at) { if at != out { out = nil } }
     }
 
-    /// The card you are on opens, or shows its list and folds it away again; another one comes in first.
+    /// The card you are on shows what is in it and hides it again (with nothing in it, it opens);
+    /// another one comes in first.
     private func tapped(_ f: PlanCardFace) {
         let id = f.id
-        if id == lit, f.folds, !f.lines.isEmpty {
+        if id == lit, f.folds || f.flips, !f.lines.isEmpty {
             Haptics.play(.tap)
-            withAnimation(reduce ? nil : .easeInOut(duration: 0.25)) { out = out == id ? nil : id }
+            withAnimation(reduce ? nil : .easeInOut(duration: f.flips ? 0.45 : 0.25)) { out = out == id ? nil : id }
         } else if id == lit { open(id) } else { withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { at = id } }
     }
 }

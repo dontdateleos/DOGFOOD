@@ -12,6 +12,9 @@ final class TapCheckTests: XCTestCase {
         return app
     }
 
+    /// A finger on the middle of it, whatever the test runner thinks lies over it: what happens is checked.
+    private func press(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
     }
@@ -34,14 +37,15 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
     }
 
-    /// Train's plan: a swipe brings the next kind without leaving Train, and Resume opens the lift.
+    /// Train's plan: a swipe brings the next kind without leaving Train, a tap turns the
+    /// card over to its lifts, which are changed there, and Resume opens the session.
     func testTodayPlan() throws {
         let app = launch(["-PMScreen", "train"])
         let lift = app.buttons["card-strength"].firstMatch, cardio = app.buttons["card-run"].firstMatch
         XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength on Train")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
-        XCTAssertTrue(row.exists, "no lifts under Strength")
-        // A finger's stroke across the card, starting on a lift's row.
+        XCTAssertFalse(row.exists, "the lifts show before the card is turned over")
+        // A finger's stroke across the card.
         drag(app, from: 0.8, to: 0.2, y: 0.62)
         sleep(1)
         shot(app, "plan-swiped")
@@ -51,7 +55,42 @@ final class TapCheckTests: XCTestCase {
         drag(app, from: 0.2, to: 0.8, y: 0.62)
         sleep(1)
         XCTAssertTrue(lift.isSelected, "a swipe back did not bring Strength")
-        app.buttons["Resume"].firstMatch.tap()
+        lift.tap()
+        sleep(1)
+        shot(app, "plan-back")
+        XCTAssertTrue(row.exists, "a tap did not turn the card over to its lifts")
+        let third = app.buttons["back-lift-2"].firstMatch
+        press(third)
+        sleep(1)
+        let more = app.buttons["One set more of Barbell Row"].firstMatch
+        XCTAssertTrue(more.exists, "a lift's row did not open")
+        press(more)
+        sleep(1)
+        shot(app, "plan-back-edit")
+        XCTAssertTrue(third.label.contains("4 \u{00D7}"), "no set added: \(third.label)")
+        press(app.buttons["Remove Barbell Row"].firstMatch)
+        sleep(1)
+        shot(app, "plan-back-removed")
+        XCTAssertFalse(third.label.contains("Barbell Row"), "the lift is still there")
+        app.buttons["Undo"].firstMatch.tap()
+        sleep(1)
+        XCTAssertTrue(third.label.contains("Barbell Row"), "Undo did not bring it back")
+        // One more lift: picked from the list, and in view on the card.
+        press(app.buttons["Add a lift"].firstMatch)
+        sleep(2)
+        shot(app, "plan-back-add")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.exists, "Add a lift opened nothing")
+        field.tap(); field.typeText("Plank")
+        sleep(1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plank'")).firstMatch.tap()
+        sleep(2)
+        shot(app, "plan-back-added")
+        XCTAssertTrue(app.buttons["back-lift-4"].firstMatch.label.hasPrefix("Plank"), "the lift was not added to the card")
+        press(app.buttons["Turn the card back"].firstMatch)
+        sleep(1)
+        XCTAssertFalse(row.exists, "the card did not turn back")
+        press(app.buttons["Resume, Full body"].firstMatch)
         sleep(2)
         shot(app, "plan-resumed")
         // The session's cards are up.
@@ -108,6 +147,28 @@ final class TapCheckTests: XCTestCase {
         shot(app, "lift-held")
         XCTAssertTrue(app.buttons["Undo"].firstMatch.exists, "holding a set did not delete it")
         XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
+    }
+
+    /// A weight the plates can't make: typed on the wheel, into this set and the ones after it.
+    func testTypedWeight() throws {
+        let app = launch(["-PMScreen", "loglong"])
+        let load = app.buttons.matching(identifier: "set-load-0-0").firstMatch
+        XCTAssertTrue(load.waitForExistence(timeout: 8), "no weight on the first set")
+        press(load)
+        let type = app.buttons["Type it"].firstMatch
+        XCTAssertTrue(type.waitForExistence(timeout: 4), "no Type it on the weight wheel")
+        press(type)
+        let box = app.textFields["wheel-typed"].firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 4), "no box to type in")
+        sleep(1)
+        box.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "41.3")
+        shot(app, "weight-typed")
+        press(app.buttons["Use 41.3 kg"].firstMatch)
+        sleep(1)
+        shot(app, "weight-used")
+        for i in 0..<2 {
+            XCTAssertEqual(app.buttons.matching(identifier: "set-load-0-\(i)").firstMatch.value as? String, "41.3 kilograms", "set \(i + 1) did not take the typed weight")
+        }
     }
 
     /// The same swipe with the hold to delete switched off: tells whether the hold is what stops it.

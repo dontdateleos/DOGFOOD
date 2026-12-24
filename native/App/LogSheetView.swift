@@ -1426,7 +1426,7 @@ extension LogSheetView {
         .task {
             // -PMScreen addlift, addliftfind: Add a lift open (and something typed).
             if (FoodStore.shot ?? "").hasPrefix("addlift") { try? await Task.sleep(for: .milliseconds(600)); pick = .add; return }
-            // -PMScreen logmenu and logreps: the first lift's menu, and the reps wheel on its first set.
+            // -PMScreen logmenu and logreps: the first lift's menu, and the reps wheel on its first set (logweight, logtype: its weight's).
             if app.logMenuDemo { app.logMenuDemo = false; page = 0; try? await Task.sleep(for: .milliseconds(700)); moreOpen = 0 }
             if let d = app.logCardDemo {
                 app.logCardDemo = nil
@@ -1434,7 +1434,7 @@ extension LogSheetView {
                 if d == "logafter", var s = sheet, !s.lifts.isEmpty { for i in s.lifts[0].sets.indices { s.lifts[0].sets[i].done = true }; s.lifts[0].rir = nil; sheet = s; page = 0 }
                 else { page = sheet?.lifts.count }
             }
-            if app.logWheelDemo { app.logWheelDemo = false; try? await Task.sleep(for: .milliseconds(600)); startEdit(0, 0, "reps", 12) }
+            if app.logWheelDemo { app.logWheelDemo = false; try? await Task.sleep(for: .milliseconds(600)); MotionShots.screen == "logreps" ? startEdit(0, 0, "reps", 12) : startEdit(0, 0, "kg", 60) }
         }
         #endif
     }
@@ -1648,6 +1648,7 @@ extension LogSheetView {
             .accessibilityLabel(typeSpoken(l, si))
             .accessibilityHint("Its type, or delete it")
             cardBox(loadNumber(l, x), l.resultUnit ?? app.units.w, theme, done: x.done, spoken: "Set \(si + 1) " + (l.resultUnit == nil ? "weight" : "result"), unit: loadSpoken(l)) { free { startEdit(li, si, "kg", x.weight) } }
+                .accessibilityIdentifier("set-load-\(li)-\(si)")
             cardBox(fmt(x.reps), l.isHold ? "s" : x.reps == 1 ? "rep" : "reps", theme, done: x.done, spoken: "Set \(si + 1) " + (l.isHold ? "seconds" : "reps"), unit: l.isHold ? "seconds" : "reps") { free { startEdit(li, si, "reps", x.reps) } }
                 .accessibilityIdentifier("set-reps-\(li)-\(si)")
             Button { free { toggleSet(li, si) } } label: {

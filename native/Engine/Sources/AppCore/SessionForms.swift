@@ -697,6 +697,14 @@ public struct Wheel: Equatable {
     public func label(_ i: Int) -> String { Self.text(value(i), decimals) }
     /// Where a wheel on an empty field opens, when not the middle.
     public var opens: Double? = nil
+    /// The most a typed number may be; nil when this wheel is only turned.
+    public var typedMax: Double? = nil
+    /// A number typed instead of dialed (41.3 between the wheel's steps), as the field holds it: a
+    /// comma or a point, kept to `typedMax`'s range and two decimals. Nil when it is no such number.
+    public func typed(_ s: String) -> String? {
+        guard let top = typedMax, let v = RunLog.num(s), v.isFinite, v >= 0, v <= top else { return nil }
+        return Self.text(v, 2)
+    }
     /// Where it opens: the field's number, else `opens`, else the middle.
     public func start(_ field: String) -> Int {
         let v = Double(field.trimmingCharacters(in: .whitespaces)).flatMap { $0.isFinite ? $0 : nil }
