@@ -91,7 +91,7 @@ struct FuelView: View {
         .padding(.horizontal, gutter).padding(.top, 14).rise(4)
     }
 
-    /// One of the three: its figure at the top, and the tab's second colour rising from the foot as it fills.
+    /// One of the three: its figure at the top, and the accent rising from the foot as it fills.
     private func fillCard(_ c: FuelScreen.Card, _ theme: Theme) -> some View {
         // Nearly full, the colour is behind the words: they take its ink.
         let ink = c.fraction > 0.68 ? Tab.fuel.onPop : theme.ink
@@ -122,7 +122,7 @@ struct FuelView: View {
 
     /// A card opened in place: what is left, then what would cover it (Water: glasses to tap).
     private func opened(_ key: String, _ s: FuelScreen, _ theme: Theme) -> some View {
-        let o = s.open(key), ink = Tab.fuel.onPop
+        let o = s.open(key), ink = theme.lit.words
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(o.label.uppercased()).studio(11, 500, tracking: 0.99).accessibilityAddTraits(.isHeader)
@@ -138,7 +138,7 @@ struct FuelView: View {
         .foregroundStyle(ink)
         .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .topLeading).frame(height: Self.cardHeight, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Tab.fuel.pop).aboveLines(corner: 22))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground).aboveLines(corner: 22))
     }
 
     /// Protein or Carbs opened: two of your meals that would cover most of it, a tap logs one; Log a meal.
@@ -152,8 +152,8 @@ struct FuelView: View {
                         Text(p.meal.n).studio(15, 500).lineLimit(1)
                         Spacer(minLength: 6)
                         Text(p.grams).studio(15, 400).opacity(0.8)
-                        Circle().fill(ink).frame(width: 28, height: 28)
-                            .overlay(Text("+").studio(17, 400).foregroundStyle(Tab.fuel.pop).offset(y: -1))
+                        Circle().fill(app.theme.lit.button).frame(width: 28, height: 28)
+                            .overlay(Text("+").studio(17, 400).foregroundStyle(app.theme.lit.onButton).offset(y: -1))
                     }
                     .padding(.leading, 16).padding(.trailing, 10).frame(height: 48)
                     .background(Capsule().fill(ink.opacity(0.08)))
@@ -167,8 +167,8 @@ struct FuelView: View {
         .padding(.top, 14)
         Spacer(minLength: 0)
         Button { app.sheet = .meal } label: {
-            Text("LOG A MEAL").studio(11, 500, tracking: 1.2).foregroundStyle(Tab.fuel.pop)
-                .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(ink)).tapArea(5)
+            Text("LOG A MEAL").studio(11, 500, tracking: 1.2).foregroundStyle(app.theme.lit.onButton)
+                .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(app.theme.lit.button)).tapArea(5)
         }
         .buttonStyle(.studioPill).accessibilityLabel("Log a meal")
     }
@@ -277,9 +277,9 @@ struct FuelView: View {
 
     // MARK: week
 
-    /// The week in one sentence, on the tab's second colour, then the bars it is about and the others.
+    /// The week in one sentence, on a lit card, then the bars it is about and the others.
     @ViewBuilder private func weekPage(_ s: FuelScreen, _ theme: Theme) -> some View {
-        let say = s.weekSay, ink = Tab.fuel.onPop
+        let say = s.weekSay, ink = theme.lit.words
         VStack(alignment: .leading, spacing: 0) {
             Text("THIS WEEK").studio(11, 500, tracking: 0.99)
             Text(say.title).studio(34, 300, tracking: -1.4).lineSpacing(-2).fixedSize(horizontal: false, vertical: true).padding(.top, 12).padding(.leading, -1)
@@ -288,7 +288,7 @@ struct FuelView: View {
         .foregroundStyle(ink)
         .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Tab.fuel.pop).aboveLines(corner: 22))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground).aboveLines(corner: 22))
         .accessibilityElement(children: .combine)
         .padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16).rise(2)
         let all = s.weekBars
@@ -299,7 +299,7 @@ struct FuelView: View {
         .padding(.horizontal, gutter).padding(.top, 11).rise(3)
     }
 
-    /// A measure's seven days in a card: a bar a day (the second colour where the day reached its target),
+    /// A measure's seven days in a card: a bar a day (the accent where the day reached its target),
     /// today last; a tap on a day opens it.
     private func weekCard(_ b: FuelScreen.Bars, _ s: FuelScreen, _ theme: Theme) -> some View {
         let top = max(b.values.max() ?? 0, b.target, 1), water = b.title == "Water"

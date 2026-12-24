@@ -109,7 +109,7 @@ struct PlanCardView<Extra: View>: View {
 
     private func foot(_ ink: Color, _ ground: Color) -> some View {
         HStack {
-            if lit { CardButton(title: face.action, spoken: voice(face.action, face.title), ink: ink, ground: ground, act: act) } else { small(face.action).still() }
+            if lit { CardButton(title: face.action, spoken: voice(face.action, face.title), ink: theme.lit.button, ground: theme.lit.onButton, act: act) } else { small(face.action).still() }
             Spacer(minLength: 8)
             // On a card that turns over, what is on its back.
             small(face.foot).underline(face.flips && lit).opacity(0.7).still()

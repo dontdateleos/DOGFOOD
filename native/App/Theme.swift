@@ -1,14 +1,14 @@
 import SwiftUI
 
 /* The Studio look, from spec/tokens.json: White and Studio Black, Inter at the weights the
-   tokens give, a colour band per tab with a second colour for its buttons, black pill buttons on the paper, a 22 pt side gutter. Sizes are the
+   tokens give, a colour band per tab, black cards with one acid accent, black pill buttons, a 22 pt side gutter. Sizes are the
    current app's CSS pixels, which are points on the phone. */
 enum StudioMode: String { case white, black }
 
 struct Theme: Equatable {
     var mode: StudioMode
     /// The band this copy of the theme draws on (`on`): words are white (ink on Plan's lime and Fuel's orange)
-    /// and the buttons take the tab's second colour. Nil on the paper.
+    /// and the buttons are black. Nil on the paper.
     var ground: Color? = nil
 
     /// The same theme for what sits on a band.
@@ -28,14 +28,23 @@ struct Theme: Equatable {
     private var darkWords: Bool { tab?.darkWords ?? false }
     private var tab: Tab? { ground.flatMap { g in Tab.allCases.first { $0.band == g } } }
 
-    /// A main button: the tab's second colour on its band, ink on the paper; its words.
-    var pill: Color { tab?.pop ?? ink }
-    var pillWords: Color { tab?.onPop ?? paper }
-    /// A chart's bars on the paper. In White: ink, the current one in the tab's strongest colour (the
-    /// second colours are too light for that page). In Black: the second colour, the current one white.
+    /// A main button: black on a band, ink on the paper; its words.
+    var pill: Color { tab != nil ? Color(hex: 0x111111) : ink }
+    var pillWords: Color { tab != nil ? Color.white : paper }
+    /// A chart's bars on the paper. In White: ink, the current one in the tab's colour (the accent is
+    /// too light for that page). In Black: the accent, the current one white.
     func bar(_ tab: Tab, now: Bool = false) -> Color {
-        if mode == .white { return !now ? ink : tab == .build ? tab.pop : tab.band }
-        return now ? Color.white : tab == .build ? tab.band : tab.pop
+        if mode == .white { return !now ? ink : tab == .build ? accent(tab) : tab.band }
+        return now ? Color.white : tab.pop
+    }
+    /// The one accent, the same on every tab: the button on a lit card, how full something is, today.
+    static let acid = Color(hex: 0xC8FF00)
+    static let onAcid = Color(hex: 0x111111)
+    /// A lit card (the session you are on, Sleep, a card opened in place, a chart): black with white
+    /// words and an acid button in White; the other way round in Black, where the paper is black.
+    var lit: (ground: Color, words: Color, button: Color, onButton: Color) {
+        mode == .white ? (Color(hex: 0x111111), Color.white, Theme.acid, Theme.onAcid)
+            : (Color(hex: 0xEFEDE8), Color(hex: 0x111111), Color(hex: 0x111111), Color(hex: 0xEFEDE8))
     }
     /// --st-line: ink at 34% (stronger on a band).
     var line: Color { ink.opacity(ground != nil ? 0.6 : 0.34) }
@@ -62,18 +71,17 @@ struct Theme: Equatable {
     func card(lead: Bool) -> (ground: Color, words: Color) {
         lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
     }
-    /// Train's session cards: the one you are on is lit. `litSecond`: in Train's second colour, not black.
-    static let litSecond = true
+    /// Train's session cards: the one you are on is lit.
     func planCard(lit: Bool) -> (ground: Color, words: Color) {
-        lit && Theme.litSecond ? (Tab.train.pop, Tab.train.onPop) : card(lead: lit)
+        lit ? (self.lit.ground, self.lit.words) : card(lead: false)
     }
     /// The theme for chips drawn on such a card.
     func planCardTheme(lit: Bool) -> Theme {
         if !lit { return self }
-        return Theme(mode: Theme.litSecond || mode == .black ? .white : .black)
+        return Theme(mode: mode == .black ? .white : .black)
     }
     /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
-    /// same in both themes. White words (ink on lime and orange); the picture and the main button in the second colour.
+    /// same in both themes. White words (ink on lime and orange); the picture and the main button in the accent.
     func moment(_ tab: Tab) -> (ground: Color, words: Color, pop: Color, onPop: Color) {
         (tab.band, on(tab).ink, tab.pop, tab.onPop)
     }
@@ -84,7 +92,7 @@ enum Tab: String, CaseIterable, Identifiable {
     case train, fuel, recover, build, track
     var id: String { rawValue }
     var label: String { ["train": "Train", "fuel": "Fuel", "recover": "Recover", "build": "Plan", "track": "Progress"][rawValue]! }
-    /// The five colours: sampled from the owner's posters, each with that poster's second colour (`pop`).
+    /// The five colours, sampled from the owner's posters.
     var band: Color {
         switch self {
         case .train: return Color(hex: 0x7D17F5)
@@ -96,17 +104,10 @@ enum Tab: String, CaseIterable, Identifiable {
     }
     /// Words on the band are ink, not white.
     var darkWords: Bool { self == .build || self == .fuel }
-    /// The second colour: buttons on the band, Plan's Goal tile, the charts in Black.
-    var pop: Color {
-        switch self {
-        case .track: return Color(hex: 0x76F6CD)
-        case .fuel: return Color(hex: 0xABFA4F)
-        case .train, .recover: return Color(hex: 0xFAFE55)
-        case .build: return Color(hex: 0x102DE1)
-        }
-    }
+    /// The accent, the same on every tab (`Theme.acid`): fills, chips, the charts in Black.
+    var pop: Color { Theme.acid }
     /// Words on it.
-    var onPop: Color { self == .build ? Color.white : Color(hex: 0x111111) }
+    var onPop: Color { Theme.onAcid }
 }
 
 /// Inter at the weights the Studio look uses: 200, 300, 400 and 500.

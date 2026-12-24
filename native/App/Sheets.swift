@@ -234,7 +234,8 @@ struct MealSheetView: View {
     }
 
     private func usualCard(_ m: MealSheet, _ u: MealSheet.Meal, label: String, lead: Bool, _ theme: Theme) -> some View {
-        let ink: Color = lead ? Tab.fuel.onPop : theme.ink
+        let ink: Color = lead ? theme.lit.words : theme.ink
+        let l = theme.lit
         let k = mults[u.favKey] ?? 1
         return VStack(alignment: .leading, spacing: 0) {
             Text(label.uppercased()).studio(11, 500, tracking: 0.99)
@@ -246,9 +247,9 @@ struct MealSheetView: View {
             HStack(spacing: 6) {
                 ForEach([(0.5, "Half"), (1.0, "One"), (2.0, "Double")], id: \.0) { v, t in
                     Button { mults[u.favKey] = v } label: {
-                        Text(t).studio(13, 500).foregroundStyle(k == v ? (lead ? Tab.fuel.pop : theme.paper) : ink)
+                        Text(t).studio(13, 500).foregroundStyle(k == v ? (lead ? l.onButton : theme.paper) : ink)
                             .frame(maxWidth: .infinity).frame(height: 34)
-                            .background(Capsule().fill(k == v ? ink : .clear))
+                            .background(Capsule().fill(k == v ? (lead ? l.button : ink) : .clear))
                             .overlay(Capsule().strokeBorder(ink.opacity(k == v ? 1 : 0.7), lineWidth: 1)).contentShape(Capsule())
                     }
                     .buttonStyle(.studio)
@@ -257,15 +258,15 @@ struct MealSheetView: View {
             }
             .padding(.top, 8)
             Button { quick(m, [Self.scaled(u, k)]) } label: {
-                Text("LOG IT").studio(11, 500, tracking: 1.2).foregroundStyle(lead ? Tab.fuel.pop : theme.paper)
-                    .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(ink)).tapArea(5)
+                Text("LOG IT").studio(11, 500, tracking: 1.2).foregroundStyle(lead ? l.onButton : theme.paper)
+                    .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(lead ? l.button : ink)).tapArea(5)
             }
             .buttonStyle(.studioPill).padding(.top, 12)
             .accessibilityLabel("Log \(u.n)")
         }
         .foregroundStyle(ink)
         .padding(18).frame(width: 276, height: 292, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(lead ? Tab.fuel.pop : theme.card(lead: false).ground))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(lead ? l.ground : theme.card(lead: false).ground))
     }
 
     /// A usual meal at half or double: its name says so, its numbers follow.
@@ -298,7 +299,7 @@ struct MealSheetView: View {
     /// pick for each one it does not know; then one button for all of it. Under it, foods that match
     /// the words being typed.
     @ViewBuilder private func soFar(_ m: MealSheet, _ theme: Theme) -> some View {
-        let read = FoodLine(typed, own: m.usual), ink = Tab.fuel.onPop
+        let read = FoodLine(typed, own: m.usual), ink = theme.lit.words
         let meals = read.meals(parts: adds, sized: sized)
         let cal = meals.reduce(0) { $0 + $1.cal }, pro = meals.reduce(0) { $0 + ($1.p ?? 0) }
         ForEach(read.unknown, id: \.typed) { u in
@@ -343,15 +344,15 @@ struct MealSheetView: View {
                     soFarRow(x.n, groupedNumber(JS.round(x.cal)), ink) { adds.remove(at: i) }
                 }
                 Button { logTyped(m, read, meals) } label: {
-                    Text("LOG \(groupedNumber(JS.round(cal))) CAL").studio(11, 500, tracking: 1.2).foregroundStyle(Tab.fuel.pop)
-                        .frame(maxWidth: .infinity).frame(height: 46).background(Capsule().fill(ink))
+                    Text("LOG \(groupedNumber(JS.round(cal))) CAL").studio(11, 500, tracking: 1.2).foregroundStyle(theme.lit.onButton)
+                        .frame(maxWidth: .infinity).frame(height: 46).background(Capsule().fill(theme.lit.button))
                 }
                 .buttonStyle(.studioPill).padding(.top, 14)
                 .accessibilityLabel("Log \(groupedNumber(JS.round(cal))) calories")
             }
             .foregroundStyle(ink)
             .padding(18)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Tab.fuel.pop))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground))
             .padding(.top, 11)
         }
         // The words after the last comma, looked up as you type: your own meals first, then the list.
@@ -676,7 +677,7 @@ struct TargetsSheetView: View {
     @State private var editing: String? = nil
 
     var body: some View {
-        let theme = app.theme, ink = Tab.fuel.onPop
+        let theme = app.theme, ink = theme.lit.words
         let s = TargetsSheet(day: app.day, records: app.records, content: app.content)
         let ownCal = !(cal ?? s.cal).isEmpty, ownPro = !(pro ?? s.protein).isEmpty, ownWat = !(wat ?? s.water).isEmpty
         VStack(alignment: .leading, spacing: 0) {
@@ -684,7 +685,7 @@ struct TargetsSheetView: View {
                 ForEach(TargetsSheet.goals, id: \.key) { g in goalPill(g.key, g.label, on: g.key == s.goal, theme) }
             }
             .padding(.top, 16)
-            // Calories, on the tab's second colour: worked out for you unless you set your own.
+            // Calories, on a lit card: worked out for you unless you set your own.
             Button { open("cal") } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
@@ -697,7 +698,7 @@ struct TargetsSheetView: View {
                 }
                 .foregroundStyle(ink)
                 .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Tab.fuel.pop))
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.studio).padding(.top, 11)

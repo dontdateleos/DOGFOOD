@@ -677,7 +677,7 @@ private struct CardioPageView: View {
                     .frame(height: 100, alignment: .bottom)
                     // The healthy minimum, across the bars.
                     .overlay(alignment: .bottom) {
-                        Dashes().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])).frame(height: 1)
+                        Dashes().stroke(theme.lit.words, style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])).frame(height: 1)
                             .offset(y: -CGFloat(Cardio.weekAim / top) * 100)
                     }
                 }

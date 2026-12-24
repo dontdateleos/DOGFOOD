@@ -53,7 +53,7 @@ struct PlanCardBack<Extra: View>: View {
                     .onChange(of: open) { if let i = open { show(i, scroll) } }
                 }
                 HStack {
-                    CardButton(title: face.action, spoken: voice(face.action, face.title), ink: c.words, ground: c.ground, act: act)
+                    CardButton(title: face.action, spoken: voice(face.action, face.title), ink: lit ? theme.lit.button : c.words, ground: lit ? theme.lit.onButton : c.ground, act: act)
                     Spacer(minLength: 8)
                     if !face.backNote.isEmpty { Text(face.backNote.uppercased()).studio(11, 500, tracking: 0.6).opacity(0.72) }
                     if face.edits { word("Add a lift", underline: true) { app.trainSheet = .cardAdd } }

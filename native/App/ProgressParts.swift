@@ -2,7 +2,7 @@ import SwiftUI
 import AppCore
 
 /* What Progress's pages share: the white card a chart sits in, and the list row (a measure, a lift or a
-   machine; its line; how far it moved, in the tab's second colour when that is for the better). */
+   machine; its line; how far it moved, in the accent when that is for the better). */
 
 /// A tile on the paper: white, or the dark tile in Black.
 struct TileGround: ViewModifier {
@@ -13,7 +13,7 @@ struct TileGround: ViewModifier {
     }
 }
 
-/// A chart in its card: its name (and what a line across it is), the bars, and the days it runs from and to.
+/// A chart in its card, which is lit (black, the bars white and the current one in the accent): its name (and what a line across it is), the bars, and the days it runs from and to.
 struct ChartCard<Bars: View>: View {
     let theme: Theme
     let title: String
@@ -27,19 +27,19 @@ struct ChartCard<Bars: View>: View {
             HStack {
                 Text(title.uppercased()).studio(11, 500, tracking: 0.99)
                 Spacer(minLength: 8)
-                if let note { Text(note.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim) }
+                if let note { Text(note.uppercased()).studio(11, 500, tracking: 0.99).opacity(0.7) }
             }
             bars().padding(.top, 18)
             HStack {
-                Text(from).studio(11, 500).foregroundStyle(theme.dim)
+                Text(from).studio(11, 500).opacity(0.7)
                 Spacer(minLength: 8)
                 Text(to).studio(11, 500)
             }
             .padding(.top, 9)
         }
-        .foregroundStyle(theme.ink)
+        .foregroundStyle(theme.lit.words)
         .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 14)
-        .modifier(TileGround(theme: theme))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground).aboveLines(corner: 22))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
@@ -50,7 +50,7 @@ struct ChartBar: View {
     let theme: Theme
     let now: Bool
     var corner: CGFloat = 3
-    var body: some View { RoundedRectangle(cornerRadius: corner, style: .continuous).fill(theme.bar(.track, now: now)) }
+    var body: some View { RoundedRectangle(cornerRadius: corner, style: .continuous).fill(now ? (theme.mode == .white ? Theme.acid : Tab.track.band) : theme.lit.words) }
 }
 
 struct ProgressRow: View {

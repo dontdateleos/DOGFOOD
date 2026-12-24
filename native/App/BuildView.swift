@@ -202,8 +202,8 @@ struct BuildView: View {
     }
 
     private func tile(_ t: PlanTiles.Tile, _ theme: Theme) -> some View {
-        let fg: Color = t.dark ? Tab.build.onPop : theme.ink
-        let bg: Color = t.dark ? Tab.build.pop : tileFill(theme)
+        let fg: Color = t.dark ? theme.lit.words : theme.ink
+        let bg: Color = t.dark ? theme.lit.ground : tileFill(theme)
         return Button { openTile(t.key) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t.label.uppercased()).kicker().opacity(theme.labelOpacity)
