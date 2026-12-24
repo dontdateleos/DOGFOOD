@@ -96,7 +96,7 @@ struct RecoverView: View {
             VStack(spacing: 9) {
                 ForEach(Array(bars.enumerated()), id: \.offset) { i, b in
                     HStack(spacing: 10) {
-                        Text(b.label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.75).frame(width: 108, alignment: .leading)
+                        Text(b.label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.8).frame(width: 150, alignment: .leading)
                         GeometryReader { g in
                             RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme.ink.opacity(i == 0 ? 1 : 0.5))
                                 .frame(width: max(10, g.size.width * b.share))
@@ -189,7 +189,7 @@ struct RecoverView: View {
                     Text((c?.note ?? "").uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Text(c?.score ?? "Not logged").studio(c == nil ? 34 : 46, 300, tracking: -2).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8).padding(.leading, -2)
-                Spacer(minLength: 8)
+                if n != nil || c == nil { Spacer(minLength: 8) }
                 if let n {
                     night(n, l.words)
                     HStack {
@@ -205,7 +205,8 @@ struct RecoverView: View {
             }
             .foregroundStyle(l.words)
             .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, alignment: .topLeading).frame(height: Self.cardHeight, alignment: .top)
+            // Without the night's times there is no bar to draw: the card is only as tall as its words.
+            .frame(maxWidth: .infinity, alignment: .topLeading).frame(height: n == nil && c != nil ? nil : Self.cardHeight, alignment: .top)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
             .contentShape(Rectangle())
         }

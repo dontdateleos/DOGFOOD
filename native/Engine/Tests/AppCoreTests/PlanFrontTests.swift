@@ -27,6 +27,8 @@ final class PlanFrontTests: XCTestCase {
             XCTAssertFalse(o.lines.contains { $0.hasSuffix("..") })
         }
         XCTAssertEqual(PlanTiles.level("L3/5", " / "), "3 / 5")
+        XCTAssertEqual(PlanTiles.goalParts("Back Squat 120 kg").figure, "120 kg"); XCTAssertEqual(PlanTiles.goalParts("Back Squat 120 kg").of, "Back Squat")
+        XCTAssertNil(PlanTiles.goalParts("Muscle").of); XCTAssertEqual(PlanTiles.goalParts("10 km in 60:00").figure, "10 km in 60:00")
         XCTAssertEqual(PlanTiles.level("Not started", " of "), "Not started")
     }
 }

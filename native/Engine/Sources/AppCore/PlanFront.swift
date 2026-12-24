@@ -51,6 +51,13 @@ extension PlanTiles {
         l.contains("/") ? (l.hasPrefix("L") ? String(l.dropFirst()) : l).replacingOccurrences(of: "/", with: sep) : l
     }
 
+    /// A goal's title as a figure and what it is of: "Back Squat 120 kg" is "120 kg" of "Back Squat".
+    static func goalParts(_ title: String) -> (figure: String, of: String?) {
+        guard let i = title.firstIndex(where: \.isNumber), i > title.startIndex else { return (title, nil) }
+        let lead = title[..<i].trimmingCharacters(in: .whitespaces)
+        return lead.isEmpty ? (title, nil) : (String(title[i...]), lead)
+    }
+
     /// Goal, Skill and Weight: one figure each.
     public static func smalls(board b: PlanBoard, tiles t: PlanTiles) -> [Small] {
         let g = b.goals.first
@@ -63,7 +70,10 @@ extension PlanTiles {
         let w = t.tiles.first { $0.key == .weight }
         let ws = (w?.sub ?? "").components(separatedBy: " \u{00B7} ")
         return [
-            Small(key: "goal", label: "Goal", figure: g?.title ?? "None", of: goalOf, spoken: "Goal, " + (g.map { "\($0.title), \(goalOf)" } ?? "none yet")),
+            // "Back Squat 120 kg": the target is the figure, the lift the line under it.
+            Small(key: "goal", label: "Goal", figure: g.map { goalParts($0.title).figure } ?? "None",
+                  of: g.flatMap { x in goalParts(x.title).of.map { $0 + (x.reached || x.finish != nil ? ", reached" : "") } } ?? goalOf,
+                  spoken: "Goal, " + (g.map { "\($0.title), \(goalOf)" } ?? "none yet")),
             Small(key: "skill", label: "Skill", figure: k.map { level($0.level, " / ") } ?? "Pick", of: k?.label ?? "A skill to work on",
                   spoken: "Skill, " + (k.map { "\($0.label), level \(level($0.level, " of "))" } ?? "none yet")),
             Small(key: "weight", label: "Weight", figure: w?.value ?? "\u{2014}", of: ws.count > 1 ? "\(ws[0]), \(ws[1].replacingOccurrences(of: " in 30 days", with: ""))" : (w?.sub ?? ""),
