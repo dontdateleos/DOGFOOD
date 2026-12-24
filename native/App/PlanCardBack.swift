@@ -1,7 +1,8 @@
 import SwiftUI
 import AppCore
 
-/* The back of Today's card: what is in the session, each with its sets, reps and today's weight.
+/* The back of a session card: what is in it, each with its sets, reps and today's weight; or, once it is
+   done, what you logged and how it compares with the last time (its row opens How to).
    A lift's row opens to where its weight came from, Swap, its number of sets, How to and Remove
    (AppCore CardEdit). A tap anywhere else turns the card back. */
 struct PlanCardBack<Extra: View>: View {
@@ -54,6 +55,7 @@ struct PlanCardBack<Extra: View>: View {
                 HStack {
                     CardButton(title: face.action, spoken: voice(face.action, face.title), ink: c.words, ground: c.ground, act: act)
                     Spacer(minLength: 8)
+                    if !face.backNote.isEmpty { Text(face.backNote.uppercased()).studio(11, 500, tracking: 0.6).opacity(0.72) }
                     if face.edits { word("Add a lift", underline: true) { app.trainSheet = .cardAdd } }
                 }
                 .frame(height: 34).padding(.top, 10)
@@ -111,15 +113,15 @@ struct PlanCardBack<Extra: View>: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(l.name).studio(14, 500).lineLimit(1).truncationMode(.tail)
-                    Text(said(l)).studio(12, 500).opacity(0.72).lineLimit(1)
+                    Text(said(l)).studio(12, 500).opacity(0.72).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
-                Text(face.edits ? (on ? "CLOSE" : "EDIT") : "HOW TO").studio(11, 500, tracking: 0.6).opacity(0.72).fixedSize()
+                Text(face.edits ? (on ? "CLOSE" : "EDIT") : l.vs?.uppercased() ?? "HOW TO").studio(11, 500, tracking: 0.6).opacity(0.72).fixedSize()
             }
             .frame(height: 48).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
-        .accessibilityLabel(voice(l.name, said(l)))
+        .accessibilityLabel(voice(l.name, said(l), l.vs))
         .accessibilityHint(!face.edits ? "Opens how to do it" : on ? "Closes it" : "Swap it, change its sets or take it out")
         .accessibilityIdentifier("back-lift-\(i)")
         if on {

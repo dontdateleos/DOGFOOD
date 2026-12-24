@@ -51,7 +51,7 @@ struct DaySeg: View {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
                         .foregroundStyle(on ? theme.paper : theme.ink)
                         .frame(width: w == "Week" ? 51 : 57, height: 20)
-                        .background(Capsule().fill(on ? edge : .clear))
+                        .background { if on { Capsule().fill(edge).aboveLines() } }
                         // A 44 pt tall target round the 20 pt pill.
                         .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                 }

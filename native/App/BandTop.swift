@@ -98,17 +98,32 @@ struct BandHero<Actions: View>: View {
 
     @ViewBuilder private var number: some View {
         if logo {
-            UptempoLogo().padding(.leading, -1).padding(.bottom, 14)
+            UptempoLogo().aboveLines(words: .logo).padding(.leading, -1).padding(.bottom, 14)
         } else if words {
-            Text(figure).studio(64, 300, tracking: -2.6).lineLimit(1).minimumScaleFactor(0.5).padding(.leading, -3)
+            BandTitle(text: figure).aboveLines(words: .title(figure)).padding(.leading, -3)
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                CountUp(text: figure) { Text($0).studio(80, 300, tracking: -5).lineLimit(1).fixedSize() }
-                if let b = beside { Text(b).studio(34, 300, tracking: -1.2).lineLimit(1).minimumScaleFactor(0.6).opacity(0.85) }
-            }
-            .padding(.leading, -4)
+            BandFigure(figure: figure, beside: beside).aboveLines(words: .figure(figure, beside: beside)).padding(.leading, -4)
         }
     }
+}
+
+/// The figure and what goes beside it; `still`: without the count up.
+struct BandFigure: View {
+    let figure: String
+    let beside: String?
+    var still = false
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            if still { number(figure) } else { CountUp(text: figure) { number($0) } }
+            if let b = beside { Text(b).studio(34, 300, tracking: -1.2).lineLimit(1).minimumScaleFactor(0.6).opacity(still ? 1 : 0.85) }
+        }
+    }
+    private func number(_ s: String) -> some View { Text(s).studio(80, 300, tracking: -5).lineLimit(1).fixedSize() }
+}
+/// A session's name in the figure's place.
+struct BandTitle: View {
+    let text: String
+    var body: some View { Text(text).studio(64, 300, tracking: -2.6).lineLimit(1).minimumScaleFactor(0.5) }
 }
 
 /// "12 / 100" as the number and what goes beside it; other figures whole.

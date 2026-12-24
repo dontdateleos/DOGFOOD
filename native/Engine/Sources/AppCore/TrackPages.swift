@@ -484,19 +484,7 @@ public struct WorkoutPage: Equatable {
         heading = ty == "strength" ? "Lifts \u{00B7} vs last time" : ty == "run" ? "Run" : ty == "cardio" ? "Session" : "Stretches"
         switch ty {
         case "strength":
-            rows = exs.map { e in
-                let rps = e.numbers("repsPerSet") ?? []
-                let rp = !rps.isEmpty ? (rps.allSatisfy { $0 == rps[0] } ? JS.str(rps[0]) : rps.map(JS.str).joined(separator: ", ")) : (e["reps"]?.lenientString ?? "")
-                let sets = JS.str(e.number("sets") ?? 0)
-                // A jump or a throw: what it measured. A hold: seconds.
-                if let unit = e.string("resultUnit"), !unit.isEmpty, unit != "kg" {
-                    let got = e.number("result").flatMap { $0 > 0 ? "best \(JS.str($0)) \(unit)" : nil }
-                    return Row(name: e.string("name") ?? "", detail: ["\(sets) \u{00D7} \(rp)", Self.load(e, u), got].compactMap { $0 }.joined(separator: " \u{00B7} "), vs: Self.vsResult(e, sn, all, unit))
-                }
-                let hold = content.map { LogSheet.kind(e.string("name") ?? "", e, content: $0).isHold } ?? (e.bool("timedHold") == true)
-                return Row(name: e.string("name") ?? "", detail: "\(sets) \u{00D7} \(rp)" + (hold ? " s" : "") + (Self.load(e, u).map { " \u{00B7} " + $0 } ?? ""),
-                           vs: u.text(Self.vsLast(e, sn, all)))
-            }
+            rows = Self.lifts(sn, all, u, content)
         case "run":
             rows = sn.string("plan").flatMap { $0.isEmpty ? nil : [Row(name: "Planned", detail: u.text($0))] } ?? []
         case "cardio":
@@ -514,6 +502,23 @@ public struct WorkoutPage: Equatable {
             }
         }
         notes = sn.string("notes").flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// A logged session's lifts: "4 × 5 · 100 kg", and each against the session before (`all`: every one logged).
+    static func lifts(_ sn: JSONObject, _ all: [JSONObject], _ u: Units, _ content: EngineContent?) -> [Row] {
+        return (sn.objects("exercises") ?? []).map { e in
+            let rps = e.numbers("repsPerSet") ?? []
+            let rp = !rps.isEmpty ? (rps.allSatisfy { $0 == rps[0] } ? JS.str(rps[0]) : rps.map(JS.str).joined(separator: ", ")) : (e["reps"]?.lenientString ?? "")
+            let sets = JS.str(e.number("sets") ?? 0)
+            // A jump or a throw: what it measured. A hold: seconds.
+            if let unit = e.string("resultUnit"), !unit.isEmpty, unit != "kg" {
+                let got = e.number("result").flatMap { $0 > 0 ? "best \(JS.str($0)) \(unit)" : nil }
+                return Row(name: e.string("name") ?? "", detail: ["\(sets) \u{00D7} \(rp)", Self.load(e, u), got].compactMap { $0 }.joined(separator: " \u{00B7} "), vs: Self.vsResult(e, sn, all, unit))
+            }
+            let hold = content.map { LogSheet.kind(e.string("name") ?? "", e, content: $0).isHold } ?? (e.bool("timedHold") == true)
+            return Row(name: e.string("name") ?? "", detail: "\(sets) \u{00D7} \(rp)" + (hold ? " s" : "") + (Self.load(e, u).map { " \u{00B7} " + $0 } ?? ""),
+                       vs: u.text(Self.vsLast(e, sn, all)))
+        }
     }
 
     /// The weight on the bar: "60 kg", or each set's when they differ. Nil for bodyweight alone.

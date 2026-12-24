@@ -34,12 +34,13 @@ extension TrainWeek {
             return rows.filter { !$0.name.isEmpty }.map { .init(name: $0.name, dose: $0.dose) }
         }
         /// A logged session's lines: what was done.
-        static func lines(logged sn: JSONObject, minutes: Double, _ u: Units) -> [TodayCard.Line] {
+        /// `all`: every session logged, for each lift against its last time.
+        static func lines(logged sn: JSONObject, minutes: Double, _ u: Units, all: [JSONObject], content: EngineContent) -> [TodayCard.Line] {
             if let ex = sn.objects("exercises"), !ex.isEmpty {
-                return ex.compactMap { e in
-                    guard let n = e.string("name"), !n.isEmpty else { return nil }
-                    let sets = e.number("sets") ?? 0, reps = e.number("reps") ?? 0
-                    return .init(name: n, dose: sets > 0 && reps > 0 ? "\(JS.str(sets)) \u{00D7} \(JS.str(reps))" : "")
+                return WorkoutPage.lifts(sn, all, u, content).filter { !$0.name.isEmpty }.map { r in
+                    var l = TodayCard.Line(name: r.name, dose: r.detail)
+                    l.vs = r.vs.map { $0 == "same as last time" ? "Same" : $0 == "first time" ? "First time" : $0 }
+                    return l
                 }
             }
             if sn.string("type") == "mobility" { return TrainScreen.stretchRows(sn).map { .init(name: $0.name, dose: $0.dose) } }
@@ -47,6 +48,10 @@ extension TrainWeek {
             if let km = sn.number("distanceKm"), km > 0 { out.append(.init(name: "Distance", dose: u.text("\(JS.str(km)) km"))) }
             if minutes > 0 { out.append(.init(name: "Time", dose: "\(JS.str(JS.round(minutes))) min")) }
             if sn.string("type") == "run", let p = u.pace(km: sn.number("distanceKm"), minutes: minutes) { out.append(.init(name: "Pace", dose: p)) }
+            if sn.string("type") == "cardio" {
+                if let word = CardioKind.of(sn.string("machine")).level, let lv = sn.number("level"), lv > 0 { out.append(.init(name: word, dose: JS.str(lv))) }
+                if let k = sn.number("kcal"), k > 0 { out.append(.init(name: "Calories", dose: "\(JS.str(JS.round(k))) kcal")) }
+            }
             return out
         }
 
@@ -54,6 +59,7 @@ extension TrainWeek {
             let u = Units(records), t = day.today
             let week = WeekCount(dates, today: t, records: records)
             var out: [Session] = []
+            let all = TrackSessions.all(records).map(\.sn)
             for (i, d) in dates.enumerated() {
                 let name = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][i % 7]
                 for sn in week.logged(on: d) {
@@ -63,7 +69,7 @@ extension TrainWeek {
                     if let km = sn.number("distanceKm"), km > 0 { right = u.text("\(JS.str(km)) km") }
                     else if n > 0 { right = "\(n) lift\(n == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: w.type, title: w.name, left: m > 0 ? "\(JS.str(JS.round(m))) min" : "", right: right,
-                                       state: .done, timestamp: w.timestamp, slot: nil, lines: lines(logged: sn, minutes: m, u)))
+                                       state: .done, timestamp: w.timestamp, slot: nil, lines: lines(logged: sn, minutes: m, u, all: all, content: content)))
                 }
                 for p in week.watched(on: d) {
                     out.append(Session(date: d, day: name, kind: p.kind, title: SessionPlan.title(p.block), left: "", right: "", state: .done, timestamp: nil, slot: p.slot, lines: lines(planned: p.block, u)))

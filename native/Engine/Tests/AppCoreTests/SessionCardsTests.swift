@@ -25,6 +25,25 @@ final class SessionCardsTests: XCTestCase {
         XCTAssertFalse(w.cards[3].lines.isEmpty)
     }
 
+    /// A done card's back: the sets, reps and weights logged, against the last time.
+    func testADoneCardSaysWhatYouDid() {
+        func lift(_ n: String, _ reps: [Double], _ kg: Double) -> JSONValue {
+            .object(JSONObject([("name", .string(n)), ("sets", .number(JSONNumber(Double(reps.count)))), ("reps", .number(JSONNumber(reps[0]))),
+                                ("repsPerSet", .array(reps.map { .number(JSONNumber($0)) })), ("weight", .number(JSONNumber(kg)))]))
+        }
+        func session(_ d: String, _ ts: Double, _ ex: [JSONValue]) -> (String, JSONValue) {
+            ("training:\(d):\(JS.str(ts))", .object(JSONObject([("date", .string(d)), ("type", .string("strength")), ("timestamp", .string(JS.str(ts))), ("exercises", .array(ex))])))
+        }
+        let t = Self.day.today, mon = Day.weekStart(t)
+        let recs = RecordBag([session(Day.shift(mon, -7), 1000, [lift("Back Squat", [5, 5, 5], 100), lift("Bench Press", [8, 8, 8], 60)]),
+                              session(mon, 2000, [lift("Back Squat", [5, 5, 5], 102.5), lift("Bench Press", [8, 8, 8], 60), lift("Pull-up", [8, 7, 6], 0)])])
+        let c = TrainWeek(day: Self.day, records: recs, content: Self.content).cards.first
+        XCTAssertEqual(c?.state, .done)
+        XCTAssertEqual(c?.lines.map(\.name), ["Back Squat", "Bench Press", "Pull-up"])
+        XCTAssertEqual(c?.lines.map { Units.metric.dose($0.dose) }, ["3 \u{00D7} 5 \u{00B7} 102.5 kg", "3 \u{00D7} 8 \u{00B7} 60 kg", "3 \u{00D7} 8, 7, 6"])
+        XCTAssertEqual(c?.lines.map(\.vs), ["+2.5 kg", "Same", "First time"])
+    }
+
     func testAnEmptyWeekHasNoCards() {
         let w = TrainWeek(day: Self.day, records: RecordBag([]), content: Self.content)
         XCTAssertEqual(w.cards, [])

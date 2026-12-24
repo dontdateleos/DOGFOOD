@@ -13,6 +13,8 @@ public struct TodayCard: Equatable {
         public var done = 0
         /// How many there are (0: the plan does not say).
         public var sets = 0
+        /// A logged lift against the last time: "+2.5 kg", "First time", "Same".
+        public var vs: String? = nil
         public init(name: String, dose: String, weight: String? = nil, why: String? = nil, done: Int = 0, sets: Int = 0) { self.name = name; self.dose = dose; self.weight = weight; self.why = why; self.done = done; self.sets = sets }
     }
     /// "strength", "run" (all cardio) or "mobility".

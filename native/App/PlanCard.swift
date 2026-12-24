@@ -2,8 +2,8 @@ import SwiftUI
 import AppCore
 
 /* The session card Train shares between Today (Strength, Cardio, Mobility) and Week (the week's
-   sessions): the session's name over the owner's contour lines, and its button. A tap on Today's
-   turns it over to what is in it (PlanCardBack.swift); on Week it opens the list in place.
+   sessions): the session's name over the owner's contour lines, and its button. A tap
+   turns it over to what is in it, or to what you did (PlanCardBack.swift).
    The card you are on is lit; the rest are plain tiles. */
 struct PlanCardFace: Equatable, Identifiable {
     var id: String
@@ -17,16 +17,14 @@ struct PlanCardFace: Equatable, Identifiable {
     var action: String, foot: String
     /// A lift's name opens How to.
     var lifts = false
-    /// Week's: the name alone until it is tapped, then its list; what it does is a button of its own.
-    var folds = false
-    /// Today's: the name on the front, what is in it on the back.
+    /// The name on the front, what is in it on the back.
     var flips = false
     /// The lifts can be changed on the back.
     var edits = false
+    /// Across from the button on the back, when the lifts can't be changed ("As planned").
+    var backNote = ""
     var spoken: String, hint: String
 
-    /// As many lines as the card holds; past that they scroll in it.
-    static let room = 4
     static let size = CGSize(width: 300, height: 324)
 }
 
@@ -35,7 +33,7 @@ struct PlanCardView<Extra: View>: View {
     let face: PlanCardFace
     let theme: Theme
     let lit: Bool
-    /// A folding card with its list out, or a flipping one on its back.
+    /// On its back.
     var out = false
     let tap: () -> Void
     /// The card's button: starts, opens or changes the session.
@@ -43,9 +41,8 @@ struct PlanCardView<Extra: View>: View {
     /// In the empty card, under its line (Cardio's machines).
     @ViewBuilder let extra: () -> Extra
 
-    private var shut: Bool { face.flips || (face.folds && !out) }
     /// Stronger where no words lie over them.
-    private var lines: Double { lit ? (shut ? 0.32 : 0.18) : (shut ? 0.14 : 0.08) }
+    private var lines: Double { lit ? (face.flips ? 0.32 : 0.18) : (face.flips ? 0.14 : 0.08) }
     private var contours: Bool { app.records.string("studio:contours") != "off" }
 
     var body: some View {
@@ -74,7 +71,7 @@ struct PlanCardView<Extra: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .accessibilityLabel(out && face.folds ? voice(face.spoken, listed) : face.spoken)
+            .accessibilityLabel(face.spoken)
             .accessibilityHint(face.hint)
             .accessibilityAddTraits(lit ? .isSelected : [])
             .accessibilityIdentifier("card-\(face.id)")
@@ -93,45 +90,21 @@ struct PlanCardView<Extra: View>: View {
                 small(face.right)
             }
             .still()
-            if shut {
+            if face.flips {
                 Text(face.title).studio(52, 300, tracking: -2.6).lineLimit(3).minimumScaleFactor(0.5).lineSpacing(-6)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 14).padding(.leading, -2).still()
             } else {
                 Text(face.title).studio(38, 300, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.55)
                     .frame(height: 46, alignment: .leading).padding(.top, 8).padding(.bottom, 10).padding(.leading, -2).still()
-                list(ink)
-            }
-            Spacer(minLength: 0)
-            // An open week card has no room for them over its button; its count says it.
-            if face.setsTotal > 0, shut || !face.folds { ticks(ink).padding(.bottom, 14).still() }
-            foot(ink, ground)
-        }
-        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
-    }
-
-    /// What VoiceOver reads of the list.
-    private var listed: String { face.lines.map { voice($0.name, $0.dose) }.joined(separator: ", ") }
-
-    @ViewBuilder private func list(_ ink: Color) -> some View {
-            if face.lines.isEmpty {
                 line(ink)
                 if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 10).still() }
                 extra().padding(.top, 10)
-            } else if face.folds, face.lines.count > PlanCardFace.room {
-                // Nothing lists the rest under a week's card: they scroll in it.
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) { rows(face.lines, ink) }
-                        .contentShape(Rectangle()).onTapGesture(perform: tap).fadeContent()
-                }
-                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fadesMore().padding(.bottom, 10)
-            } else { rows(Array(face.lines.prefix(PlanCardFace.room)), ink) }
-    }
-
-    private func rows(_ ls: [TodayCard.Line], _ ink: Color) -> some View {
-        ForEach(Array(ls.enumerated()), id: \.offset) { _, l in
-            line(ink)
-            row(l)
+            }
+            Spacer(minLength: 0)
+            if face.setsTotal > 0 { ticks(ink).padding(.bottom, 14).still() }
+            foot(ink, ground)
         }
+        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
     }
 
     private func foot(_ ink: Color, _ ground: Color) -> some View {
@@ -147,21 +120,6 @@ struct PlanCardView<Extra: View>: View {
     private func small(_ s: String) -> some View { Text(s.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1) }
 
     private func line(_ ink: Color) -> some View { Rectangle().fill(ink.opacity(0.25)).frame(height: 1).still() }
-
-    private func row(_ l: TodayCard.Line) -> some View {
-        HStack(spacing: 10) {
-            // Only the lit card's names open anything: a tap on another card brings it in.
-            if face.lifts && lit {
-                Button { app.sheet = .howTo(l.name) } label: { name(l).frame(height: 40).contentShape(Rectangle()) }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel(voice(l.name, l.dose, l.weight)).accessibilityHint("Opens how to do it")
-            } else { name(l).still() }
-            Spacer(minLength: 4)
-            Text(app.units.dose(l.dose)).studio(14, 500).opacity(0.72).fixedSize().still()
-        }
-        .frame(height: 40)
-    }
-    private func name(_ l: TodayCard.Line) -> some View { Text(l.name).studio(14, 500).lineLimit(1).truncationMode(.tail) }
 
     /// A tick a set, solid once done.
     private func ticks(_ ink: Color) -> some View {
@@ -269,7 +227,7 @@ struct PlanCards<Extra: View>: View {
     let open: (String) -> Void
     @ViewBuilder let extra: (String) -> Extra
 
-    /// The card with its list out or on its back (-PMScreen weekopen, trainback, trainwhy: the one it opens on).
+    /// The card on its back (-PMScreen weekopen, trainback, trainwhy: the one it opens on; weekdone: the week's first).
     @State private var out: String?
     private var lit: String? { at ?? first }
 
@@ -298,19 +256,20 @@ struct PlanCards<Extra: View>: View {
         .dynamicTypeSize(.large)
         // Set once the cards are there: a place given before they are laid out is not scrolled to.
         .onAppear {
-            if at == nil { at = first }
+            if at == nil { at = MotionShots.screen == "weekdone" ? faces.first?.id : first }
+            if MotionShots.screen == "weekdone" { out = faces.first?.id }
             if ["weekopen", "trainback", "trainbackmore", "trainbackend", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
         }
         .onChange(of: at) { if at != out { out = nil } }
     }
 
-    /// The card you are on shows what is in it and hides it again (with nothing in it, it opens);
+    /// The card you are on turns over and back (with nothing in it, it opens);
     /// another one comes in first.
     private func tapped(_ f: PlanCardFace) {
         let id = f.id
-        if id == lit, f.folds || f.flips, !f.lines.isEmpty {
+        if id == lit, f.flips {
             Haptics.play(.tap)
-            withAnimation(reduce ? nil : .easeInOut(duration: f.flips ? 0.45 : 0.25)) { out = out == id ? nil : id }
+            withAnimation(reduce ? nil : .easeInOut(duration: 0.45)) { out = out == id ? nil : id }
         } else if id == lit { open(id) } else { withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { at = id } }
     }
 }
