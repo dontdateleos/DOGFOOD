@@ -734,19 +734,30 @@ public struct LiftPage: Equatable {
 // MARK: - Every logged lift
 
 public struct LiftIndex {
-    public struct Row: Equatable { public var key: String, name: String; public var sessions: Int; public var sub: String { "\(sessions) session\(sessions == 1 ? "" : "s")" } }
+    public struct Row: Equatable {
+        public var key: String, name: String; public var sessions: Int
+        /// The heaviest it has gone, in your unit ("107.5 kg"); nil when no weight was logged.
+        public var best: String? = nil
+        /// That best against what it was four weeks ago: "+5 kg", "Same", or "New" for a lift started since.
+        public var delta: TrackScreen.Delta? = nil
+        /// The heaviest set of each of its last twelve sessions.
+        public var spark: [Double] = []
+        public var sub: String { (best.map { $0 + " \u{00B7} " } ?? "") + "\(sessions) session\(sessions == 1 ? "" : "s")" }
+    }
     public let rows: [Row]
     let hay: [String: String]
     public static let max = 12
 
     /// buildExerciseIndex: each lift logged, by how many sessions it is in, then by name.
-    public init(records: RecordBag, content: EngineContent) {
-        var by: [String: (name: String, n: Int, last: String)] = [:], order: [String] = []
+    public init(records: RecordBag, content: EngineContent, today: String) {
+        var by: [String: (name: String, n: Int, last: String)] = [:], order: [String] = [], tops: [String: [String: Double]] = [:]
         for sn in TrackSessions.all(records).map(\.sn) {
             let d = sn.string("date") ?? ""
             var counted = Set<String>()     // twice in one session is one session
             for ex in sn.objects("exercises") ?? [] {
                 let k = TrackSessions.liftKey(ex.string("name"))
+                // Sets saved as planned with nothing typed say nothing about how heavy it went.
+                if !k.isEmpty, d <= today, ex.bool("repsPrefilled") != true, let w = Self.heaviest(ex) { tops[k, default: [:]][d] = Swift.max(tops[k]?[d] ?? 0, w) }
                 guard !k.isEmpty, counted.insert(k).inserted else { continue }
                 if by[k] == nil { order.append(k); by[k] = (ex.string("name")!, 0, "") }
                 by[k]!.n += 1
@@ -755,11 +766,28 @@ public struct LiftIndex {
         }
         var alias: [String: String] = [:]
         for x in content.library.byId.values where !x.name.isEmpty { alias[TrackSessions.liftKey(x.name)] = x.aliases.joined(separator: " ") }
-        rows = order.map { Row(key: $0, name: by[$0]!.name, sessions: by[$0]!.n) }
+        let u = Units(records), ago = Day.shift(today, -28)
+        rows = order.map { k in
+            var r = Row(key: k, name: by[k]!.name, sessions: by[k]!.n)
+            let days = (tops[k] ?? [:]).sorted { $0.key < $1.key }
+            guard let best = days.map(\.value).max() else { return r }
+            r.best = u.text("\(JS.str(best)) kg")
+            if let was = days.filter({ $0.key <= ago }).map(\.value).max() {
+                r.delta = TrackScreen.moved(best - was, u.text("\(JS.str(JS.round((best - was) * 100) / 100)) kg"), good: true)
+            } else { r.delta = TrackScreen.Delta(text: "New", good: false) }
+            if days.count > 1 { r.spark = days.suffix(12).map(\.value) }
+            return r
+        }
             .sorted { $0.sessions != $1.sessions ? $0.sessions > $1.sessions : $0.name.localizedCompare($1.name) == .orderedAscending }
         var h: [String: String] = [:]
         for r in rows { h[r.key] = (r.key + " " + (alias[r.key] ?? "")).lowercased() }
         hay = h
+    }
+
+    /// The heaviest set done (a set of no reps is not one).
+    static func heaviest(_ ex: JSONObject) -> Double? {
+        let ws = TrackSessions.weights(ex), rs = TrackSessions.reps(ex)
+        return ws.enumerated().filter { $0.element > 0 && ($0.offset < rs.count ? rs[$0.offset] : rs[0]) > 0 }.map(\.element).max()
     }
 
     /// renderExerciseSearch: names that start with what you typed first, then a word in the name,

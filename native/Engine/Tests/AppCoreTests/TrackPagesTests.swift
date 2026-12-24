@@ -125,9 +125,9 @@ final class TrackPagesTests: XCTestCase {
     }
 
     func testLiftsAndBlocks() {
-        let ix = LiftIndex(records: Self.records, content: Self.content)
+        let ix = LiftIndex(records: Self.records, content: Self.content, today: Self.day.today)
         XCTAssertEqual(ix.search("").map { "\($0.name) \($0.sub)" },
-                       ["Back Squat 8 sessions", "Bench Press 7 sessions", "Overhead Press 7 sessions", "Romanian Deadlift 7 sessions", "Farmer Carry 1 session"])
+                       ["Back Squat 105 kg \u{00B7} 8 sessions", "Bench Press 77.5 kg \u{00B7} 7 sessions", "Overhead Press 43.75 kg \u{00B7} 7 sessions", "Romanian Deadlift 77.5 kg \u{00B7} 7 sessions", "Farmer Carry 32 kg \u{00B7} 1 session"])
         XCTAssertEqual(ix.search("sq").map(\.name), ["Back Squat"])
         XCTAssertEqual(ix.search("press").map(\.name), ["Bench Press", "Overhead Press"])
         XCTAssertEqual(ix.search("row").count, 0)

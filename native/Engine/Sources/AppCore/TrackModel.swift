@@ -4,8 +4,8 @@ import StoreCore
 
 /* Track › Trends (the old app's Data tab in its Studio look): one big figure for the measure you
    pick, with a line on how it moved against last week, dots for the measures you can swipe to,
-   and its days as bars (stTrack); then the rows, grouped Recovery, Body and Performance, each
-   with its latest value, a sparkline and this week against last week (paintRows, wkDelta). */
+   and its days as bars (stTrack); then one list of every measure, each
+   with the last 28 days against the 28 before, as the big figure reads them (the owner's pick, 2026-12-24). */
 public struct TrackScreen {
     public enum Metric: String, CaseIterable { case charge, restingHR, sleepHrs, sleepDebt, weight, bodyFat }
     /// MET: name, unit, good direction (1 up, -1 down, 0 none).
@@ -24,14 +24,15 @@ public struct TrackScreen {
         public var bars: [Double]
         public var dots: Int, dot: Int
         public var large: Bool
+        /// Under the bars: the first reading's day ("4 weeks ago", "3 Apr") and the last's ("Today").
+        public var from = "", to = ""
     }
     public struct Delta: Equatable { public var text: String; public var good: Bool }
     public struct Row: Equatable {
-        public var key: String, icon: String, title: String, value: String, unit: String?
+        public var key: String, title: String, value: String, unit: String?
         public var spark: [Double]
+        /// Against last month: "+5", "\u{2212}25 min", "Same"; nil with nothing to compare.
         public var delta: Delta?
-        /// What the change is against, under its pill ("8 weeks").
-        public var over: String? = nil
     }
     public typealias Reading = (date: String, v: Double)
 
@@ -139,37 +140,53 @@ public struct TrackScreen {
         let shownValue = avg ? Self.mean(month).map { k == .charge ? JS.round($0) : $0 } : last
         let fig = shownValue.map(Self.one) ?? "\u{2013}"
         let ix = withData.firstIndex(of: k) ?? -1
+        let ends = (dated[k] ?? []).suffix(28).map(\.date)
         return Hero(kicker: kicker, figure: k == .charge && shownValue != nil ? fig + " " + m.unit : fig,
                     unit: k == .charge || shownValue == nil ? nil : m.unit,
                     caption: lead.isEmpty ? Self.waitLine(k) : lead, label: label, bars: vals,
-                    dots: withData.count > 1 && ix >= 0 ? withData.count : 0, dot: ix, large: k == .charge && last != nil)
+                    dots: withData.count > 1 && ix >= 0 ? withData.count : 0, dot: ix, large: k == .charge && last != nil,
+                    from: ends.count > 1 ? ends.first.map { $0 == Day.shift(today, -27) ? "4 weeks ago" : TrackFmt.trackDate($0) } ?? "" : "",
+                    to: ends.last.map { $0 == today ? "Today" : TrackFmt.trackDate($0) } ?? "")
     }
 
-    public static let icons: [Metric: String] = [.charge: "bolt", .restingHR: "heart", .sleepHrs: "bed", .sleepDebt: "drop", .weight: "scale", .bodyFat: "pct"]
-
-    /// The Recovery and Body rows.
+    /// The measures' rows: the figure as the hero shows it (the 28-day average, or the latest weight), and
+    /// the last 28 days against the 28 before.
     public var rows: [Row] {
         Metric.allCases.map { k in
-            let m = Self.meta(k, units: units), v = series[k] ?? []
+            let m = Self.meta(k, units: units), all = dated[k] ?? [], hours = k == .sleepHrs || k == .sleepDebt
+            let month = all.filter { $0.date > Day.shift(today, -28) && $0.date <= today }.map(\.v)
+            let v = Self.averaged.contains(k) ? Self.mean(month) ?? all.last?.v : all.last?.v
             var delta: Delta? = nil
-            if let dd = weekDelta(k) {
-                if abs(dd) >= 0.05 {
-                    let a = abs(dd)
-                    delta = Delta(text: (dd > 0 ? "\u{2191} " : "\u{2193} ") + (a >= 10 ? JS.str(JS.round(a)) : Self.one(a)),
-                                  good: m.good != 0 && ((dd > 0) == (m.good > 0)))
-                } else { delta = Delta(text: "\u{2013}", good: false) }
+            // People weigh in once a week or so: one each side is enough there.
+            if let d = Self.change(all, days: 28, today: today, least: k == .weight || k == .bodyFat ? 2 : month.count + 7) {
+                let step = k == .charge ? JS.round(d) : hours ? JS.round(d * 60) / 60 : JS.round(d * 10) / 10
+                delta = Self.moved(step, step == 0 ? "" : hours ? Self.hoursText(abs(step)) : Self.one(abs(step)) + (k == .charge || k == .restingHR ? "" : " " + m.unit),
+                                   good: m.good != 0 && (d > 0) == (m.good > 0))
             }
-            return Row(key: k.rawValue, icon: Self.icons[k]!, title: m.name + (k == .sleepDebt ? " \u{00B7} 14 days" : ""),
-                       value: v.last.map(Self.one) ?? "\u{2013}", unit: v.last == nil ? nil : m.unit, spark: Array(v.suffix(28)), delta: delta)
+            return Row(key: k.rawValue, title: k == .restingHR ? "Resting heart rate" : m.name + (k == .sleepDebt ? " \u{00B7} 14 days" : ""),
+                       value: v.map { hours ? Self.hoursText($0, clock: true) : k == .charge ? JS.str(JS.round($0)) : Self.one($0) } ?? "\u{2013}",
+                       unit: v == nil || hours ? nil : m.unit, spark: all.suffix(28).map(\.v), delta: delta)
         }
+    }
+
+    /// "+5 kg", "\u{2212}4", or "Same".
+    static func moved(_ d: Double, _ size: String, good: Bool) -> Delta {
+        abs(d) < 0.001 ? Delta(text: "Same", good: false) : Delta(text: (d > 0 ? "+" : "\u{2212}") + size, good: good)
+    }
+    /// Hours as "7 h 05" (`clock`: the figure), or a change: "25 min", "1 h 10".
+    static func hoursText(_ h: Double, clock: Bool = false) -> String {
+        let m = Whole.int(JS.round(h * 60))
+        if m < 60 && !clock { return "\(m) min" }
+        return "\(m / 60) h" + (m % 60 == 0 ? "" : (m % 60 < 10 ? " 0" : " ") + "\(m % 60)")
     }
 
     // MARK: performance
 
-    static func chip(_ d: Double?) -> Delta? {
+    /// More is better: how far it moved, to a tenth.
+    static func chip(_ d: Double?, _ unit: String = "") -> Delta? {
         guard let d, !d.isNaN else { return nil }
-        if abs(d) < 0.05 { return Delta(text: "\u{2013}", good: false) }
-        return Delta(text: (d > 0 ? "\u{2191} " : "\u{2193} ") + one(abs(d)), good: d > 0)
+        let r = JS.round(d * 10) / 10
+        return moved(r, one(abs(r)) + unit, good: r > 0)
     }
 
     /// STRENGTH_STANDARDS: the four lifts the Strength score reads, and their bodyweight ratios.
@@ -180,7 +197,7 @@ public struct TrackScreen {
         ("press", 1.0, { ["overhead press", "military press", "ohp", "strict press"].contains(where: $0.contains) }),
     ]
 
-    /// Strength score (fitnessSummary), VO2 max, Running this week, skills you chose.
+    /// Strength score (fitnessSummary), VO2 max, Running, Cardio and the skills you chose, each against four weeks ago.
     static func performance(day: AppDay, records: RecordBag, content: EngineContent) -> [Row] {
         let t = day.today
         var out: [Row] = []
@@ -211,19 +228,23 @@ public struct TrackScreen {
             guard !parts.isEmpty else { return nil }
             return JS.round(100 * parts.reduce(0, +) / Double(parts.count))
         }
+        let ago = Day.shift(t, -28)
         let nowBests = bestIn(Day.shift(t, -56), t)
         if let s = score(nowBests, t) {
             // The change reads only the lifts done in both: adding the press is not getting weaker.
-            let old = bestIn(Day.shift(t, -112), Day.shift(t, -56)), both = Set(nowBests.keys).intersection(old.keys)
-            let then = score(old, Day.shift(t, -56), only: both), here = score(nowBests, t, only: both)
+            let old = bestIn(Day.shift(ago, -56), ago), both = Set(nowBests.keys).intersection(old.keys)
+            let then = score(old, ago, only: both), here = score(nowBests, t, only: both)
             let d: Double? = then.flatMap { x in here.map { $0 - x } }
-            out.append(Row(key: "strength", icon: "dumb", title: "Strength score", value: JS.str(s), unit: nil, spark: [], delta: chip(d), over: "8 weeks"))
+            // The score as it stood each week of the last eight.
+            let line = (0..<8).reversed().compactMap { k -> Double? in let e = Day.shift(t, -7 * k); return score(bestIn(Day.shift(e, -56), e), e) }
+            out.append(Row(key: "strength", title: "Strength score", value: JS.str(s), unit: nil, spark: line.count > 1 ? line : [], delta: chip(d)))
         }
         if let smp = records.object("health:vo2")?.objects("samples"), let last = smp.last, let v = last.number("value") {
-            let old = smp.last { ($0.string("date") ?? "") <= Day.shift(t, -90) }?.number("value")
-            out.append(Row(key: "vo2", icon: "vo2", title: "VO2 max", value: one(v), unit: nil, spark: [],
-                           delta: chip(old.map { JS.round((v - $0) * 10) / 10 }), over: "90 days"))
+            let old = smp.last { ($0.string("date") ?? "") <= ago }?.number("value"), line = smp.suffix(28).compactMap { $0.number("value") }
+            out.append(Row(key: "vo2", title: "VO2 max", value: one(v), unit: nil, spark: line.count > 1 ? line : [], delta: chip(old.map { v - $0 })))
         }
+        /// Twelve weeks, oldest first: the last four together, and against the four before.
+        func fours(_ w: [Double]) -> (now: Double, was: Double) { (w[8...].reduce(0, +), w[4..<8].reduce(0, +)) }
         var wk = Array(repeating: 0.0, count: 12), any = false
         for sn in sessions where sn.string("type") == "run" {
             guard let d = sn.string("date") else { continue }
@@ -232,14 +253,14 @@ public struct TrackScreen {
             wk[11 - dd / 7] += sn.number("distanceKm") ?? 0; any = true
         }
         if any {
-            let u = Units(records)
-            let r = wk.map { JS.round(u.shownDistance($0) * 10) / 10 }
-            out.append(Row(key: "run", icon: "run", title: "Running", value: one(r[11]), unit: "\(u.d) \u{00B7} 7 days", spark: [], delta: chip(r[11] - r[10]), over: "1 week"))
+            let u = Units(records), r = wk.map { u.shownDistance($0) }, f = fours(r)
+            out.append(Row(key: "run", title: "Running", value: one(f.now), unit: "\(u.d) in 4 weeks", spark: r, delta: f.was > 0 ? chip(f.now - f.was, " " + u.d) : nil))
         }
         // Every kind of cardio toward the healthy week; its page has each machine's progress.
         let wks = Cardio.weeks(records, today: t, n: 12)
         if wks.contains(where: { $0 > 0 }) {
-            out.append(Row(key: "cardio", icon: "heart", title: "Cardio", value: JS.str(wks[11]), unit: "of 150 min \u{00B7} 7 days", spark: [], delta: chip(wks[11] - wks[10]), over: "1 week"))
+            let f = fours(wks), a = JS.round(f.now / 4), b = JS.round(f.was / 4)
+            out.append(Row(key: "cardio", title: "Cardio", value: JS.str(a), unit: "min a week", spark: wks, delta: b > 0 ? chip(a - b, " min") : nil))
         }
         let p = PlanBridge.planner(records, content: content, today: t)
         for sg in (p.goalsRecord(t)?["skillGoals"].arr ?? []).filter({ !$0["autoGenerated"].truthy }).prefix(2) {
@@ -247,15 +268,14 @@ public struct TrackScreen {
             let tree = content.planLibraries["PROGRESSION_TREES"][cat][sg["skill"].text]
             guard tree.truthy else { continue }
             let now = Whole.int(sg["levelIndex"].n0, 0...1000) + 1
-            // The level in the first goals record that has this skill (or the one standing eight weeks ago).
-            let d56 = Day.shift(t, -56)
+            // The level in the first goals record that has this skill (or the one standing four weeks ago).
             let has = records.keys(prefix: "goals:").compactMap { k -> (String, Int)? in
                 let d = String(k.dropFirst(6)); guard d <= t else { return nil }
                 let x = records.object(k)?.objects("skillGoals")?.first { $0.string("skill") == sg["skill"].text && $0.string("category") == sg["category"].text }
                 return x.map { (d, ($0.int("levelIndex") ?? 0) + 1) } }
-            let back = has.last { $0.0 <= d56 } ?? has.first
-            out.append(Row(key: "skill:" + cat, icon: "skill", title: tree["label"].text, value: "L\(now) / \(tree["levels"].count)", unit: nil, spark: [],
-                           delta: chip(back.map { Double(now - $0.1) }), over: "8 weeks"))
+            let back = has.last { $0.0 <= ago } ?? has.first
+            out.append(Row(key: "skill:" + cat, title: tree["label"].text, value: "L\(now) / \(tree["levels"].count)", unit: nil, spark: [],
+                           delta: chip(back.map { Double(now - $0.1) })))
         }
         // The mobility test has one home: Plan › Skills & tests.
         return out

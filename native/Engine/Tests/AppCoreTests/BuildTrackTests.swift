@@ -99,16 +99,18 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(h.label, "Charge \u{00B7} last 28 days")
         XCTAssertEqual(h.dots, 6); XCTAssertEqual(h.dot, 0)
         XCTAssertEqual(h.bars.last, 12)
+        XCTAssertEqual([h.from, h.to], ["4 weeks ago", "Today"])
+        // The rows read as the big figure does, against last month: 28 days of sample is not yet enough to say.
         let rows = t.rows
-        XCTAssertEqual(rows.map(\.title), ["Charge", "Resting HR", "Sleep", "Sleep debt \u{00B7} 14 days", "Weight", "Body fat"])
-        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "4.4", "65.6", "23.8"])
-        XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2013}", nil, nil])
-        XCTAssertEqual(rows.map { $0.delta?.good }, [true, false, false, false, nil, nil])
+        XCTAssertEqual(rows.map(\.title), ["Charge", "Resting heart rate", "Sleep", "Sleep debt \u{00B7} 14 days", "Weight", "Body fat"])
+        XCTAssertEqual(rows.map(\.value), ["47", "52", "7 h 33", "4 h 24", "65.6", "23.8"])
+        XCTAssertEqual(rows.map { $0.delta?.text }, [nil, nil, nil, nil, "\u{2212}0.4 kg", nil])
+        XCTAssertEqual(rows.map { $0.delta?.good }, [nil, nil, nil, nil, false, nil])
         XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Cardio", "Deep Squat"])
         // The score was 91 against a man's figures; the sample is a woman's.
         // Cardio was 82 on the web: Tuesday's 31.5 min run, which only the watch saw, now counts (twice, as runs do).
-        XCTAssertEqual(t.performance.map(\.value), ["123", "44.6", "7.2", "145", "L3 / 5"])
-        XCTAssertEqual(t.performance[2].delta?.text, "\u{2193} 2.3")
+        XCTAssertEqual(t.performance.map(\.value), ["123", "44.6", "33.7", "119", "L3 / 5"])
+        XCTAssertEqual(t.performance[2].delta?.text, "+6.6 km")
         let c = TrackScreen.goalChecks(day: Self.day, records: Self.records)
         XCTAssertEqual(c.map(\.id), ["goal:squat 120:120"])
         XCTAssertEqual(c.map(\.done), [true])

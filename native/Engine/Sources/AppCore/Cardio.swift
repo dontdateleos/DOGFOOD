@@ -317,13 +317,13 @@ public struct CardioPage: Equatable {
         let runs = records.keys(prefix: "training:").compactMap { records.object($0) }
             .filter { $0.string("type") == "run" && ($0.string("date") ?? "") >= from && ($0.string("date") ?? "~") <= t && ($0.number("distanceKm") ?? 0) > 0 }
             .sorted { ($0.string("date") ?? "", $0.number("timestamp") ?? 0) < ($1.string("date") ?? "", $1.number("timestamp") ?? 0) }
-        if let l = runs.last {
+        if !runs.isEmpty {
             let km = runs.map { u.shownDistance($0.number("distanceKm")!) }
             // The change, as the machines' pills: these four weeks against the four before.
             let mid = Day.shift(t, -28)
             func total(_ on: (String) -> Bool) -> Double { JS.round(runs.filter { on($0.string("date") ?? "") }.reduce(0) { $0 + u.shownDistance($1.number("distanceKm")!) } * 10) / 10 }
             let now = total { $0 > mid }, was = total { $0 <= mid }, d = JS.round((now - was) * 10) / 10
-            out.append(Row(key: "run", name: "Running", sub: u.text("Last: \(JS.str(JS.round(l.number("distanceKm")! * 100) / 100)) km") + (l.number("durationMin").map { $0 > 0 ? " \u{00B7} \(JS.str(JS.round($0))) min" : "" } ?? "") + " \u{00B7} \(JS.str(now)) \(u.d) in 4 weeks",
+            out.append(Row(key: "run", name: "Running", sub: "\(JS.str(now)) \(u.d) in 4 weeks",
                            change: was == 0 ? nil : d == 0 ? "Same" : (d > 0 ? "+" : "\u{2212}") + "\(JS.str(abs(d))) \(u.d)", up: d > 0, spark: km.count > 1 ? km : []))
         }
         let all = Cardio.all(records, upTo: t).filter { ($0.string("date") ?? "") >= from }
@@ -336,7 +336,10 @@ public struct CardioPage: Equatable {
             let v = byLevel ? levels : mins
             let d = v.count > 1 ? v[v.count - 1] - v[0] : 0
             let word = byLevel ? (k.key == "incline" ? "%" : " level\(abs(d) == 1 ? "" : "s")") : " min"
-            out.append(Row(key: k.key, name: k.label, sub: "Last: " + u.text(CardioLog.line(l)),
+            // "Level 9, 30 min".
+            let minutes = "\(JS.str(JS.round(l.number("durationMin") ?? 0))) min", lv = k.level == nil ? 0 : l.number("level") ?? 0
+            let sub = lv > 0 ? (k.key == "incline" ? "Incline \(JS.str(lv))%, " : "Level \(JS.str(lv)), ") + minutes : minutes
+            out.append(Row(key: k.key, name: k.label, sub: sub,
                            change: mine.count < 2 ? nil : d == 0 ? "Same" : (d > 0 ? "+" : "\u{2212}") + JS.str(JS.round(abs(d) * 10) / 10) + word, up: d > 0, spark: v.count > 1 ? v : []))
         }
         rows = out

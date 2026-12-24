@@ -51,7 +51,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## In progress
 
-- New layout for Fuel, Recover, Plan and Progress: every tab is agreed as pictures; building starts with Fuel. The rule is Recover's Heart card: one headline, one line, one picture, one button.
+- New layout for Fuel, Recover, Plan and Progress: every tab is agreed as pictures; Progress is built. The rule is Recover's Heart card: one headline, one line, one picture, one button.
   Each tab becomes one page (no headings along the top; the date sits there as on Train), and a card opens in place,
   full width, in the tab's second colour with BACK.
   - Fuel, agreed: Protein, Carbs and Water as tall cards that fill. Opened: what is left, two foods with a plus,
@@ -65,10 +65,10 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
     seven sessions a week; smaller in a long block), with "5 of 6" in words under each week. Blue done, green today,
     outline missed, grey ahead; the shapes mean nothing. Goal, Skill and Weight under it, opening in place. The goal
     does not lead, because it may be a general one with no number. Open: "Just stay fit" as a goal.
-  - Progress, agreed: stays close to what it is. Headings, big figure, dots and 28-day bars stay; the bars sit in a white
-    card; the list under them loses its icons and group headings, shows the 28-day average against the month before (as
-    the big figure does), and the change is mint when it is better. History, Muscles, Lifts and Cardio: light tidy-ups shown to the owner, waiting for a yes.
-  - Building order: Fuel, Recover, Plan, Progress, with real screenshots to the owner after each.
+  - Progress, built: stays close to what it was. Trends' bars sit in a white card and one list under them says each
+    measure as the big figure does, against last month, mint when better. History's bars and sessions, Lifts (best
+    weight and how far it moved in four weeks) and Cardio match. Muscles stays as it is, the owner's call.
+  - Still to build, in this order: Fuel, Recover, Plan, with real screenshots to the owner after each.
 - The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
   `claude/studio-orange` too. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security

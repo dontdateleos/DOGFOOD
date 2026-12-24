@@ -1,66 +1,10 @@
 import SwiftUI
 import AppCore
 
-/* Sessions: the last three stacked (Progress › History); and the block as a ring of numbered sessions (Plan › Block). Plain
-   tiles, the one that matters now in ink (Theme.card). */
+/* The block as a ring of numbered sessions (Plan › Block). */
 
 struct Dashes: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
-}
-
-/// The three latest sessions as a stack: the newest in front, the two before it showing their tops.
-struct SessionStack: View {
-    @Environment(AppModel.self) private var app
-    let recent: [TrackHistory.Workout]
-    let prs: [TrackHistory.PR]
-    let theme: Theme
-    private let step: CGFloat = 38, tall: CGFloat = 216
-
-    var body: some View {
-        let n = recent.count
-        ZStack(alignment: .top) {
-            ForEach(Array(recent.enumerated().reversed()), id: \.offset) { i, w in
-                Button { app.pushTrack("workout:\(w.date):\(w.timestamp)") } label: { card(w, front: i == 0) }
-                    .buttonStyle(.studio)
-                    .padding(.horizontal, CGFloat(i) * 15)
-                    .padding(.top, CGFloat(n - 1 - i) * step)
-                    .accessibilityLabel(voice(w.name, w.sub))
-                    .accessibilitySortPriority(Double(n - i))
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .dynamicTypeSize(.large)
-    }
-
-    private func card(_ w: TrackHistory.Workout, front: Bool) -> some View {
-        let c = theme.card(lead: front)
-        let parts = w.sub.components(separatedBy: " \u{00B7} ")
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text((parts.first ?? "").uppercased()).studio(11, 500, tracking: 1.1)
-                Spacer()
-                Text((front ? w.type : w.name).uppercased()).studio(11, 500, tracking: 1.1).lineLimit(1)
-            }
-            .frame(height: step)
-            if front {
-                Text(w.name).studio(58, 300, tracking: -2.9).lineLimit(1).minimumScaleFactor(0.5).padding(.leading, -2).padding(.top, 14)
-                Spacer(minLength: 4)
-                Text(parts.dropFirst().joined(separator: " \u{00B7} ")).studio(14, 500)
-                if let p = prs.first(where: { $0.date == w.date && $0.timestamp == w.timestamp }), w.type == "strength" {
-                    Text("New best: " + p.name).studio(14, 500).lineLimit(1).padding(.top, 5)
-                }
-            } else { Spacer(minLength: 0) }
-        }
-        .foregroundStyle(c.words)
-        .padding(.horizontal, 18).padding(.bottom, front ? 20 : 0)
-        .frame(maxWidth: .infinity).frame(height: front ? tall : 100, alignment: .top)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-            shape.fill(c.ground).overlay { if !front { shape.strokeBorder(theme.line, lineWidth: 1) } }
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-    }
 }
 
 /// The block's sessions round a ring: done filled, the next one outlined with a tick at the rim,

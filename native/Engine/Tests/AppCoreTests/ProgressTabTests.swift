@@ -96,7 +96,32 @@ final class ProgressTabTests: XCTestCase {
         let w = ("bodymetrics:2026-01-01", #"{"date":"2026-01-01","weight":80}"#)
         let b = Self.bag([w, Self.lift("2026-04-01", 1, Self.ex("Back Squat", "120", "5")), Self.lift("2026-06-15", 2, Self.ex("Back Squat", "120", "5") + "," + Self.ex("Overhead Press", "30", "5"))])
         let r = TrackScreen.performance(day: Self.day, records: b, content: Self.content).first { $0.key == "strength" }
-        XCTAssertEqual(r?.delta?.text, "\u{2013}")
+        XCTAssertEqual(r?.delta?.text, "Same")
+    }
+
+    /// Trends' rows: this month's average against the one before, mint only when that is better.
+    func testRowsCompareWithLastMonth() {
+        let b = Self.bag((0..<56).map { k in
+            let d = Day.shift("2026-06-17", -k), now = k < 28
+            return ("entry:\(d)", #"{"date":"\#(d)","restingHR":\#(now ? 50 : 54),"durationHrs":\#(now ? 7 : 7.5)}"#)
+        })
+        let rows = TrackScreen(day: Self.day, records: b, content: Self.content).rows
+        let hr = rows.first { $0.key == "restingHR" }, sleep = rows.first { $0.key == "sleepHrs" }
+        XCTAssertEqual(hr?.value, "50"); XCTAssertEqual(hr?.delta, .init(text: "\u{2212}4", good: true))
+        XCTAssertEqual(sleep?.value, "7 h"); XCTAssertEqual(sleep?.delta, .init(text: "\u{2212}30 min", good: false))
+    }
+
+    /// Lifts: the heaviest so far against the heaviest as of four weeks ago; what was only planned is not a best.
+    func testLiftsSayHowFarTheBestMoved() {
+        let planned = #"{"name":"Back Squat","sets":1,"weightPerSet":[200],"repsPerSet":[5],"repsPrefilled":true}"#
+        let b = Self.bag([Self.lift("2026-04-20", 1, Self.ex("Back Squat", "100", "5") + "," + Self.ex("Bench Press", "80", "5")),
+                          Self.lift("2026-06-10", 2, Self.ex("Back Squat", "105", "5") + "," + Self.ex("Bench Press", "75", "5") + "," + Self.ex("Hip Thrust", "90", "8")),
+                          Self.lift("2026-06-15", 3, planned)])
+        let r = Dictionary(uniqueKeysWithValues: LiftIndex(records: b, content: Self.content, today: "2026-06-17").rows.map { ($0.name, $0) })
+        XCTAssertEqual(r["Back Squat"]?.best, "105 kg"); XCTAssertEqual(r["Back Squat"]?.delta, .init(text: "+5 kg", good: true))
+        XCTAssertEqual(r["Back Squat"]?.spark, [100, 105])
+        XCTAssertEqual(r["Bench Press"]?.best, "80 kg"); XCTAssertEqual(r["Bench Press"]?.delta, .init(text: "Same", good: false))
+        XCTAssertEqual(r["Hip Thrust"]?.delta?.text, "New")
     }
 
     func testSleepDebtIsChargesOwn() {

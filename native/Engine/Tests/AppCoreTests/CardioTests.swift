@@ -88,6 +88,7 @@ final class CardioTests: XCTestCase {
         let p = CardioPage(day: Self.day, records: Self.adding(CardioDemo.writes(day: Self.day)))
         XCTAssertEqual(p.rows.map(\.key), ["run", "stairs", "bike"])   // running first
         XCTAssertEqual(p.rows[1].change, "+3 levels")
+        XCTAssertEqual(p.rows[1].sub, "Level 9, 30 min")
         XCTAssertEqual(p.rows[2].change, "+10 min")
         XCTAssertGreaterThan(p.minutes, 0)
         let track = TrackScreen(day: Self.day, records: Self.adding(CardioDemo.writes(day: Self.day)), content: Self.content)

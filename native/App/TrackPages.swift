@@ -666,58 +666,32 @@ private struct CardioPageView: View {
                 .foregroundStyle(theme.ink).padding(.leading, -4)
                 .accessibilityElement(children: .combine)
                 Text(p.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 4)
-                SecHead(text: "Last 8 weeks", theme: theme).padding(.top, 34)
-                HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(p.weeks.indices, id: \.self) { i in
-                        Rectangle().fill(theme.bar(.track, now: i == p.weeks.count - 1))
-                            .frame(height: max(3, CGFloat(p.weeks[i] / top) * 110)).frame(maxWidth: .infinity)
+                ChartCard(theme: theme, title: "Last 8 weeks", note: "Line: 150 min", from: "8 weeks ago", to: "Now",
+                          spoken: "Minutes a week, the last eight weeks: " + p.weeks.map { JS.str($0) }.joined(separator: ", ")) {
+                    HStack(alignment: .bottom, spacing: 5) {
+                        ForEach(p.weeks.indices, id: \.self) { i in
+                            ChartBar(theme: theme, now: i == p.weeks.count - 1, corner: 6)
+                                .frame(height: max(3, CGFloat(p.weeks[i] / top) * 100)).frame(maxWidth: .infinity)
+                        }
+                    }
+                    .frame(height: 100, alignment: .bottom)
+                    // The healthy minimum, across the bars.
+                    .overlay(alignment: .bottom) {
+                        Dashes().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])).frame(height: 1)
+                            .offset(y: -CGFloat(Cardio.weekAim / top) * 100)
                     }
                 }
-                .frame(height: 110, alignment: .bottom)
-                // The healthy minimum, across the bars.
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1).offset(y: -CGFloat(Cardio.weekAim / top) * 110)
-                }
-                .padding(.top, 14)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Minutes a week, the last eight weeks: " + p.weeks.map { JS.str($0) }.joined(separator: ", "))
-                Text("The line is 150 a week. Hard minutes and runs count double.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 10)
-                if !p.rows.isEmpty { SecHead(text: "Progress \u{00B7} 8 weeks", theme: theme).padding(.top, 36).padding(.bottom, 13) }
+                .padding(.top, 26)
                 ForEach(p.rows, id: \.key) { r in
-                    Rule(theme: theme)
+                    let row = ProgressRow(theme: theme, title: r.name, sub: r.sub, spark: r.spark, delta: r.change, good: r.up)
                     // Running has a page of its own.
-                    if r.key == "run" {
-                        Button { app.pushTrack("running") } label: { row(r, theme, chevron: true).contentShape(Rectangle()) }
-                            .buttonStyle(.studio)
-                            .accessibilityElement(children: .combine).accessibilityHint("Opens Running")
-                    } else {
-                        row(r, theme, chevron: false).accessibilityElement(children: .combine)
-                    }
+                    if r.key == "run" { Button { app.pushTrack("running") } label: { row }.buttonStyle(.studio).accessibilityHint("Opens Running") }
+                    else { row }
                 }
+                Text("Hard minutes and runs count double.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.top, 14)
             }
             .padding(.horizontal, gutter).rise(0)
         }
-    }
-}
-
-private extension CardioPageView {
-    func row(_ r: CardioPage.Row, _ theme: Theme, chevron: Bool) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(r.name).studio(17, 500).foregroundStyle(theme.ink)
-                Text(r.sub).studio(12, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 6)
-            if !r.spark.isEmpty { Spark(values: r.spark).stroke(theme.ink.opacity(0.7), lineWidth: 1).frame(width: 48, height: 22).accessibilityHidden(true) }
-            if let c = r.change {
-                Text(c).studio(12, 500).foregroundStyle(r.up ? theme.paper : theme.ink)
-                    .padding(.horizontal, 10).frame(height: 25)
-                    .background(Capsule().fill(r.up ? theme.ink : .clear))
-                    .overlay(Capsule().strokeBorder(r.up ? .clear : theme.ink.opacity(0.4), lineWidth: 1))
-            }
-            if chevron { RowChevron(theme: theme) }
-        }
-        .padding(.vertical, 14)
     }
 }
 
@@ -731,7 +705,7 @@ private struct LiftsPageView: View {
     var body: some View {
         let theme = app.theme
         // Built once per change to the records, not on every key typed in the search.
-        let idx = app.model("liftindex") { inp in LiftIndex(records: inp.records, content: inp.content) }
+        let idx = app.model("liftindex") { inp in LiftIndex(records: inp.records, content: inp.content, today: inp.day.today) }
         let rows = query.trimmingCharacters(in: .whitespaces).isEmpty ? (showAll ? idx.rows : Array(idx.rows.prefix(LiftIndex.max))) : idx.search(query)
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Lifts", sub: nil)
@@ -739,21 +713,22 @@ private struct LiftsPageView: View {
                 TextField("", text: $query, prompt: Text("Search a lift").foregroundStyle(theme.ink.opacity(0.55)))
                     .font(Inter.font(13.5, 500)).foregroundStyle(theme.ink)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
-                    .padding(.horizontal, 16).frame(height: 52)
-                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-                    .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+                    .padding(.horizontal, 20).frame(height: 50)
+                    .modifier(TileGround(theme: theme, corner: 25))
+                if !rows.isEmpty {
+                    HStack {
+                        SecHead(text: "Your best", theme: theme)
+                        Text("VS LAST MONTH").studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim).fixedSize()
+                    }
+                    .padding(.top, 24).padding(.bottom, 6)
+                }
                 if rows.isEmpty {
                     Text(idx.rows.isEmpty ? "Log a lift and it shows up here." : "No lift by that name.").studio(13, 500).foregroundStyle(theme.dim)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14)
                 }
                 ForEach(rows, id: \.key) { r in
                     Button { app.pushTrack("lift:\(r.key)|\(r.name)") } label: {
-                        HStack {
-                            Text(r.name).studio(13, 500)
-                            Spacer()
-                            Text(r.sub.uppercased()).kicker()
-                        }
-                        .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
+                        ProgressRow(theme: theme, title: r.name, sub: r.sub, spark: r.spark, delta: r.delta?.text, good: r.delta?.good ?? false)
                     }
                     .buttonStyle(.studio)
                 }
