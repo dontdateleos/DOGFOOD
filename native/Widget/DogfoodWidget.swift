@@ -240,10 +240,9 @@ struct ContourCorner: View {
     }
 }
 
-/* The Uptempo mark: the contour lines (ContourMarkShape, native/Shared, the app's own), fitted
-   into the rect and centred, the lines never under 1.4 pt. */
+/* The Uptempo mark: the icon's four tiles (TileMarkShape, native/Shared, the app's own). */
 struct DogfoodMark: Shape {
-    func path(in rect: CGRect) -> Path { ContourMarkShape().path(in: rect) }
+    func path(in rect: CGRect) -> Path { TileMarkShape().path(in: rect) }
 }
 
 struct ChargeView: View {
@@ -323,7 +322,7 @@ struct ChargeView: View {
                     }
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 3) {
-                        DogfoodMark().fill(Volt.volt).frame(width: 18, height: 15)
+                        DogfoodMark().fill(Volt.volt).frame(width: 16, height: 16)
                         Spacer().frame(height: 6)
                         if let s = lastLine { accentLine(s).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.8) }
                         if r.charge != nil, !r.drain.isEmpty {
@@ -351,7 +350,7 @@ struct ChargeView: View {
                     Text(chargeText).font(.system(size: 46, weight: .ultraLight)).foregroundColor(Volt.cream)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 4)
-                    DogfoodMark().fill(Volt.volt).frame(width: 17, height: 14)
+                    DogfoodMark().fill(Volt.volt).frame(width: 15, height: 15)
                 }
                 Text("CHARGE").font(.system(size: 9, weight: .medium)).kerning(1.6).foregroundColor(Volt.dim).padding(.top, 2)
                 Spacer(minLength: 6)
@@ -385,7 +384,7 @@ struct ChargeView: View {
             .dogfoodBackground(true)
         default:
             VStack(alignment: .leading, spacing: 0) {
-                DogfoodMark().fill(Volt.volt).frame(width: 26, height: 22)
+                DogfoodMark().fill(Volt.volt).frame(width: 22, height: 22)
                 Spacer(minLength: 6)
                 if let s = r.session {
                     Text("TODAY").font(.system(size: 9, weight: .medium)).kerning(1.6).foregroundColor(Volt.dim)

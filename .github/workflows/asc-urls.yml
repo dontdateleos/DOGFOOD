@@ -1,0 +1,25 @@
+# Points App Store Connect's web addresses at thinkswim.com.au (tools/asc-urls.mjs) on the version being
+# prepared. A push with [asc-urls] in the message shows what would change; with [asc-urls] [apply] it
+# changes them. Submits nothing for review.
+name: App Store addresses
+on:
+  push:
+    paths: [tools/asc-urls.mjs, .github/workflows/asc-urls.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[asc-urls]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/asc-urls.mjs ${{ contains(github.event.head_commit.message, '[apply]') && 'apply' || 'status' }}

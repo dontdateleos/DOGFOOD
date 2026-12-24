@@ -130,9 +130,9 @@ struct RootView: View {
         // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).
         .overlay { SubscriptionGate() }
         // Before you start: once per install, the not-medical-advice note (the old app's
-        // settings:disclaimer, "1" when understood). Under the curtain, so it waits for the logo.
+        // settings:disclaimer, "1" when understood). Under the launch (the studio intro, then the curtain), so it waits for the logo.
         .overlay { if app.askDisclaimer && app.records["settings:disclaimer"] == nil { DisclaimerCard() } }
-        .overlay { LaunchCurtain() }
+        .overlay { LaunchSequence() }
         // Done over every keyboard (the number pads have no return key).
         .keyboardDone()
         #if DEBUG
@@ -338,12 +338,13 @@ extension RootView {
     }
 
     /// The tab the drag is heading for, if there is one that way.
-    /// The clock over what is at the very top: white on a colour, black on Plan's lime, the theme's own
+    /// The clock over what is at the very top: white on a colour, black on Plan's lime and Fuel's orange, the theme's own
     /// on Settings' paper.
     var clockWords: UIStatusBarStyle {
-        if app.logOpen || app.moment != nil || app.sessionDone != nil || app.reviewOpen { return .lightContent }
+        if let m = app.moment { return m.kind == .fuel ? .darkContent : .lightContent }
+        if app.logOpen || app.sessionDone != nil || app.reviewOpen { return .lightContent }
         if app.settingsOpen { return .default }
-        return app.tab == .build ? .darkContent : .lightContent
+        return app.tab.darkWords ? .darkContent : .lightContent
     }
 
     var peekTab: Tab? {
@@ -493,7 +494,13 @@ struct BandBackground: View {
     private let own: Color
     private var color: Color { bandOverride ?? own }
     let paper: Color
-    private static let fade: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
+    private static let steps: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
+    /// The fade under the solid colour: a long, soft one, quicker at first, so the words under it read,
+    /// then a slow tail. Lime into black goes quicker still: the page's light words start on it.
+    /// The tab change's sweep (BandSweepLayer) draws the same one, so the two always end together.
+    static func fade(_ color: Color, quick: Bool) -> [Gradient.Stop] {
+        steps.map { t in .init(color: color.opacity(pow(1 - t, quick ? 4 : 1.8)), location: t) }
+    }
     /// Solid down to here, paper from `fadeEnd` on.
     let solidEnd: CGFloat
     let fadeEnd: CGFloat
@@ -503,16 +510,14 @@ struct BandBackground: View {
     var body: some View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)
-            // A long, soft fade: quicker at first, so the words under it read, then a slow tail.
-            // Lime into black goes quicker still: the page's light words start on it.
-            LinearGradient(stops: Self.fade.map { t in .init(color: color.opacity(pow(1 - t, own == Tab.build.band && app.theme.mode == .black ? 4 : 1.8)), location: t) }, startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: Self.fade(color, quick: Tab.allCases.contains { $0.darkWords && $0.band == own } && app.theme.mode == .black), startPoint: .top, endPoint: .bottom)
                 .background(paper)
                 .frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
         }
         .launchIn(.wash)
         .overlay(alignment: .top) {
-            if let sw = app.sweep, !reduce, !hidden { BandSweepLayer(sweep: sw, theme: app.theme, height: fadeEnd) }
+            if let sw = app.sweep, !reduce, !hidden { BandSweepLayer(sweep: sw, theme: app.theme, paper: paper, solidEnd: solidEnd, height: fadeEnd) }
         }
     }
 }
@@ -572,7 +577,7 @@ struct UptempoLogo: View {
     private let tall: CGFloat = 51
     var body: some View {
         HStack(alignment: .center, spacing: 13) {
-            LogoMark().frame(width: 64, height: 54)
+            LogoMark().frame(width: tall, height: tall)
             NameShape(path: Self.word, ink: Self.ink).frame(width: tall * Self.ink.width / Self.ink.height, height: tall)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Uptempo")

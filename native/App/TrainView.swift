@@ -72,7 +72,7 @@ struct TrainView: View {
                 // Set-up first: no settings, no Today / Week and no tab bar until it is done (RootView).
                 if firstRun {
                     TabHeader(theme: on, tab: .train, settings: false, height: 58) {
-                        LogoMark().fill(on.ink).frame(width: 29, height: 24).offset(x: -2, y: -5).accessibilityHidden(true)
+                        LogoMark().fill(on.ink).frame(width: 24, height: 24).offset(y: -5).accessibilityHidden(true)
                     }
                     OnboardingPanel()
                 } else {

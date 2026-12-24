@@ -36,12 +36,12 @@ struct PaywallView: View {
 
     static var shot: Bool { paywallShot }
 
-    /// Made-up plans for the screenshot: A$14.99 a month with a week free, A$119.99 a year with two.
+    /// Made-up plans for the screenshot: A$10 a month with a week free, A$80 a year with two.
     static var demoPlans: [SubPlan] {
         let style = Decimal.FormatStyle.Currency(code: "AUD", locale: Locale(identifier: "en_AU"))
         let f: (Decimal) -> String = { style.format($0) }
-        let m = SubPlan(id: SubProducts.monthly, price: Decimal(string: "14.99")!, period: SubPeriod(1, .month), trial: SubPeriod(1, .week), eligible: true, format: f)
-        let a = SubPlan(id: SubProducts.annual, price: Decimal(string: "119.99")!, period: SubPeriod(1, .year), trial: SubPeriod(2, .week), eligible: true, format: f)
+        let m = SubPlan(id: SubProducts.monthly, price: Decimal(string: "10.00")!, period: SubPeriod(1, .month), trial: SubPeriod(1, .week), eligible: true, format: f)
+        let a = SubPlan(id: SubProducts.annual, price: Decimal(string: "80.00")!, period: SubPeriod(1, .year), trial: SubPeriod(2, .week), eligible: true, format: f)
         return [m, a]
     }
 
@@ -178,6 +178,8 @@ struct PaywallView: View {
 
     private func emptyState(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            // Nothing to show yet (loading, or the App Store could not be reached): the app's head, waiting.
+            BlinkHead(theme: theme, size: 56)
             Text(emptyText).studio(14, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
             if loadFailed {
                 PillButton(title: "Try again", theme: theme) { retry() }

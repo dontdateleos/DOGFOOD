@@ -58,6 +58,15 @@ final class UptempoMarkTests: XCTestCase {
         XCTAssertEqual([UptempoMark.volt, UptempoMark.ink, UptempoMark.cream], [0xD8FA36, 0x0A0A0A, 0xF3F0E8])
     }
 
+    /// The mark in the app and widgets is the icon's: tiles 318 wide in a 660 square, from 182 to 842.
+    func testTheTilesAreTheIcons() throws {
+        let sw = try Self.text("native/Shared/TileMarkShape.swift"), svg = try Self.text("tools/art/uptempo-icon.svg")
+        XCTAssertTrue(sw.contains("static let tileSide = 318.0 / 660.0"))
+        XCTAssertTrue(svg.contains("<rect x=\"524\" y=\"182\" width=\"318\" height=\"318\"/>"))
+        XCTAssertTrue(svg.contains("M842 842H524A318 318 0 0 1 842 524Z"))
+        XCTAssertFalse(try Self.text("native/Widget/DogfoodWidget.swift").contains("ContourMarkShape"))
+    }
+
     func testTheShapeIsTheJSON() throws {
         let sw = try Self.text("native/Shared/ContourMarkShape.swift")
         let c = try Self.contours()

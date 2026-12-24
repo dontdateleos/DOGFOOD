@@ -835,6 +835,18 @@ struct LogSheetView: View {
         .accessibilityLabel(t)
     }
 
+    /// Add a lift's list: the lifts you log, most often first, then every other one we have.
+    private var addable: [PickListSheet.Item] {
+        app.model("liftIndex") { LiftSwap.index(records: $0.records, content: $0.content) }
+            .map { .init(id: $0.key, title: $0.name, sub: $0.sub, also: $0.haystack) }
+    }
+    /// A lift added under a name we do not have: that name alone, only when switched on (AppCore LiftWanted).
+    private func wantLift(_ it: PickListSheet.Item) {
+        guard !MotionShots.still, UserDefaults.standard.bool(forKey: LiftWanted.key),
+              let name = LiftWanted.name(for: it.title, content: app.content) else { return }
+        Task { await SyncClient.shared.wantLift(name) }
+    }
+
     /// Swap lift, Add a lift and Edit tags, as list sheets over the log sheet.
     @ViewBuilder private func pickSheet(_ p: LogPick, _ s: LogSheet) -> some View {
         switch p {
@@ -848,8 +860,8 @@ struct LogSheetView: View {
                           pick: { it in pick = nil; swapFor(li, it.title) },
                           close: { pick = nil }, pinnable: !near.isEmpty, using: true, more: near.isEmpty ? [] : rest)
         case .add:
-            PickListSheet(title: "Add a lift", lead: nil, items: s.liftNames.map { .init(id: $0, title: $0, sub: "") }, search: true,
-                          pick: { it in change { $0.addLift(it.title) }; pick = nil; page = max(0, (sheet?.lifts.count ?? 1) - 1) },
+            PickListSheet(title: "Add a lift", lead: nil, items: addable, search: true,
+                          pick: { it in change { $0.addLift(it.title) }; pick = nil; page = max(0, (sheet?.lifts.count ?? 1) - 1); wantLift(it) },
                           close: { pick = nil })
         case .tags(let li):
             let e = s.lifts[li].exercise
@@ -1412,6 +1424,8 @@ extension LogSheetView {
         .onChange(of: jump?.lift) { _, li in if let li { go(li) } }
         #if DEBUG
         .task {
+            // -PMScreen addlift, addliftfind: Add a lift open (and something typed).
+            if (FoodStore.shot ?? "").hasPrefix("addlift") { try? await Task.sleep(for: .milliseconds(600)); pick = .add; return }
             // -PMScreen logmenu and logreps: the first lift's menu, and the reps wheel on its first set (logweight, logtype: its weight's).
             if app.logMenuDemo { app.logMenuDemo = false; page = 0; try? await Task.sleep(for: .milliseconds(700)); moreOpen = 0 }
             if let d = app.logCardDemo {

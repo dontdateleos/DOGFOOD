@@ -11,16 +11,18 @@ public struct HowToStage: Equatable {
     public let faultView: Figures.View
     /// Whether the figure does the fault (false: right form, the joint ringed).
     public let faultPosed: Bool
-    public let faultJoint: Figures.Joint
+    /// Nil when the words name none (a lift from the catalogue): nothing is ringed.
+    public let faultJoint: Figures.Joint?
     /// A front view is offered beside the side one.
     public let hasFront: Bool
 
     public init(howTo: HowTo, figure: String, tables: Figures.Tables) {
-        let j: Figures.Joint = Figures.Joint(rawValue: howTo.fault.joint) ?? .back
+        let j: Figures.Joint? = howTo.fault.joint.isEmpty ? nil : (Figures.Joint(rawValue: howTo.fault.joint) ?? .back)
         let front: Bool = tables.hasFront(figure)
         faultJoint = j
         hasFront = front && howTo.front != nil
-        if tables.faultJoint(figure, view: .side) == j { faultView = .side; faultPosed = true }
+        if j == nil { faultView = .side; faultPosed = false }
+        else if tables.faultJoint(figure, view: .side) == j { faultView = .side; faultPosed = true }
         else if front, tables.faultJoint(figure, view: .front) == j { faultView = .front; faultPosed = true }
         else { faultView = .side; faultPosed = false }
     }

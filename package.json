@@ -8,5 +8,9 @@
   },
   "devDependencies": {
     "acorn": "^8.15.0"
+  },
+  "overrides": {
+    "tar": "^8.1.12",
+    "plist": "^5.0.1"
   }
 }

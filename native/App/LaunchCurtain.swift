@@ -4,14 +4,18 @@ import AppCore
 
 /* THE LAUNCH CURTAIN, "uptempo" (LaunchMotion has the times, CurtainClock the clock). It starts on
    the launch image's picture, UPTEMPO cream on ink with no mark yet (so the first frame is the
-   launch image exactly). The mark draws itself in, inner ring, middle ring, outer arc, top arc,
-   each sooner than the last, with a light tick each (Settings › Haptics); once whole the lockup
+   launch image exactly). The mark is the icon's four tiles: they arrive one a beat, each sliding in one
+   place round, each sooner than the last, with a light tick each (Settings › Haptics); once whole the lockup
    shoots off up and to the right and the ink opens behind it along a 15° lean, a volt edge
    leading; as it opens, AppModel.launchToken ticks and the band, the contour lines, the first
-   screen's rows and the tab bar rise in. If the app is slow to draw, the lines breathe in turn
+   screen's rows and the tab bar rise in. If the app is slow to draw, the tiles wait
    until it is ready. A touch skips it. Reduce Motion: the picture cross-fades to the app. Only at
-   a cold start (the curtain lives once, in RootView). */
+   a cold start (the curtain lives once, in RootView, inside LaunchSequence). While `hold` is set
+   (the studio intro is playing over it, StudioSplash.swift) it stands on its first frame, the
+   launch image's picture, and its clock starts when it is let go. */
 struct LaunchCurtain: View {
+    /// Held on the first frame (the studio intro is over it).
+    var hold = false
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var clock = ClockBox()
@@ -21,8 +25,14 @@ struct LaunchCurtain: View {
     @State private var played = 0
     @State private var tick = UIImpactFeedbackGenerator(style: .light)
 
+    init(hold: Bool = false) { self.hold = hold }
+
     var body: some View {
-        if MotionShots.launchStill {
+        if hold {
+            // Under the studio intro: the launch image's picture, still. Touches go to the intro.
+            Canvas { gc, size in Self.draw(&gc, size, CurtainClock(fixedAt: 0)) }.ignoresSafeArea().accessibilityHidden(true)
+                .allowsHitTesting(false).statusBarHidden(true)
+        } else if MotionShots.launchStill {
             // For the screenshots: one frame, held (-PMCurtainMs, 0 by default: the launch image).
             let c = CurtainClock(fixedAt: MotionShots.curtainMs)
             // No clock over the ink, as at a real launch (dark text would vanish on it in White).
@@ -96,9 +106,6 @@ struct LaunchCurtain: View {
 
     /// The letters' middles across the lockup, for who leaves first.
     private static let letterX: [Double] = CurtainArt.letters.map { Double($0.boundingRect.midX) }
-    /// Each line's middle in the mark's box, to grow it about and to place it in the stagger.
-    private static let lineMid: [CGPoint] = ContourMarkShape.lines.map { CGPoint(x: $0.boundingRect.midX, y: $0.boundingRect.midY) }
-
     private static func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ c: CurtainClock) {
         let W = Double(size.width), H = Double(size.height)
         let volt = Color(hex: UptempoMark.volt), ink = Color(hex: UptempoMark.ink), cream = Color(hex: UptempoMark.cream)
@@ -121,28 +128,28 @@ struct LaunchCurtain: View {
         l.scaleBy(x: s, y: s)
         let dir = LaunchMotion.exitDirection, far = LaunchMotion.exitWidths * W / s
 
-        // The mark: the box's ink fitted into markBox, each line stroked on its own.
-        let mb = LaunchMotion.markBox, b = UptempoMark.inkBounds, k = mb.w / b.w
-        for i in 0..<min(LaunchMotion.lineCount, ContourMarkShape.lines.count) {
-            let mid = lineMid[i]
-            let x = mb.x + (Double(mid.x) - b.x) * k
-            let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: x, letter: false))
+        // The mark: the icon's four tiles in a square in markBox (the owner's pick, 2026-12-24; the contour
+        // lines before). Each tile arrives on its beat, sliding in one place round, and leaves with the name.
+        let mb = LaunchMotion.markBox
+        let side = mb.h, ts = side * TileMarkShape.tileSide, tu = side * (1 - TileMarkShape.tileSide)
+        let ox = mb.x + (mb.w - side) / 2, oy = mb.y
+        let place: [(Double, Double)] = [(0, 0), (1, 0), (1, 1), (0, 1)]
+        let from: [(Double, Double)] = [(0, 1), (-1, 0), (0, -1), (1, 0)]
+        for i in 0..<min(LaunchMotion.lineCount, 4) {
+            // None before its beat, in place once it has arrived or the exit began.
+            let d = t >= 0 ? 1 : LaunchMotion.drawn(line: i, atMs: c.ms)
+            if d <= 0 { continue }
+            let tx = ox + place[i].0 * tu, ty = oy + place[i].1 * tu
+            let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: tx + ts / 2, letter: false))
             let sc = 1 + LaunchMotion.exitGrow * e
             var p = l
             p.translateBy(x: dir.x * far * e, y: dir.y * far * e)
-            p.translateBy(x: mb.x, y: mb.y)
-            p.scaleBy(x: k, y: k)
-            p.translateBy(x: -b.x, y: -b.y)
-            p.translateBy(x: mid.x, y: mid.y)
+            p.translateBy(x: tx + from[i].0 * tu * (1 - d), y: ty + from[i].1 * tu * (1 - d))
+            p.translateBy(x: ts / 2, y: ts / 2)
             p.scaleBy(x: sc, y: sc)
-            p.translateBy(x: -mid.x, y: -mid.y)
-            let pulse = 1 + LaunchMotion.holdWidth * LaunchMotion.breath(line: i, holdMs: c.holdMs)
-            let style = StrokeStyle(lineWidth: CGFloat(LaunchMotion.markStroke * pulse), lineCap: .round, lineJoin: .round)
-            let line = ContourMarkShape.lines[i]
-            // Drawn in from its start (none before its beat, whole once it has drawn or the exit began).
-            let d = t >= 0 ? 1 : LaunchMotion.drawn(line: i, atMs: c.ms)
-            if d >= 1 { p.stroke(line, with: .color(cream), style: style) }
-            else if d > 0 { p.stroke(line.trimmedPath(from: 0, to: d), with: .color(cream), style: style) }
+            p.translateBy(x: -ts / 2, y: -ts / 2)
+            p.opacity = min(1, d * 4)
+            p.fill(TileMarkShape.tile(i, ts), with: .color(cream))
         }
         for (i, piece) in CurtainArt.letters.enumerated() {
             let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: letterX[i], letter: true))

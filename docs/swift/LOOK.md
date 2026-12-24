@@ -10,14 +10,14 @@ Each tab has one of the owner's poster pairs, the same strength in both themes, 
 | Tab | Band | Second colour |
 |---|---|---|
 | Train | violet 7D17F5 | yellow FAFE55 |
-| Fuel | orange E95428 | lime ABFA4F |
+| Fuel | orange FF5A1F, the studio's | lime ABFA4F |
 | Recover | blue 3F8CF6 | yellow FAFE55 |
 | Plan | lime A9FC4F | blue 102DE1 |
 | Progress | magenta D739EE | mint 76F6CD |
 
-- Words on a band are white, black on Plan's lime (`theme.on(tab)`).
+- Words on a band are white, ink on Plan's lime and Fuel's orange (`theme.on(tab)`, `Tab.darkWords`).
 - The second colour goes on the main buttons and on things that are already filled, never on empty space.
-- Outlined buttons on a band are white, black on lime. Buttons on the paper are black pills.
+- Outlined buttons on a band are white, ink on lime and orange. Buttons on the paper are black pills.
 - The band fades out slowly; a short fade was tried and turned down.
 - Settings has no colour. The paywall takes Train's.
 - The loud screens (New best, Fuel, Sleep, Session done, share card) are the poster itself: white words, the
@@ -38,9 +38,12 @@ Each tab has one of the owner's poster pairs, the same strength in both themes, 
 
 ## Name and logo
 
-- Uptempo in text, UPTEMPO as the wordmark: Archivo Bold Italic, narrow, kept as outlines
+- Uptempo in text, UPTEMPO as the wordmark: Archivo ExtraBold, narrow and upright (the same lettering as the website), kept as outlines
   (`tools/uptempo-word.py`). Cream on the launch screen, white beside the mark at the top of Train.
-- The mark is the owner's contour lines (inner ring, middle ring, outer arc, top arc), drawn once in
+- The mark is the app icon's four tiles, two squares and two quarter-rounds, for training blocks: one drawing,
+  `tools/art/uptempo-icon.svg`, and one shape for the headers, share card, widgets and curtain (`native/Shared/TileMarkShape.swift`).
+  The opening animation brings the four tiles in, one a beat, sliding round (`LaunchCurtain.swift`).
+- The contour lines were the mark until 24 December 2026. They are a pattern now, behind the pages and on the plan card (inner ring, middle ring, outer arc, top arc), drawn once in
   `tools/art/uptempo-contours.json`. `tools/contour-mark.py` writes the apps' copies and
   `tools/uptempo-mark.mjs` reads it.
 - Cream #F3F0E8 on ink #0A0A0A for the icon and launch. Volt #D8FA36 is only for the widgets and the Live

@@ -13,6 +13,8 @@ import StoreCore
    or moved (CUTS.md); Smart rest is in the rest timer. */
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
+    @AppStorage(FoodWanted.key) private var foodNames = false
+    @AppStorage(LiftWanted.key) private var liftNames = false
     let topInset: CGFloat
     @State private var importing = false
     @State private var confirmFresh = false
@@ -117,6 +119,23 @@ struct SettingsView: View {
         Task { await run(); signingIn = false }
     }
     private func open(_ p: String) { app.settingsPath.append(p) }
+    /// A switch that sends only a name we lack: a tick, what it is, and what goes.
+    private func growRow(_ title: String, _ sub: String, _ on: Binding<Bool>, _ theme: Theme) -> some View {
+        Button { on.wrappedValue.toggle() } label: {
+            HStack(spacing: 18) {
+                TickCircle(on: on.wrappedValue, theme: theme)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).studio(16, 500).foregroundStyle(theme.ink)
+                    Text(sub).studio(13.5, 400).foregroundStyle(theme.ink).opacity(0.8)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 73).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
+    }
+
     private func show(_ t: String) {
         app.showToast(t)
     }
@@ -128,7 +147,8 @@ struct SettingsView: View {
     static let sampleSub = "Clear, and start your own"
 
     private func mainPage(_ theme: Theme) -> some View {
-        page("Settings", subtitle: "Your setup,\nyour way.", theme) {
+        BigPage(theme: theme, band: settingsBand, title: "Settings", subtitle: "Your setup,\nyour way.", topInset: topInset, back: close,
+                scrollTo: StudioIntro.footShot ? "studio-foot" : nil) {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).
                 if app.sampleOn {
@@ -139,6 +159,8 @@ struct SettingsView: View {
                 }
                 // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
                 ChevronRow(theme: theme, title: "Subscription", sub: SubscriptionPage.line(SubStore.shared, timeZone: app.day.timeZone), height: 64, subWeight: 500, lift: 4) { open("subscription") }
+                // The foot: the studio's crest, who made the app, the version (StudioSplash.swift).
+                StudioFoot(theme: theme, version: app.version).padding(.top, 56).padding(.bottom, 8).id("studio-foot")
             }
             .padding(.horizontal, gutter).padding(.top, 65)
         }
@@ -158,6 +180,14 @@ struct SettingsView: View {
                 // The common choices sit on the page itself (Units on Display, How hard to push on Devices).
                 if id == "display" { unitsInline(s, theme).padding(.top, 34) }
                 if id == "devices" { pushInline(s, theme).padding(.top, 34) }
+                // The credit the food list's licence asks for.
+                if id == "about", !FoodStore.list.foods.isEmpty, let licence = URL(string: FoodList.licence) {
+                    Link(destination: licence) {
+                        Text(FoodList.credit).studio(12, 400).foregroundStyle(theme.ink).opacity(0.7).multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.top, 28)
+                }
             }
             .padding(.horizontal, gutter).padding(.top, 48)
         }
@@ -342,6 +372,12 @@ struct SettingsView: View {
                     }
                 }
                 ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                // Off unless switched on: the names of foods typed by hand that the list lacks (AppCore FoodWanted).
+                if !FoodStore.list.foods.isEmpty {
+                    growRow("Help grow the food list", "Sends only the names of foods it doesn\u{2019}t have yet", $foodNames, theme)
+                }
+                // The same for lifts added by typing a name the app does not know (AppCore LiftWanted).
+                growRow("Help grow the exercise list", "Sends only the names of lifts it doesn\u{2019}t have yet", $liftNames, theme)
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     // This phone only (no Universal Clipboard), gone after ten minutes.
                     UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: s.diagnostics(version: app.version, day: app.day)]],
@@ -693,7 +729,7 @@ struct SettingsView: View {
                     HStack(spacing: 0) {
                         PillButton(title: signingIn ? "Signing in\u{2026}" : "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                             .disabled(signingIn)
-                        if signingIn { ProgressView().tint(theme.ink).padding(.leading, 12) }
+                        if signingIn { BlinkHead(theme: theme, size: 30).padding(.leading, 12) }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
                             LinkLabel("Create account").foregroundStyle(theme.ink)
@@ -883,7 +919,7 @@ struct BusyOverlay: View {
         ZStack {
             Color.black.opacity(0.25).ignoresSafeArea()
             VStack(spacing: 12) {
-                ProgressView().tint(theme.ink)
+                BlinkHead(theme: theme, size: 48)
                 Text(text).studio(13, 500).foregroundStyle(theme.ink)
             }
             .padding(.horizontal, 26).padding(.vertical, 20)

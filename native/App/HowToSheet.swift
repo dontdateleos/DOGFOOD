@@ -127,6 +127,8 @@ struct HowToSheet: View {
             if mode == 1 && fig != nil { faultWords(t, theme) }
             else if settingUp(t) && fig != nil { setupWords(t, theme) }
             else { rightWords(t, fig != nil ? st : nil, theme) }
+            // No figure, so no switch to it: a catalogue lift's own common mistake goes under its cues.
+            if fig == nil, app.content.catalog[name] != nil { faultWords(t, theme).padding(.top, 24) }
             if let w = t.why {
                 Text(w).studio(12, 400).foregroundStyle(theme.ink).opacity(0.7).padding(.top, 16).fixedSize(horizontal: false, vertical: true)
             }

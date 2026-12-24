@@ -80,7 +80,10 @@ final class SyncClient {
     func signIn(email: String, password: String, create: Bool) async -> String? {
         guard !email.isEmpty, password.count >= 8 else { return "Enter your email and a password of 8+ characters" }
         do {
-            let j = try await auth(create ? "signup" : "token?grant_type=password", ["email": email, "password": password],
+            // A new account's confirmation email opens the account page too (it says "Your email is
+            // confirmed"); without redirect_to Supabase sends people to its Site URL instead.
+            let page = Self.accountPage.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? Self.accountPage
+            let j = try await auth(create ? "signup?redirect_to=" + page : "token?grant_type=password", ["email": email, "password": password],
                                    doing: create ? .signUp : .signIn)
             guard let s = keep(j, email: email) else { return "Account created. Confirm it from the email, then sign in." }
             if let uid = s.user_id { Keychain.write("backup-key", Seal.key(password: password, uid: uid)) }
@@ -208,6 +211,20 @@ final class SyncClient {
     private static func send(_ r: URLRequest) async throws -> (Data, URLResponse) {
         do { return try await net.data(for: r) }
         catch is URLError { throw SyncError.offline }
+    }
+
+    /// A food the list lacks (AppCore FoodWanted): its tidied name alone, sent with the app's public key
+    /// and no account, so nothing ties it to a person. Best effort: a failure is dropped.
+    func wantFood(_ name: String) async { await want("food_want", name) }
+    /// The same for a lift the app does not have (AppCore LiftWanted).
+    func wantLift(_ name: String) async { await want("lift_want", name) }
+    private func want(_ function: String, _ name: String) async {
+        guard let base, let key, let url = URL(string: base.absoluteString + "/rest/v1/rpc/" + function) else { return }
+        var r = URLRequest(url: url)
+        r.httpMethod = "POST"
+        r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["p_name": name])
+        _ = try? await Self.send(r)
     }
 
     private func rest(_ path: String, method: String = "GET", body: Data? = nil, prefer: String? = nil) async throws -> Data {

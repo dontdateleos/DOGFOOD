@@ -14,7 +14,7 @@ public struct HowTo: Equatable {
         public var name: String
         public var fix: String
         public var cause: String?
-        /// Which joint to ring: one of `HowTo.joints`.
+        /// Which joint to ring: one of `HowTo.joints`, or empty for none.
         public var joint: String
     }
     public struct Callout: Equatable { public var joint: String; public var text: String }
@@ -59,6 +59,19 @@ public struct HowTo: Equatable {
         let id = content.libraryOrder.first { content.library.byId[$0]?.name.lowercased() == exact }
             ?? content.guess(name)?.exerciseId
         let e = id.flatMap { content.library.byId[$0] }
+        // A lift from the catalogue has three cues and a common mistake of its own; the rest is its family's.
+        if let own = content.catalog[name] {
+            let f = HowToWords.family(movement: own.movement, category: own.movement)
+            wordsId = nil; why = nil
+            cues = zip(Phase.allCases, own.cues).map { Cue(phase: $0, text: $1) }
+            fault = Fault(name: own.bad.hasSuffix(".") ? String(own.bad.dropLast()) : own.bad,
+                          fix: "Slow down and ease off until you can do it without this.", cause: nil, joint: "")
+            setup = []; setupLine = nil; held = f.held
+            breath = f.breath.pattern; breathLine = f.breath.line; side = nil; front = nil
+            // Its cues are not written to the two halves of the rep, so they are not named after them.
+            phaseLabels = ["First", "Then", "Also"]; ends = f.move.ends
+            return
+        }
         var from: String?
         let w: HowToWords.Words
         if let id, e != nil, let own = HowToWords.words(id) { w = own; from = HowToWords.source(id) }

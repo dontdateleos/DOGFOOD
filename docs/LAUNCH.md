@@ -7,8 +7,8 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 
 | Plan | Product ID | Price | Free trial (introductory offer) |
 |---|---|---|---|
-| Monthly | `com.touringgroup.dogfood.monthly` | A$14.99 | 7 days ("1 week") |
-| Annual | `com.touringgroup.dogfood.annual` | A$119.99 (A$10.00/mo, save 33%) | 14 days ("2 weeks") |
+| Monthly | `com.touringgroup.dogfood.monthly` | A$10.00 | 7 days ("1 week") |
+| Annual | `com.touringgroup.dogfood.annual` | A$80.00 (A$6.67/mo, save 33%) | 14 days ("2 weeks") |
 
 - Annual is pre-selected on the paywall with its saving, worked out from the real local prices
   (other countries' prices are Apple's equivalents, not exactly 33% apart).
@@ -19,18 +19,18 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
   new ids are possible: change AppCore `SubProducts`, the StoreKit file and this table together.
 - Join the **App Store Small Business Program** (under US$1M a year): Apple's cut drops from 30% to 15%.
 
-## Legal (done in the app, build 2026.11.30.273)
+## Legal (notes as of 23 December 2026; the policy itself is what counts)
 
-- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. It says what is true today: data stays on the phone, Apple Health is read, and only workouts logged in the app are written to it (Settings turns that off), nothing is sold, no ads, no analytics. It also names the two off-by-default extras (Health Shortcut, personal sync).
+- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. Data stays on the phone unless the person turns something on. The app reads Apple Health and, unless switched off, saves logged workouts to it. No ads, no analytics or tracking, nothing sold, and health data is never used for advertising. Section 6 names what can leave the phone, all off by default or done by hand: export, Account & backup (encrypted on the phone first), a coach key (its summary is not encrypted), and the food and exercise names people choose to send.
 - **Terms:** Apple's standard licence agreement (link in the app), plus a short plain section: not medical advice, train at your own risk, subscriptions are billed by Apple, and Australian Consumer Law rights are untouched. No custom Terms needed until a lawyer looks at it.
 - **Medical disclaimer:** a one-time "Before you start" screen with an **I understand** button, shown once per install. Automated test runs skip it.
-- The old draft with `[COMPANY NAME]`, Stripe and Oura/Garmin sections is gone. It described a server and account system the app does not have.
+- The old draft with `[COMPANY NAME]`, Stripe and Oura/Garmin sections is gone.
 
 ### Still needed from you before submitting
 
-1. **A contact route.** The policy says "use the support link on Dogfood's App Store page". App Store Connect needs a real **Support URL** and the **Privacy Policy URL** (see 2).
-2. **A public URL for the privacy policy.** Apple requires a web address, not only in-app text. `docs/privacy.html` is ready. Easiest: turn on GitHub Pages for the repo (Settings → Pages → deploy from `main` / `docs`), which gives `https://<owner>.github.io/dogfood/privacy.html`. Needs your go-ahead, since it publishes the page.
-3. **Confirm "independent developer in Australia"** is how you want to be described, and whether you will trade as a business name.
+1. ~~A contact route.~~ Done 22 December 2026: support@thinkswim.com.au, in the policy and the app.
+2. ~~A public URL for the privacy policy.~~ Done: thinkswim.com.au/uptempo-privacy.html, set in App Store Connect. Update that page when a build with new wording ships, not before.
+3. ~~Confirm how you want to be described.~~ Settled 22 December 2026: "Thinkswim, an independent app studio in Australia" (the registered business name), in the policy and in the app.
 4. **Lawyer review** once a month goes well (around 100 subscribers): ask for a one-off review of the privacy policy and the medical-advice wording rather than a rewrite.
 
 ## Security and privacy (2026-12-20)
@@ -74,9 +74,9 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
    in their Apple ID's subscriptions).
 3. **Monthly:** reference name "Uptempo Monthly", product ID
    `com.touringgroup.dogfood.monthly`, duration 1 month; price: base country Australia,
-   A$14.99 (let Apple set the others); localisation (display name, description); review
+   A$10.00 (let Apple set the others); localisation (display name, description); review
    screenshot of the paywall. **Introductory offer:** all countries, free, 1 week.
-4. **Annual:** "Uptempo Annual", `com.touringgroup.dogfood.annual`, 1 year, A$119.99;
+4. **Annual:** "Uptempo Annual", `com.touringgroup.dogfood.annual`, 1 year, A$80.00;
    same localisation and screenshot. **Introductory offer:** free, 2 weeks.
 5. Put **Annual at level 1** and Monthly at level 2 in the group (higher level = higher tier;
    switching between them is then an upgrade/downgrade with no double billing).
@@ -100,6 +100,6 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 
 
 ## Support and policy URLs (set)
-- Support URL: https://github.com/dontdateleos/dogfood/issues (public issue tracker; the policy asks people not to post personal details).
+- Support URL: https://thinkswim.com.au/uptempo-support.html (the policy no longer points to the public issue tracker).
 - Privacy Policy URL: https://dontdateleos.github.io/dogfood/privacy.html once GitHub Pages serves `docs/` (Settings, Pages, branch main, folder /docs). Open it in a browser to confirm it loads before submitting.
-- Replace with a real support email or site when you have one.
+- Support email: support@thinkswim.com.au (set 22 December 2026). The site at https://thinkswim.com.au has the support and privacy pages the store listing points to.

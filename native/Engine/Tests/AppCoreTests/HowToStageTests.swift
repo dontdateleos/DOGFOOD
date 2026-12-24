@@ -12,14 +12,14 @@ final class HowToStageTests: XCTestCase {
             guard let name = Self.content.library.byId[id]?.name, let fig = t.figure(for: name) else { continue }
             let h = HowTo(name: name, content: Self.content)
             let s = HowToStage(howTo: h, figure: fig, tables: t)
-            XCTAssertEqual(s.faultJoint.rawValue, h.fault.joint, id)
+            XCTAssertEqual(s.faultJoint?.rawValue, h.fault.joint, id)
             if s.faultPosed {
                 posed += 1
                 XCTAssertEqual(t.faultJoint(fig, view: s.faultView), s.faultJoint, id)
                 if s.faultView == .front { frontFault += 1; XCTAssertTrue(t.hasFront(fig), id) }
             } else { ringed += 1 }
             // The ring always has somewhere to go.
-            XCTAssertNotNil(t.point(fig, s.faultJoint, k: 1, view: s.faultView, form: s.faultPosed ? .fault : .right), id)
+            XCTAssertNotNil(t.point(fig, try XCTUnwrap(s.faultJoint), k: 1, view: s.faultView, form: s.faultPosed ? .fault : .right), id)
             if s.hasFront { XCTAssertNotNil(h.front, id) }
         }
         print("HOWTOSTAGE posed \(posed) ringed \(ringed) front \(frontFault)")

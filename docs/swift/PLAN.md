@@ -14,11 +14,14 @@ days older than that to the end of `PLAN-LOG.md`, which also has the steps of th
 | Storage | SwiftData, one record per key the old app used, in kg and km; screens convert (`DATA.md`, `STORAGE.md`). The key names are also the backup's format | 2026-12-17 |
 | Login tokens | the old app's `sync:cloud:session` holds them: never migrate, export or write it | 2026-12-17 |
 | Backup | sealed on the phone before it is sent. Backend changes are SQL files in `Sync/` that the owner runs in Supabase | 2026-12-20 |
-| Money | one subscription after a free trial: no free version, no "Plus". TestFlight installs are never paywalled (`docs/LAUNCH.md`) | 2026-12-21 |
+| Money | one subscription after a free trial: A$10.00 a month (7 days free) or A$80.00 a year (14 days free). No free version, no "Plus". TestFlight installs are never paywalled (`docs/LAUNCH.md`) | 2026-12-21 |
 | Cut features | `CUTS.md`: don't bring one back unless the owner asks | 2026-12-17 |
 | Differences from the web app | on purpose in places. The old rule stays behind `webRules` or `ownRules` so the answer files in `spec/` still check the rest; never loosen those tests | 2026-12-21 |
 | Sessions | about 30, 60 or 90 min; one strength skill and one mobility skill at most in each | 2026-12-21 |
 | Food | high level: calories and protein first | 2026-12-22 |
+| Food list | Australian: AUSNUT 2023, plus packaged foods read off the pack. Nothing copied from shop or maker sites; not the Australian Food Composition Database (share-alike). An American list only for a US launch, as its own file, shown there only. Keep the credit on About (`FoodList.credit`): the licence asks for it | 2026-12-23 |
+| Exercise list | to make logging easier; the planner doesn't pick from it | 2026-12-23 |
+| Who and where | made by Thinkswim; support@thinkswim.com.au | 2026-12-22 |
 | Certificates | a TestFlight run may replace only Uptempo's own signing certificate, never one another of the team's apps uses | 2026-12-22 |
 
 ## Where things live
@@ -38,11 +41,22 @@ spec/                       answer files the Engine must match
 
 There is no Mac in a cloud session: anything in `App/` or `Widget/` is only compiled by `native.yml`.
 
+## Before the next release
+
+- **Section 3 of the privacy policy** says nothing reaches our cloud without Account & backup or a coach key. The food
+  and exercise names switches make that untrue. New wording is with the owner; settle it first.
+- The policy is in two places with the same words, `docs/privacy.html` and `SettingsModel.swift`. The website's copy is
+  updated when a build with the new wording ships, not before.
+- One branch from here: work on `claude/voice`. `claude/hopeful-lovelace-kjcn27` is in it up to 5858c58f.
+
 ## In progress
 
-- The latest build on TestFlight is 2.0 (1304).
-- Waiting on the owner: the GitHub and Supabase steps from the security pass (`AUDIT.md`); whether the app
+- The latest build on TestFlight is 2.0 (1305), from `claude/studio-orange`, which holds both branches. Work from there.
+- The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
+  pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
+- The account page the app opens is still on the old GitHub address: move it to thinkswim.com.au before the repo is
+  ever renamed.
 - App Store set-up still to do: the checklist in `docs/LAUNCH.md`.
 - Next to look at: How to's movement on a phone, and more fault poses so more lifts act theirs out.
 
@@ -66,6 +80,28 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-21: TestFlight 2.0 (1294) uploaded (cardio, one skill a session, warm-up figures). It still has the wide log sheet fixed below; Quick log is not in it.
 - 2026-12-21: Log sheet no longer wider than the screen on long sessions (owner's 26-set Pull day: the ticks and Log set were off the right edge). The set marks had a fixed 22 pt; they now share the width, and the sheet's column is held to the screen. Screens `loglong` and `logreps` check it.
 - 2026-12-21: Wheel picker: the unit ("REPS") sits right of the number, not on it.
+- 2026-12-21: no Swift work. App Store Connect: the app is now "Uptempo: Gym Workout Planner" (plain
+  "Uptempo" is taken), subtitle "Strength, running & recovery", new keywords (`docs/appstore/listing.md`).
+  TestFlight: external group "Public" with build 1291, sent to beta review; public link
+  https://testflight.apple.com/join/wvbfK3vS (works once the build is approved).
+  Also filled in for version 2.0 (nothing submitted): promotional text, description, the three URLs,
+  reviewer notes and contact, category Health & Fitness. Still open there: age rating, App Privacy
+  answers, content rights, screenshots, copyright, choosing the build, subscriptions and the Paid Apps agreement.
+  Later the same day: age rating answered (came out 9+, health topics), App Privacy answers filled in
+  from `docs/app-store-review.md` (four data types; not yet published), copyright "2026 Thinkswim".
+  Supabase (project "Dogfood", region ap-south-1, Mumbai): Confirm email turned on; `Sync/supabase-4.sql`'s
+  delete policy (`exports_delete_own`) was missing and is now created. Still open: leaked-password
+  protection needs the Pro plan; the built-in mailer sends 2 emails an hour until custom SMTP is set;
+  Site URL is still localhost and Redirect URLs is empty, and `docs/account.html` (the page reset and
+  confirmation emails open) is not on main, so it is not live.
+- 2026-12-21 (later): a new account's confirmation email now opens the account page (`signup?redirect_to=`
+  in SyncClient.signIn), as the reset email already did. It still needs that page live and in Supabase's
+  Redirect URLs. Not shipped. The site's Uptempo privacy page now carries the current policy (20 December).
+- 2026-12-21 (prices): subscription set to **A$10.00 a month, A$100.00 a year** (was A$14.99 and A$119.99), trials
+  unchanged (7 and 14 days); the owner plans to raise it when the AI features arrive. Changed in the StoreKit
+  test file, the paywall preview, the in-app terms (section 4), PaywallTests, LAUNCH.md and the store listing
+  notes. Nothing is set in App Store Connect yet: confirm A$10.00 and A$100.00 exist as Australian price points
+  when the products are created (else A$9.99 and A$99.99, and change these files to match). Not shipped.
 - 2026-12-22: Signing (`tools/asc-sign.mjs`): with the owner's OK, a certificate only this app used is held back for this app's own builds in review, not for another app's sent after it (its key never leaves our run).
 - 2026-12-22: TestFlight 2.0 (1296) uploaded (log sheet width fix, Quick log, reps picker).
 - 2026-12-22: Hand-cut symbols on the heroes were tried and taken back out (out of place beside the thin type; art in git at 3bd3b0c). The app is as in 2.0 (1296).
@@ -94,15 +130,82 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-22: Owner picked every idea A to T, plus switches to turn Fuel or Recover off (Settings › Sections). Built in five groups and merged: Recover (night bar, normal tick and band, See why bar, nap points, cycle normal, flight plan), Plan (replan page, locked days, a length per day as an opt-in tick, race countdown, after-race question, safe long run), Progress (weight chart, muscle lifts, running page), first screen (kg or lb, account or backup), Train (why lines, welcome back, Lock Screen log). 143 test classes pass on Linux; notes in `FEATURES-2.md` and the audits. Not on TestFlight. `docs/privacy.html` gained a sentence on cycle data: on this branch only, not published.
 - 2026-12-22: security pass. Three reviews (backend and sync, the app on the phone, the build pipeline); findings and what was done are in `docs/swift/AUDIT.md` (Security pass). Backend: `Sync/supabase-5.sql` (least privilege, key and size limits, no future edit times; tried on a local Postgres as each role; **the owner runs it in Supabase**). App: sign-out ends the session on the server, our own error words, a mass-delete guard on pull, parser depth and number limits, coach plan limits, the old web app's storage removed (Start fresh, or 30 days after import), no tabs before set-up, an app-switcher cover, undo copy kept 7 days, barcode lookup on a throwaway session. Pipeline: signing files removed after a run, XcodeGen installed before any key exists, profiles named Uptempo (the certificate guard takes both names), account page locked down. **Owner, in GitHub: required reviewer and branch limit on the `testflight` environment, the Apple secrets moved into it, a rule on `main`.** Also: Train › Week has its session cards again over the list of days; a Beta flag on Fuel. Not yet: the old web app retired (asked), unencrypted backup rows refused, targets renamed from Pacemade.
 - 2026-12-22: after the security pass: the old web app's shell, its workflow and the web TestFlight option are gone (index.html stays as the source of the answer files); plain backup rows are refused once an account is sealed-only; the targets are named Uptempo. Train's Week has its session cards back over the list; Fuel carries a Beta flag. How to is rebuilt (owner picked all six ideas from the mock-ups in `docs/swift/screens/sec/howto-*.png`): every library lift has its own words (`HowToWords*.swift`, 249 own, 5 shared), the figures have a fault form a family and front views for squats, hinges, lunges and standing presses (`Figures/FigureForms.swift`, sheets `figures-*.png`), and the sheet shows set-up first, cues lit in time, a track to drag, the breath, Right / Common fault and Side / Front (`HowToSheet.swift`, `HowToStage.swift`). The figure acts out the fault only where its pose shows the joint the words name (77 lifts); for the rest it keeps right form and rings the joint. Not yet: the sheet seen on a Mac or a phone; more fault poses so more lifts act theirs out.
+- 2026-12-22 (store screenshots): the owner asked for the six 6.9-inch App Store screenshots to be uploaded.
+  `tools/asc-shots.mjs` puts `docs/appstore/shots/*-6.9.png` on the version being prepared (replacing that set
+  only) and `.github/workflows/store-shots.yml` runs it on a push whose message contains [store-shots].
+  Screenshots only; nothing was submitted for review and no build was uploaded.
+- 2026-12-22 (prices): annual set to **A$80.00** (monthly stays A$10.00; 33% off, A$6.67 a month), after
+  comparing planners that discount the year by about half. Same files as the 21 Dec price entry. When the
+  products are created in App Store Connect, confirm A$10.00 and A$80.00 exist as Australian price points
+  (else A$9.99 and A$79.99). The description and review notes already in App Store Connect were typed on
+  21 Dec with the first prices and need the new ones. Not shipped.
+- 2026-12-22 (contact): the support address is **support@thinkswim.com.au** (the owner set up mail on thinkswim.com.au). It replaces
+  the "[support email]" mark in `docs/privacy.html` and `SettingsScreen.supportEmail` (in-app privacy and terms
+  text), and LAUNCH.md notes it. In the app from the next build; not shipped.
+- 2026-12-22 (policy wording): the repo copy of the privacy policy and the in-app text now match the site: "made
+  by Thinkswim, an independent app studio in Australia", and the sentence pointing to the public issue tracker is
+  gone (contact is the support address). In the app from the next build; not shipped.
+- 2026-12-22 (store text): the owner asked for the App Store description and reviewer notes to say A$10.00 a month and
+  A$80.00 a year. `tools/asc-prices.mjs` (workflow `store-prices.yml`, runs on `[store-prices]`) swaps the price figures
+  only on the version being prepared; nothing is submitted for review.
+- 2026-12-22 (studio intro): the owner asked for a Thinkswim opening before the app's own, and the studio's crest
+  small at the foot of Settings. `native/App/StudioSplash.swift` (views) and AppCore `StudioSplash` (times, places,
+  tests): the ink drains off the launch picture to oat, the three heads surface through a waterline, blink and dive,
+  the sea rises in ink and the launch curtain plays as before (it waits on its first frame under the intro:
+  `LaunchSequence` in RootView, `LaunchCurtain(hold:)`). About 2.3 s, cold start only, not with Reduce Motion, off in
+  screenshot and test runs (`-PMScreen splash -PMCurtainMs n` holds a frame, `-PMSplash YES` plays it), a touch fades
+  it out, and Settings › Display › Appearance has a switch (kept in UserDefaults `studioIntro`, not in the records).
+  Art: `tools/studio-art.py` writes `native/App/StudioArt.swift` from `tools/art/thinkswim.json` and Space Grotesk
+  (outlines, the font is not in the app). Settings' foot: `StudioFoot` (crest, Made by Thinkswim, Brisbane · Est.
+  2026, version); shot `settingsfoot`. The launch image is unchanged. Swift app only; not shipped.
+- 2026-12-22 (waiting head): the owner asked for the app's own head where it waits or has nothing to show. `BlinkHead`
+  (StudioSplash.swift, the blue head, one blink every 2.6 s, still with Reduce Motion) replaces the spinner in
+  `BusyOverlay` (Restoring…) and beside Sign in, and sits over the paywall's loading / could-not-load text. No wording
+  changed. Not shipped.
 - 2026-12-23: 2.0 (1301) uploaded to TestFlight on the owner's word: How to rebuilt, week cards, the Beta flag, Sections, ideas A to T and the security pass, and the first upload under the Uptempo target names. Mac build and engine tests green. The owner has the GitHub and Supabase steps (Apple key into the testflight environment, a ruleset on main, `Sync/supabase-5.sql`) and will do them; not confirmed done. Not yet: How to's movement seen on a phone.
 - 2026-12-23: Train's sessions are one card on Today and Week (`App/PlanCard.swift`): the lifts between hairlines, the contour lines faint behind, set ticks, and the card you are on lit as you swipe. Owner picked it from `docs/swift/screens/sec/cards-*.png`. On Today a tap on the card starts the session and a lift's name opens How to; weights, why lines and lifts past the fourth sit under it. The lit card is in Train's second colour (`Theme.litSecond`). Same day the owner moved the poster pairs (`docs/swift/screens/sec/order-1.png`): Train violet with yellow, Progress magenta with mint; Fuel, Recover and Plan as before. Not uploaded.
 - 2026-12-23: 2.0 (1302) uploaded to TestFlight on the owner's word, from 43e9227: the session cards and the new colour order. The tap checks' two swipes (Today's cards, the workout's lift cards) had not passed when it went; stronger strokes are in `TapCheckTests` and still to be read.
 - 2026-12-23: on Week a card shows the workout's name alone (the owner's ask); a tap brings out its lifts in place and a button on the card starts, opens or changes it. Not uploaded.
 - 2026-12-23: the rules cleaned up (owner's ask): `CLAUDE.md` cut to a page, the look and logo moved to `LOOK.md`, this file's older log and finished steps moved to `PLAN-LOG.md`, stale name, logo and target notes fixed. No app code.
 - 2026-12-23: Week's card says Resume and counts the sets when today's session is under way (it said Start beside Today's Resume). Not uploaded.
+- 2026-12-23 (overnight tidy, the owner asked for App Store and renaming tidies): `tools/asc-status.mjs` (workflow
+  `asc-status.yml`, `[asc-status]`) reads where the app stands in App Store Connect and flags old names; it prints no
+  contact details because the log is public. `tools/asc-urls.mjs` (`asc-urls.yml`, `[asc-urls]` to look, `[asc-urls]
+  [apply]` to change) pointed the draft 2.0 listing's support, marketing and privacy addresses and one address in the
+  description at thinkswim.com.au; nothing was submitted. The paywall's Privacy link now opens
+  thinkswim.com.au/uptempo-privacy.html (same policy). Left as they are: `SyncClient.accountPage`
+  (dontdateleos.github.io/dogfood/account.html has no copy on the new domain yet), the sku "Dogfood" (Apple does not
+  let it change) and the Pacemade target names. State read 2026-12-23: 2.0 PREPARE_FOR_SUBMISSION, no build attached,
+  no subscription groups yet, newest build 1300.
+- 2026-12-23 (food list): Log a meal searches 3,502 Australian foods. `[food-ausnut]` fetches them to
+  `tools/food/ausnut/raw.jsonl` as published; `names.txt` has our names, other words and serves for the common ones;
+  `tools/ausnut-build.py` then `node tools/food-build.mjs --write` make `Resources/foods.json`. No figure is changed.
+  Packaged foods go in `tools/food/packs.txt`. With no list, food search and its switch hide themselves. Settings ›
+  Backup & data › Help grow the food list (off by default) sends only the name of a food the list lacks.
+- 2026-12-23 (exercise list): 200 more exercises and cues for 61 of the library's, from `tools/exercises/`. Add a lift
+  and the Body guide find them.
+- 2026-12-23: the web build's npm tools are on fixed versions (`overrides` in package.json), and `npm audit` finds
+  nothing. GitHub's 23 alerts close when this reaches `main`.
+- 2026-12-23: the two lines of work are one again, on `claude/voice` (the owner's ask): the food list, the exercise list,
+  the studio intro and crest, the Thinkswim wording, the new prices and support address from here; the poster look,
+  session cards, How to, audits and security work from `claude/hopeful-lovelace-kjcn27`, up to 5858c58f. Where both changed
+  a screen, that branch's look won. The food and exercise SQL are now `Sync/supabase-6.sql` and `7`; 5 is the security
+  one. A catalogue lift's How to shows its own three cues and mistake. Our how-to for 61 library lifts went: every
+  library lift has its own words now. Not uploaded.
+- 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row does nothing on the newest iOS; a plain SwiftUI hold did not cure it, so hold to delete now uses UIKit's own recogniser on iOS 18 and later (`HoldPress`), being checked. `-PMNoHold` turns the hold off for the check. Not uploaded.
+- 2026-12-23: privacy policy section 3 names the food and exercise names people choose to send (approved by the owner), in both copies. The swipe from a set row passes its tap check. The website's copy changes when this ships.
+- 2026-12-23: a tab change's sliding colour kept the old header's height (solid to half, then a straight fade), so its foot did not move with the rest (the owner saw it). It now draws the band's own shape (`BandBackground.fade`), and the strip behind the clock slides with it instead of fading by itself. `-PMScreen sweep` holds it half way. Not uploaded.
+- 2026-12-24: new app icon, the owner's choice: four tiles (two squares, two quarter-rounds) for training blocks, cream on ink, in tools/art/uptempo-icon.svg; tools/build-icon.mjs redrew every icon file. The contour lines stay the mark inside the app and on launch. The old web app's tests: 310 of 312, the same two charge tests failing before and after this change. Not uploaded.
+- 2026-12-24: the name drawing is upright now (owner's pick): UPTEMPO in Archivo ExtraBold, narrow, the same lettering as the website, for the launch image, both curtains and the top of Train (tools/uptempo-word.py, tools/art/fonts/Archivo-var.woff2). The mark over it is still the contour lines; the app icon is the tiles. Old web app tests 310 of 312, the same two charge tests as before. Not uploaded.
+- 2026-12-24: the opening animation's mark is the icon's four tiles (owner's pick): one arrives each beat, sliding in one place round, then the lockup leaves as before (LaunchCurtain.swift; the times in LaunchMotion are unchanged, and the hold no longer pulses). The contour lines stay at the top of Train, on the plan card and in the widgets. Written without a compile here; native.yml checks it. Not uploaded.
+- 2026-12-24: Fuel takes the studio's orange, FF5A1F, with ink words on it instead of white (the owner's call: one orange across every Thinkswim app, ink on it everywhere). On `claude/studio-orange`, from `claude/voice`; not merged, not uploaded.
 - 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row does nothing on the newest iOS; a plain SwiftUI hold did not cure it, so hold to delete now uses UIKit's own recogniser on iOS 18 and later (`HoldPress`), and every tap check passes on GitHub's Mac. `-PMNoHold` turns the hold off for the check. Not uploaded.
 - 2026-12-23: 2.0 (1303) uploaded to TestFlight on the owner's word, from fff660f: name-only Week cards, Resume on Week, contour lines stopping at the cards, the workout's cards swiping from the set rows. GitHub had no Mac for its engine job on that code; the engine tests pass on Linux. Mock-ups drawn for Today so the workout shows once.
 - 2026-12-23: Today's card (owner's idea, on option A): the name and a Start / Resume button on the front; a tap turns it over to today's lifts, each opening to its why line, Swap, sets − and +, How to and Remove, with Add a lift at the foot (`PlanCardBack.swift`, AppCore `CardEdit`). Before anything is entered the plan itself changes (marked yours); once the log sheet has a draft, the draft does, logged sets kept. Undo on each. The list under the card is gone; a planned run's machines are on its back. The card keeps its size: past four lifts the back's list scrolls and fades out at the foot, and an added lift scrolls into view. The list on the back fades at the foot while there is more below and at the top while there is more above; an opened or added lift settles in the middle. Tap checks pass on the Mac (run 51436702568, before the top fade). In 2.0 (1304).
 - 2026-12-23: Log a weight the plates can't make (owner asked): the weight wheel has Type it, a number box with the wheel one tap back. Two decimals, a comma or a point, up to 700 kg (1,500 lb); it fills the later sets as the wheel does. Screens `logweight`, `logtype`; tap check `testTypedWeight`. In 2.0 (1304).
 - 2026-12-24: 2.0 (1304) uploaded to TestFlight on the owner's word, from f5577b4: Today's card turns over to edit its lifts, the list's fades, Type it on the weight wheel. Tap checks passed on 623da2d; only the number box's padding changed after.
+- 2026-12-24: the newest work of `claude/hopeful-lovelace-kjcn27` (Today's card turns over, Type it on the weight wheel, the tap checks, up to cb8180a) merged in on `claude/studio-orange`: an upload from `claude/voice` alone would have taken those away from the testers. Not uploaded.
+- 2026-12-24: the four tiles are the logo inside the app too (owner's ask): headers, the app-switcher cover, the share card and both widgets. The contour lines stay as the pattern behind the pages and on the plan card. Not uploaded.
+- 2026-12-24: 2.0 (1305) uploaded to TestFlight on the owner's word, from 19159d8 on `claude/studio-orange`: both branches as one, the tiles logo throughout, Fuel in the studio orange. The website's privacy page took the app's wording the same day (the owner approved it, the period dates line included).
 - 2026-12-24: Contour lines no longer show through UPTEMPO, the tabs' big figures or the lit half of Today / Week (owner saw it on 1304). Week's cards turn over (owner asked): a done one shows the sets, reps and weights logged and the change since last time (`WorkoutPage.lifts`), today's is changed there as on Today, a session known only from Apple Health says "As planned". Screens `weekopen`, `weekdone`. Not on TestFlight.
+- 2026-12-24: 758632a of `claude/studio-orange` (1305, with the food and exercise lists and the tiles logo) merged in here before the next upload, so 1306's number was used and stopped: from this branch alone it would have taken 1305's work off the phones. Before any upload, check what the last one was built from.

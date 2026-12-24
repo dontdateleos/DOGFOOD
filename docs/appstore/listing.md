@@ -7,17 +7,17 @@ characters as App Store Connect counts them (spaces included). Screenshots are i
 ## App name (30 max)
 
 ```
-Uptempo
+Uptempo: Gym Workout Planner
 ```
-7 characters. The App Store Connect app is still called "Dogfood": rename it here. If "Uptempo" is
-taken on the store, `Uptempo: Train & Recover` (24) is the fallback.
+28 characters. Plain "Uptempo" is taken on the store. Set in App Store Connect on 2026-12-21 (the
+app there was "Pacemade" before). The name under the icon is still Uptempo.
 
 ## Subtitle (30 max)
 
 ```
-Training that reads your sleep
+Strength, running & recovery
 ```
-30 characters.
+28 characters.
 
 ## Promotional text (170 max)
 
@@ -50,16 +50,16 @@ APPLE HEALTH
 Uptempo reads sleep, heart rate, blood oxygen, workouts, steps, body measurements and nutrition. It writes only the sessions you log, and you can switch that off.
 
 PRIVATE BY DESIGN
-No ads. No tracking. No analytics. Your data stays on your iPhone. Account & backup is optional: if you turn it on, the backup is encrypted on your phone with a key from your password, so nobody else can read it, us included. Export or erase everything from Settings.
+Your data stays on your iPhone. Account & backup is optional: if you turn it on, the backup is encrypted on your phone with a key from your password, so nobody else can read it, us included. Export or erase everything from Settings.
 
 Also: a home screen widget for today's Charge, session reminders, a note on low Charge mornings, and White and Studio Black themes.
 
 Uptempo gives general training information. It is not medical advice. Check with a doctor before you train hard.
 
-Uptempo subscription: A$14.99/month with a 7-day free trial, or A$119.99/year with a 14-day free trial. Auto-renews; manage or cancel in App Store settings.
+Uptempo subscription: A$10.00/month with a 7-day free trial, or A$80.00/year with a 14-day free trial. Auto-renews; manage or cancel in App Store settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://dontdateleos.github.io/dogfood/privacy.html
+Privacy Policy: https://dontdateleos.github.io/DOTA/uptempo-privacy.html
 ```
 2,635 characters. The Terms of Use line is Apple's standard licence agreement (EULA), which App Review
 asks to see linked in the description of an app with auto-renewing subscriptions.
@@ -67,10 +67,10 @@ asks to see linked in the description of an app with auto-renewing subscriptions
 ## Keywords (100 max, commas, no spaces)
 
 ```
-lifting,running,gym,workout,log,recovery,strength,program,planner,macros,protein,water,coach,tracker
+lifting,log,tracker,training,program,sleep,run,readiness,macros,protein,coach,5k,marathon,plan,lift
 ```
-100 characters. Words already in the name and subtitle ("training", "sleep") are left out, since
-Apple indexes those anyway.
+99 characters. Words already in the name and subtitle ("gym", "workout", "planner", "strength",
+"running", "recovery") are left out, since Apple counts those anyway.
 
 ## Category
 
@@ -118,19 +118,18 @@ Your training history comes across from the previous version.
 
 ## URLs
 
-- Support URL: `https://github.com/dontdateleos/dogfood/issues` for now. OWNER: App Review wants real
-  contact details; put the support email (the `[support email]` placeholder in docs/privacy.html and
-  AppCore SettingsModel.swift `supportEmail`) on a page and use that, or at least add it to the policy.
-- Privacy Policy URL: `https://dontdateleos.github.io/dogfood/privacy.html` (load it in a browser before submitting;
-  GitHub Pages must serve `docs/` from main)
-- Marketing URL: none
+Set in App Store Connect on 2026-12-21, all on the Thinkswim site:
+
+- Support URL: `https://dontdateleos.github.io/DOTA/uptempo-support.html`
+- Privacy Policy URL: `https://dontdateleos.github.io/DOTA/uptempo-privacy.html`
+- Marketing URL: `https://dontdateleos.github.io/DOTA/uptempo.html`
 
 ## Notes for App Review
 
 Paste into App Review Information › Notes. Sign-in required: **No**.
 
 ```
-Uptempo is a training app for lifting and running, paid by subscription with a free trial (A$14.99/month with a 7-day free trial, or A$119.99/year with a 14-day free trial; it auto-renews and is managed or cancelled in App Store settings). The app requires a subscription after the free trial: after the first-launch setup questions, a paywall covers the app until a trial or subscription is active. Reviewers can start the trial with any sandbox Apple ID. Export and account deletion work without a subscription: the paywall itself has Export my data and Delete account (when signed in), and nothing is deleted while locked. No account is needed: the app works without signing in. Account & backup (Settings > Backup & data > Account & backup) is optional and only keeps an encrypted copy of the user's data; it can be deleted in the same place (Delete account).
+Uptempo is a training app for lifting and running, paid by subscription with a free trial (A$10.00/month with a 7-day free trial, or A$80.00/year with a 14-day free trial; it auto-renews and is managed or cancelled in App Store settings). The app requires a subscription after the free trial: after the first-launch setup questions, a paywall covers the app until a trial or subscription is active. Reviewers can start the trial with any sandbox Apple ID. Export and account deletion work without a subscription: the paywall itself has Export my data and Delete account (when signed in), and nothing is deleted while locked. No account is needed: the app works without signing in. Account & backup (Settings > Backup & data > Account & backup) is optional and only keeps an encrypted copy of the user's data; it can be deleted in the same place (Delete account).
 
 To see every screen filled in at once: on first launch, tap "Try with sample data" under the first question on Train. It loads a made-up history (sessions, sleep, Charge, meals, a goal and a plan) ending this week. "Sample data · Clear" shows at the top of every tab while it is on; Clear (there, or the first row in Settings) removes it and returns to the first run. Sample data is never backed up to an account, written to Apple Health, or used for notifications.
 

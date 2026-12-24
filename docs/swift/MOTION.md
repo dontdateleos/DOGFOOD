@@ -35,7 +35,7 @@ ported on purpose) · **System** (iOS does it the platform way).
 | # | What | Web | Native | Status |
 |---|---|---|---|---|
 | 1 | Tab tone change | body background-color 320 ms ease | `Motion.toneChange` on the band colour | Done |
-| 2 | Tab band sweep | new band slides in 340 ms (.3,.7,.2,1), feather .35, direction by tab order; body::before fades 240 ms | `BandSweepLayer`: new colour layer with a feathered mask over 340 ms, direction from `Motion.sweepDirection`; the status bar strip fades to the new colour with `Motion.bandFade` (240 ms ease-out) | Done |
+| 2 | Tab band sweep | new band slides in 340 ms (.3,.7,.2,1), feather .35, direction by tab order; body::before fades 240 ms | `BandSweepLayer`: new colour layer with a feathered mask over 340 ms, direction from `Motion.sweepDirection`; the status bar strip slides with it (23 Dec, no separate fade) | Done |
 | 3 | Rows rise on a tab change | 300 ms, 30 ms stagger, first 5 rows staggered, from 10 px, (.2,.8,.2,1) | `.rise(i)` | Done |
 | 4 | Page rise on first show | 480 ms, 40 ms stagger, from 14 px | `.rise(i)` also plays `.launchIn(.row(i))` after the launch curtain (`LaunchMotion.rowUp`, 550 ms, 240 + 60·min(i,4) ms) | Done |
 | 5 | Nav dot glides | #nvDot transform .32 s | one dot, `offset` animated with `navDot` | Done |

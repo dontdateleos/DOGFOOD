@@ -1,9 +1,10 @@
 import Foundation
 
-/* THE UPTEMPO MARK: the owner's contour lines (2026-12-20), the app icon's drawing. Four centrelines
+/* THE CONTOUR LINES: the owner's drawing (2026-12-20), Uptempo's mark until the four tiles
+   (native/Shared/TileMarkShape.swift, 2026-12-24), a pattern on the plan card since. Four centrelines
    in a 1024 box, drawn once in tools/art/uptempo-contours.json: the inner ring, the middle ring, the
-   outer arc and the top arc, stroked 34 wide with round caps and joins. The app's header, the share
-   card, both widgets and the launch curtain draw them (native/Shared/ContourMarkShape.swift, written
+   outer arc and the top arc, stroked 34 wide with round caps and joins. The plan
+   card draws them (native/Shared/ContourMarkShape.swift, written
    by tools/contour-mark.py); AppCoreTests checks these numbers against the JSON and the Shape. */
 public enum UptempoMark {
     /// The drawing's box and the lines' width in it.

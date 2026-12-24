@@ -123,8 +123,10 @@ struct GuideView: View {
 
     private func results(_ g: BodyGuide, _ theme: Theme) -> some View {
         let hits = g.search(query)
+        let shown = Set(hits.map { $0.name.lowercased() })
+        let extra = app.content.catalog.items.filter { !shown.contains($0.name.lowercased()) && ExerciseCatalog.matches(([$0.name] + $0.aliases).joined(separator: " "), query) }.prefix(30)
         return VStack(alignment: .leading, spacing: 0) {
-            if hits.isEmpty {
+            if hits.isEmpty && extra.isEmpty {
                 Text("Nothing matches.").studio(14, 500).padding(.horizontal, gutter).padding(.top, 20)
             }
             ForEach(Array(hits.enumerated()), id: \.offset) { _, h in
@@ -132,6 +134,20 @@ struct GuideView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(h.name).studio(16, 500, tracking: -0.3)
                         Text(h.areaName).studio(14, 500)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 12).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
+                .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: 1) }
+                .padding(.horizontal, gutter)
+            }
+            // The ones we have for logging only: a tap opens how to do it.
+            ForEach(Array(extra), id: \.name) { x in
+                Button { app.sheet = .howTo(x.name) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(x.name).studio(16, 500, tracking: -0.3)
+                        Text((app.content.planConstants["BODY_AREAS"][x.area].str ?? "") + " \u{00B7} How to").studio(14, 500)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 12).contentShape(Rectangle())

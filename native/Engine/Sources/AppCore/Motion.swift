@@ -99,8 +99,6 @@ public enum Motion {
     public static let sweep = MotionTiming(340, .sweep)
     /// The soft-edged sweep layer: the gradient's feather is 35 % of the screen's width.
     public static let sweepFeather = 0.35
-    /// The band's own layer fades in under the sweep.
-    public static let bandFade = MotionTiming(240, .easeOut)
     /// body background-color (the tone) eases over 320 ms.
     public static let toneChange = MotionTiming(320, .ease)
     /// Tab order, left to right; a move to a later tab sweeps in from the right.

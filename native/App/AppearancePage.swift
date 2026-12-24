@@ -2,10 +2,12 @@ import SwiftUI
 import AppCore
 
 /* Settings › Display › Appearance, as the current app's #appearanceGroup: Theme and Contour lines
-   as select rows with a note under each, and the native-only Haptics switch. Banner, Calm mode,
+   as select rows with a note under each, the native-only Haptics switch, and the studio intro's switch
+   (kept on this phone: StudioIntro.key). Banner, Calm mode,
    Text size and High contrast are cut (docs/swift/CUTS.md #1 and #17). */
 struct AppearancePage: View {
     @Environment(AppModel.self) private var app
+    @AppStorage(StudioIntro.key) private var intro = true
     let topInset: CGFloat
     let back: () -> Void
 
@@ -39,6 +41,17 @@ struct AppearancePage: View {
                 }
                 .buttonStyle(.studio).padding(.top, 19)
                 .accessibilityAddTraits(s.haptics ? .isSelected : [])
+                // The Thinkswim intro before the app's own opening (StudioSplash.swift).
+                Button { intro.toggle() } label: {
+                    HStack(spacing: 18) {
+                        TickCircle(on: intro, theme: theme)
+                        Text("Studio intro \u{2014} the Thinkswim opening at launch").studio(15, 500, tracking: -0.3).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 6)
+                .accessibilityAddTraits(intro ? .isSelected : [])
                 // Only the moments whose section is on (Settings › Sections); with neither, no switch.
                 if let label = Sections.momentsLabel(app.records) {
                 Button {

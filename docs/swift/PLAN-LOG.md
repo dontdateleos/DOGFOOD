@@ -847,3 +847,74 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Log set row fits narrow phones and large text: the range column and number boxes shrink first, the tick keeps its size.
 - 2026-12-20: Pull to refresh on every tab (Train, Plan, Progress added): Apple Health, the coach and the backup, with an "Up to date" toast since the spinner can sit under the band.
 - 2026-12-20: TestFlight 2.0 (1290) and 2.0 (1291) uploaded.
+- 2026-12-20: Contour lines drift slowly (10 pt across, 14 pt down, 70 s loop) as an animated offset of the drawn layer; off with Reduce Motion, subtle lines and shots.
+
+## 23 December 2026: the food and exercise lists, step by step
+
+- 2026-12-23 (food search in Fuel, the owner's ask): Log a meal finds foods as you type. `native/App/Resources/foods.json`
+  is the app's own list, 144 everyday foods under our names with our serves; the numbers per 100 g come from USDA
+  FoodData Central (public domain: Foundation Foods 2026-10 first, SR Legacy 2018-04 to fill in), chosen because the
+  owner wants no licence terms in the app (not Open Food Facts or the Australian government database: both are
+  share-alike). `tools/food/staples.txt` → `tools/food-seed.mjs find` (workflow `food-seed.yml`, `[food-find]`, the
+  files are fetched on the runner with the owner's OK) → picks in `tools/food/picks.json` → `[food-build]` prints the
+  list. AppCore `FoodList` (search by word starts, an amount of a food, several foods as one meal; tests on a made-up
+  list); `MealSheetView` shows results under What was it?, then the food's serves, a count and Add another food; the
+  fields stay editable and typing your own numbers is unchanged. Shots `mealfood`, `mealpick`. Next, not built: our
+  own names for more Australian staples, and (after a line in the privacy policy) sending only the names of foods the
+  list lacks so they can be found, checked and added. Not shipped.
+- 2026-12-23 (foods the list lacks, the owner: "start that"): the first half of the loop that grows the food list.
+  AppCore `FoodWanted` decides whether a meal typed by hand has a name worth asking for (not in the list, not a meal
+  or somebody's own dish, amounts off) and tidies it; with Settings › Backup & data › Help grow the food list on
+  (UserDefaults `foodNames`, off by default) the sheet sends that name alone through `SyncClient.wantFood` (the
+  public key, no account). `Sync/supabase-5.sql` (table `food_wanted`, function `food_want`; the app's key cannot
+  read the table) is written but NOT yet run in Supabase: until the owner runs it the call fails quietly. The
+  privacy policy needs a line in section 6 before this ships; the wording is with the owner. Second half, not
+  built: reading the common names, finding them (USDA, makers' labels), the owner's weekly approval, and a list
+  the app can refresh without a new build.
+- 2026-12-23 (the owner approved the wording and asked for a small Beta line on Nutrition): section 6 of the privacy
+  policy has the "Food names" paragraph in both copies (docs/privacy.html and `SettingsScreen` legal text), now
+  dated Effective 23 December 2026. The studio site's copy of the policy is built from docs/privacy.html: do not
+  deploy that page from this branch until the build that has the switch ships. Fuel › Nutrition ends with a
+  "Food search · Beta" row (`FuelView.foodBeta`): tapped, it says what the list is and shows the same Help grow the
+  food list switch as Settings › Backup & data.
+- 2026-12-23 (the owner: drop the American food list, start our own): the USDA list, its script, picks and workflow are
+  gone. With no `Resources/foods.json` the list is empty, and food search, the Beta row, the food switch and the
+  sending of food names all stay hidden or off; they come back by themselves when our own file is added. Our own
+  list: figures from makers' and supermarkets' nutrition panels (Australian labels, so carbs without fibre), each
+  with its source and date, in `tools/food/`. The privacy policy's "Food names" paragraph must not go out in a build
+  whose list is still empty.
+- 2026-12-23 (the owner: a comprehensive exercise database, for easier logging, not for the plan to pick from): AppCore
+  `ExerciseCatalog` reads `Resources/exercises.json`, made by `node tools/exercises-build.mjs` from
+  `tools/exercises/new.txt` (200 exercises the library lacks: other names, muscle, movement, kit, three cues, the common
+  mistake; our own words) and `cues.txt` (how-to for 61 of the library's 254; the rest keep their pattern's cues). The
+  planner reads only `spec/libraries.json`, so no plan changes. Add a lift lists the lifts you log most first and
+  searches every other name; Body guide's search finds them; a search in Swap finds them but they are never
+  suggested. A lift the catalogue has by name is saved with its own muscle (`EngineContent.about`). Adding a lift under
+  a name we lack can send that name alone (AppCore `LiftWanted`, UserDefaults `liftNames`, off by default,
+  `Sync/supabase-6.sql`, NOT yet run). It needs its own privacy line, with the owner, before it ships. Not done: Swap
+  exercise in the log sheet still offers library lifts only; figures for the new ones. Shots `addlift`,
+  `addliftfind`, `howtomore`.
+- 2026-12-23 (our own food list, first entries): `tools/food/foods.txt`, checked by `node tools/food-build.mjs` (each
+  panel's energy against its own protein, carbs, fat and fibre, a source and a date on every line). What to find next
+  is in `tools/food/next.txt`. NOT in the app: `--write` makes `Resources/foods.json`, which turns food search back on;
+  do that once the list covers what people commonly eat (about 200), and re-check every figure against its source first.
+- 2026-12-23 (the owner: "build the fresh and basics"): food search is back with 218 fresh foods and basics from USDA
+  FoodData Central (public domain), fibre taken out of the carbs to match Australian labels, milky coffees counted as
+  their milk. `picks.json` -> `[food-build]` -> `tools/food/usda.json` -> `node tools/food-build.mjs --write` ->
+  `Resources/foods.json`. Packaged foods are read off the pack (photos) into `tools/food/packs.txt`, never copied from a
+  website: shop and maker sites limit commercial use, so the 63 collected earlier are set aside unused
+  (`web-panels-not-used.txt`). Idea, not started: photograph a panel in the app and save the food.
+- 2026-12-23 (the owner: "just add it", no email): the American list is replaced by AUSNUT 2023, the Australian food
+  survey's list (© Food Standards Australia New Zealand). Its "About the foods and nutrients" report is CC BY 3.0 Australia
+  (commercial use and changes allowed with the credit, no hint that FSANZ endorses us, logo excepted) and the site's
+  general licence is CC BY 4.0; the data files carry no terms of their own, so that is what we rely on. `[food-ausnut]` fetches (tools/
+  ausnut-fetch.py) -> `tools/food/ausnut/raw.jsonl` as published, `names.txt` our names for the most logged ->
+  `tools/ausnut-build.py` -> `ausnut.json` -> `food-build.mjs --write` -> `Resources/foods.json`. No figure is changed; infant
+  foods, spices and entries whose parts do not make their energy are left out. The credit is on the About page
+  (`FoodList.credit`): keep it while the list is in the app. AFCD (the composition database) is NOT used: it is
+  share-alike.
+- 2026-12-23: food search knows names from elsewhere (bell pepper, scallion, ground beef, iced tea, lemonade) and puts the
+  word itself before a longer one. An American list is for a US launch only: its own file, shown there only. The
+  owner chose not to add AFCD.
+- 2026-12-23: the old web build's npm tools (tar, plist, cross-spawn, minimatch) are on fixed versions, tar and plist through `overrides` in
+  package.json; `npm audit` finds nothing. GitHub's 23 alerts close when this reaches main.

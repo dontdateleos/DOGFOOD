@@ -13,6 +13,9 @@ struct FuelView: View {
     /// -PMScreen fuelweek: the week.
     @State private var week = MotionShots.screen == "fuelweek"
     @State private var more = false
+    // Food search is new: a small Beta line on Nutrition opens what it is and the switch that helps it grow.
+    @State private var beta = false
+    @AppStorage(FoodWanted.key) private var foodNames = false
 
     var body: some View {
         let theme = app.theme, on = theme.on(.fuel)
@@ -62,6 +65,7 @@ struct FuelView: View {
                     }
                     .padding(.horizontal, gutter).padding(.top, hydra ? BandMetrics.gap : 12).rise(4)
                     if more && !hydra { macroCard(s.macros, theme).padding(.horizontal, gutter + 4).padding(.top, 16) }
+                    if !hydra, !FoodStore.list.foods.isEmpty { foodBeta(theme).padding(.horizontal, gutter).padding(.top, 8) }
                 }
                 Spacer(minLength: 140)
             }
@@ -71,6 +75,29 @@ struct FuelView: View {
         // Pull down to read Apple Health now; the models follow the records it writes.
         .refreshable { await NativeBridge.pullRefresh(app) }
         .background(theme.paper)
+    }
+
+    /// FOOD SEARCH, BETA: one small line; tapped, it says what the list is and offers the switch that sends
+    /// the names of foods it lacks (off by default; AppCore FoodWanted, the same switch as in Settings).
+    private func foodBeta(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PillarRow(theme: theme, title: "Food search \u{00B7} Beta",
+                      sub: "\(groupedNumber(Double(FoodStore.list.foods.count))) foods so far. Tap to see how it grows.", value: nil) { beta.toggle() }
+            if beta {
+                Text("Log meal finds everyday foods as you type. When you type one it doesn\u{2019}t have, you can let the app send us that food\u{2019}s name so we can add it. Only the name goes: no account, amount, day or time.")
+                    .studio(13, 400).foregroundStyle(theme.ink).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                Button { foodNames.toggle() } label: {
+                    HStack(spacing: 14) {
+                        TickCircle(on: foodNames, theme: theme)
+                        Text("Help grow the food list").studio(15, 500).foregroundStyle(theme.ink)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 6)
+                .accessibilityAddTraits(foodNames ? .isSelected : [])
+            }
+        }
     }
 
     /// macroCard: the split as a ring (protein in Fuel's colour, carbs in its second, fat in ink) with its legend.

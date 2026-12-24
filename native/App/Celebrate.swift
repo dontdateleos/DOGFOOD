@@ -85,27 +85,37 @@ struct BandSweep: Equatable {
 }
 
 struct BandSweepLayer: View {
-    /// The status bar's height (env(safe-area-inset-top)): the layer is drawn from the screen's top edge.
-    static var statusBar: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets.top ?? 0
-    }
     let sweep: BandSweep
     let theme: Theme
-    /// The layer's height: the band's 375 pt plus the status bar.
+    /// The band it covers: the page under it, solid down to `solidEnd`, faded out by `height`.
+    let paper: Color
+    let solidEnd: CGFloat
     let height: CGFloat
+    /// -PMScreen sweep: held here, for a picture of it half way.
+    static var heldMs: Double? {
+        #if DEBUG
+        if FoodStore.shot == "sweep" { return 90 }
+        #endif
+        return nil
+    }
 
     var body: some View {
         TimelineView(.animation) { ctx in
             Canvas { g, size in
-                let ms = ctx.date.timeIntervalSince(sweep.start) * 1000
+                let ms = Self.heldMs ?? ctx.date.timeIntervalSince(sweep.start) * 1000
                 guard ms < Motion.sweep.ms else { return }
                 let e = Motion.sweep.progress(atMs: ms)
                 let W = size.width, F = (W * Motion.sweepFeather).rounded(), H = height
-                func band(_ c: Color) -> GraphicsContext.Shading {
-                    .linearGradient(Gradient(stops: [.init(color: c, location: 0), .init(color: c, location: 0.5), .init(color: c.opacity(0), location: 1)]),
-                                    startPoint: .zero, endPoint: CGPoint(x: 0, y: H))
+                // As BandBackground draws it: the colour, then its fade on the paper.
+                func band(_ t: Tab, _ into: GraphicsContext, _ r: CGRect) {
+                    let c = theme.band(t), quick = t.darkWords && theme.mode == .black
+                    into.fill(Path(r), with: .color(paper))
+                    into.fill(Path(CGRect(x: r.minX, y: 0, width: r.width, height: solidEnd)), with: .color(c))
+                    into.fill(Path(CGRect(x: r.minX, y: solidEnd, width: r.width, height: H - solidEnd)),
+                              with: .linearGradient(Gradient(stops: BandBackground.fade(c, quick: quick)),
+                                                    startPoint: CGPoint(x: 0, y: solidEnd), endPoint: CGPoint(x: 0, y: H)))
                 }
-                g.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: band(theme.band(sweep.from)))
+                band(sweep.from, g, CGRect(x: 0, y: 0, width: W, height: H))
                 // The new colour's layer, W + F wide, its soft edge leading, moved from off screen to 0.
                 let tx = Double(sweep.dir) * (W + F) * (1 - e)
                 let x0 = (sweep.dir > 0 ? -F : 0) + tx
@@ -116,14 +126,10 @@ struct BandSweepLayer: View {
                     ? [.init(color: .clear, location: 0), .init(color: .black, location: F / (W + F))]
                     : [.init(color: .black, location: W / (W + F)), .init(color: .clear, location: 1)]
                 l.drawLayer { m in
-                    m.fill(Path(rect), with: band(theme.band(sweep.to)))
+                    band(sweep.to, m, rect)
                     m.blendMode = .destinationIn
                     m.fill(Path(rect), with: .linearGradient(Gradient(stops: maskStops), startPoint: CGPoint(x: rect.minX, y: 0), endPoint: CGPoint(x: rect.maxX, y: 0)))
                 }
-                // The status bar's strip (body::before) is the new colour already and fades up over
-                // the sweep in 240 ms, ease-out, so the colour there turns rather than slides.
-                let top = Self.statusBar
-                if top > 0 { g.fill(Path(CGRect(x: 0, y: 0, width: W, height: top)), with: .color(theme.band(sweep.to).opacity(Motion.bandFade.progress(atMs: ms)))) }
             }
         }
         .frame(height: height)

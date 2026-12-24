@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const EXEC = process.env.CHROME || '/opt/pw-browsers/chromium';
 /* UPTEMPO (2026.12.18): the mark over the name on ink, so opening the app carries straight on
    from the icon. Since 2026.12.20 the mark is the icon's own contour lines, cream like the name
-   (tools/art/uptempo-contours.json), whole: the curtains start on this picture and redraw them. The name is Archivo Bold Italic, narrow (tools/art/fonts,
+   (tools/art/uptempo-contours.json), whole: the curtains start on this picture and redraw them. The name is Archivo ExtraBold, narrow and upright (tools/art/fonts,
    OFL) as outlines (tools/art/uptempo-word.json), so this picture, the web app's launch curtain
    and the Swift app's are the same drawing and neither app loads the font. */
 import { lockupInner, LOCKUP, INK } from './uptempo-mark.mjs';

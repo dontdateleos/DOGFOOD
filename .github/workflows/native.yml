@@ -82,7 +82,7 @@ jobs:
           # A first launch on a fresh simulator can take longer than the 6 s below: warm it up once.
           xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
-          SCREENS="launch train log loglifts loghero rest fuel fuelplus hydration mealplus recover build planmid planlow track settings backup program block onboarding meal water fueltargets mealtype mealscan mealday why checkin trainweek weekopen weekdone history muscles bodyguide bodymetrics health account about programmore confetti confettilate done howto howtosetup howtofault howtofront appearance goaledit review allworkouts metric metricweight workout workoutedit lift lifts blocks trainrows dayopts injurycheck injurylog quicklog loglong logreps logweight logtype logother logmenu logrun traincardio logcardio cardio logstretch blockweek weight legal privacy runstart strength mobility skillsheet sharecard assessment recoversleep recovermore goalreached notifications watchmatch lasttime testdue largetext sampledemo paywall coach momentbest momentfuel momentsleep sharebest fuelweek recoverweek trainlines trainback trainbackmore trainbackend tracklines buildlines logafter logsession musclesopen weightchart weighttap running firsthave firstgoal trainwhy welcomeback logwhy sections sectionsoff trainnorecover tracknorecover settingsnorecover notifnorecover replanpreview lockedday daylengths racecountdown afterrace longrun sleepweek recovernap napwhy cyclesetting flightsheet flightplan"
+          SCREENS="launch train log loglifts loghero rest fuel fuelplus hydration mealplus mealfood mealpick recover build planmid planlow track settings settingsfoot backup program block onboarding meal water fueltargets mealtype mealscan mealday why checkin trainweek weekopen weekdone history muscles bodyguide bodymetrics health account about programmore confetti confettilate done howto howtomore addlift addliftfind howtosetup howtofault howtofront appearance goaledit review allworkouts metric metricweight workout workoutedit lift lifts blocks trainrows dayopts injurycheck injurylog quicklog loglong logreps logother logmenu logrun traincardio logcardio cardio logstretch blockweek weight legal privacy runstart strength mobility skillsheet sharecard assessment recoversleep recovermore goalreached notifications watchmatch lasttime testdue largetext sampledemo paywall coach momentbest momentfuel momentsleep sharebest fuelweek recoverweek trainlines tracklines buildlines logafter logsession musclesopen weightchart weighttap running firsthave firstgoal trainwhy welcomeback logwhy sections sectionsoff trainnorecover tracknorecover settingsnorecover notifnorecover replanpreview lockedday daylengths racecountdown afterrace longrun sleepweek recovernap napwhy cyclesetting flightsheet flightplan logweight logtype trainback trainbackmore trainbackend"
           # [shot name name] in the commit message: those screens only.
           SOME=$(printf '%s' "$PUSHED" | grep -oE '\[shot [a-z ]+\]' | head -1 | sed -E 's/^\[shot |\]$//g') || true
           if [ -n "$SOME" ]; then SCREENS="$SOME"; fi
@@ -116,6 +116,16 @@ jobs:
             if grep -q com.touringgroup.dogfood "$F"; then echo "CRASH REPORT $F"; head -c 6000 "$F"; echo; fi
           done
           done
+          # The studio intro (StudioSplash.swift), held on a few of its frames (-PMCurtainMs).
+          if [ -z "$SOME" ]; then for MS in 0 120 220 400 560 720 900 1100 1325 1500 1700 1800 1900 2000 2100 2200 2300; do
+            xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
+            xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMNow 2026-06-17T07:30:00+10:00 \
+              -PMTimeZone Australia/Brisbane -PMTheme white -PMScreen splash -PMCurtainMs $MS > /dev/null
+            sleep 5
+            xcrun simctl io "$DEV" screenshot "native-screens/splash-$(printf %04d $MS).png"
+            sips -Z 1688 "native-screens/splash-$(printf %04d $MS).png" --out half.png >/dev/null
+            echo "----- SCREENSHOT native-screens/splash-$(printf %04d $MS) BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT native-screens/splash-$(printf %04d $MS) END -----"
+          done; fi
       # The exercise figures' contact sheets (FigureSheet.swift): the app draws every figure into
       # Documents/figures, 6 pages per theme; printed here like the shots, under figures/, for
       # tools/screens-from-log.py (it writes them into docs/swift/screens/figures/).

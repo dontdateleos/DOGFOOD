@@ -181,7 +181,8 @@ final class AppModel {
         themeOverride = launch.theme
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
         let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
-        content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
+        content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) },
+                                     exercisesJSON: Bundle.main.url(forResource: "exercises", withExtension: "json").flatMap { try? Data(contentsOf: $0) })
         // The store. If it will not open (a damaged file, or a later build's model it cannot
         // read), the file is left exactly as it is and the app opens on an error page over an
         // empty store that is not kept, rather than crashing at every launch.
@@ -256,6 +257,8 @@ final class AppModel {
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
+            // The colour half way across, Train to Fuel, held (BandSweepLayer.heldMs).
+            case "sweep": tab = .fuel; sweep = BandSweep(from: .train, to: .fuel, dir: 1, start: Date())
             // The Cardio pill with its machines, the stair climber's form, and Progress › Cardio (made-up sessions).
             case "traincardio": trainType = "run"
             case "logcardio": write(CardioDemo.writes(day: day), quiet: true); trainType = "cardio"; cardioMachine = "stairs"; logOpen = true
@@ -263,7 +266,7 @@ final class AppModel {
             case "logstretch": trainType = "mobility"; logOpen = true; formDemo = true
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
-            case "settings": tab = .build; settingsOpen = true
+            case "settings", "settingsfoot": tab = .build; settingsOpen = true
             // The locked paywall over Train, as after the trial (SubStore shuts the gate for it; made-up prices).
             case "paywall": tab = .train
             case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]
@@ -319,7 +322,7 @@ final class AppModel {
             case "firstgoal": tab = .train; firstRunStarted = true
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
-            case "meal": tab = .fuel; sheet = .meal
+            case "meal", "mealfood", "mealpick": tab = .fuel; sheet = .meal
             // Fuel with made-up Apple Health food, a long warm run and usual meals (AppCore FuelDemo).
             case "fuelplus", "hydration", "mealplus":
                 tab = .fuel; fuelChip = s == "hydration" ? 1 : 0
@@ -344,6 +347,8 @@ final class AppModel {
             case "flightplan": tab = .recover; write(RecoverDemo.flight(records: records, day: day), quiet: true)
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "howto", "howtosetup", "howtofault", "howtofront": tab = .train; sheet = .howTo("Back Squat")
+            case "howtomore": tab = .train; sheet = .howTo("Machine Row")
+            case "addlift", "addliftfind": logOpen = true; logStage = .lifts
             case "trainweek", "weekopen", "weekdone": tab = .train; trainWeek = true
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
