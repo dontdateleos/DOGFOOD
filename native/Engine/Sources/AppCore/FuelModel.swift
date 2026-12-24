@@ -245,7 +245,16 @@ public struct FuelScreen {
         let avg = vals.isEmpty ? nil : vals.reduce(0, +) / Double(vals.count)
         func text(_ v: Double) -> String { hydration ? toFixed(v, 1) : groupedNumber(JS.round(v)) }
         return Hero(label: (hydration ? "Water" : "Calories") + " \u{00B7} daily average", figure: avg.map(text) ?? "0", beside: "/ " + text(aim) + (hydration ? " L" : ""),
-                    line: vals.isEmpty ? "Fills in as you log." : "From \(vals.count) day\(vals.count == 1 ? "" : "s") logged of the last 7.", band: nil)
+                    line: vals.isEmpty ? "Fills in as you log." : close(use, hydration), band: nil)
+    }
+    /// "Close to target on 5 of the last 6 days.": each day against its own target, within 15%.
+    private func close(_ use: [Int], _ hydration: Bool) -> String {
+        let near = use.filter { i in
+            let v = hydration ? week[i].water : week[i].cal, t = hydration ? weekTargets[i].water : weekTargets[i].cal
+            return hydration ? v >= 0.85 * t : abs(v - t) <= 0.15 * t
+        }
+        if use.count == 1 { return near.isEmpty ? "One day logged so far." : "One day logged, close to target." }
+        return "Close to target on \(near.count) of the last \(use.count) days."
     }
     public var waterTitle: String { "Water \u{00B7} target " + toFixed(targets.water / 1000, 1) + " L" }
     public var waterFraction: Double { min(1, eff.water / max(1, targets.water)) }

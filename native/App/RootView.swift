@@ -522,7 +522,7 @@ struct BandBackground: View {
     }
 }
 
-/// The row at the top of every tab, the same on each: its views (Nutrition, Hydration) or the date at
+/// The row at the top of every tab, the same on each: the date (and a flag, on Fuel) at
 /// the left, settings at the right. The tab bar names the tab.
 struct TabHeader<Left: View>: View {
     @Environment(AppModel.self) private var app

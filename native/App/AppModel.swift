@@ -47,8 +47,8 @@ final class AppModel {
     var programMore = false
     /// The sheet over the tab, if any (Add water, Log a meal, See why, the check-in).
     var sheet: AppSheet? = nil
-    /// Fuel's chip: 0 Nutrition, 1 Hydration.
-    var fuelChip = 0
+    /// Fuel: the card opened in place ("protein", "carbs", "water"); nil shows all three.
+    var fuelOpen: String? = nil
     /// Track's view: trends, history or muscles.
     var trackView = "trends"
     /// Train's Today or Week.
@@ -325,10 +325,12 @@ final class AppModel {
             case "meal", "mealfood", "mealpick": tab = .fuel; sheet = .meal
             // Fuel with made-up Apple Health food, a long warm run and usual meals (AppCore FuelDemo).
             case "fuelplus", "hydration", "mealplus":
-                tab = .fuel; fuelChip = s == "hydration" ? 1 : 0
+                tab = .fuel; fuelOpen = s == "hydration" ? "water" : nil
                 write(FuelDemo.writes(records: records, day: day), quiet: true)
                 if s == "mealplus" { sheet = .meal }
-            case "water": tab = .fuel; fuelChip = 1; sheet = .water
+            case "water": tab = .fuel; sheet = .water
+            // Fuel with Protein opened in place (the same made-up day as fuelplus).
+            case "fuelprotein": tab = .fuel; fuelOpen = "protein"; write(FuelDemo.writes(records: records, day: day), quiet: true)
             case "mealtype", "mealscan": tab = .fuel; sheet = .meal
             case "mealday": tab = .fuel; sheet = .mealOn(Day.shift(day.today, -1))
             case "fueltargets": tab = .fuel; sheet = .targets

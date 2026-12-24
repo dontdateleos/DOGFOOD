@@ -131,3 +131,18 @@ func splitFigure(_ s: String) -> (figure: String, beside: String?) {
     guard let at = s.range(of: " / ") else { return (s, nil) }
     return (String(s[..<at.lowerBound]), "/ " + s[at.upperBound...])
 }
+
+/// The date at the left of a tab's header: "Wed" and "17 Jun", from "Wednesday 17 Jun".
+struct DateWords: View {
+    let line: String
+    let theme: Theme
+    var body: some View {
+        let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+        HStack(spacing: 8) {
+            Text(String((parts.first ?? "").prefix(3))).studio(13, 500, tracking: 0.13)
+            Text(parts.count > 1 ? parts[1] : "").studio(13, 500, tracking: 0.13).opacity(0.72)
+        }
+        .frame(height: 15.6).foregroundStyle(theme.ink)
+        .accessibilityElement(children: .ignore).accessibilityLabel(line)
+    }
+}
