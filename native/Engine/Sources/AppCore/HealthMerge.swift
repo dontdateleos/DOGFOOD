@@ -106,7 +106,7 @@ public enum HealthMerge {
             if let w = d["workouts"]?.array, !w.isEmpty { own("appleWorkouts", .array(w)) }
             // Naps and the times awake in the night: Health's own, kept apart from the night's hours.
             // A read that has the night but no longer has them takes them away.
-            for (field, from) in [(Naps.field, "naps"), ("sleepGaps", "sleepGaps")] {
+            for (field, from) in [(Naps.field, "naps"), ("sleepGaps", "sleepGaps"), ("sleepStages", "sleepStages")] {
                 if let a = d[from]?.array, !a.isEmpty { own(field, .array(a)) }
                 else if d["sleepHours"] != nil, existing[field] != nil { fill.append((field, .null)) }
             }

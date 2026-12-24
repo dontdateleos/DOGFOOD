@@ -137,6 +137,9 @@ public struct BlockPage: Equatable {
     public var focus: String
     /// The block's sessions in order, for the ring.
     public var ring = BlockRing()
+    /// What follows this block: its name, what it trains, the day it starts. Nil without goals.
+    public struct Next: Equatable { public var label: String, focus: String, start: String, starts: String }
+    public var next: Next? = nil
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let p = PlanBridge.planner(records, content: content, today: day.today)
@@ -159,6 +162,16 @@ public struct BlockPage: Equatable {
                         now: w == pos.weekInBlock, easy: dl, small: dl ? "Easy" : nil)
         }
         ring = BlockRing(starts: weeks.map(\.start), day: day, records: records)
+        let after = Day.shift(first, max(1, pos.length) * 7)
+        if let nt = p.blockType(after) {
+            let N = p.blockTypeDef(nt)
+            var nn = N.truthy ? N["note"].text : ""
+            if let r = nn.range(of: "^[^\u{2014}-]*[\u{2014}-]\\s*", options: .regularExpression) { nn.removeSubrange(r) }
+            if let f = nn.first { nn = f.uppercased() + nn.dropFirst() }
+            let weeksOff = max(0, Day.between(Day.weekStart(day.today), after) / 7)
+            next = Next(label: N.truthy ? N["label"].text : nt, focus: nn, start: after,
+                        starts: weeksOff <= 1 ? "Starts next week" : "Starts in \(weeksOff) weeks")
+        }
     }
 }
 
@@ -479,6 +492,13 @@ public enum Goals {
     public static var formRoles: [(key: String, label: String, ask: String)] { roles.filter { $0.key != "also" } }
     /// The Type select's choices: the old app's three, and Just stay fit.
     public static var formTypes: [(key: String, label: String)] { types.filter { $0.key != "hyrox" } }
+    /// Step one of changing a goal: what you want, in plain words, and what the app then asks.
+    public static var wants: [(key: String, title: String, line: String)] {
+        [("strength", "Get stronger", "Pick a lift and a number to reach."),
+         ("hypertrophy", "Build muscle", "No number needed."),
+         ("running", "Run faster or further", "A distance, a time, or a race day."),
+         ("general_fitness", "Just stay fit", "A mix of lifting, cardio and mobility.")]
+    }
     /// The lifts a strength goal can name: the four the app follows, and the one named already.
     public static func lifts(_ now: String) -> [String] {
         let four = ["Back Squat", "Bench Press", "Deadlift", "Overhead Press"]

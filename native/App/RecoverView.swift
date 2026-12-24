@@ -12,6 +12,8 @@ struct RecoverView: View {
     /// -PMScreen recoversleep, flightplan, flightsheet: Tonight opened; recovermore: scrolled to what would help.
     private static let shot = MotionShots.screen
     /// The small card opened in place: tonight, heart or tomorrow.
+    /// Tonight's bedtime, dragged this many minutes from the app's own.
+    @State private var bedBy = 0
     @State private var open: String? = ["recoversleep", "flightplan", "flightsheet"].contains(RecoverView.shot ?? "") ? "tonight" : nil
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0
@@ -195,6 +197,8 @@ struct RecoverView: View {
                     HStack {
                         Text(n.asleep).studio(11, 500)
                         Spacer()
+                        if let t = n.stagesNote { Text(t).studio(11, 500).lineLimit(1).minimumScaleFactor(0.8) }
+                        Spacer()
                         Text(n.woke).studio(11, 500)
                     }
                     .opacity(0.75).padding(.top, 8)
@@ -216,10 +220,21 @@ struct RecoverView: View {
         .accessibilityHint(c == nil ? "Checks in" : "Changes last night")
     }
 
-    /// The night as one bar, asleep to woke, the times awake cut out of it.
+    /// The night as one bar, asleep to woke, the times awake cut out of it. With the stages known
+    /// it is drawn by how deep each stretch was: the taller the bar, the deeper the sleep.
     private func night(_ n: RecoverScreen.NightBar, _ ink: Color) -> some View {
         GeometryReader { g in
             let w = g.size.width
+            if !n.stages.isEmpty {
+                ZStack(alignment: .bottomLeading) {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink.opacity(0.16))
+                    ForEach(Array(n.stages.enumerated()), id: \.offset) { _, st in
+                        Rectangle().fill(ink.opacity(st.depth == 3 ? 1 : st.depth == 2 ? 0.75 : 0.5))
+                            .frame(width: max(2, w * (st.to - st.from)), height: st.depth == 3 ? 34 : st.depth == 2 ? 22 : 12).offset(x: w * st.from)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            } else {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink.opacity(0.16))
                 RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink)
@@ -230,6 +245,7 @@ struct RecoverView: View {
                 }
             }
             .compositingGroup()
+            }
         }
         .frame(height: 34)
     }
@@ -258,6 +274,9 @@ struct RecoverView: View {
     private func opened(_ key: String, _ s: RecoverScreen, _ theme: Theme) -> some View {
         let o = s.opened(key), l = theme.lit
         let set = key == "tonight" ? bedSet : nil
+        // Tonight's bedtime can be dragged: the headline and the sleep it leaves follow the knob.
+        let base = key == "tonight" ? (s.flight?.tonightBed ?? s.plan.bed) : nil
+        let moved = base.map { RecoverScreen.bedMoved($0, by: bedBy, wake: s.plan.wake) }
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(o.label.uppercased()).studio(11, 500, tracking: 0.99).accessibilityAddTraits(.isHeader)
@@ -267,11 +286,15 @@ struct RecoverView: View {
                 }
                 .buttonStyle(.studio).accessibilityLabel("Back")
             }
-            Text(o.headline).studio(40, 300, tracking: -1.8).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8).padding(.leading, -2)
+            Text(moved.map { "Bed by \($0.bed)" } ?? o.headline).studio(40, 300, tracking: -1.8).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8).padding(.leading, -2)
+            if let moved {
+                bedRail(l.words, spoken: moved.bed).padding(.top, 14)
+                if let line = moved.line { Text(line + ".").studio(13.5, 500).opacity(0.85).padding(.top, 10) }
+            }
             ForEach(Array(o.lines.enumerated()), id: \.offset) { _, t in
                 Text(t).studio(13.5, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
-            if let b = set.map({ "Set for \($0)" }) ?? o.button {
+            if let b = (bedBy == 0 || set == moved?.bed ? set.map({ "Set for \($0)" }) : nil) ?? o.button {
                 Button { act(key, s) } label: {
                     Text(b.uppercased()).studio(11, 500, tracking: 1.2).foregroundStyle(l.onButton)
                         .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(l.button)).tapArea(5)
@@ -289,9 +312,34 @@ struct RecoverView: View {
         switch key {
         case "heart": app.pushTrack("metric:restingHR")
         case "tonight":
-            guard let bed = s.flight?.tonightBed ?? s.plan.bed else { return }
+            guard let base = s.flight?.tonightBed ?? s.plan.bed else { return }
+            let bed = RecoverScreen.bedMoved(base, by: bedBy, wake: s.plan.wake).bed
             Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
         default: break
+        }
+    }
+
+    /// The bedtime rail: two hours either side of the suggested time, in five-minute steps. The
+    /// middle tick is the app's own time; drag the knob, or swipe up and down with VoiceOver.
+    private func bedRail(_ ink: Color, spoken: String) -> some View {
+        GeometryReader { g in
+            let w = g.size.width, x = w / 2 + CGFloat(bedBy) / 120 * (w / 2 - 14)
+            ZStack(alignment: .leading) {
+                Capsule().fill(ink.opacity(0.2)).frame(height: 4)
+                Rectangle().fill(ink.opacity(0.6)).frame(width: 2, height: 14).offset(x: w / 2 - 1)
+                Circle().fill(ink).frame(width: 28, height: 28).offset(x: x - 14)
+            }
+            .frame(height: 44).contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                let raw = (v.location.x - w / 2) / max(1, w / 2 - 14) * 120
+                let step = Int((max(-120, min(120, raw)) / 5).rounded()) * 5
+                if step != bedBy { bedBy = step; Haptics.play(.tick) }
+            })
+        }
+        .frame(height: 44)
+        .accessibilityElement().accessibilityLabel("Bedtime").accessibilityValue(spoken)
+        .accessibilityAdjustableAction { d in
+            switch d { case .increment: bedBy = min(120, bedBy + 15); case .decrement: bedBy = max(-120, bedBy - 15); default: break }
         }
     }
 

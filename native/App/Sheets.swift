@@ -168,6 +168,8 @@ struct MealSheetView: View {
     @State private var sized: [String: Double] = [:]
     /// Foods taken from the suggestions under the typing box.
     @State private var adds: [MealSheet.Meal] = []
+    /// More or less of one line, by what was typed ("a" and its place for a food taken from the suggestions).
+    @State private var amounts: [String: Double] = [:]
     // Food search (AppCore FoodList): the food picked, which of its serves, how many, and the foods
     // already added to this meal.
     @State private var picked: Food? = nil
@@ -300,8 +302,10 @@ struct MealSheetView: View {
     /// pick for each one it does not know; then one button for all of it. Under it, foods that match
     /// the words being typed.
     @ViewBuilder private func soFar(_ m: MealSheet, _ theme: Theme) -> some View {
-        let read = FoodLine(typed, own: m.usual), ink = theme.lit.words
-        let meals = read.meals(parts: adds, sized: sized)
+        let plain = FoodLine(typed, own: m.usual), ink = theme.lit.words
+        let read = plain.scaled(amounts)
+        let taken = adds.enumerated().map { FoodLine.scaled($0.element, amounts["a\($0.offset)"] ?? 1) }
+        let meals = read.meals(parts: taken, sized: sized)
         let cal = meals.reduce(0) { $0 + $1.cal }, pro = meals.reduce(0) { $0 + ($1.p ?? 0) }
         ForEach(read.unknown, id: \.typed) { u in
             VStack(alignment: .leading, spacing: 0) {
@@ -339,10 +343,10 @@ struct MealSheetView: View {
                 }
                 Text("\(groupedNumber(JS.round(cal))) cal").studio(40, 300, tracking: -1.8).padding(.top, 6).padding(.leading, -2)
                 ForEach(Array(read.known.enumerated()), id: \.offset) { _, x in
-                    soFarRow(x.name ?? x.typed, groupedNumber(JS.round(x.cal)), ink, remove: nil)
+                    soFarRow(x.name ?? x.typed, groupedNumber(JS.round(x.cal)), ink, key: x.typed, remove: nil)
                 }
-                ForEach(Array(adds.enumerated()), id: \.offset) { i, x in
-                    soFarRow(x.n, groupedNumber(JS.round(x.cal)), ink) { adds.remove(at: i) }
+                ForEach(Array(taken.enumerated()), id: \.offset) { i, x in
+                    soFarRow(x.n, groupedNumber(JS.round(x.cal)), ink, key: "a\(i)") { adds.remove(at: i); amounts = amounts.filter { !$0.key.hasPrefix("a") } }
                 }
                 Button { logTyped(m, read, meals) } label: {
                     Text("LOG \(groupedNumber(JS.round(cal))) CAL").studio(11, 500, tracking: 1.2).foregroundStyle(theme.lit.onButton)
@@ -377,13 +381,17 @@ struct MealSheetView: View {
         }
     }
 
-    private func soFarRow(_ name: String, _ cal: String, _ ink: Color, remove: (() -> Void)?) -> some View {
-        VStack(spacing: 0) {
+    /// One food of the meal: its name, minus and plus for more or less of it, its calories.
+    private func soFarRow(_ name: String, _ cal: String, _ ink: Color, key: String, remove: (() -> Void)?) -> some View {
+        let now = amounts[key] ?? 1
+        return VStack(spacing: 0) {
             Rectangle().fill(ink.opacity(0.2)).frame(height: 1)
-            HStack(spacing: 8) {
-                Text(name).studio(14, 500).lineLimit(1)
+            HStack(spacing: 2) {
+                Text(name).studio(14, 500).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                Text(cal).studio(14, 400)
+                amountStep("minus", "Less of \(name)", ink, off: now <= 0.5) { amounts[key] = FoodLine.step(now, up: false) }
+                amountStep("plus", "More of \(name)", ink, off: now >= 5) { amounts[key] = FoodLine.step(now, up: true) }
+                Text(cal).studio(14, 400).monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                 if let remove {
                     Button(action: remove) {
                         CrossMark().stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 9, height: 9).frame(width: 30, height: 36).contentShape(Rectangle())
@@ -391,9 +399,18 @@ struct MealSheetView: View {
                     .buttonStyle(.studio).accessibilityLabel("Remove \(name)")
                 }
             }
-            .frame(height: 38)
+            .frame(height: 42)
         }
         .padding(.top, 2)
+    }
+
+    private func amountStep(_ symbol: String, _ label: String, _ ink: Color, off: Bool, _ tap: @escaping () -> Void) -> some View {
+        Button { Haptics.play(.tick); tap() } label: {
+            Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(ink)
+                .frame(width: 28, height: 28).overlay(Circle().strokeBorder(ink.opacity(0.35), lineWidth: 1))
+                .frame(width: 34, height: 40).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio).disabled(off).opacity(off ? 0.3 : 1).accessibilityLabel(label)
     }
 
     private func suggest(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
@@ -982,6 +999,8 @@ struct CheckInView: View {
     @State private var rhrTyped = false
     @State private var tapped: [String: String] = [:]
     @State private var nightChanged = false
+    /// One question first: anything off? Yes opens alcohol, illness and the rest.
+    @State private var off = false
     /// Done counts today first: the day count rolls up and pops, the row swells, then it saves.
     @State private var counted: Int? = nil
     @State private var pulse = 0
@@ -1024,27 +1043,39 @@ struct CheckInView: View {
                     .padding(.top, 10)
                     }
                     if m.askNight { night(m, theme) }
-                    q(past ? "Alcohol that night" : "Alcohol last night", theme).padding(.top, 18)
-                    dots("alcohol", MorningCheckIn.alcohol, m, theme).padding(.top, 5)
-                    q("Illness", theme).padding(.top, 18)
-                    dots("unwell", MorningCheckIn.unwell, m, theme).padding(.top, 5)
-                    q("Anything else?", theme).padding(.top, 18)
-                    HStack(spacing: 8) {
-                        ForEach(MorningCheckIn.tags, id: \.0) { f, t in
-                            let on = m.tagOn(f)
-                            Button {
-                                app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: self.on)]); nightChanged = true
-                            } label: { pill(t, on: on, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
-                            .buttonStyle(.studio)
-                            .accessibilityAddTraits(on ? [.isSelected] : [])
+                    // One question. No is a whole check-in; Yes opens the three behind it.
+                    let asked = off || editNight || past || m.picked("alcohol") != "0" || m.picked("unwell") != "0" || MorningCheckIn.tags.contains { m.tagOn($0.0) }
+                    if !asked {
+                        Text("Anything off this morning?").studio(26, 300, tracking: -0.5).foregroundStyle(theme.ink).padding(.top, 26)
+                        Text("A drink last night, feeling ill, stress, travel.").studio(13.5, 500).foregroundStyle(theme.dim).padding(.top, 8)
+                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { off = true } } label: {
+                            Text("YES").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.ink)
+                                .frame(maxWidth: .infinity).frame(height: 54).overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1)).contentShape(Capsule())
                         }
+                        .buttonStyle(.studio).padding(.top, 22).accessibilityLabel("Yes, something is off")
+                    } else {
+                        q(past ? "Alcohol that night" : "Alcohol last night", theme).padding(.top, 18)
+                        dots("alcohol", MorningCheckIn.alcohol, m, theme).padding(.top, 5)
+                        q("Illness", theme).padding(.top, 18)
+                        dots("unwell", MorningCheckIn.unwell, m, theme).padding(.top, 5)
+                        q("Anything else?", theme).padding(.top, 18)
+                        HStack(spacing: 8) {
+                            ForEach(MorningCheckIn.tags, id: \.0) { f, t in
+                                let on = m.tagOn(f)
+                                Button {
+                                    app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: self.on)]); nightChanged = true
+                                } label: { pill(t, on: on, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
+                                .buttonStyle(.studio)
+                                .accessibilityAddTraits(on ? [.isSelected] : [])
+                            }
+                        }
+                        .padding(.top, 5)
                     }
-                    .padding(.top, 5)
                     Button { done(m) } label: {
-                        Text("DONE").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.paper)
+                        Text(asked ? "DONE" : "NO, ALL NORMAL").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.paper)
                             .frame(maxWidth: .infinity).frame(height: 54).background(Capsule().fill(theme.ink))
                     }
-                    .buttonStyle(.studio).accessibilityLabel("Done").padding(.top, 22)
+                    .buttonStyle(.studio).accessibilityLabel(asked ? "Done" : "No, all normal").padding(.top, asked ? 22 : 10)
                     Spacer(minLength: 60)
                 }
                 .padding(.horizontal, 22)

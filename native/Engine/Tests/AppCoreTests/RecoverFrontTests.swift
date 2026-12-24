@@ -1,5 +1,6 @@
 import XCTest
 import Engine
+import StoreCore
 @testable import AppCore
 
 final class RecoverFrontTests: XCTestCase {
@@ -29,5 +30,40 @@ final class RecoverFrontTests: XCTestCase {
         if let c = s.sleepCard { XCTAssertFalse(c.score.isEmpty); XCTAssertTrue(c.spoken.hasPrefix("Sleep")) }
         XCTAssertFalse(s.weekSay.title.isEmpty)
         XCTAssertFalse(s.weekSay.line.isEmpty)
+    }
+}
+
+final class BedMovedTests: XCTestCase {
+    func testDraggedBedtime() {
+        let a = RecoverScreen.bedMoved("22:35", by: -30, wake: "06:30")
+        XCTAssertEqual(a.bed, "22:05"); XCTAssertEqual(a.line, "8 h 25 in bed before 06:30")
+        XCTAssertEqual(RecoverScreen.bedMoved("23:50", by: 30, wake: nil).bed, "00:20")
+        XCTAssertEqual(RecoverScreen.bedMoved("23:00", by: 0, wake: "07:00").line, "8 h in bed before 07:00")
+    }
+}
+
+final class FoodAmountTests: XCTestCase {
+    func testMoreOrLessOfOneLine() {
+        let line = FoodLine("2 eggs, toast", own: [])
+        let base = line.meal?.cal ?? 0
+        let toast = line.known.first { $0.typed.lowercased().contains("toast") }
+        XCTAssertNotNil(toast)
+        let more = line.scaled([toast?.typed ?? "": 2])
+        XCTAssertEqual(more.meal?.cal ?? 0, base + JS.round(toast?.cal ?? 0), accuracy: 1.5)
+        XCTAssertTrue(more.meal?.n.contains("\u{00D7}2") == true)
+        XCTAssertEqual(FoodLine.step(0.5, up: false), 0.5); XCTAssertEqual(FoodLine.step(1, up: true), 1.5); XCTAssertEqual(FoodLine.step(5, up: true), 5)
+        XCTAssertEqual(FoodLine.scaled(.init(n: "Oats", cal: 200, p: 7), 1.5).cal, 300)
+    }
+}
+
+final class NightStagesTests: XCTestCase {
+    func testTheNightByStage() {
+        var e = JSONObject([("date", .string("2026-06-17")), ("durationHrs", .number(7.4)), ("bedClock", .string("22:55")), ("wakeClock", .string("06:27"))])
+        XCTAssertTrue(RecoverScreen.nightBar(e, timing: nil)?.stages.isEmpty == true)
+        func stage(_ at: Double, _ min: Double, _ s: Double) -> JSONValue { .object(JSONObject([("at", .number(at)), ("min", .number(min)), ("s", .number(s))])) }
+        e["sleepStages"] = .array([stage(0, 30, 3), stage(30, 80, 4), stage(110, 45, 5)])
+        let n = RecoverScreen.nightBar(e, timing: nil)
+        XCTAssertEqual((n?.stages ?? []).map { $0.depth }, [1, 3, 2])
+        XCTAssertEqual(n?.stagesNote, "Deep 1 h 20 \u{00B7} REM 45 min")
     }
 }

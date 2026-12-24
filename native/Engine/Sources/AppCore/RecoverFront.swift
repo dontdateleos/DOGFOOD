@@ -92,6 +92,21 @@ extension RecoverScreen {
         }
     }
 
+    /// Tonight's bedtime dragged earlier or later by `by` minutes: the time, and the sleep it leaves
+    /// before the usual wake ("7 h 40 of sleep before 06:30"), when the wake time is known.
+    public static func bedMoved(_ bed: String, by: Int, wake: String?) -> (bed: String, line: String?) {
+        func mins(_ t: String) -> Int? {
+            let p = t.split(separator: ":").compactMap { Int($0) }
+            return p.count == 2 ? p[0] * 60 + p[1] : nil
+        }
+        guard let b = mins(bed) else { return (bed, nil) }
+        let m = ((b + by) % 1440 + 1440) % 1440
+        let out = String(format: "%02d:%02d", m / 60, m % 60)
+        guard let w = wake.flatMap(mins) else { return (out, nil) }
+        let span = ((w - m) % 1440 + 1440) % 1440
+        return (out, "\(span / 60) h" + (span % 60 > 0 ? " \(span % 60)" : "") + " in bed before \(wake ?? "")")
+    }
+
     /// The week in a sentence, for the lit card over the bars.
     public var weekSay: (title: String, line: String) {
         let ch = weekHero(.charge), sl = weekHero(.sleep)

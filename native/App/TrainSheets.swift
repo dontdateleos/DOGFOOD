@@ -562,12 +562,16 @@ struct InjuryLogSheet: View {
     @Environment(AppModel.self) private var app
     let close: () -> Void
     @State private var form = InjuryLog.Form(today: "")
+    /// Two steps: where and how bad (enough to log it), then the rest for those who want to say more.
+    @State private var step = 1
+    @State private var signs = false
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: "Log an injury", gap: 100, titleSize: 30, close: close) {
+        StudioSheetFrame(title: step == 1 ? "Log an injury" : "More about it", gap: 100, titleSize: 30, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if step == 1 {
                     ask("Where does it hurt?", theme)
                     TextField("e.g. left calf", text: $form.part)
                         .font(Inter.font(26, 500)).foregroundStyle(theme.ink)
@@ -587,17 +591,31 @@ struct InjuryLogSheet: View {
                         }
                     }
                     .padding(.top, 18)
-                    ask("When did it start?", theme)
-                    DatePicker("", selection: Binding(get: { Self.date(form.date) }, set: { form.date = AppDay.dayString($0, app.day.timeZone) }),
-                               in: ...Self.date(app.day.today), displayedComponents: .date)
-                        .labelsHidden().datePickerStyle(.compact).tint(theme.ink).environment(\.locale, Locale(identifier: "en_AU"))
-                        .padding(.top, 18)
                     ask("How bad is it, one to ten?", theme)
                     // The same chips as Injury check, one to ten.
                     ScaleChips(theme: theme, values: Array(1...10), picked: Int(form.severity), spoken: "How bad") { v in
                         form.severity = String(v)
                     }
                     .padding(.top, 18)
+                    Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { signs.toggle() } } label: {
+                        Text("Warning signs").studio(13, 500).underline().foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio).padding(.top, 20)
+                    .accessibilityHint(signs ? "Hides them" : "Shows them")
+                    if signs {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(TrainMore.warningSigns, id: \.self) { w in Text(w).studio(15, 500).foregroundStyle(theme.ink) }
+                            Text(TrainMore.warningSay).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 4)
+                        }
+                        .padding(.top, 4)
+                    }
+                    Color.clear.frame(height: 52)
+                    } else {
+                    ask("When did it start?", theme)
+                    DatePicker("", selection: Binding(get: { Self.date(form.date) }, set: { form.date = AppDay.dayString($0, app.day.timeZone) }),
+                               in: ...Self.date(app.day.today), displayedComponents: .date)
+                        .labelsHidden().datePickerStyle(.compact).tint(theme.ink).environment(\.locale, Locale(identifier: "en_AU"))
+                        .padding(.top, 18)
                     ask("What kind of injury is it?", theme)
                     answers(InjuryLog.types, $form.type, theme)
                     ask("Which movement hurts?", theme)
@@ -616,6 +634,7 @@ struct InjuryLogSheet: View {
                         Text("Flares easily? Each line moves down one.").studio(13, 500).foregroundStyle(theme.dim)
                     }
                     .padding(.top, 34).padding(.bottom, 52)
+                    }
                 }
             }
             .scrollIndicators(.hidden)
@@ -625,6 +644,12 @@ struct InjuryLogSheet: View {
             // Log it, pinned at the foot.
             PillButton(title: "Log it", theme: theme, size: .wide, action: add)
                 .padding(.top, 12)
+            // Step one is enough. The rest (when, what kind, which movement, how easily) is for saying more.
+            Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { step = step == 1 ? 2 : 1 } } label: {
+                Text(step == 1 ? "Say more about it" : "Back").studio(13, 500).underline().foregroundStyle(theme.ink)
+                    .frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
         }
         .onAppear { if form.date.isEmpty { form.date = app.day.today } }
     }

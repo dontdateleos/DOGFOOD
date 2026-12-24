@@ -155,6 +155,7 @@ struct BuildView: View {
             if let k = open { opened(k, b, pt, theme) } else {
                 HStack(spacing: 8) { ForEach(PlanTiles.smalls(board: b, tiles: pt), id: \.key) { small($0, theme) } }
             }
+            if let n = p.next, open == nil { nextBlock(n, theme) }
             if app.planTab == 1 { allSkills(b, theme).padding(.top, 14) }
             VStack(spacing: 0) {
                 ChevronRow(theme: theme, title: "Body guide", sub: "Every muscle, and how to train it", subOpacity: 0.85) { app.buildPage = .guide }
@@ -163,6 +164,24 @@ struct BuildView: View {
             .padding(.top, 14)
         }
         .padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16)
+    }
+
+    /// What follows this block: its name, when it starts, what it trains. Nothing to tap.
+    private func nextBlock(_ n: BlockPage.Next, _ theme: Theme) -> some View {
+        let c = theme.card(lead: false)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("NEXT BLOCK").studio(11, 500, tracking: 1.32)
+                Spacer(minLength: 8)
+                Text(n.starts.uppercased()).studio(11, 500, tracking: 1.1).opacity(0.7)
+            }
+            Text(n.label).studio(24, 400, tracking: -0.4).padding(.top, 12)
+            if !n.focus.isEmpty { Text(n.focus).studio(13, 500).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 5) }
+        }
+        .foregroundStyle(c.words)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 18)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.ground).aboveLines(corner: 22))
+        .accessibilityElement(children: .combine)
     }
 
     /// Every session of the block as a tile, week by week: done in ink, the next one in the accent,
@@ -297,7 +316,7 @@ struct BuildView: View {
         case "skill":
             if let k = b.skills.first { practise(k) } else if let sl = b.slots.first { openSkill(sl.category, nil) }
         case "weight": app.pushTrack("metric:weight")
-        default: app.buildPage = .goals
+        default: app.goalChange = true; app.buildPage = .goals
         }
     }
 
@@ -844,8 +863,6 @@ struct ProgramView: View {
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
-    /// Clear everything, asked first.
-    @State private var confirmClear = false
 
     var body: some View {
         let theme = app.theme
@@ -966,11 +983,6 @@ struct ProgramView: View {
             .padding(.horizontal, gutter)
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
-        .confirmationDialog("Clear the whole plan?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Clear everything", role: .destructive) {
-                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
-            }
-        } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
         // Generate on a week already planned: the replan is read first, then taken or left.
         .replanCover(app, host: .program)
         // Leaving with an Undo still offered: it goes with you, in the app's toast.
@@ -1030,7 +1042,7 @@ struct ProgramView: View {
         }
     }
 
-    /// More's buttons: Rebalance week, Top up, Clear everything (Export calendar and Plan check are
+    /// More's buttons: Rebalance week and Top up (Clear the plan is in Settings; Export calendar and Plan check are
     /// cut, CUTS 12 and 13), and Undo for the last of them.
     private func moreActions(_ theme: Theme) -> some View {
         VStack(spacing: 8) {
@@ -1043,7 +1055,6 @@ struct ProgramView: View {
                     run(ProgramMore.topUp(day: app.day, records: app.records, content: app.content), "top up")
                 }
             }
-            outline("Clear everything", theme, tint: theme.bad) { confirmClear = true }
             if let u = undo {
                 outline("Undo \(u.label)", theme) {
                     app.write(u.entries); undo = nil; show("Plan restored")
@@ -1221,6 +1232,8 @@ struct GoalsView: View {
     @Environment(AppModel.self) private var app
     @State private var goals: [Goals.Goal]? = nil
     @State private var editing: UUID? = nil
+    /// Step one of a goal: what you want. Step two is its numbers.
+    @State private var picking = false
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
     @State private var drafts: [String: String] = [:]
     /// The running starting point's answers, saved with the goals (nil: as saved).
@@ -1235,7 +1248,7 @@ struct GoalsView: View {
                 // Two panes, one sheet (the old app's goal list and goal editor): opening a lane
                 // swaps the list for that goal's own fields and an "All goals" back control.
                 if let id = editing, let g = list.first(where: { $0.id == id }) {
-                    editor(g, list, theme).transition(.opacity)
+                    if picking { wantStep(g, list, theme).transition(.opacity) } else { editor(g, list, theme).transition(.opacity) }
                 } else {
                     Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
                     VStack(spacing: 0) {
@@ -1248,7 +1261,7 @@ struct GoalsView: View {
                     .padding(.top, 10)
                     if list.count < 3 {
                         Button {
-                            let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id) }
+                            let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id); picking = true }
                         } label: {
                             Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).lineBox(48)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
@@ -1256,15 +1269,26 @@ struct GoalsView: View {
                         .buttonStyle(.studio).padding(.top, 8)
                     }
                 }
-                PillButton(title: "Save goals", theme: theme, size: .wide) {
-                    if saveAll(list, goalsToo: true) { leave() }
+                if !(picking && editing != nil) {
+                    PillButton(title: "Save goals", theme: theme, size: .wide) {
+                        if saveAll(list, goalsToo: true) { leave() }
+                    }
+                    .padding(.top, editing == nil ? 14 : 40)
                 }
-                .padding(.top, editing == nil ? 14 : 40)
             }
             .padding(.horizontal, gutter).padding(.top, 12)
             .animation(Motion.sectionSlide.animation, value: editing)
+            .animation(Motion.sectionSlide.animation, value: picking)
         }
         .replanCover(app, host: .goals)
+        .onAppear {
+            // Plan's Change goal: straight to the main goal, at what you want.
+            guard app.goalChange, editing == nil else { return }
+            app.goalChange = false
+            var l = Goals.board(day: app.day, records: app.records)
+            if l.isEmpty { l = Goals.adding(l) }
+            goals = l; editing = Goals.sorted(l).first?.id; picking = true
+        }
         #if DEBUG
         .onAppear {
             // -PMScreen goaledit: the main goal open in the editor.
@@ -1279,7 +1303,33 @@ struct GoalsView: View {
         #endif
     }
 
-    private func open(_ id: UUID?) { editing = id; drafts = [:] }
+    private func open(_ id: UUID?) { editing = id; drafts = [:]; picking = false }
+
+    /// Step one: what you want, as four plain choices. Picking one moves on to its numbers.
+    private func wantStep(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("What do you want?").studio(30, 400, tracking: -0.6).foregroundStyle(theme.ink).padding(.top, 18).padding(.bottom, 6)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Goals.wants, id: \.key) { w in
+                let on = w.key == g.type
+                Button {
+                    Haptics.play(.tick)
+                    if !on { drafts = [:]; update(g.id, list) { $0.changeType(w.key) } }
+                    withAnimation(Motion.sectionSlide.animation) { picking = false }
+                } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(w.title).studio(21, 400, tracking: -0.3)
+                        Text(w.line).studio(13, 500).opacity(0.75)
+                    }
+                    .foregroundStyle(on ? theme.lit.words : theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 18)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(on ? theme.lit.ground : theme.paper))
+                }
+                .buttonStyle(.studio)
+                .accessibilityLabel(w.title + ". " + w.line).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
 
     /// The header's back: from a goal's form to the list, from the list off the page, saving what
     /// changed first (a refused save says why and stays).
@@ -1386,19 +1436,18 @@ struct GoalsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
-                    Menu {
-                        ForEach(Goals.formTypes, id: \.key) { t in Button(t.label) { Haptics.play(.tick); if t.key != g.type { drafts = [:]; update(g.id, list) { $0.changeType(t.key) } } } }
-                    } label: {
+                    Button { Haptics.play(.tap); withAnimation(Motion.sectionSlide.animation) { picking = true } } label: {
                         HStack {
-                            Text(Goals.types.first { $0.key == g.type }?.label ?? g.type).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(Goals.wants.first { $0.key == g.type }?.title ?? Goals.short(g.type)).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+                            Text("Change").studio(12, 500).underline()
                         }
                         .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 36)
                         .background(RoundedRectangle(cornerRadius: 14).fill(theme.paper))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.line, lineWidth: 1))
                     }
-                    .accessibilityLabel("Type").accessibilityValue(Goals.types.first { $0.key == g.type }?.label ?? g.type)
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Type, " + (Goals.wants.first { $0.key == g.type }?.title ?? g.type)).accessibilityHint("Changes what you want")
                 }
                 .padding(.top, 30)
                 if fields.contains("lift") {

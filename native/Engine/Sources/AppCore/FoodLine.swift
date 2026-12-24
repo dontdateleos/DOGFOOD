@@ -36,6 +36,30 @@ public struct FoodLine: Equatable {
         return .init(n: k.compactMap(\.name).joined(separator: ", "), cal: cal, p: sum(\.p), c: sum(\.c), f: sum(\.f))
     }
 
+    // MARK: more or less of one line
+
+    /// The amounts plus and minus step through: half, then by halves up to five.
+    public static func step(_ now: Double, up: Bool) -> Double { min(5, max(0.5, now + (up ? 0.5 : -0.5))) }
+    /// "\u{00D7}1.5", or nothing at one.
+    public static func times(_ x: Double) -> String { x == 1 ? "" : "\u{00D7}" + JS.str(x) }
+    /// The line with some of its foods at another amount, by what was typed: "Toast \u{00D7}2".
+    public func scaled(_ by: [String: Double]) -> FoodLine {
+        var out = self
+        out.items = items.map { it in
+            guard let n = it.name, let x = by[it.typed], x != 1 else { return it }
+            var i = it
+            i.name = n + " " + Self.times(x); i.cal *= x; i.p *= x; i.c *= x; i.f *= x
+            return i
+        }
+        return out
+    }
+    /// A food picked from the list at another amount.
+    public static func scaled(_ m: MealSheet.Meal, _ x: Double) -> MealSheet.Meal {
+        guard x != 1 else { return m }
+        return .init(n: m.n + " " + times(x), cal: JS.round(m.cal * x), p: m.p.map { JS.round($0 * x * 10) / 10 }, c: m.c.map { JS.round($0 * x * 10) / 10 },
+                     f: m.f.map { JS.round($0 * x * 10) / 10 }, t: m.t)
+    }
+
     // MARK: a food it does not know
 
     /// How big was it? A food the line could not read still counts, at one of three sizes.

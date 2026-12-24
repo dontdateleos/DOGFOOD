@@ -18,6 +18,10 @@ public enum RecoverDemo {
             if k == 0 {
                 e["awakeMin"] = .number(32)
                 e["sleepGaps"] = .array([(200, 12), (330, 20)].map { .object(JSONObject([("at", .number(Double($0.0))), ("min", .number(Double($0.1)))])) })
+                // The night by stage (3 core, 4 deep, 5 REM), around the two times awake.
+                let st: [(Int, Int, Int)] = [(0, 25, 3), (25, 55, 4), (80, 40, 3), (120, 25, 5), (145, 55, 3), (212, 30, 4), (242, 50, 3), (292, 38, 5),
+                                             (350, 45, 3), (395, 40, 5), (435, 17, 3)]
+                e["sleepStages"] = .array(st.map { .object(JSONObject([("at", .number(Double($0.0))), ("min", .number(Double($0.1))), ("s", .number(Double($0.2)))])) })
             }
             out.append(("entry:\(d)", .object(e)))
         }

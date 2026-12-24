@@ -147,7 +147,7 @@ final class HealthReader {
                      "activeCalories", "sleepHours", "deepMin", "remMin", "coreMin", "awakeMin", "bedStart", "wakeAt", "sleepSource",
                      "mindfulMin", "dietaryKcal", "dietaryProteinG", "dietaryCarbsG", "dietaryFatG", "dietaryWaterMl", "dietaryTimes", "spo2",
                      "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "tempC", "source", "runs", "workouts",
-                     "at", "min", "sleepGaps", "naps"]
+                     "at", "min", "s", "sleepGaps", "sleepStages", "naps"]
         let keys = d.keys.sorted { (order.firstIndex(of: $0) ?? 99, $0) < (order.firstIndex(of: $1) ?? 99, $1) }
         return JSONObject(keys.map { ($0, val(d[$0]!)) })
     }
@@ -476,6 +476,18 @@ private final class Reader: @unchecked Sendable {
                 if !gaps.isEmpty {
                     let list: [[String: Any]] = gaps.map { g in ["at": Int((g.at / 60).rounded()), "min": Int((g.secs / 60).rounded())] }
                     out["sleepGaps"] = list
+                }
+                // When each stage came, in minutes from falling asleep (3 core, 4 deep, 5 REM), for
+                // Recover's picture of the night. Only a source that tells the stages apart has them.
+                if let first = first {
+                    var stages: [[String: Any]] = []
+                    for v in [3, 4, 5] {
+                        for span in b.parts[v] ?? [] {
+                            let at = Int((span.0.timeIntervalSince(first) / 60).rounded()), min = Int((span.1.timeIntervalSince(span.0) / 60).rounded())
+                            if at >= 0, min >= 1 { stages.append(["at": at, "min": min, "s": v]) }
+                        }
+                    }
+                    if !stages.isEmpty { out["sleepStages"] = stages.sorted { ($0["at"] as? Int ?? 0) < ($1["at"] as? Int ?? 0) } }
                 }
                 // The day's naps from the same source: when each began and the minutes asleep.
                 let iso = ISO8601DateFormatter()

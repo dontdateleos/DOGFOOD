@@ -38,6 +38,8 @@ final class AppModel {
     var skillFromPlan = false
     /// Goals opened from Program: closing it goes back there.
     var goalsFromProgram = false
+    /// Plan's Change goal: Goals opens on the main goal, at "What do you want?".
+    var goalChange = false
     var skillOpen: String? = nil
     /// Practise on a mobility skill: the stretch log opens with this skill row at the top.
     var stretchSeed: JSONObject? = nil

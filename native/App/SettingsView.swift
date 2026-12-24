@@ -18,6 +18,8 @@ struct SettingsView: View {
     let topInset: CGFloat
     @State private var importing = false
     @State private var confirmFresh = false
+    /// Clear the plan (it was Clear everything under Plan the week), asked first.
+    @State private var confirmClear = false
     @State private var email = ""
     @State private var password = ""
     @State private var bmHeight = ""
@@ -79,6 +81,15 @@ struct SettingsView: View {
             Button("Restore") { if let u = restoreURL { restoreURL = nil; restore(u) } }
             Button("Cancel", role: .cancel) { restoreURL = nil }
         } message: { Text(RestoreUndo.message) }
+        .confirmationDialog("Clear the whole plan?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear the plan", role: .destructive) {
+                let o = ProgramMore.clearAll(day: app.day, records: app.records, content: app.content)
+                guard !o.writes.isEmpty else { show(o.message); return }
+                app.write(o.writes)
+                let back = o.undo
+                app.showToast(o.message, undo: { [app] in app.write(back); app.showToast("Plan restored") })
+            }
+        } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
             Button("Erase everything", role: .destructive) { if app.startFresh() { app.settingsPath = []; show("Started fresh") } else { show("Could not erase. Nothing was deleted.") } }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
@@ -383,6 +394,9 @@ struct SettingsView: View {
                     UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: s.diagnostics(version: app.version, day: app.day)]],
                                                   options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
                     show("Diagnostics copied")
+                }
+                ChevronRow(theme: theme, title: "Clear the plan", sub: "Every session from today on \u{00B7} you can undo it", height: 73, subSize: 13.5, subOpacity: 0.8) {
+                    confirmClear = true
                 }
                 Rule(theme: theme)
                 // What Start fresh would delete, on its own line, then the button in the red: never cut short.

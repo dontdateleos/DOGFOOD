@@ -625,6 +625,9 @@ public enum TrainMore {
         ("saddle", "Bladder or groin numb", "Bladder or groin changes", ["back", "spine", "lumbar", "sacro", "hip", "glute"]),
         ("calf", "Calf hot and swollen", "A hot, swollen calf", ["calf", "leg", "shin", "achilles", "knee", "ankle"]),
     ]
+    /// The warning signs, as Injury check asks them, for Log an injury's link.
+    public static var warningSigns: [String] { redFlagChips.map(\.label) }
+    public static let warningSay = "Any of these: see a physio or doctor."
     public static func injuryItems(_ records: RecordBag) -> [InjuryItem] {
         records.keys(prefix: "injury:").compactMap { k in
             guard let o = records.object(k), o.bool("resolved") != true, let sev = o.number("initialSeverity") else { return nil }
