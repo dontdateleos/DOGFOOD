@@ -51,8 +51,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## In progress
 
-- The latest build on TestFlight is 2.0 (1304), from the other branch: it has none of the food list, the new icon or
-  the studio intro yet.
+- The latest build on TestFlight is 2.0 (1305), from `claude/studio-orange`, which holds both branches. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
   pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
@@ -207,3 +206,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-24: 2.0 (1304) uploaded to TestFlight on the owner's word, from f5577b4: Today's card turns over to edit its lifts, the list's fades, Type it on the weight wheel. Tap checks passed on 623da2d; only the number box's padding changed after.
 - 2026-12-24: the newest work of `claude/hopeful-lovelace-kjcn27` (Today's card turns over, Type it on the weight wheel, the tap checks, up to cb8180a) merged in on `claude/studio-orange`: an upload from `claude/voice` alone would have taken those away from the testers. Not uploaded.
 - 2026-12-24: the four tiles are the logo inside the app too (owner's ask): headers, the app-switcher cover, the share card and both widgets. The contour lines stay as the pattern behind the pages and on the plan card. Not uploaded.
+- 2026-12-24: 2.0 (1305) uploaded to TestFlight on the owner's word, from 19159d8 on `claude/studio-orange`: both branches as one, the tiles logo throughout, Fuel in the studio orange. The website's privacy page took the app's wording the same day (the owner approved it, the period dates line included).
