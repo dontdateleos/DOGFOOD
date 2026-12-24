@@ -67,7 +67,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
     does not lead, because it may be a general one with no number. Open: "Just stay fit" as a goal.
   - Progress, agreed: stays close to what it is. Headings, big figure, dots and 28-day bars stay; the bars sit in a white
     card; the list under them loses its icons and group headings, shows the 28-day average against the month before (as
-    the big figure does), and the change is mint when it is better. History and Muscles stay as they are for now.
+    the big figure does), and the change is mint when it is better. History, Muscles, Lifts and Cardio: light tidy-ups shown to the owner, waiting for a yes.
   - Building order: Fuel, Recover, Plan, Progress, with real screenshots to the owner after each.
 - The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
   `claude/studio-orange` too. Work from there.
