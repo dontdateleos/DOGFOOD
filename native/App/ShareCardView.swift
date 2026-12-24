@@ -73,8 +73,8 @@ enum ShareCardArt {
             g.setStrokeColor(ink.withAlphaComponent(0.7).cgColor); g.setLineWidth(3); g.setLineDash(phase: 0, lengths: [10, 10])
             g.move(to: CGPoint(x: 0, y: 1190)); g.addLine(to: CGPoint(x: W, y: 1190)); g.strokePath()
             g.restoreGState()
-            g.addPath(LogoMark().path(in: CGRect(x: 64, y: 1236, width: 68 * 965.3 / 812.4, height: 68)).cgPath); g.setFillColor(ink.cgColor); g.fillPath()
-            text("UPTEMPO", font("Inter-Medium", 36), ink, kern: 5, x: 166, baseline: 1284)
+            g.addPath(LogoMark().path(in: CGRect(x: 64, y: 1236, width: 68, height: 68)).cgPath); g.setFillColor(ink.cgColor); g.fillPath()
+            text("UPTEMPO", font("Inter-Medium", 36), ink, kern: 5, x: 154, baseline: 1284)
             // The week's card says its week at the top already.
             if c.seed != 3 {
                 let df = font("Inter-Medium", 38)

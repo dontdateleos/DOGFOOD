@@ -577,7 +577,7 @@ struct UptempoLogo: View {
     private let tall: CGFloat = 51
     var body: some View {
         HStack(alignment: .center, spacing: 13) {
-            LogoMark().frame(width: 64, height: 54)
+            LogoMark().frame(width: tall, height: tall)
             NameShape(path: Self.word, ink: Self.ink).frame(width: tall * Self.ink.width / Self.ink.height, height: tall)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Uptempo")

@@ -106,23 +106,6 @@ struct LaunchCurtain: View {
 
     /// The letters' middles across the lockup, for who leaves first.
     private static let letterX: [Double] = CurtainArt.letters.map { Double($0.boundingRect.midX) }
-    /// The icon's tiles, s wide, from the top left round: quarter-round, square, quarter-round, square.
-    private static func tile(_ i: Int, _ s: Double) -> Path {
-        if i == 1 || i == 3 { return Path(CGRect(x: 0, y: 0, width: s, height: s)) }
-        var q = Path()
-        if i == 0 {
-            q.move(to: .zero)
-            q.addLine(to: CGPoint(x: s, y: 0))
-            q.addArc(center: .zero, radius: s, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
-        } else {
-            q.move(to: CGPoint(x: s, y: s))
-            q.addLine(to: CGPoint(x: 0, y: s))
-            q.addArc(center: CGPoint(x: s, y: s), radius: s, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
-        }
-        q.closeSubpath()
-        return q
-    }
-
     private static func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ c: CurtainClock) {
         let W = Double(size.width), H = Double(size.height)
         let volt = Color(hex: UptempoMark.volt), ink = Color(hex: UptempoMark.ink), cream = Color(hex: UptempoMark.cream)
@@ -148,7 +131,7 @@ struct LaunchCurtain: View {
         // The mark: the icon's four tiles in a square in markBox (the owner's pick, 2026-12-24; the contour
         // lines before). Each tile arrives on its beat, sliding in one place round, and leaves with the name.
         let mb = LaunchMotion.markBox
-        let side = mb.h, ts = side * 318 / 660, tu = side * 342 / 660
+        let side = mb.h, ts = side * TileMarkShape.tileSide, tu = side * (1 - TileMarkShape.tileSide)
         let ox = mb.x + (mb.w - side) / 2, oy = mb.y
         let place: [(Double, Double)] = [(0, 0), (1, 0), (1, 1), (0, 1)]
         let from: [(Double, Double)] = [(0, 1), (-1, 0), (0, -1), (1, 0)]
@@ -166,7 +149,7 @@ struct LaunchCurtain: View {
             p.scaleBy(x: sc, y: sc)
             p.translateBy(x: -ts / 2, y: -ts / 2)
             p.opacity = min(1, d * 4)
-            p.fill(tile(i, ts), with: .color(cream))
+            p.fill(TileMarkShape.tile(i, ts), with: .color(cream))
         }
         for (i, piece) in CurtainArt.letters.enumerated() {
             let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: letterX[i], letter: true))

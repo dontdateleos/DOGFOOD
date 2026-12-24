@@ -3,11 +3,10 @@ import SwiftUI
 /* The Studio pieces the screens share: the mark, the settings button, the session-type icons,
    the black pill button, a hairline rule. Drawn from the current app's own SVGs. */
 
-/// The Uptempo mark, the contour lines (ContourMarkShape, native/Shared), fitted into the rect and
-/// centred, its lines never under 1.4 pt. Near square (1.19 : 1), so the header gives it 29 × 24
-/// (ink 28.5 × 24, lines 1.4 pt), as the web's .st-logo.
+/// The Uptempo mark, the icon's four tiles (TileMarkShape, native/Shared), square and centred in the
+/// rect. The headers give it 24 × 24.
 struct LogoMark: Shape {
-    func path(in r: CGRect) -> Path { ContourMarkShape().path(in: r) }
+    func path(in r: CGRect) -> Path { TileMarkShape().path(in: r) }
 }
 
 /// The session-type icons on the Strength / Run / Mobility pills, viewBox 24 × 24.

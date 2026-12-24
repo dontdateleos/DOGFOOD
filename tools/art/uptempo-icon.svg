@@ -1,6 +1,6 @@
 <!-- The app icon (owner's choice, 2026-12-24): four tiles, two squares and two quarter-rounds, cream on
-     ink, for training blocks. 1024 x 1024, no corner rounding (iOS masks it). The contour lines stay
-     the mark inside the app and on the launch screen. -->
+     ink, for training blocks. 1024 x 1024, no corner rounding (iOS masks it). It is the mark inside
+     the app too (native/Shared/TileMarkShape.swift). -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <rect width="1024" height="1024" fill="#0A0A0A"/>
 <g fill="#F3F0E8"><path d="M182 182H500A318 318 0 0 1 182 500Z"/><rect x="524" y="182" width="318" height="318"/><rect x="182" y="524" width="318" height="318"/><path d="M842 842H524A318 318 0 0 1 842 524Z"/></g>
