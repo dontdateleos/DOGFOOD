@@ -12,8 +12,8 @@ the font, so neither app has to load it to show its own name.
 Units: the lockup is W wide and LOCKUP['h'] tall (below). The mark's ink (the contour lines of
 tools/art/uptempo-contours.json, 965.3 x 812.4 from (32.5, 62.8) in their 1024 box) fills the box `mark`,
 centred over the name, its lines `stroke` wide in box units (the icon's are 34). The name is Archivo
-Bold Italic at its narrowest (wght 700, wdth 62; the owner's pick, 2026-12-22, for the launch and
-the top of Train; Unbounded 800 before), set tight at SIZE and centred by its ink.
+ExtraBold at its narrowest, upright (wght 800, wdth 62; the owner's pick, 2026-12-24, the same lettering
+as the website; Bold Italic before that, Unbounded 800 before that), set tight at SIZE and centred by its ink.
 """
 import json, os, re
 import io
@@ -25,7 +25,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-FONT = os.path.join(ROOT, 'tools/art/fonts/Archivo-Italic-var.woff2')
+FONT = os.path.join(ROOT, 'tools/art/fonts/Archivo-var.woff2')
 OUT = os.path.join(ROOT, 'tools/art/uptempo-word.json')
 SWIFT = os.path.join(ROOT, 'native/App/CurtainArt.swift')
 
@@ -76,7 +76,7 @@ def web(letters):
 
 
 def main():
-    f = instantiateVariableFont(TTFont(FONT), {'wght': 700, 'wdth': 62})
+    f = instantiateVariableFont(TTFont(FONT), {'wght': 800, 'wdth': 62})
     f.flavor = None
     data = io.BytesIO(); f.save(data)
     # Shaped as a browser does, so the letters are kerned.
@@ -106,7 +106,7 @@ def main():
         fh.write('\n')
     swift = ['import SwiftUI', 'import AppCore', '',
              '/* The launch curtain\'s name (window.__curtain in index.html): UPTEMPO, one path per letter (Archivo',
-             f'   Bold Italic, narrow), in the lockup\'s {num(LOCKUP["w"])} x {num(LOCKUP["h"])} units (LaunchMotion.lockupW, lockupH); the mark is',
+             f'   ExtraBold, narrow, upright), in the lockup\'s {num(LOCKUP["w"])} x {num(LOCKUP["h"])} units (LaunchMotion.lockupW, lockupH); the mark is',
              '   ContourMarkShape in LaunchMotion.markBox. Written by tools/uptempo-word.py from',
              '   tools/art/uptempo-word.json; do not edit by hand. */',
              'enum CurtainArt {',

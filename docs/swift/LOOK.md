@@ -35,7 +35,7 @@ Each tab has one of the owner's poster pairs, the same strength in both themes, 
 
 ## Name and logo
 
-- Uptempo in text, UPTEMPO as the wordmark: Archivo Bold Italic, narrow, kept as outlines
+- Uptempo in text, UPTEMPO as the wordmark: Archivo ExtraBold, narrow and upright (the same lettering as the website), kept as outlines
   (`tools/uptempo-word.py`). Cream on the launch screen, white beside the mark at the top of Train.
 - The mark is the owner's contour lines (inner ring, middle ring, outer arc, top arc), drawn once in
   `tools/art/uptempo-contours.json`. `tools/contour-mark.py` writes the apps' copies and
