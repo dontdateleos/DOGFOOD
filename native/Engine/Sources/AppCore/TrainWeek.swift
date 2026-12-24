@@ -109,6 +109,12 @@ public struct TrainWeek: Equatable {
         return (sets > lastWeek ? "Up " : "Down ") + "\(abs(sets - lastWeek)) sets on last week so far. " + ns
     }
 
+    /// Session done's line for the week: "2 of 4 sessions done this week."
+    public var doneLine: String {
+        let planned = sessionsPlanned, of = planned > workouts
+        return "\(workouts)" + (of ? " of \(planned)" : "") + " session\((of ? planned : workouts) == 1 ? "" : "s") done this week."
+    }
+
     /// The totals line: "1 of 3 sessions · 52 min · 7 sets".
     public var statsLine: String {
         let planned = sessionsPlanned, of = planned > workouts

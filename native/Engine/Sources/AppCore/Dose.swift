@@ -66,3 +66,11 @@ extension LogSheet {
         "NEXT \u{00B7} " + name.uppercased() + " \u{00B7} SET \(set + 1)"
     }
 }
+
+extension LogSheet {
+    /// A set typed into and left for one further down (a later set of the lift, or another lift) is
+    /// logged; going back up, or to its other box, leaves it as it is.
+    public static func movedOn(from a: (lift: Int, set: Int), to b: (lift: Int, set: Int)) -> Bool {
+        b.lift != a.lift || b.set > a.set
+    }
+}

@@ -222,6 +222,7 @@ final class TrainWeekTests: XCTestCase {
         XCTAssertEqual(w.insight, "Up 7 sets on last week so far. 1 of 4 sessions this week.")
         // One logged outside the plan and three planned: the week holds four (its list shows them all).
         XCTAssertEqual(w.statsLine, "1 of 4 sessions \u{00B7} 52 min \u{00B7} 7 sets")
+        XCTAssertEqual(w.doneLine, "1 of 4 sessions done this week.")
         XCTAssertEqual(w.days.map(\.state), [.rest, .rest, .now, .rest, .plan, .plan, .rest])
         XCTAssertEqual(w.days.map(\.kinds), [[], [], ["strength"], [], ["run"], ["strength"], []])
         XCTAssertEqual(w.bars.count, 14)

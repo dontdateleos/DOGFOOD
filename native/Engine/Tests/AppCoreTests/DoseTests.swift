@@ -78,4 +78,12 @@ final class TitleFollowsTests: XCTestCase {
     func testRunTitleFollowsChip() {
         XCTAssertEqual(Today.title(JSONObject([("type", .string("run")), ("details", .object(JSONObject([("runType", .string("tempo"))])))]), sessionType: "run"), "Tempo run")
     }
+
+    /// A set typed into and left for one further down is logged; back up, or its other box, is not.
+    func testTypedSetLogsWhenYouMoveOn() {
+        XCTAssertTrue(LogSheet.movedOn(from: (0, 0), to: (0, 1)))
+        XCTAssertTrue(LogSheet.movedOn(from: (0, 2), to: (1, 0)))
+        XCTAssertFalse(LogSheet.movedOn(from: (0, 1), to: (0, 1)))
+        XCTAssertFalse(LogSheet.movedOn(from: (0, 2), to: (0, 0)))
+    }
 }

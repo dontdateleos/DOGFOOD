@@ -33,7 +33,8 @@ public struct SessionDone: Equatable {
     /// The rows and what today moved as the page shows them. The headline says "New best" once, so
     /// its row names the lift, with the estimated max and the gain its own line below would repeat.
     public var shown: (rows: [Row], moved: [Moved]) {
-        var r = rows, m = moved
+        // The score has its own place on Progress: the page keeps to what was done and any new best.
+        var r = rows.filter { $0.kind != .score }, m = moved
         guard isBest else { return (r, m) }
         for i in r.indices where r[i].kind == .best {
             let parts = r[i].text.components(separatedBy: " \u{00B7} ")

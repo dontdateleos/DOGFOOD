@@ -39,8 +39,6 @@ struct LogSheetView: View {
     /// The lift whose ⋯ menu is open; How-to over the sheet;
     /// the last deleted set, for Undo; a short line (Next time, Paired …).
     @State private var moreOpen: Int? = nil
-    /// "What the stages mean" under the warm-up or cooldown, open.
-    @State private var glossaryOpen = false
     /// The lift card in front (Lifts); one past the last lift is the whole session's card.
     @State private var page: Int? = nil
     /// A row was held until it deleted: the finger lifting off its button does nothing more.
@@ -54,6 +52,8 @@ struct LogSheetView: View {
     @State private var note: String? = nil
     /// The set type menu's set, and the list sheets (Swap lift, Add a lift, Edit tags).
     @State private var typeMenu: (lift: Int, set: Int)? = nil
+    /// The set last typed into and not yet logged: moving on to a later one logs it.
+    @State private var typedSet: (lift: Int, set: Int)? = nil
     @State private var pick: LogPick? = nil
     @State private var removed: (lift: LogSheet.Lift, at: Int)? = nil
     /// A stretch row taken out, for Undo.
@@ -81,6 +81,10 @@ struct LogSheetView: View {
     private var moreTitle: String { moreOpen.flatMap { i in sheet?.lifts[safe: i]?.name } ?? "" }
     @ViewBuilder private func typeButtons(_ li: Int, _ si: Int) -> some View {
         let kinds: [(String, String)] = [("n", "Normal"), ("w", "Warm-up"), ("d", "Drop set"), ("f", "Failure")]
+        // On the cards a set has no tick of its own: logged out of turn, or taken back, from here.
+        if cards, let x = sheet?.lifts[safe: li]?.sets[safe: si] {
+            Button(x.done ? "Not done yet" : "Log this set") { toggleSet(li, si); typeMenu = nil }
+        }
         ForEach(kinds, id: \.0) { k, t in
             Button(t) { change { $0.setType(lift: li, set: si, k) }; typeMenu = nil }
         }
@@ -456,7 +460,7 @@ struct LogSheetView: View {
         app.logSlot = slot
         app.logType = nil
         rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; page = nil
-        undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; wheel = nil
+        undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; typedSet = nil; wheel = nil
         let t = app.logToday
         let st = makeSheet()
         sheet = st; drillFigs = Self.figures(st)
@@ -516,71 +520,34 @@ struct LogSheetView: View {
 
     // MARK: warm-up and cooldown
 
-    /// The stages' glossary (the old app's details.glossary): a term in capitals, then its line.
-    static let warmupGlossary: [(String, String)] = [
-        ("Raise", "Get warm and get blood moving: the jog, or the opening kilometre of an easy run."),
-        ("Move", "Take the joints you are about to load through their range, and wake the muscles that hold them."),
-        ("Prime", "The last step before the work: short fast strides before a hard run, lighter warm-up sets before a lift. Most people skip it."),
-        ("\u{00D7} 8\u{2013}10", "Reps. 30 s is a hold. / side means that each way, not in total."),
-    ]
-    static let cooldownGlossary: [(String, String)] = [
-        ("Roll", "Foam roller or ball, slow, pausing where it is sore. Takes the edge off before you move."),
-        ("Move", "Move through the full range slowly, without holding. It wakes up the joints you\u{2019}re about to use."),
-        ("Hold", "Hold the stretch for the time shown. This is what builds flexibility, so it comes last."),
-        ("PNF", "In the stretch: push against your hand or a band for six seconds, let go, sink deeper. Three or four rounds, on one area only."),
-    ]
-
-    private func glossary(_ list: String, _ theme: Theme) -> some View {
-        let items = list == "cooldown" ? Self.cooldownGlossary : Self.warmupGlossary
-        return VStack(alignment: .leading, spacing: 10) {
-            ForEach(items.indices, id: \.self) { i in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(items[i].0.uppercased()).studio(11, 500, tracking: 1.32)
-                    Text(items[i].1).studio(13, 400).fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .foregroundStyle(theme.ink).padding(.top, 4).padding(.bottom, 4)
-    }
-
+    /// Warm-up or cooldown: how long, its moves as cards to tick, then one button on to the lifts.
     private func prep(_ st: LogSheet.Stage, _ theme: Theme, list: String) -> some View {
         let big = st.big
-        let ticks = st.ticks
+        let warm = list == "warmup", done = isPrepDone(list)
         return VStack(alignment: .leading, spacing: 0) {
             Text(st.name.uppercased()).studio(11, 500, tracking: 1.0).foregroundStyle(theme.ink).padding(.top, 18)
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(big.value).studio(117, 200, tracking: -7.02).foregroundStyle(theme.ink)
-                Text(big.unit).studio(20, 400, tracking: -0.2).foregroundStyle(theme.ink)
-            }
-            .padding(.leading, -4).padding(.top, -4.3)
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(big.value) \(big.unit)")
-            TickLine(theme: theme, tall: ticks.map(\.tall), on: ticks.map(\.on)).padding(.top, 4).accessibilityHidden(true)
-            Text(st.line.uppercased()).studio11dim(theme).padding(.top, 8)
-            // The rows, under a heading each time the stage changes (Move, Prime, …).
-            ForEach(Array(groups(st.drills).enumerated()), id: \.offset) { gi, g in
-                Text(g.stage).studio(11, 500, tracking: 1.54).foregroundStyle(theme.ink).padding(.top, gi == 0 ? 29.7 : 16)
-                Rule(theme: theme).padding(.top, 5.7)
-                ForEach(Array(g.drills.enumerated()), id: \.offset) { i, d in
-                    if i > 0 { Rule(theme: theme) }
+            Text("\(big.value) \(big.unit)").studio(56, 300, tracking: -2.8).foregroundStyle(theme.ink).padding(.top, 2)
+                .accessibilityLabel("\(big.value) \(big.unit)")
+            VStack(spacing: 8) {
+                ForEach(Array(st.drills.enumerated()), id: \.offset) { i, d in
                     drillRow(d, theme, list: list, figure: drillFigs[d.key], index: i)
+                        .padding(.horizontal, 16).modifier(TileGround(theme: theme))
                 }
             }
-            DisclosureRow(theme: theme, title: "What the stages mean", open: glossaryOpen) {
-                withAnimation(Motion.collapse.animation) { glossaryOpen.toggle() }
+            .padding(.top, 22)
+            PillButton(title: warm ? "Start lifts" : done ? "Cooldown done \u{2713}" : "Cooldown done", theme: theme, size: .wide) {
+                if warm { if !done { markPrepDone(list) }; app.logStage = .lifts } else { markPrepDone(list) }
             }
-            .padding(.top, 6)
-            if glossaryOpen { glossary(list, theme) }
-            PillButton(title: isPrepDone(list) ? "\(st.name) done ✓" : "Mark \(st.name.lowercased()) done", theme: theme, size: .wide) { markPrepDone(list) }
-                .padding(.top, 22)
+            .padding(.top, 22)
+            if warm, !done {
+                Button { app.logStage = .lifts } label: {
+                    Text("Skip the warm-up").studio(14, 500).underline().foregroundStyle(theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 6)
+            }
         }
         .padding(.horizontal, gutter)
-    }
-
-    private func groups(_ drills: [LogSheet.Drill]) -> [(stage: String, drills: [LogSheet.Drill])] {
-        var out: [(String, [LogSheet.Drill])] = []
-        for d in drills { if out.last?.0 == d.stage { out[out.count - 1].1.append(d) } else { out.append((d.stage, [d])) } }
-        return out
     }
 
     /// The rows' figures, on every row that has one.
@@ -1294,6 +1261,7 @@ struct LogSheetView: View {
         writeDraft(s)
     }
     private func startEdit(_ li: Int, _ si: Int, _ field: String, _ v: Double?) {
+        logTyped(movingTo: li, si)
         guard let s = sheet else { return }
         guard let l = s.lifts[safe: li] else { return }
         var w: Wheel = field == "kg" ? s.kgWheel(lift: li) : s.repsWheel(lift: li)
@@ -1308,6 +1276,15 @@ struct LogSheetView: View {
         let v: Double? = field == "kg" && sheet?.lifts[safe: li]?.resultUnit == nil ? app.units.kg(fromInput: t, was: was) : Double(t)
         if v == was { return }
         change { $0.setValue(lift: li, set: si, field: field, v) }
+        if cards, !isEditing, sheet?.lifts[safe: li]?.sets[safe: si]?.done == false { typedSet = (li, si) }
+    }
+    /// Typed into a set, then on to one further down: the typed one is logged, as if by Log set.
+    private func logTyped(movingTo li: Int, _ si: Int) {
+        guard cards, let t = typedSet else { return }
+        guard LogSheet.movedOn(from: t, to: (li, si)) else { return }
+        typedSet = nil
+        guard let x = sheet?.lifts[safe: t.lift]?.sets[safe: t.set], !x.done, x.reps != nil else { return }
+        toggleSet(t.lift, t.set)
     }
     /// A typed change: the form's draft goes 400 ms after the last one.
     private func draftSoon(minutesTyped: Bool) {
@@ -1491,13 +1468,6 @@ extension LogSheetView {
                     UnderlineTabs(theme: on, labels: stages.map { $0.1 }, selected: at) { i in app.logStage = stages[i].0 }
                 }
                 Spacer(minLength: 8)
-                if !isEditing {
-                    Button { logInjury() } label: {
-                        Text("Injury").studio(12, 500, tracking: 0.24).foregroundStyle(on.ink).opacity(0.88)
-                            .padding(.vertical, 15).padding(.leading, 12).contentShape(Rectangle()).padding(.vertical, -15)
-                    }
-                    .buttonStyle(.studio).accessibilityLabel("Log an injury")
-                }
             }
             .padding(.top, 12)
             // A line a lift, filling as its sets go in.
@@ -1584,9 +1554,8 @@ extension LogSheetView {
                         Text("\u{2713} " + app.units.dose(res.line)).studio(14, 500).padding(.top, 12).accessibilityLabel("Done, " + res.line)
                     }
                     // Every set in, the aim has done its work and makes room for the questions.
-                    if !done { Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.2).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
-                    // Where today's weight came from (AppCore WhyLine).
-                    if let why { Text("Why: " + why).studio(12, 500).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
+                    // The aim, and where today's weight came from (AppCore WhyLine), as one line.
+                    if !done { Text(app.units.dose(l.aim) + (why.map { ". " + $0 } ?? "")).studio(12, 500, tracking: 0.2).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
                     if let lt = l.lastTimeLine { Text(lt).studio(12, 500).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
                     VStack(spacing: 0) {
                         ForEach(l.sets.indices, id: \.self) { si in
@@ -1618,15 +1587,11 @@ extension LogSheetView {
     @ViewBuilder private func cardFoot(_ li: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
         Dashes().stroke(theme.ink.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1).padding(.horizontal, -16)
         HStack(spacing: 0) {
-            foot("+ Set", "Add set to \(l.name)") { change { $0.addSet(lift: li) } }
-            Spacer()
             foot("Swap", "Swap \(l.name)") { withAnimation { pick = .swap(li) } }
-            Spacer()
+            Spacer().frame(width: 24)
             foot("How to", "How-to for \(l.name)") { withAnimation { howTo = l.name } }
             Spacer()
-            Button { moreOpen = li } label: { Text("\u{22EF}").studio(20, 500).frame(width: 36, height: 48, alignment: .trailing)
-                .padding(.leading, 10).contentShape(Rectangle()).padding(.leading, -10) }
-                .buttonStyle(.studio).accessibilityLabel("More for \(l.name)")
+            foot("More", "More for \(l.name)") { moreOpen = li }
         }
         .frame(height: 48)
     }
@@ -1636,7 +1601,8 @@ extension LogSheetView {
             .buttonStyle(.studio).accessibilityLabel(spoken)
     }
 
-    /// A set on its card: its number (its type and Delete), the weight, the reps, the tick.
+    /// A set on its card: its number (log it, take it back, its type, Delete), the weight, the reps.
+    /// A set that is in has dark boxes; the bar below logs the next one.
     private func cardSet(_ li: Int, _ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow, _ theme: Theme) -> some View {
         let wi = sheet?.workIndex(lift: li)[safe: si] ?? si
         return HStack(spacing: 10) {
@@ -1646,26 +1612,14 @@ extension LogSheetView {
             }
             .buttonStyle(.studio)
             .accessibilityLabel(typeSpoken(l, si))
-            .accessibilityHint("Its type, or delete it")
+            .accessibilityValue(x.done ? "done" : "not done")
+            .accessibilityHint("Log it, take it back, its type, or delete it")
+            .accessibilityAction(named: x.done ? "Not done yet" : "Log this set") { toggleSet(li, si) }
+            .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
             cardBox(loadNumber(l, x), l.resultUnit ?? app.units.w, theme, done: x.done, spoken: "Set \(si + 1) " + (l.resultUnit == nil ? "weight" : "result"), unit: loadSpoken(l)) { free { startEdit(li, si, "kg", x.weight) } }
                 .accessibilityIdentifier("set-load-\(li)-\(si)")
             cardBox(fmt(x.reps), l.isHold ? "s" : x.reps == 1 ? "rep" : "reps", theme, done: x.done, spoken: "Set \(si + 1) " + (l.isHold ? "seconds" : "reps"), unit: l.isHold ? "seconds" : "reps") { free { startEdit(li, si, "reps", x.reps) } }
                 .accessibilityIdentifier("set-reps-\(li)-\(si)")
-            Button { free { toggleSet(li, si) } } label: {
-                ZStack {
-                    Circle().fill(theme.ink).scaleEffect(x.done ? 1 : 0.001).animation(reduce ? nil : Motion.rowTick.animation, value: x.done)
-                    Circle().strokeBorder(theme.ink, lineWidth: 1)
-                    TickMark().stroke(x.done ? theme.card(lead: false).ground : theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        .frame(width: 15, height: 15)
-                }
-                .frame(width: 38, height: 38).popWhen(x.done)
-                .padding(6).contentShape(Rectangle()).padding(-6)
-            }
-            .buttonStyle(.studio)
-            .accessibilityLabel(setSpoken(si, l, x))
-            .accessibilityValue(x.done ? "done" : "not done")
-            .accessibilityAddTraits(x.done ? [.isSelected] : [])
-            .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
         .frame(height: 50)
         .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
@@ -1677,9 +1631,10 @@ extension LogSheetView {
                 Text(v).studio(19, done ? 500 : 400, tracking: -0.2)
                 Text(unit).studio(11, 500).opacity(0.7)
             }
-            .foregroundStyle(done ? theme.ink : theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(done ? theme.card(lead: false).ground : theme.dim).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 38)
-            .background(RoundedRectangle(cornerRadius: 9).fill(theme.field))
+            .background(RoundedRectangle(cornerRadius: 9).fill(done ? theme.ink : theme.field))
+            .animation(reduce ? nil : Motion.rowTick.animation, value: done)
             .frame(height: 50).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
@@ -1847,6 +1802,7 @@ extension LogSheetView {
 
     /// The rarer things, from a card's ⋯.
     @ViewBuilder fileprivate func moreButtons(_ li: Int) -> some View {
+        Button("Add a set") { change { $0.addSet(lift: li) } }
         if sheet?.canWarm(lift: li) == true { Button("Add warm-up sets") { change { $0.addWarmupSets(lift: li) } } }
         if sheet?.pairOf(lift: li) != nil {
             Button("Unpair superset") { change { _ = $0.toggleSuperset(lift: li) } }
@@ -1854,6 +1810,7 @@ extension LogSheetView {
             Button("Superset with next") { var t: String? = nil; change { t = $0.toggleSuperset(lift: li) }; if let t { note = t } }
         }
         Button("Edit tags") { withAnimation { pick = .tags(li) } }
+        if !isEditing { Button("Log an injury") { logInjury() } }
         Button("Remove lift", role: .destructive) {
             guard var s = sheet, let gone = s.removeLift(li) else { return }
             sheet = s; writeDraft(s); removed = (gone, li)

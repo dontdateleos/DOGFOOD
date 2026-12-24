@@ -4,7 +4,7 @@ import AppCore
 /* SESSION DONE: the page right after a session is saved (the current app's #s2done.dn2). The
    whole screen is Train's bright pair (Theme.moment), swapped in Black. The
    headline in the banner with candy falling behind it, the session in big thin figures, hairline
-   rows, what today moved, this week as seven dots, Share and Done fixed at the bottom.
+   rows, what today moved, the week in a line, Share and Done fixed at the bottom.
    Motion as the web's: the page slides in from the right (400 ms), the title hops four times
    (1.7 s from 350 ms), the figures count up, the rows rise (480 ms, 40 ms apart, from 380 ms), a new
    best's row shakes (520 ms, 700 ms after), the success buzz as it opens. AppCore SessionDone has
@@ -190,28 +190,14 @@ struct SessionDoneView: View {
         }
     }
 
+    /// The week in a line: "2 of 4 sessions done this week."
     private var week: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             hairline()
-            HStack(spacing: 0) {
-                ForEach(Array(done.week.enumerated()), id: \.offset) { _, d in
-                    VStack(spacing: 9) {
-                        Text(d.letter).studio(10, 500, tracking: 1.0)
-                        ZStack {
-                            if d.today { Circle().strokeBorder(ink, lineWidth: 1).frame(width: 20, height: 20) }
-                            Circle().fill(d.done || d.today ? ink : .clear).frame(width: 12, height: 12)
-                            Circle().strokeBorder(ink, lineWidth: 1).frame(width: 12, height: 12)
-                        }
-                        .frame(width: 20, height: 20)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .foregroundStyle(ink)
-            .padding(.top, 16).padding(.bottom, 6)
+            Text(app.trainWeekModel.doneLine).studio(15, 400, tracking: -0.15).foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 16).padding(.bottom, 6)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("This week: \(done.week.filter(\.done).count) of 7 days trained")
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Share and Done
