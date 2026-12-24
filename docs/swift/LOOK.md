@@ -14,7 +14,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - A lit card (the session you are on, a card opened in place, a chart) is black with white words
   (`theme.lit`). In Studio Black it is the other way round: a light card with a black button.
 - The accent marks the button on a lit card, how full something is, and today. Never empty space.
-- A main button on a band is black with white words.
+- A main button on a band is acid with black words. On Plan's lime, where acid would not show, it is black.
 - Words on a band are white, ink on Plan's lime and Fuel's orange (`theme.on(tab)`, `Tab.darkWords`).
 - Outlined buttons on a band are white, ink on lime and orange. Buttons on the paper are black pills.
 - The band fades out slowly; a short fade was tried and turned down.

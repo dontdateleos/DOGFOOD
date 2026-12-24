@@ -8,7 +8,7 @@ enum StudioMode: String { case white, black }
 struct Theme: Equatable {
     var mode: StudioMode
     /// The band this copy of the theme draws on (`on`): words are white (ink on Plan's lime and Fuel's orange)
-    /// and the buttons are black. Nil on the paper.
+    /// and the buttons are acid. Nil on the paper.
     var ground: Color? = nil
 
     /// The same theme for what sits on a band.
@@ -28,9 +28,9 @@ struct Theme: Equatable {
     private var darkWords: Bool { tab?.darkWords ?? false }
     private var tab: Tab? { ground.flatMap { g in Tab.allCases.first { $0.band == g } } }
 
-    /// A main button: black on a band, ink on the paper; its words.
-    var pill: Color { tab != nil ? Color(hex: 0x111111) : ink }
-    var pillWords: Color { tab != nil ? Color.white : paper }
+    /// A main button: acid on a band (black on Plan's lime, where acid would not show), ink on the paper; its words.
+    var pill: Color { tab.map { $0 == .build ? Color(hex: 0x111111) : Theme.acid } ?? ink }
+    var pillWords: Color { tab.map { $0 == .build ? Color.white : Theme.onAcid } ?? paper }
     /// A chart's bars on the paper. In White: ink, the current one in the tab's colour (the accent is
     /// too light for that page). In Black: the accent, the current one white.
     func bar(_ tab: Tab, now: Bool = false) -> Color {
