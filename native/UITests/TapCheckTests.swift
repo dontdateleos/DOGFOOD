@@ -30,11 +30,11 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-recover"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
         app.buttons["Plan"].firstMatch.tap()
         XCTAssertTrue(app.buttons["settings-plan"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
-        // A page's own button: Plan's Edit goals opens the goals editor over the tab.
-        app.buttons["Edit goals"].firstMatch.tap()
+        // A page's own button: Plan my week opens its sheet over the tab.
+        app.buttons["Plan my week"].firstMatch.tap()
         sleep(1)
-        shot(app, "after-tap-goals")
-        XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
+        shot(app, "after-tap-plan-week")
+        XCTAssertTrue(app.buttons["Make my week"].firstMatch.waitForExistence(timeout: 3), "page button did nothing")
     }
 
     /// Train's plan: a swipe brings the next kind without leaving Train, a tap turns the
