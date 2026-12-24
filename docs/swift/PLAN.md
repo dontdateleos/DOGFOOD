@@ -62,9 +62,11 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
   - Recover, agreed: Charge and Sleep on one page. Last night, Tonight (drag the bedtime), Heart and Tomorrow open in
     place; the Charge figure and See why open the same card. The sleep-stage picture needs the time of each stage,
     which the app does not save yet (totals only). Injury in two steps; its warning signs stay.
-  - Plan, drawn and waiting for a yes: the block leads (its weeks fill as sessions are done), with Goal, Skill and
-    Weight under it, opening in place. The goal does not lead, because it may be a general one with no number.
-  - Progress: main page still to be picked.
+  - Plan, main page agreed: the block leads as logo tiles, one a session, a cluster a week, two across (three from
+    seven sessions a week; smaller in a long block), with "5 of 6" in words under each week. Blue done, green today,
+    outline missed, grey ahead; the shapes mean nothing. Goal, Skill and Weight under it, opening in place. The goal
+    does not lead, because it may be a general one with no number. Open: "Just stay fit" as a goal.
+  - Progress: every page drawn; the main page still to be picked.
 - The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
   `claude/studio-orange` too. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
