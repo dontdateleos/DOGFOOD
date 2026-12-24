@@ -215,7 +215,7 @@ public struct ProgramSetup: Equatable {
         split = s?.string("split") ?? "auto"
         let p = PlanBridge.planner(records, content: content, today: day.today)
         recommended = Words.sentence(p.recommendedSplitLabel())
-        let named = p.goalList().map { Goals.short($0["type"].text) }.filter { !$0.isEmpty }
+        let named = p.goalList().filter { !$0["stayFitSecond"].truthy }.map { $0["stayFit"].truthy ? Goals.short("general_fitness") : Goals.short($0["type"].text) }.filter { !$0.isEmpty }
         goalsSummary = named.isEmpty ? "none set" : named.joined(separator: " \u{00B7} ")
         sportSummary = p.sportSummary()
         deload = records.object("weekmeta:\(Day.weekStart(day.today))")?.bool("deload") ?? false
@@ -412,9 +412,11 @@ public struct PlannedWeek: Equatable {
    its role, type and target. Save writes goals:<today> in the old app's record shape. */
 public enum Goals {
     public static let types: [(key: String, label: String)] = [("strength", "Strength"), ("hypertrophy", "Hypertrophy / muscle gain"),
-                                                               ("running", "Running performance"), ("hyrox", "Hyrox")]
+                                                               ("running", "Running performance"), ("hyrox", "Hyrox"),
+                                                               // No target: a mix of lifting, cardio and mobility, the planner's general_fitness.
+                                                               ("general_fitness", "Just stay fit")]
     public static func short(_ t: String) -> String {
-        ["strength": "Strength", "hypertrophy": "Muscle", "running": "Running", "hyrox": "Hyrox"][t] ?? (types.first { $0.key == t }?.label ?? t)
+        ["strength": "Strength", "hypertrophy": "Muscle", "running": "Running", "hyrox": "Hyrox", "general_fitness": "Stay fit"][t] ?? (types.first { $0.key == t }?.label ?? t)
     }
     /// goalLaneText: "Back squat 120 kg", "10 km in 60:00".
     public static func laneText(_ g: Plan.V) -> String {
@@ -475,8 +477,8 @@ public enum Goals {
     /// What the goal form offers (2026-12-21): the main thing, or just keeping it. A goal that is
     /// neither (one that was main until another took its place) reads "Also" on the board.
     public static var formRoles: [(key: String, label: String, ask: String)] { roles.filter { $0.key != "also" } }
-    /// The Type select's choices (the old app's form offers these three).
-    public static var formTypes: [(key: String, label: String)] { Array(types.prefix(3)) }
+    /// The Type select's choices: the old app's three, and Just stay fit.
+    public static var formTypes: [(key: String, label: String)] { types.filter { $0.key != "hyrox" } }
     /// The lifts a strength goal can name: the four the app follows, and the one named already.
     public static func lifts(_ now: String) -> [String] {
         let four = ["Back Squat", "Bench Press", "Deadlift", "Overhead Press"]

@@ -39,8 +39,39 @@ public enum PlanBridge {
 
     public static func stored(_ records: RecordBag) -> [String: Plan.V] {
         var s: [String: Plan.V] = [:]
-        for k in records.keys { s[k] = value(records[k]!) }
+        for k in records.keys { s[k] = planValue(k, records[k]!) }
         return s
+    }
+
+    /// A record as the planner reads it. "Just stay fit" (general_fitness) is a goal the planner
+    /// has no week for, so it reads it as what it means: lifting for muscle in the goal's own
+    /// place, and running kept up beside it. The record itself is never rewritten (`changes`).
+    static func planValue(_ key: String, _ j: JSONValue) -> Plan.V {
+        let v = value(j)
+        guard key.hasPrefix("goals:"), case .obj(var o) = v, case .arr(let list) = o["list"],
+              list.contains(where: { $0["type"] == "general_fitness" }) else { return v }
+        var out: [Plan.V] = []
+        for g in list {
+            guard g["type"] == "general_fitness", case .obj(var lift) = g else { out.append(g); continue }
+            lift["type"] = "hypertrophy"; lift["stayFit"] = true
+            out.append(.obj(lift))
+            if !list.contains(where: { $0["type"] == "running" }) {
+                out.append(["type": "running", "role": "maintenance", "isMaintenance": true, "stayFit": true, "stayFitSecond": true])
+            }
+        }
+        o["list"] = .arr(out)
+        return .obj(o)
+    }
+
+    /// A goals record the planner hands back, with "Just stay fit" as it was saved.
+    static func stayFitBack(_ v: Plan.V) -> Plan.V {
+        guard case .obj(var o) = v, case .arr(let list) = o["list"], list.contains(where: { $0["stayFit"].truthy }) else { return v }
+        o["list"] = .arr(list.filter { !$0["stayFitSecond"].truthy }.map { g in
+            guard g["stayFit"].truthy, case .obj(var x) = g else { return g }
+            x["type"] = "general_fitness"; x["stayFit"] = .undef
+            return .obj(x)
+        })
+        return .obj(o)
     }
 
     /// Tests against the old app's recorded plans turn this on (Planner.webRules). The app never does.
@@ -59,7 +90,7 @@ public enum PlanBridge {
         var out: [(String, JSONValue?)] = []
         let after = p.stored
         for k in after.keys.sorted() {
-            let v = after[k]!
+            let v = k.hasPrefix("goals:") ? stayFitBack(after[k]!) : after[k]!
             if let old = records[k], value(old) == v { continue }
             if let old = records[k], BackupFile.rawString(old) != nil, case .str(let s) = v {
                 out.append((k, .object(JSONObject([("__raw", .string(s))])))); continue

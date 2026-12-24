@@ -117,6 +117,8 @@ public struct BlockRing: Equatable {
     public enum Mark: String { case done, missed, next, ahead, open }
     public struct Next: Equatable { public var number: Int, title: String, day: String }
     public var marks: [Mark] = []
+    /// The same marks, a list for each week of the block.
+    public var weeks: [[Mark]] = []
     public var next: Next?
     public var done: Int { marks.filter { $0 == .done }.count }
     public init() {}
@@ -135,6 +137,8 @@ public struct BlockRing: Equatable {
         let usual = max(week(thisWeek).count, records.object("settings:trainingSetup")?.strings("availableDays")?.count ?? 0)
         for s in starts {
             let w = week(s)
+            let from = marks.count
+            defer { weeks.append(Array(marks[from...])) }
             if w.isEmpty && s > thisWeek { marks += Array(repeating: .open, count: usual); continue }
             for x in w {
                 var m = x.mark
