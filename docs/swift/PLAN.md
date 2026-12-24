@@ -81,6 +81,10 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
     with the sleep score, "7 h · 45 min short" and the night's picture. Tonight, Heart and Tomorrow peek at
     the foot and come up on a scroll, then the injury, What would help, Log an injury and Flying soon.
     Everything else in Recover stays as first agreed.
+    Plan, agreed: Make my week makes the week at once and lands on Plan with "New week made · Undo" (no
+    "Check it first" page); Measurements leaves the scroll and opens from the Weight card in place of See
+    trend; and "Just stay fit" is added as a goal. The rest of Plan stays as first agreed. Colours (red on
+    Train, white words on coloured cards) were looked at and parked.
 - The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
   `claude/studio-orange` too. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
