@@ -7,7 +7,7 @@ enum StudioMode: String { case white, black }
 
 struct Theme: Equatable {
     var mode: StudioMode
-    /// The band this copy of the theme draws on (`on`): words are white (black on Plan's lime)
+    /// The band this copy of the theme draws on (`on`): words are white (ink on Plan's lime and Fuel's orange)
     /// and the buttons take the tab's second colour. Nil on the paper.
     var ground: Color? = nil
 
@@ -24,8 +24,8 @@ struct Theme: Equatable {
         if ground != nil { return darkWords ? Color(hex: 0x111111) : Color.white }
         return mode == .black ? Color(hex: 0xEFEDE8) : Color(hex: 0x111111)
     }
-    /// Plan's lime is too light for white words.
-    private var darkWords: Bool { ground == Tab.build.band }
+    /// Plan's lime and Fuel's orange are too light for white words.
+    private var darkWords: Bool { tab?.darkWords ?? false }
     private var tab: Tab? { ground.flatMap { g in Tab.allCases.first { $0.band == g } } }
 
     /// A main button: the tab's second colour on its band, ink on the paper; its words.
@@ -73,7 +73,7 @@ struct Theme: Equatable {
         return Theme(mode: Theme.litSecond || mode == .black ? .white : .black)
     }
     /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
-    /// same in both themes. White words (black on lime); the picture and the main button in the second colour.
+    /// same in both themes. White words (ink on lime and orange); the picture and the main button in the second colour.
     func moment(_ tab: Tab) -> (ground: Color, words: Color, pop: Color, onPop: Color) {
         (tab.band, on(tab).ink, tab.pop, tab.onPop)
     }
@@ -88,12 +88,14 @@ enum Tab: String, CaseIterable, Identifiable {
     var band: Color {
         switch self {
         case .train: return Color(hex: 0x7D17F5)
-        case .fuel: return Color(hex: 0xE95428)
+        case .fuel: return Color(hex: 0xFF5A1F) // the studio's orange, the same in every Thinkswim app
         case .recover: return Color(hex: 0x3F8CF6)
         case .build: return Color(hex: 0xA9FC4F)
         case .track: return Color(hex: 0xD739EE)
         }
     }
+    /// Words on the band are ink, not white.
+    var darkWords: Bool { self == .build || self == .fuel }
     /// The second colour: buttons on the band, Plan's Goal tile, the charts in Black.
     var pop: Color {
         switch self {

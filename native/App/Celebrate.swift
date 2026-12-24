@@ -108,7 +108,7 @@ struct BandSweepLayer: View {
                 let W = size.width, F = (W * Motion.sweepFeather).rounded(), H = height
                 // As BandBackground draws it: the colour, then its fade on the paper.
                 func band(_ t: Tab, _ into: GraphicsContext, _ r: CGRect) {
-                    let c = theme.band(t), quick = t == .build && theme.mode == .black
+                    let c = theme.band(t), quick = t.darkWords && theme.mode == .black
                     into.fill(Path(r), with: .color(paper))
                     into.fill(Path(CGRect(x: r.minX, y: 0, width: r.width, height: solidEnd)), with: .color(c))
                     into.fill(Path(CGRect(x: r.minX, y: solidEnd, width: r.width, height: H - solidEnd)),

@@ -338,12 +338,13 @@ extension RootView {
     }
 
     /// The tab the drag is heading for, if there is one that way.
-    /// The clock over what is at the very top: white on a colour, black on Plan's lime, the theme's own
+    /// The clock over what is at the very top: white on a colour, black on Plan's lime and Fuel's orange, the theme's own
     /// on Settings' paper.
     var clockWords: UIStatusBarStyle {
-        if app.logOpen || app.moment != nil || app.sessionDone != nil || app.reviewOpen { return .lightContent }
+        if let m = app.moment { return m.kind == .fuel ? .darkContent : .lightContent }
+        if app.logOpen || app.sessionDone != nil || app.reviewOpen { return .lightContent }
         if app.settingsOpen { return .default }
-        return app.tab == .build ? .darkContent : .lightContent
+        return app.tab.darkWords ? .darkContent : .lightContent
     }
 
     var peekTab: Tab? {
@@ -509,7 +510,7 @@ struct BandBackground: View {
     var body: some View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)
-            LinearGradient(stops: Self.fade(color, quick: own == Tab.build.band && app.theme.mode == .black), startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: Self.fade(color, quick: Tab.allCases.contains { $0.darkWords && $0.band == own } && app.theme.mode == .black), startPoint: .top, endPoint: .bottom)
                 .background(paper)
                 .frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
