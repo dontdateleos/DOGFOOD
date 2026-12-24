@@ -41,7 +41,8 @@ Each tab has one of the owner's poster pairs, the same strength in both themes, 
   `tools/art/uptempo-contours.json`. `tools/contour-mark.py` writes the apps' copies and
   `tools/uptempo-mark.mjs` reads it.
 - The app icon is four tiles, two squares and two quarter-rounds, for training blocks: one drawing,
-  `tools/art/uptempo-icon.svg`. The contour lines are still the mark inside the app and on launch.
+  `tools/art/uptempo-icon.svg`. The opening animation brings the four tiles in, one a beat, sliding round (`LaunchCurtain.swift`).
+  The contour lines are still the mark at the top of Train, on the plan card and in the widgets.
 - Cream #F3F0E8 on ink #0A0A0A for the icon and launch. Volt #D8FA36 is only for the widgets and the Live
   Activity.
 - Icon and launch art come from `tools/build-icon.mjs` and `tools/build-launch.mjs`, into
