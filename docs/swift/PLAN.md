@@ -75,6 +75,12 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
     line for the week in place of the score row and week dots). Train's main page, cardio card and week stay
     as they are. Fuel, agreed: only the logged toast changes (the meal's name
     and Undo, no "Save meal"; a meal logged twice becomes a usual by itself). The rest of Fuel stays as first agreed.
+    Recover, agreed: the front changes. Charge and its three "why" bars (Training, Tired muscles, The rest)
+    sit together in the blue, with one line under the number ("Low. An easy session or rest.") and no Low
+    pill or See why button: tapping the number or the bars opens the why card. Under it a Sleep card leads
+    with the sleep score, "7 h · 45 min short" and the night's picture. Tonight, Heart and Tomorrow peek at
+    the foot and come up on a scroll, then the injury, What would help, Log an injury and Flying soon.
+    Everything else in Recover stays as first agreed.
 - The latest build on TestFlight is 2.0 (1307), from `claude/hopeful-lovelace-kjcn27`, which holds everything on
   `claude/studio-orange` too. Work from there.
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
