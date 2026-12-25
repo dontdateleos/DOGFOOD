@@ -92,8 +92,10 @@ jobs:
               # onboarding: no sample and a store that is not kept, so the first run shows; sampledemo:
               # the same, then Try with sample data as a tap would load it (the badge in the header).
               if [ "$SCREEN" = onboarding ] || [ "$SCREEN" = sampledemo ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi
+              # A name ending in xl is that screen at the largest text size: [shot fuelxl].
+              BIG=""; case "$SCREEN" in *xl) BIG="-PMLarge YES";; esac
               xcrun simctl launch "$DEV" com.touringgroup.dogfood $DATA -PMNow 2026-06-17T07:30:00+10:00 \
-                -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen $SCREEN > /dev/null
+                -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen "${SCREEN%xl}" $BIG > /dev/null
               sleep 6
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
               # A slow Mac may still be opening the app: a near-black picture is tiny. Wait and take it again.
@@ -234,7 +236,7 @@ jobs:
   taps:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[taps]')
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner
@@ -266,6 +268,7 @@ jobs:
               -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO > ../taps-$RUN.log 2>&1
             CODE=$?
             grep -E "Test Case|error:|Testing failed|TEST |Reason|Underlying" ../taps-$RUN.log | grep -v "^ *export " | tail -90
+            grep -hoE "AUDIT .*" ../taps-$RUN.log | sort -u
             echo "== taps $RUN: exit $CODE"
             mkdir -p ../taps/$RUN
             xcrun xcresulttool export attachments --path ../taps-$RUN.xcresult --output-path ../taps/$RUN >/dev/null 2>&1 || true

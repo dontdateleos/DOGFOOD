@@ -5,7 +5,7 @@ import XCTest
 final class TapCheckTests: XCTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PMSample", "YES", "-PMNow", "2026-06-17T07:30:00+10:00", "-PMTimeZone", "Australia/Brisbane", "-PMTheme", "black"] + extra
+        app.launchArguments = ["-PMSample", "YES", "-PMNow", "2026-06-17T07:30:00+10:00", "-PMTimeZone", "Australia/Brisbane", "-PMTheme", extra.contains("-PMTheme") ? extra[extra.firstIndex(of: "-PMTheme")! + 1] : "black"] + extra
             // TAPCHECK_OLD=1 (xcodebuild TEST_RUNNER_TAPCHECK_OLD=1): the buttons as they were before the fix.
             + (ProcessInfo.processInfo.environment["TAPCHECK_OLD"] == "1" ? ["-PMOldPress", "YES"] : [])
         app.launch()
@@ -336,5 +336,31 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "skip-after-tap-fuel")
         XCTAssertTrue(app.buttons["settings-fuel"].waitForExistence(timeout: 3), "tab bar tap did not open Fuel after a skip")
+    }
+
+    /// Apple's own accessibility audit on every page, in both themes: missing labels, small tap areas, weak
+    /// contrast, cut-off text. Every finding is printed as "AUDIT page theme | kind | label | frame", for the job's log.
+    func testAccessibilityAudit() throws {
+        continueAfterFailure = true
+        let pages = ["train", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
+                     "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "track", "muscles", "metric",
+                     "lift", "settings", "sections", "coach", "paywall"]
+        for theme in ["black", "white"] {
+            for page in pages {
+                let app = launch(["-PMScreen", page, "-PMTheme", theme])
+                sleep(3)
+                var seen = Set<String>()
+                do {
+                    try app.performAccessibilityAudit { i in
+                        let e = i.element, f = e?.frame ?? .zero
+                        let line = "AUDIT \(page) \(theme) | \(i.compactDescription) | \(e?.label.prefix(60) ?? "-") | \(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))"
+                        if seen.insert(line).inserted { print(line) }
+                        return true
+                    }
+                    print("AUDIT \(page) \(theme) done, \(seen.count)")
+                } catch { print("AUDIT \(page) \(theme) could not run: \(error)") }
+                app.terminate()
+            }
+        }
     }
 }
