@@ -213,6 +213,8 @@ public struct Today {
         if let a = asBeforeBreak { ctx.asBeforeBreak = a }
         if let n = pe.name, let nk = records.object("nextkg:\(Self.histKey(n))"), let kg = nk.number("kg"), let d = nk.string("date") { ctx.nextKg = (kg, d) }
         var pg = Progression.suggest(pe, focusKey: focusKey, history: hist, context: ctx, library: content.library)
+        // Logged before exercises had ids: the rule finds nothing, but it is not a first time.
+        if pg.why == .first, let n = pe.name, LogSheet.history(n, self) != nil { pg.why = nil }
         // The plan's own weight where the rule has none (the coach's, or a test's).
         if let c = ex.number("coachKg"), c > 0 {
             if ex.bool("isTest") == true { pg.why = .test } else if pg.weight == nil && !pg.bodyweight { pg.why = .coach }

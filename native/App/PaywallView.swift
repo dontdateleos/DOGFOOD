@@ -157,11 +157,20 @@ struct PaywallView: View {
     }
 
     private func optionTop(_ o: Paywall.Option, _ theme: Theme) -> some View {
-        HStack(spacing: 8) {
-            Text(o.title.uppercased()).studio(12, 500, tracking: 1.0)
-            if let b = o.badge { badge(b, theme) }
-            Spacer(minLength: 0)
-            Text(o.price).studio(16, 500)
+        let title = Text(o.title.uppercased()).studio(12, 500, tracking: 1.0).lineLimit(1).fixedSize()
+        let price = Text(o.price).studio(16, 500).lineLimit(1).fixedSize()
+        // At large text the saving goes under the name, so the price stays on one line.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                title
+                if let b = o.badge { badge(b, theme) }
+                Spacer(minLength: 0)
+                price
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) { title; Spacer(minLength: 0); price }
+                if let b = o.badge { badge(b, theme) }
+            }
         }
     }
 
@@ -170,7 +179,7 @@ struct PaywallView: View {
     }
 
     private func badge(_ text: String, _ theme: Theme) -> some View {
-        Text(text.uppercased()).studio(10, 500, tracking: 0.8).foregroundStyle(theme.paper)
+        Text(text.uppercased()).studio(10, 500, tracking: 0.8).lineLimit(1).fixedSize().foregroundStyle(theme.paper)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(Capsule().fill(theme.ink))
     }

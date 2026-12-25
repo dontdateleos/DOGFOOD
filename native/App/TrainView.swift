@@ -486,7 +486,8 @@ struct TrainView: View {
         app.stackKey = key
         guard !r.writes.isEmpty else { return }
         app.write(r.writes)
-        guard let first = r.fresh.first else { return }
+        // The App Store pictures go without the note over the card.
+        guard let first = r.fresh.first, !UserDefaults.standard.bool(forKey: "PMStore") else { return }
         let fresh = r.fresh
         app.showToast(Words.stored(first.notice) + (fresh.count > 1 ? " +\(fresh.count - 1)" : ""), undo: {
             for f in fresh { app.write(AutoAdjust.undo(f.rule, date: f.date, records: app.records)) }

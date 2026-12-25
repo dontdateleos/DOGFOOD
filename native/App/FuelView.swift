@@ -93,23 +93,18 @@ struct FuelView: View {
 
     /// One of the three: its figure at the top, and the accent rising from the foot as it fills.
     private func fillCard(_ c: FuelScreen.Card, _ theme: Theme) -> some View {
-        // Nearly full, the colour is behind the words: they take its ink.
-        let ink = c.fraction > 0.68 ? Tab.fuel.onPop : theme.ink
-        return Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { app.fuelOpen = c.key } } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99)
-                Text(c.figure).studio(33, 300, tracking: -1.6).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14)
-                Text(c.of).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(ink)
-            .padding(.horizontal, 14).padding(.top, 18)
-            .frame(maxWidth: .infinity, alignment: .leading).frame(height: Self.cardHeight)
-            .background(alignment: .bottom) {
-                FreshTimeline(ms: Motion.sparkDraw.ms) { k in
-                    Rectangle().fill(Tab.fuel.pop).frame(height: Self.cardHeight * c.fraction * Motion.sparkDraw.curve(k))
+        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { app.fuelOpen = c.key } } label: {
+            // The words twice, the second on the colour and seen only where it has risen: each line
+            // is in the ink of what is behind it, however full the card.
+            fillWords(c).foregroundStyle(theme.ink)
+                .overlay {
+                    FreshTimeline(ms: Motion.sparkDraw.ms) { k in
+                        fillWords(c).foregroundStyle(Tab.fuel.onPop).background(Tab.fuel.pop)
+                            .mask(alignment: .bottom) {
+                                Rectangle().frame(height: Self.cardHeight * c.fraction * Motion.sparkDraw.curve(k))
+                            }
+                    }
                 }
-            }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .modifier(TileGround(theme: theme))
             .contentShape(Rectangle())
@@ -119,6 +114,17 @@ struct FuelView: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(c.spoken)
         .accessibilityHint("Shows what is left")
+    }
+
+    private func fillWords(_ c: FuelScreen.Card) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(c.label.uppercased()).studio(11, 500, tracking: 0.99)
+            Text(c.figure).studio(33, 300, tracking: -1.6).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14)
+            Text(c.of).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).padding(.top, 18)
+        .frame(maxWidth: .infinity, alignment: .leading).frame(height: Self.cardHeight)
     }
 
     /// A card opened in place: what is left, then what would cover it (Water: glasses to tap).
