@@ -757,6 +757,7 @@ struct TargetsSheetView: View {
         }
         .buttonStyle(.studio).disabled(tap == nil)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("\(title), \(value) \(unit), \(own ? "yours" : "automatic")")
     }
 
@@ -1098,8 +1099,8 @@ struct CheckInView: View {
                 .accessibilityLabel("Charge, \(JS.str(c))" + (s.band.map { ", " + $0.label } ?? ""))
                 if let say = s.say { Text(say).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 12) }
             }
-            HStack(alignment: .top, spacing: 0) {
-                cell(s.sleep, nil, s.sleepLabel, theme).frame(width: 120, alignment: .leading)
+            HStack(alignment: .top, spacing: 24) {
+                cell(s.sleep, nil, s.sleepLabel, theme)
                 if let r = s.rhr { cell(JS.str(r), "bpm", "Resting HR", theme) }
             }
             .padding(.top, 22)

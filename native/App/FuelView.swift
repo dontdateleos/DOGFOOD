@@ -116,6 +116,7 @@ struct FuelView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(c.spoken)
         .accessibilityHint("Shows what is left")
     }
@@ -238,6 +239,7 @@ struct FuelView: View {
             }
             .buttonStyle(.studio)
             .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             .accessibilityHint("Opens Log a meal")
             if let againWords {
                 Button { if let usual { log(m, usual) } else { logYesterday(m) } } label: { Text(againWords).studio(13, 500).underline().tapArea(12) }
@@ -272,6 +274,7 @@ struct FuelView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(voice(title, value))
     }
 

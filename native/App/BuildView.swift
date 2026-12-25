@@ -224,6 +224,7 @@ struct BuildView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Your block, \(p.tilesNote). " + weeks.map(\.spoken).joined(separator: ". "))
         .accessibilityHint("Opens the block")
     }
@@ -269,6 +270,7 @@ struct BuildView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(c.spoken)
         .accessibilityHint("Shows more")
     }

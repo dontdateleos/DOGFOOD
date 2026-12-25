@@ -132,6 +132,7 @@ struct PaywallView: View {
         Button { pick(o.id) } label: { optionLabel(o, theme) }
             .buttonStyle(.studio)
             .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
             .accessibilityLabel(optionVoice(o))
             .accessibilityAddTraits(optionTraits(o))
     }

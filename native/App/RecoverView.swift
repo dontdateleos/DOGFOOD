@@ -116,6 +116,7 @@ struct RecoverView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("What took most: " + bars.map { "\($0.label) \($0.pts)" }.joined(separator: ", "))
         .accessibilityHint("Shows why")
     }
@@ -218,6 +219,7 @@ struct RecoverView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(c?.spoken ?? "Sleep, not logged")
         .accessibilityHint(c == nil ? "Checks in" : "Changes last night")
     }
@@ -268,6 +270,7 @@ struct RecoverView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(c.spoken)
         .accessibilityHint("Shows more")
     }

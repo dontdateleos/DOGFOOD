@@ -330,6 +330,7 @@ struct MusclesView: View {
             Button { toggle(r.area) } label: { head(r, theme).contentShape(Rectangle()) }
                 .buttonStyle(.studio)
                 .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(Self.spoken(r))
                 .accessibilityHint(open == r.area ? "Hides why" : "Says why it has no sets")
             if open == r.area {
@@ -343,6 +344,7 @@ struct MusclesView: View {
             Button { toggle(r.area) } label: { head(r, theme).contentShape(Rectangle()) }
                 .buttonStyle(.studio)
                 .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(Self.spoken(r))
                 .accessibilityValue(isOpen ? "Lifts shown" : "Lifts hidden")
                 .accessibilityHint(isOpen ? "Hides the lifts" : "Shows the lifts that counted")
@@ -408,6 +410,7 @@ struct MusclesView: View {
                 }
                 .buttonStyle(.studio)
                 .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(l.name + ", " + l.sets)
                 .accessibilityHint("Opens the lift")
             }

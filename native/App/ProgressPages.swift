@@ -142,6 +142,7 @@ struct WeightPageView: View {
             }
             .buttonStyle(.studio)
             .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
             .accessibilityLabel(r.label + ", " + r.value)
             .accessibilityHint(on ? "Hides Remove" : "Shows Remove")
             .accessibilityAction(named: "Remove") { remove(r) }

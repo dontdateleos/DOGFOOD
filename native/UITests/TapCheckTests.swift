@@ -198,6 +198,11 @@ final class TapCheckTests: XCTestCase {
     private func button(_ app: XCUIApplication, _ start: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
     }
+    /// What the system calls the things with that label, for a failure's message: "not a button" and "not there" differ.
+    private func kinds(_ app: XCUIApplication, _ start: String) -> String {
+        let all = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", start)).allElementsBoundByIndex
+        return all.isEmpty ? "nothing has that label" : all.prefix(6).map { "type \($0.elementType.rawValue) \"\($0.label)\"" }.joined(separator: "; ")
+    }
 
     /// A typed meal: one food made bigger, a new food sized, then the lot logged.
     func testTypedMeal() throws {
@@ -223,7 +228,7 @@ final class TapCheckTests: XCTestCase {
     func testFuelCard() throws {
         let app = launch(["-PMScreen", "fuel"])
         let card = button(app, "Protein")
-        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Protein card on Fuel")
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Protein card on Fuel: \(kinds(app, "Protein"))")
         press(card)
         sleep(1)
         shot(app, "fuel-protein")
@@ -237,7 +242,7 @@ final class TapCheckTests: XCTestCase {
     func testBedtime() throws {
         let app = launch(["-PMScreen", "recover"])
         let card = button(app, "Tonight, bed by")
-        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Tonight card on Recover")
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Tonight card on Recover: \(kinds(app, "Tonight, bed by"))")
         for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
         press(card)
         sleep(1)
@@ -274,7 +279,7 @@ final class TapCheckTests: XCTestCase {
     func testChangeGoal() throws {
         let app = launch(["-PMScreen", "build"])
         let card = button(app, "Goal, ")
-        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Goal card on Plan")
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Goal card on Plan: \(kinds(app, "Goal, "))")
         for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
         press(card)
         sleep(1)
