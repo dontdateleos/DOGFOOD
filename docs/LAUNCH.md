@@ -101,5 +101,5 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 
 ## Support and policy URLs (set)
 - Support URL: https://thinkswim.com.au/uptempo-support.html (the policy no longer points to the public issue tracker).
-- Privacy Policy URL: https://dontdateleos.github.io/dogfood/privacy.html once GitHub Pages serves `docs/` (Settings, Pages, branch main, folder /docs). Open it in a browser to confirm it loads before submitting.
+- Privacy Policy URL: https://thinkswim.com.au/uptempo-privacy.html (set in App Store Connect). Open it in a browser to confirm it loads and reads the same as the app before submitting.
 - Support email: support@thinkswim.com.au (set 22 December 2026). The site at https://thinkswim.com.au has the support and privacy pages the store listing points to.

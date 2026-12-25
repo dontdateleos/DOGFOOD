@@ -138,3 +138,20 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertNil(b.summary)
     }
 }
+
+final class MetricDeltaTests: XCTestCase {
+    /// A metric's page and its row on Trends say the same change, against the same month.
+    func testPageAgreesWithItsRow() {
+        var r = RecordBag()
+        let day = RecoverFuelTests.day
+        for i in 0..<60 {
+            let d = Day.shift(day.today, -i)
+            r.set("entry:\(d)", .object(JSONObject([("date", .string(d)), ("restingHR", .number(i < 28 ? 50 : 54))])))
+        }
+        let row = TrackScreen(day: day, records: r, content: RecoverFuelTests.content).rows.first { $0.key == "restingHR" }?.delta
+        let page = MetricDetail(day: day, records: r, content: RecoverFuelTests.content, metric: .restingHR, period: .daily)
+        XCTAssertNotNil(row)
+        XCTAssertEqual(page.delta, row)
+        XCTAssertTrue(page.captions.first?.hasSuffix("vs last month") == true, page.captions.first ?? "")
+    }
+}

@@ -1091,10 +1091,8 @@ struct CheckInView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(s.charge != nil ? "CHARGE" : "LAST NIGHT").studio(11, 500, tracking: 1.65).foregroundStyle(theme.ink)
             if let c = s.charge {
-                HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text(JS.str(c)).studio(76, 400, tracking: -1).foregroundStyle(theme.ink).frame(height: 70)
-                    if let b = s.band { BandPill(mark: b, theme: theme, outline: true) }
-                }
+                // No Low / Good pill here, as on Recover's front: the line under it says it.
+                Text(JS.str(c)).studio(76, 400, tracking: -1).foregroundStyle(theme.ink).frame(height: 70)
                 .padding(.top, 8)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Charge, \(JS.str(c))" + (s.band.map { ", " + $0.label } ?? ""))

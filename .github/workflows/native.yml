@@ -260,11 +260,12 @@ jobs:
           set +e
           # The old buttons first (expected to fail), then the buttons as they are, which the job needs to pass.
           for RUN in before now; do
-            if [ $RUN = before ]; then export TEST_RUNNER_TAPCHECK_OLD=1; else unset TEST_RUNNER_TAPCHECK_OLD; fi
-            xcodebuild test-without-building -project Uptempo.xcodeproj -scheme TapCheck -destination "id=$DEV" \
+            # The comparison is for the tests written with that fix; the newer ones run once, on the buttons as they are.
+            if [ $RUN = before ]; then export TEST_RUNNER_TAPCHECK_OLD=1; ONLY="-only-testing:UptempoUITests/TapCheckTests/testTapsAfterLaunch -only-testing:UptempoUITests/TapCheckTests/testTapsAfterSkippingTheCurtain"; else unset TEST_RUNNER_TAPCHECK_OLD; ONLY=""; fi
+            xcodebuild test-without-building -project Uptempo.xcodeproj -scheme TapCheck -destination "id=$DEV" $ONLY \
               -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO > ../taps-$RUN.log 2>&1
             CODE=$?
-            grep -E "Test Case|error:|Testing failed|TEST |Reason|Underlying" ../taps-$RUN.log | grep -v "^ *export " | tail -40
+            grep -E "Test Case|error:|Testing failed|TEST |Reason|Underlying" ../taps-$RUN.log | grep -v "^ *export " | tail -90
             echo "== taps $RUN: exit $CODE"
             mkdir -p ../taps/$RUN
             xcrun xcresulttool export attachments --path ../taps-$RUN.xcresult --output-path ../taps/$RUN >/dev/null 2>&1 || true

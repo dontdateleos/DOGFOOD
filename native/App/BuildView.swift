@@ -1458,6 +1458,11 @@ struct GoalsView: View {
                             ForEach(Goals.lifts(g.targetExercise), id: \.self) { l in
                                 Button(l) { if l != g.targetExercise { drafts = [:]; update(g.id, list) { $0.targetExercise = l; $0.targetWeight = nil } } }
                             }
+                            // Power work for this lift: a choice about the lift, so it lives with it.
+                            if fields.contains("power") {
+                                Divider()
+                                Toggle("Train it explosively", isOn: Binding(get: { g.power }, set: { v in update(g.id, list) { $0.power = v } }))
+                            }
                         } label: {
                             HStack {
                                 Text(g.targetExercise.isEmpty ? "Pick one for me" : g.targetExercise).studio(16, 400).lineLimit(1).minimumScaleFactor(0.7)
@@ -1470,6 +1475,9 @@ struct GoalsView: View {
                         .accessibilityLabel("Lift")
                     }
                     .padding(.top, 14)
+                    if fields.contains("power"), g.power {
+                        Text("Trained explosively: sessions start with power work.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.leading, 122).padding(.top, 6)
+                    }
                     if !g.targetExercise.isEmpty {
                         let u = app.units
                         textRow(u.lb ? "Target weight (lb)" : "Target weight (kg)", "or leave blank", draft(g, "kg", g.targetWeight.map { JS.str(JS.round(u.shownWeight($0) * 10) / 10) } ?? ""), decimal: true) { v in
@@ -1499,18 +1507,6 @@ struct GoalsView: View {
                     // A date picker, so the day can't be typed wrong (stored as yyyy-mm-dd, as before).
                     dateRow("Race day", g.targetDate) { v in update(g.id, list) { $0.targetDate = v } }
                         .padding(.top, 6)
-                }
-                if fields.contains("power") {
-                    Button { update(g.id, list) { $0.power.toggle() } } label: {
-                        HStack(spacing: 20) {
-                            TickCircle(on: g.power, theme: theme)
-                            Text("Train it explosively \u{2014} start sessions with power work").studio(13, 500).multilineTextAlignment(.leading)
-                        }
-                        .foregroundStyle(theme.ink).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.studioTick)
-                    .accessibilityAddTraits(g.power ? [.isSelected] : [])
-                    .padding(.top, 28)
                 }
                 Text("How much does this one matter?").studio(20, 300).foregroundStyle(theme.ink).padding(.top, 32)
                 VStack(spacing: 8) {

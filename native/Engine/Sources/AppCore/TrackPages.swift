@@ -201,14 +201,17 @@ public struct MetricDetail {
         title = m.name
         let known = k == .charge ? readings ?? Readings(day: day, records: records, content: content) : readings
         let track = TrackScreen(day: day, records: records, content: content, readings: known)
-        // headline(): the latest figure and this week against last.
+        // headline(): the latest figure and how it moved on last month.
         let v = track.series[k] ?? []
         if let last = v.last {
             // Weight reads as the weigh-in form does (Units.round1 / toFixed), so one screen never shows 65.5 and 65.6.
             big = k == .weight ? (u.lb ? Units.round1(last) : exactFixed(last, 1)) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
             unit = k == .charge ? nil : m.unit
-            var d: TrackScreen.Delta? = nil
-            if let dd = track.weekDelta(k), abs(dd) >= 0.05 {
+            // The change its row on Trends shows, the last 28 days against the 28 before; until there is
+            // a month to compare, this week against last.
+            var d = track.rows.first { $0.key == k.rawValue }?.delta
+            let byMonth = d != nil
+            if d == nil, let dd = track.weekDelta(k), abs(dd) >= 0.05 {
                 let a = abs(dd)
                 d = .init(text: (dd > 0 ? "\u{2191} " : "\u{2193} ") + (a >= 10 ? JS.str(JS.round(a)) : TrackFmt.r1(a)), good: m.good != 0 && ((dd > 0) == (m.good > 0)))
             }
@@ -217,7 +220,7 @@ public struct MetricDetail {
                 let need = Pillars.sleepNeedWords(records)
                 captions = ["Sleep debt over the last 14 days", "Hours of sleep owed against \(need.hours) h a night. A long night pays back half.\(need.learning)"]
             } else {
-                captions = [m.name + (d != nil ? " \u{00B7} vs last week" : "")]
+                captions = [m.name + (d == nil ? "" : byMonth ? " \u{00B7} vs last month" : " \u{00B7} vs last week")]
             }
         } else { big = nil; unit = nil; delta = nil; captions = [] }
         note = k == .bodyFat ? Self.bodyFatNote : nil

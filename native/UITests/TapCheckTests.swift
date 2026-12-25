@@ -195,6 +195,126 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Log set 1 of Barbell Row"].firstMatch.isHittable, "no swipe from the reps even without the hold")
     }
 
+    private func button(_ app: XCUIApplication, _ start: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
+    /// A typed meal: one food made bigger, a new food sized, then the lot logged.
+    func testTypedMeal() throws {
+        let app = launch(["-PMScreen", "mealtype"])
+        let log = app.buttons.matching(NSPredicate(format: "label MATCHES 'Log [0-9,]+ calories'")).firstMatch
+        XCTAssertTrue(log.waitForExistence(timeout: 8), "a typed meal has no Log button")
+        let before = log.label
+        press(button(app, "More of "))
+        sleep(1)
+        shot(app, "meal-more")
+        XCTAssertNotEqual(log.label, before, "plus did not change the calories")
+        press(button(app, "Less of "))
+        sleep(1)
+        XCTAssertEqual(log.label, before, "minus did not take it back")
+        for _ in 0..<3 where !log.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(log)
+        sleep(2)
+        shot(app, "meal-logged")
+        XCTAssertFalse(log.exists, "Log did not log the meal")
+    }
+
+    /// Fuel's cards: Protein opens in place, Back closes it.
+    func testFuelCard() throws {
+        let app = launch(["-PMScreen", "fuel"])
+        let card = button(app, "Protein")
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Protein card on Fuel")
+        press(card)
+        sleep(1)
+        shot(app, "fuel-protein")
+        XCTAssertTrue(app.buttons["Log a meal"].firstMatch.exists, "Protein did not open")
+        press(app.buttons["Back"].firstMatch)
+        sleep(1)
+        XCTAssertFalse(app.buttons["Back"].firstMatch.exists, "Back did not close the card")
+    }
+
+    /// Recover's Tonight: it opens in place, and the bedtime follows a drag on its rail.
+    func testBedtime() throws {
+        let app = launch(["-PMScreen", "recover"])
+        let card = button(app, "Tonight, bed by")
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Tonight card on Recover")
+        for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(card)
+        sleep(1)
+        let rail = app.descendants(matching: .any)["Bedtime"].firstMatch
+        XCTAssertTrue(rail.waitForExistence(timeout: 3), "Tonight did not open on its bedtime")
+        let was = rail.value as? String
+        rail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: rail.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)))
+        sleep(1)
+        shot(app, "bedtime-dragged")
+        XCTAssertTrue(app.buttons["settings-recover"].exists, "the drag left Recover")
+        XCTAssertNotEqual(rail.value as? String, was, "the bedtime did not follow the drag")
+    }
+
+    /// The check-in: Yes opens the questions, Done closes it.
+    func testCheckIn() throws {
+        let app = launch(["-PMScreen", "checkin"])
+        let yes = app.buttons["Yes, something is off"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 8), "the check-in does not ask its one question")
+        XCTAssertTrue(app.buttons["No, all normal"].firstMatch.exists, "no way to say all is normal")
+        press(yes)
+        sleep(1)
+        shot(app, "checkin-yes")
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.exists, "Yes did not open the questions")
+        for _ in 0..<3 where !done.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(done)
+        sleep(4)
+        shot(app, "checkin-done")
+        XCTAssertFalse(done.exists, "Done did not close the check-in")
+    }
+
+    /// Plan's goal: the card opens in place, Change goal asks what you want, a pick moves on.
+    func testChangeGoal() throws {
+        let app = launch(["-PMScreen", "build"])
+        let card = button(app, "Goal, ")
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "no Goal card on Plan")
+        for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(card)
+        sleep(1)
+        let change = app.buttons["Change goal"].firstMatch
+        XCTAssertTrue(change.exists, "the Goal card did not open")
+        press(change)
+        sleep(2)
+        shot(app, "goal-want")
+        let fit = button(app, "Just stay fit")
+        XCTAssertTrue(fit.exists, "Change goal does not ask what you want")
+        press(fit)
+        sleep(1)
+        shot(app, "goal-picked")
+        XCTAssertTrue(button(app, "Type, Just stay fit").exists, "the pick did not reach the goal")
+    }
+
+    /// History at the foot of Train's week: every session, and back again.
+    func testHistory() throws {
+        let app = launch(["-PMScreen", "history"])
+        let all = app.buttons["All sessions"].firstMatch
+        XCTAssertTrue(all.waitForExistence(timeout: 8), "no All sessions on Train's week")
+        sleep(2)
+        for _ in 0..<4 where !all.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(all)
+        sleep(2)
+        shot(app, "history-all")
+        XCTAssertFalse(all.isHittable, "All sessions opened nothing")
+    }
+
+    /// Muscles: a muscle at no sets says why on a tap.
+    func testMuscleWhy() throws {
+        let app = launch(["-PMScreen", "muscles"])
+        let chest = button(app, "Chest")
+        XCTAssertTrue(chest.waitForExistence(timeout: 8), "Chest cannot be tapped")
+        press(chest)
+        sleep(1)
+        shot(app, "muscle-why")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'A full set from'")).firstMatch.exists, "a tap did not say why")
+    }
+
     /// A finger's stroke across the screen, at a height (all as parts of the screen).
     private func drag(_ app: XCUIApplication, from a: CGFloat, to b: CGFloat, y: CGFloat) {
         app.coordinate(withNormalizedOffset: CGVector(dx: a, dy: y))

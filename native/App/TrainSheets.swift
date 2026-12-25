@@ -17,6 +17,8 @@ struct StudioSheetFrame<Content: View>: View {
     var compact = false
     /// The title's size: 40, or 30 for a .lift-sheet-head title (Injury check), which sits right under the close button.
     var titleSize: CGFloat = 40
+    /// The tab whose colour the top wears.
+    var tab: Tab = .train
     let close: () -> Void
     @ViewBuilder var content: () -> Content
 
@@ -24,7 +26,7 @@ struct StudioSheetFrame<Content: View>: View {
         let theme = app.theme
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                let on = theme.on(.train)
+                let on = theme.on(tab)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         if compact {
@@ -42,7 +44,7 @@ struct StudioSheetFrame<Content: View>: View {
                             .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
                     }
                 }
-                .bandTop(theme.band(.train), paper: theme.paper, foot: 8, fade: 90, bleed: gutter)
+                .bandTop(theme.band(tab), paper: theme.paper, foot: 8, fade: 90, bleed: gutter)
                 .padding(.bottom, 34)
                 content()
                 Spacer(minLength: 0)
@@ -568,7 +570,7 @@ struct InjuryLogSheet: View {
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: step == 1 ? "Log an injury" : "More about it", gap: 100, titleSize: 30, close: close) {
+        StudioSheetFrame(title: step == 1 ? "Log an injury" : "More about it", gap: 100, titleSize: 30, tab: app.tab == .recover ? .recover : .train, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if step == 1 {
