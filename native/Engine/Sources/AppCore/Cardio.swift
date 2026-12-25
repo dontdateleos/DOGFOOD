@@ -307,9 +307,9 @@ public struct CardioPage: Equatable {
     public let points: [MetricDetail.Point]
     /// This week against the last, as the pill says it: "+20 min".
     public let change: TrackScreen.Delta?
-    public static let explain = "Minutes of cardio in the last 7 days. Health guidelines ask for 150 to 300 a week. Hard minutes and runs count double."
+    public static let explain = "The line is your minutes each week; the dashes are the 150 that health guidelines ask for. Hard minutes and runs count double."
     public func trend(width: Double, timeZone: TimeZone) -> TrendChart? {
-        TrendChart(points: points, width: width, goal: (Cardio.weekAim, "150"), timeZone: timeZone)
+        TrendChart(points: points, width: width, goal: (Cardio.weekAim, "150"), roomAtStart: true, timeZone: timeZone)
     }
 
     public init(day: AppDay, records: RecordBag) {

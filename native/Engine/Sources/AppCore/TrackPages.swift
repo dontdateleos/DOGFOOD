@@ -88,7 +88,7 @@ public struct TrendChart: Equatable {
     /// A line to reach, dashed across the chart (a lift's goal, cardio's 150 minutes).
     public var goal: Tick? = nil
 
-    public init?(points: [MetricDetail.Point], width w0: Double, band bandRange: (low: Double, high: Double)? = nil, goal aim: (value: Double, label: String)? = nil, timeZone tz: TimeZone) {
+    public init?(points: [MetricDetail.Point], width w0: Double, band bandRange: (low: Double, high: Double)? = nil, goal aim: (value: Double, label: String)? = nil, roomAtStart: Bool = false, timeZone tz: TimeZone) {
         guard points.count >= 2 else { return nil }
         let w = max(220, w0)
         width = w
@@ -133,6 +133,8 @@ public struct TrendChart: Equatable {
             return Label(x: f1(x), text: TrackFmt.trackDate(String(points[i].x.prefix(10))),
                          anchor: x <= Self.padL + 1 ? "start" : (x >= w - Self.padR - 1 ? "end" : "middle"))
         }
+        // A lift's and cardio's line: the first date sets from the left edge, so the next needs more room.
+        if roomAtStart, labels.count > 2, labels[0].anchor == "start", labels[1].x - labels[0].x < Self.labelGap * 1.5 { labels.remove(at: 1) }
     }
 }
 
@@ -742,7 +744,7 @@ public struct LiftPage: Equatable {
 
     /// The same line every Trends page draws: the estimated max by day, the goal dashed across it.
     public func trend(width: Double, timeZone: TimeZone) -> TrendChart? {
-        TrendChart(points: points, width: width, goal: goal.map { ($0, goalLabel) }, timeZone: timeZone)
+        TrendChart(points: points, width: width, goal: goal.map { ($0, goalLabel) }, roomAtStart: true, timeZone: timeZone)
     }
     /// What the figure is and how it is moving, in a sentence or two.
     public var explain: String {
