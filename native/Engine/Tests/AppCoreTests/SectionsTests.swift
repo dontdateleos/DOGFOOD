@@ -221,3 +221,22 @@ final class SectionsTests: XCTestCase {
 private extension TrackScreen.Hero {
     func with(dots: Int, dot: Int) -> TrackScreen.Hero { var h = self; h.dots = dots; h.dot = dot; return h }
 }
+
+/// Recover off: Apple Health's sleep and night figures are not kept; the rest of the day is.
+final class RecoverHealthTests: XCTestCase {
+    func testDayWithoutRecover() throws {
+        let d = try JSONParser.parse(#"{"date":"2026-06-16","sleepHours":7.5,"sleepingHR":51,"restingHR":54,"respiratoryRate":14,"wristTempC":35.1,"spo2":97,"bedStart":"2026-06-15T12:55:00Z","wakeAt":"2026-06-15T20:27:00Z","deepMin":80,"steps":9000,"weightKg":65.4,"workouts":[{"kind":"cycle","durationMin":30,"avgHR":130}]}"#).object!
+        var r = RecordBag()
+        XCTAssertEqual(Sections.healthDay(d, r), d)
+        r.set(Sections.recoverKey, .string("off"))
+        let kept = Sections.healthDay(d, r)
+        XCTAssertEqual(Set(kept.keys), ["date", "steps", "weightKg", "workouts"])
+        let e = HealthMerge.merge(days: [kept], records: r, day: TrainTests.day).writes.first { $0.key == "entry:2026-06-16" }?.value?.object
+        XCTAssertEqual(e?.number("steps"), 9000)
+        for k in ["durationHrs", "restingHR", "sleepingHR", "respiratoryRate", "wristTempC", "spo2", "wakeClock", "bedClock"] { XCTAssertNil(e?[k], k) }
+        // On again, the same day read again fills the night in.
+        var back = r; back.set(Sections.recoverKey, .string("on")); if let e { back.set("entry:2026-06-16", .object(e)) }
+        let full = HealthMerge.merge(days: [Sections.healthDay(d, back)], records: back, day: TrainTests.day).writes.first { $0.key == "entry:2026-06-16" }?.value?.object
+        XCTAssertEqual(full?.number("durationHrs"), 7.5); XCTAssertEqual(full?.number("restingHR"), 51)
+    }
+}

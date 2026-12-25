@@ -20,7 +20,8 @@ extension AppModel {
     }
 
     /// Off also takes back what is already waiting to go out: the Low Charge note and both bedtime
-    /// reminders. (The refresh after the write schedules none while it is off.)
+    /// reminders, and stops Apple Health being read for sleep and the night's figures; on reads them
+    /// again, 60 days back. (The refresh after the write schedules none while it is off.)
     func setRecoverSection(_ on: Bool) {
         write(Sections.setRecover(on))
         leaveClosedTab()
@@ -29,6 +30,8 @@ extension AppModel {
             Reminders.clearTonight()
             moment = moment?.kind == .sleep ? nil : moment
         }
+        HealthWriter.shared.watchAgain(self)
+        if on { Task { await HealthReader.shared.recoverBack(self) } }
         showToast(Sections.toast(recover: on))
         NativeBridge.refresh(self, now: true)
     }

@@ -614,7 +614,7 @@ struct SettingsView: View {
                 } else {
                     Text("Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your watch, ring and other apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
                     PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
-                        Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
+                        Task { await h.connect(recover: Sections.recoverOn(app.records)); if h.connected { await h.sync(app, days: 30) } }
                     }
                 }
                 if let m = h.message { Text(m).studio(12, 400).foregroundStyle(theme.dim) }

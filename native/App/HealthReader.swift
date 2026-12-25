@@ -37,9 +37,10 @@ final class HealthReader {
         didSet { UserDefaults.standard.set(weightSeen.map { JSONWriter.compact(.object($0)) }, forKey: "pm.healthWeightSeen") }
     }
 
-    func connect() async {
+    /// `recover`: false leaves out what only Recover uses (Sections.recoverHealth).
+    func connect(recover: Bool) async {
         guard available else { message = "Apple Health is not available on this device."; return }
-        let reader = Reader()
+        let reader = Reader(recover: recover)
         do {
             try await reader.store.requestAuthorization(toShare: HealthWriter.shareTypes, read: reader.readTypes)
             connected = true; message = nil
@@ -49,9 +50,20 @@ final class HealthReader {
 
     /// Connect from a tab or the check-in: the first read, and what went wrong if it did.
     func connectAndRead(_ app: AppModel) async {
-        await connect()
+        await connect(recover: Sections.recoverOn(app.records))
         if connected { await sync(app, days: 30) }
         if let m = message { app.showToast(m) }
+    }
+
+    /// Recover switched on again: Health is asked for what was left out while it was off (iOS shows its
+    /// sheet only for types never asked for), then the last 60 days are read, so the time off is no gap.
+    func recoverBack(_ app: AppModel) async {
+        guard available, connected else { return }
+        await connect(recover: true)
+        // A read already under way would turn this one away.
+        for _ in 0..<60 where busy { try? await Task.sleep(for: .milliseconds(500)) }
+        guard Sections.recoverOn(app.records) else { return }
+        await sync(app, days: Sections.recoverBackDays)
     }
 
     // MARK: cycle days (Settings › Devices & recovery › Your normal)
@@ -83,9 +95,9 @@ final class HealthReader {
     /// Bumped when a new type is read or written (the old app's NATIVE_HEALTH_AUTH_V, 8: writes
     /// workouts): a connected phone is asked again once, so the new type is offered.
     static let authVersion = "8"
-    func askAgainIfNeeded() async {
+    func askAgainIfNeeded(_ app: AppModel) async {
         guard available, connected, UserDefaults.standard.string(forKey: "pm.healthAuth") != Self.authVersion else { return }
-        await connect()
+        await connect(recover: Sections.recoverOn(app.records))
     }
 
     /// Reads the last `days` days and merges them in. What to say, if anything.
@@ -98,7 +110,8 @@ final class HealthReader {
         // the next one (coming back to the app) tries again.
         guard UIApplication.shared.isProtectedDataAvailable else { lastFailed = true; return nil }
         busy = true; defer { busy = false }
-        let reader = Reader()
+        // Recover off: its types are not even asked for.
+        let reader = Reader(recover: Sections.recoverOn(app.records))
         // Once: the last 60 days again, for the days whose steps and sleep were kept half read.
         let mended = "pm.healthMended", whole = UserDefaults.standard.string(forKey: mended) != "1"
         let raw = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
@@ -106,7 +119,7 @@ final class HealthReader {
         }
         if reader.failed { lastFailed = true; return nil }
         lastFailed = false
-        let list = raw.map(Self.json)
+        let list = raw.map { Sections.healthDay(Self.json($0), app.records) }
         let r = HealthMerge.merge(days: list, records: app.records, day: app.day)
         var writes = r.writes
         // VO2 max, once a day: what a watch wrote for the last year, kept as it came.
@@ -156,6 +169,9 @@ final class HealthReader {
 /// The queries, as the bridge has them.
 private final class Reader: @unchecked Sendable {
     let store = HKHealthStore()
+    /// False with Recover off: sleep and the night's figures are neither asked for nor read.
+    let recover: Bool
+    init(recover: Bool = true) { self.recover = recover }
     private let lock = NSLock()
     private var _failed = false
     /// A query could not read Health (the phone was locked, so Health's data was encrypted): what
@@ -168,18 +184,19 @@ private final class Reader: @unchecked Sendable {
 
     var readTypes: Set<HKObjectType> {
         var types = Set<HKObjectType>()
-        let ids: [HKQuantityTypeIdentifier] = [
-            .heartRate, .restingHeartRate, .respiratoryRate, .stepCount, .activeEnergyBurned,
-            .bodyMass, .bodyFatPercentage, .vo2Max, .oxygenSaturation,
+        // Heart rate stays with Recover off: workouts show theirs.
+        let ids: [HKQuantityTypeIdentifier] = (recover ? [.restingHeartRate, .respiratoryRate, .oxygenSaturation] : []) + [
+            .heartRate, .stepCount, .activeEnergyBurned,
+            .bodyMass, .bodyFatPercentage, .vo2Max,
             .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal, .dietaryWater
         ]
         for id in ids {
             if let t = HKObjectType.quantityType(forIdentifier: id) { types.insert(t) }
         }
-        if #available(iOS 16.0, *) {
+        if recover, #available(iOS 16.0, *) {
             if let t = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature) { types.insert(t) }
         }
-        if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(t) }
+        if recover, let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(t) }
         types.insert(HKObjectType.workoutType())
         return types
     }
@@ -219,9 +236,11 @@ private final class Reader: @unchecked Sendable {
             set(key, "date", key)
 
             let perMinute = HKUnit.count().unitDivided(by: HKUnit.minute())
-            average(.restingHeartRate, perMinute, dayStart, dayEnd, group) { value in set(key, "restingHR", value) }
-            average(.respiratoryRate, perMinute, nightStart, nightEnd, group) { value in set(key, "respiratoryRate", value) }
-            if #available(iOS 16.0, *) {
+            if recover {
+                average(.restingHeartRate, perMinute, dayStart, dayEnd, group) { value in set(key, "restingHR", value) }
+                average(.respiratoryRate, perMinute, nightStart, nightEnd, group) { value in set(key, "respiratoryRate", value) }
+            }
+            if recover, #available(iOS 16.0, *) {
                 average(.appleSleepingWristTemperature, HKUnit.degreeCelsius(), nightStart, nightEnd, group) { value in set(key, "wristTempC", value) }
             }
             sum(.stepCount, HKUnit.count(), dayStart, dayEnd, group) { total in
@@ -258,7 +277,7 @@ private final class Reader: @unchecked Sendable {
                 if let v = v { set(key, "bodyFatPct", (v * 1000).rounded() / 10) }
             }
             // To 6 pm: after a night shift, sleep can run past 2 pm (HealthMerge.night leaves naps out).
-            readSleep(nightStart, nightStart.addingTimeInterval(86400), group, { fields in
+            if recover { readSleep(nightStart, nightStart.addingTimeInterval(86400), group, { fields in
                 for (field, value) in fields {
                     if field == "bedStart" || field == "wakeAt", let d = value as? Date {
                         set(key, field, iso.string(from: d))
@@ -271,11 +290,11 @@ private final class Reader: @unchecked Sendable {
                     set(key, "sleepingHR", value)
                     set(key, "hrNadirFrac", frac)
                 }
-            })
+            }) }
             // Blood oxygen overnight (Whoop writes one each morning; Apple Watch writes several), as a percent.
-            average(.oxygenSaturation, HKUnit.percent(), nightStart, nightEnd, group) { value in
+            if recover { average(.oxygenSaturation, HKUnit.percent(), nightStart, nightEnd, group) { value in
                 if let v = value, v > 0 { set(key, "spo2", (v * 1000).rounded() / 10) }
-            }
+            } }
             readOthers(dayStart, dayEnd, group) { list in
                 if !list.isEmpty {
                     set(key, "workouts", list.map { o -> [String: Any] in

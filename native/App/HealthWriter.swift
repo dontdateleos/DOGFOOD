@@ -178,6 +178,14 @@ final class HealthWriter {
     // MARK: watchChanges
 
     private var watching = false
+    private var watchers: [HKObserverQuery] = []
+
+    /// Recover switched off or on: only what may be read is watched.
+    func watchAgain(_ app: AppModel) {
+        for q in watchers { store.stop(q) }
+        watchers = []; watching = false
+        watchChanges(app)
+    }
 
     /// Asks Health to say when sleep, heart rate, weight, steps or workouts change; each change is
     /// read (three days) and the widget is handed the new Charge, at most once a minute (new sleep
@@ -189,10 +197,17 @@ final class HealthWriter {
         guard HKHealthStore.isHealthDataAvailable(), HealthReader.shared.connected, !watching else { return }
         watching = true
         var types: [HKSampleType] = []
-        for id in [HKQuantityTypeIdentifier.stepCount, .bodyMass, .restingHeartRate, .heartRate] {
+        for id in [HKQuantityTypeIdentifier.stepCount, .bodyMass] {
             if let t = HKObjectType.quantityType(forIdentifier: id) { types.append(t) }
         }
-        if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.append(t) }
+        // Recover's: with it off, Health no longer wakes the app for them (a workout still does).
+        var nights: [HKSampleType] = []
+        for id in [HKQuantityTypeIdentifier.restingHeartRate, .heartRate] {
+            if let t = HKObjectType.quantityType(forIdentifier: id) { nights.append(t) }
+        }
+        if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { nights.append(t) }
+        if Sections.recoverOn(app.records) { types += nights }
+        else { for t in nights { store.disableBackgroundDelivery(for: t) { _, _ in } } }
         types.append(HKObjectType.workoutType())
         for t in types {
             let sleep = t.identifier == HKCategoryTypeIdentifier.sleepAnalysis.rawValue
@@ -208,7 +223,7 @@ final class HealthWriter {
                     await NativeBridge.refresh(app, now: true).value
                 }
             }
-            store.execute(q)
+            store.execute(q); watchers.append(q)
             store.enableBackgroundDelivery(for: t, frequency: sleep ? .immediate : .hourly) { _, _ in }
         }
     }

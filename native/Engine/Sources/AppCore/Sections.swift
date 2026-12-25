@@ -5,8 +5,8 @@ import StoreCore
 /* SECTIONS (Settings › Sections): Fuel and Recover can each be switched off by someone who does
    not plan to use them. Train, Plan and Progress cannot. Off is one stored word
    (settings:sectionFuel, settings:sectionRecover = "off"; absent or anything else is on), read
-   here and nowhere else. Nothing is deleted and Apple Health is read as before, so a section
-   switched back on picks up where it left off.
+   here and nowhere else. Nothing is deleted. With Recover off Apple Health is not read for sleep
+   or the night's figures (healthDay); switched back on, the last 60 days are read again.
 
    Recover off: no Charge anywhere. The morning's readiness is "not available", exactly as for
    someone with no nights yet (Readings.init), so the sessions are not changed by it, the bedtime
@@ -25,6 +25,23 @@ public enum Sections {
     public static func toast(fuel on: Bool) -> String { on ? "Fuel on" : "Fuel off" }
     public static func toast(recover on: Bool) -> String { on ? "Recover on" : "Recover off" }
 
+    // MARK: Apple Health
+
+    /// What only Recover uses of a day read from Apple Health (the reader's field names): the night,
+    /// resting heart rate, breathing, temperature and blood oxygen. Not asked for or read while it is off.
+    public static let recoverHealth: Set<String> = [
+        "restingHR", "sleepingHR", "hrNadirFrac", "respiratoryRate", "wristTempC", "spo2", "sleepHours", "deepMin", "remMin", "coreMin",
+        "awakeMin", "bedStart", "wakeAt", "sleepSource", "sleepGaps", "sleepStages", "naps"]
+    /// How far back is read when Recover is switched on again: as far as the reader goes.
+    public static let recoverBackDays = 60
+    /// A day as it may be kept: without those while Recover is off (it can be switched off during a read).
+    public static func healthDay(_ d: JSONObject, _ r: RecordBag) -> JSONObject {
+        guard !recoverOn(r) else { return d }
+        var out = d
+        for k in recoverHealth { out[k] = nil }
+        return out
+    }
+
     // MARK: tabs
 
     /// Every tab, in the bar's order (the app's Tab raw values).
@@ -40,7 +57,7 @@ public enum Sections {
 
     public static let title = "Sections"
     public static let fuelNote = "Meals, water and targets. Off hides the tab and its reminders."
-    public static let recoverNote = "Charge and sleep. Off hides the tab, and sessions stop changing with Charge."
+    public static let recoverNote = "Charge and sleep. Off hides the tab, sessions stop changing with Charge, and the app stops reading your sleep, resting heart rate and other overnight readings from Apple Health. Heart rate during workouts is still read."
     public static let keepNote = "Nothing is deleted. Turn one back on and it picks up where it left off."
 
     /// The row's line: what is inside, or what is off.
