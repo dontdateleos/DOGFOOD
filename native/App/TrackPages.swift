@@ -242,6 +242,73 @@ private struct HistoryListPage: View {
 
 // MARK: - A Trends row's page
 
+/* Every page inside Trends reads in one order (2026-12-25, as Charge's): the figure with its unit,
+   the pill and what it is against, the line between two rules, a sentence or two on what is
+   happening, then the numbers under it. */
+
+/// The figure a Trends page leads with.
+private struct TrendFigure: View {
+    let theme: Theme
+    let big: String, unit: String?
+    var spoken: String? = nil
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
+            Text(big).studio(96, 400, tracking: -7.2).lineLimit(1).fixedSize()
+            if let unit { Text(unit).studio(24, 400).fixedSize() }
+        }
+        .foregroundStyle(theme.ink).frame(height: 81).padding(.leading, -4)
+        .accessibilityElement(children: .ignore).accessibilityLabel(spoken ?? big + (unit.map { " " + $0 } ?? ""))
+    }
+}
+
+/// Under the figure: how far it moved in a pill, and what that is against in small capitals.
+private struct TrendPill: View {
+    let theme: Theme
+    let pill: String?, caption: String?
+    var body: some View {
+        HStack(spacing: 12) {
+            if let pill {
+                Text(pill).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                    .padding(.horizontal, 10).frame(height: 24)
+                    .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+            }
+            if let caption { Text(caption.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink) }
+        }
+        .padding(.top, 12)
+    }
+}
+
+/// The line between two rules, at one height on every page.
+private struct TrendFrame: View {
+    let theme: Theme
+    let spoken: String
+    var empty: String = ""
+    let chart: (Double) -> TrendChart?
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(theme.line).frame(height: 1)
+            GeometryReader { g in
+                if let c = chart(g.size.width) { TrendChartView(chart: c, theme: theme) }
+                else { Text(empty).studio(13, 500).foregroundStyle(theme.dim).frame(maxWidth: .infinity, maxHeight: .infinity) }
+            }
+            .frame(height: TrendChart.height).padding(.vertical, 7)
+            .accessibilityElement().accessibilityLabel(spoken)
+            Rectangle().fill(theme.line).frame(height: 1)
+        }
+        .padding(.top, 6)
+    }
+}
+
+/// What is happening, in a sentence or two under the line.
+private struct TrendSays: View {
+    let theme: Theme
+    let text: String
+    var body: some View {
+        Text(text).studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+    }
+}
+
 private struct MetricDetailPage: View {
     @Environment(\.pageTab) private var pageTab
     @Environment(AppModel.self) private var app
@@ -268,42 +335,12 @@ private struct MetricDetailPage: View {
                 .padding(.horizontal, gutter)
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
-                        Text(big).studio(96, 400, tracking: -7.2).lineLimit(1).fixedSize()
-                        if let u = d.unit { Text(u).studio(24, 400) }
-                    }
-                    .foregroundStyle(theme.ink).frame(height: 81).padding(.leading, -4)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(big + (d.unit.map { " " + $0 } ?? ""))
-                    HStack(spacing: 12) {
-                        if let dl = d.delta {
-                            Text(dl.text).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
-                                .padding(.horizontal, 10).frame(height: 24)
-                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
-                        }
-                        if let c = d.captions.first { Text(c.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink) }
-                    }
-                    .padding(.top, 12)
-                    ForEach(Array(d.captions.dropFirst().enumerated()), id: \.offset) { _, c in
-                        Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-                    }
+                    TrendFigure(theme: theme, big: big, unit: d.unit)
+                    TrendPill(theme: theme, pill: d.delta?.text, caption: d.captions.first)
                 }
                 // The trend chart: the line draws itself in (900 ms), then the last point pops.
-                VStack(spacing: 0) {
-                    Rectangle().fill(theme.line).frame(height: 1)
-                    GeometryReader { g in
-                        if let c = d.chart(width: g.size.width) {
-                            TrendChartView(chart: c, theme: theme)
-                        } else {
-                            Text(d.empty ?? "").studio(13, 500).foregroundStyle(theme.dim).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                    }
-                    .frame(height: TrendChart.height).padding(.vertical, 7)
-                    .id(period)
-                    .accessibilityElement().accessibilityLabel(d.spoken)
-                    Rectangle().fill(theme.line).frame(height: 1)
-                }
-                .padding(.top, 6)
+                TrendFrame(theme: theme, spoken: d.spoken, empty: d.empty ?? "") { d.chart(width: $0) }.id(period)
+                ForEach(Array(d.captions.dropFirst().enumerated()), id: \.offset) { _, c in TrendSays(theme: theme, text: c) }
                 if let t = d.trend {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("BODY TREND").studio(11, 500, tracking: 0.99)
@@ -311,9 +348,7 @@ private struct MetricDetailPage: View {
                     }
                     .foregroundStyle(theme.ink).padding(.top, 12)
                 }
-                if let n = d.note {
-                    Text(n).studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-                }
+                if let n = d.note { TrendSays(theme: theme, text: n) }
                 if let dr = d.drivers { DriversPanel(drivers: dr, theme: theme) }
             }
             .padding(.horizontal, gutter).padding(.top, 20)
@@ -352,6 +387,13 @@ private struct TrendChartView: View {
                         seg.stroke(theme.paper, lineWidth: 3)
                         seg.stroke(theme.ink.opacity(0.75), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
                     }
+                }
+                if let gl = c.goal {
+                    Path { p in p.move(to: CGPoint(x: TrendChart.padL, y: gl.y)); p.addLine(to: CGPoint(x: c.width - TrendChart.padR, y: gl.y)) }
+                        .stroke(theme.ink, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    Text(gl.text).studio(11, 500).foregroundStyle(theme.ink).fixedSize()
+                        .padding(.horizontal, 4).background(theme.paper)
+                        .position(x: c.width - TrendChart.padR - width(gl.text) / 2 - 6, y: gl.y)
                 }
                 if let last = c.line.last {
                     Circle().fill(theme.ink).frame(width: 6, height: 6).scaleEffect(dot).opacity(dot > 0 ? 1 : 0)
@@ -539,33 +581,13 @@ private struct LiftPageView: View {
 
     @ViewBuilder private func page(_ l: LiftPage, _ theme: Theme) -> some View {
             if let big = l.big {
-                HStack(alignment: .center, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        CountUp(text: big) { Text($0).studio(96, 400, tracking: -7.2).fixedSize() }
-                        Text(l.unit).studio(22, 400).fixedSize()
-                    }
-                    .fixedSize()
-                    .foregroundStyle(theme.ink)
-                    if let c = l.chip {
-                        Text(c.text).studio(12, 500).foregroundStyle(c.good ? theme.paper : theme.ink)
-                            .padding(.horizontal, 9).frame(height: 25)
-                            .background(Capsule().fill(c.good ? theme.ink : .clear))
-                            .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
-                    }
+                TrendFigure(theme: theme, big: big, unit: l.unit, spoken: "Estimated max, \(big) \(l.unit)" + (l.chip.map { ", " + $0.text } ?? ""))
+                    .padding(.top, 16)
+                TrendPill(theme: theme, pill: l.chip?.text, caption: l.caption)
+                TrendFrame(theme: theme, spoken: "Estimated max over time" + (l.line.map { ". " + $0 } ?? ""), empty: "Two sessions draw the line.") {
+                    l.trend(width: $0, timeZone: app.day.timeZone)
                 }
-                .foregroundStyle(theme.ink).frame(height: 81).padding(.top, 16).padding(.leading, -3)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Estimated max, \(big) \(l.unit)" + (l.chip.map { ", " + $0.text } ?? ""))
-                Text(l.caption.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 12).accessibilityHidden(true)
-                if let line = l.line { Text(line).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 6).padding(.leading, 6) }
-                if let c = l.chart {
-                    PageChartView(chart: c, theme: theme)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Estimated max over time" + (l.line.map { ". " + $0 } ?? ""))
-                        .padding(.top, 10).padding(.horizontal, 8).padding(.bottom, 6)
-                        .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-                        .padding(.top, 10)
-                }
+                TrendSays(theme: theme, text: l.explain)
             }
             if !l.prs.isEmpty { section("New bests", l.prs, theme).padding(.top, 20) }
             if !l.recent.isEmpty { section("Recent sessions", l.recent, theme).padding(.top, 20) }
@@ -655,40 +677,22 @@ private struct CardioPageView: View {
     var body: some View {
         let theme = app.theme
         let p = app.model("cardiopage") { inp in CardioPage(day: inp.day, records: inp.records) }
-        let top = max(Cardio.weekAim, p.weeks.max() ?? 0)
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Cardio", sub: nil)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .lastTextBaseline, spacing: 6) {
-                    Text(JS.str(p.minutes)).studio(97, 200, tracking: -5)
-                    Text("of 150 min").studio(20, 400)
+                TrendFigure(theme: theme, big: JS.str(p.minutes), unit: "min", spoken: "\(JS.str(p.minutes)) minutes this week")
+                TrendPill(theme: theme, pill: p.change?.text, caption: p.change == nil ? "Last 7 days" : "Vs the week before")
+                TrendFrame(theme: theme, spoken: "Minutes a week, the last eight weeks: " + p.weeks.map { JS.str($0) }.joined(separator: ", ")) {
+                    p.trend(width: $0, timeZone: app.day.timeZone)
                 }
-                .foregroundStyle(theme.ink).padding(.leading, -4)
-                .accessibilityElement(children: .combine)
-                Text(p.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 4)
-                ChartCard(theme: theme, title: "Last 8 weeks", note: "Line: 150 min", from: "8 weeks ago", to: "Now",
-                          spoken: "Minutes a week, the last eight weeks: " + p.weeks.map { JS.str($0) }.joined(separator: ", ")) {
-                    HStack(alignment: .bottom, spacing: 5) {
-                        ForEach(p.weeks.indices, id: \.self) { i in
-                            ChartBar(theme: theme, now: i == p.weeks.count - 1, corner: 6)
-                                .frame(height: max(3, CGFloat(p.weeks[i] / top) * 100)).frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(height: 100, alignment: .bottom)
-                    // The healthy minimum, across the bars.
-                    .overlay(alignment: .bottom) {
-                        Dashes().stroke(theme.lit.words, style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])).frame(height: 1)
-                            .offset(y: -CGFloat(Cardio.weekAim / top) * 100)
-                    }
-                }
-                .padding(.top, 26)
+                TrendSays(theme: theme, text: p.caption + ". " + CardioPage.explain)
+                Rectangle().fill(.clear).frame(height: 12)
                 ForEach(p.rows, id: \.key) { r in
                     let row = ProgressRow(theme: theme, title: r.name, sub: r.sub, spark: r.spark, delta: r.change, good: r.up)
                     // Running has a page of its own.
                     if r.key == "run" { Button { app.pushTrack("running") } label: { row }.buttonStyle(.studio).accessibilityHint("Opens Running") }
                     else { row }
                 }
-                Text("Hard minutes and runs count double.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.top, 14)
             }
             .padding(.horizontal, gutter).rise(0)
         }

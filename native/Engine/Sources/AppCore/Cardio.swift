@@ -303,11 +303,23 @@ public struct CardioPage: Equatable {
     public let weeks: [Double]
     public let caption: String
     public let rows: [Row]
+    /// The eight weeks' minutes by the day each week ends, for the page's line.
+    public let points: [MetricDetail.Point]
+    /// This week against the last, as the pill says it: "+20 min".
+    public let change: TrackScreen.Delta?
+    public static let explain = "Minutes of cardio in the last 7 days. Health guidelines ask for 150 to 300 a week. Hard minutes and runs count double."
+    public func trend(width: Double, timeZone: TimeZone) -> TrendChart? {
+        TrendChart(points: points, width: width, goal: (Cardio.weekAim, "150"), timeZone: timeZone)
+    }
 
     public init(day: AppDay, records: RecordBag) {
         let t = day.today, u = Units(records)
         weeks = Cardio.weeks(records, today: t, n: 8)
         minutes = weeks[7]
+        let wk = weeks
+        points = wk.indices.map { i in MetricDetail.Point(x: Day.shift(t, -7 * (7 - i)), y: wk[i]) }
+        let d = wk[7] - wk[6]
+        change = abs(d) < 1 ? nil : TrackScreen.Delta(text: (d > 0 ? "+" : "\u{2212}") + JS.str(JS.round(abs(d))) + " min", good: d > 0)
         let left = Cardio.weekAim - minutes
         caption = left > 0 ? "\(JS.str(left)) min to the healthy minimum of 150 a week"
             : minutes <= Cardio.weekTop ? "In the healthy range, 150 to 300 a week" : "Past 300 a week: plenty. Keep your legs for the lifts"

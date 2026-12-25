@@ -85,13 +85,16 @@ public struct TrendChart: Equatable {
         return TrackFmt.localMs(String(d), h, m, tz)
     }
 
-    public init?(points: [MetricDetail.Point], width w0: Double, band bandRange: (low: Double, high: Double)? = nil, timeZone tz: TimeZone) {
+    /// A line to reach, dashed across the chart (a lift's goal, cardio's 150 minutes).
+    public var goal: Tick? = nil
+
+    public init?(points: [MetricDetail.Point], width w0: Double, band bandRange: (low: Double, high: Double)? = nil, goal aim: (value: Double, label: String)? = nil, timeZone tz: TimeZone) {
         guard points.count >= 2 else { return nil }
         let w = max(220, w0)
         width = w
         let innerW = w - Self.padL - Self.padR, innerH = Self.height - Self.padT - Self.padB
         let ys = points.map(\.y)
-        let lo = bandRange.map { ys.min()! + $0.low } ?? ys.min()!, hi = bandRange.map { ys.max()! + $0.high } ?? ys.max()!
+        let lo = min(bandRange.map { ys.min()! + $0.low } ?? ys.min()!, aim?.value ?? .infinity), hi = max(bandRange.map { ys.max()! + $0.high } ?? ys.max()!, aim?.value ?? -.infinity)
         let span = (hi - lo) != 0 ? hi - lo : max(1, abs(hi) * 0.1)
         let pad = span * 0.12
         let yMin = lo >= 0 ? max(0, lo - pad) : lo - pad, yMax = hi + pad
@@ -106,6 +109,7 @@ public struct TrendChart: Equatable {
         func f1(_ v: Double) -> Double { JS.round(v * 10) / 10 }   // the path's toFixed(1)
         line = points.indices.map { P(x: f1(X($0)), y: f1(Y(points[$0].y))) }
         baseline = f1(Self.padT + innerH)
+        goal = aim.map { Tick(y: f1(Y($0.value)), text: $0.label) }
         var gs: [(P, P)] = []
         if dated {
             for i in 1..<points.count where times[i]! - times[i - 1]! >= 9 * 86_400_000 { gs.append((line[i - 1], line[i])) }
@@ -601,6 +605,8 @@ public struct LiftPage: Equatable {
     var chipSince: String? = nil
     public let line: String?
     public let spark: [Double]
+    /// The estimated max of each session shown, by its day, in your unit.
+    public let points: [MetricDetail.Point]
     public let goal: Double?
     public let goalLabel: String
     /// The big figure's unit: "kg" or "lb" (the figure, the chart and the goal are in it).
@@ -721,6 +727,10 @@ public struct LiftPage: Equatable {
             title = name.isEmpty ? (hist.first?.ex.string("name") ?? key) : name
             big = nil; chip = nil; spark = []
         }
+        let dated = TrackSessions.series(sessions)[key]?.pts ?? []
+        let from = Day.shift(day.today, -112)
+        let shown = tracked.contains { $0.key == key } ? dated.filter { $0.date > from } : Array(dated.suffix(16))
+        points = L == nil ? [] : shown.map { MetricDetail.Point(x: $0.date, y: u.shownWeight($0.e)) }
         if let g = goalNow {
             line = g.done ? "Goal \(r1(g.target)) \(u.w) reached." : "Goal \(r1(g.target)) \(u.w)" + (g.eta.map { " \u{00B7} about \(TrackFmt.trackDate($0)) at this rate" } ?? " \u{00B7} not moving yet") + "."
             goal = g.done ? nil : u.shownWeight(g.target)
@@ -729,6 +739,15 @@ public struct LiftPage: Equatable {
     }
 
     public var chart: PageChart? { PageChart(spark, goal: goal, goalLabel: goalLabel) }
+
+    /// The same line every Trends page draws: the estimated max by day, the goal dashed across it.
+    public func trend(width: Double, timeZone: TimeZone) -> TrendChart? {
+        TrendChart(points: points, width: width, goal: goal.map { ($0, goalLabel) }, timeZone: timeZone)
+    }
+    /// What the figure is and how it is moving, in a sentence or two.
+    public var explain: String {
+        "Estimated max is the most you could lift once, worked out from your best set of 10 reps or fewer." + (line.map { " " + $0 } ?? "")
+    }
 }
 
 // MARK: - Every logged lift

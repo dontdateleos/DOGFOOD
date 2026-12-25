@@ -50,6 +50,12 @@ struct TrainView: View {
             proxy.scrollTo("train-rows", anchor: UnitPoint(x: 0.5, y: 0.18))
             #endif
         }
+        .task {
+            // -PMScreen history: the week's foot.
+            guard MotionShots.screen == "history" else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            proxy.scrollTo("train-history", anchor: .top)
+        }
         }
         .coordinateSpace(name: "trainScroll")
         .trainScrollOffset { sc.y = $0 }
@@ -659,6 +665,8 @@ struct TrainView: View {
             }
             .padding(.horizontal, gutter).padding(.top, 40)
             weekFigures(w, theme).padding(.top, 30)
+            // What was Progress \u{203A} History: the twelve weeks, and the way to every session, best, lift and block.
+            TrainHistory(h: app.trackHistoryModel(peek: peek)).padding(.top, 44).id("train-history")
         }
     }
 

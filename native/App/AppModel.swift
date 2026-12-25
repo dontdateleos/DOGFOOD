@@ -301,7 +301,7 @@ final class AppModel {
             case "mobility", "skillsheet": tab = .build; buildPage = .skills("mobility")
             case "assessment": tab = .build; planAssessing = true
             case "review", "sharecard": tab = .train; trainWeek = true; reviewOpen = true
-            case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
+            case "allworkouts": tab = .train; trainWeek = true; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its Edit (the log sheet on it), Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
             case "metricweight": tab = .track; trackPage = "metric:weight"
@@ -312,13 +312,13 @@ final class AppModel {
                 let gone: [RecordWrite] = records.keys(prefix: "bodymetrics:").filter { !keep.contains($0) }.map { (key: $0, value: nil) }
                 write(gone + demo, quiet: true); tab = .track; trackPage = "metric:weight"
             case "running": write(ProgressDemo.runs(day: day), quiet: true); tab = .track; trackPage = "running"
-            case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
+            case "workout": tab = .train; trainWeek = true; trackPage = "workout:2026-06-15:"
             case "workoutedit":
-                tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
+                tab = .train; trainWeek = true; trackPage = "workout:2026-06-15:"
                 if let f = WorkoutPage.find(records, date: "2026-06-15", timestamp: nil) { openLog(editing: f.key) }
-            case "lift": tab = .track; trackView = "history"; trackPage = "lift:back squat|Back Squat"
-            case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
-            case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
+            case "lift": tab = .train; trainWeek = true; trackPage = "lift:back squat|Back Squat"
+            case "lifts": tab = .train; trainWeek = true; trackPage = "lifts"
+            case "blocks": tab = .train; trainWeek = true; trackPage = "blocks"
             case "onboarding": tab = .train
             case "firsthave": tab = .train; firstRunHaveDemo = true
             case "firstgoal": tab = .train; firstRunStarted = true
@@ -356,7 +356,7 @@ final class AppModel {
             case "trainweek", "weekopen", "weekdone": tab = .train; trainWeek = true
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
-            case "history", "historymore": tab = .track; trackView = "history"
+            case "history", "historymore": tab = .train; trainWeek = true
             case "trendsmore": tab = .track
             case "muscles", "musclesopen": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
@@ -842,11 +842,11 @@ final class AppModel {
     /// The keys a tab shows (built first in a pass).
     static func tabKeys(_ t: Tab, trainType: String?, trainWeek: Bool, trackView: String) -> [String] {
         switch t {
-        case .train: return trainWeek ? ["trainWeek"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")", "today:", "today:strength", "today:run", "today:mobility"]
+        case .train: return trainWeek ? ["trainWeek", "trackHistory"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")", "today:", "today:strength", "today:run", "today:mobility"]
         case .fuel: return ["fuel"]
         case .recover: return ["recover"]
         case .build: return ["build"]
-        case .track: return trackView == "history" ? ["trackHistory"] : trackView == "muscles" ? ["muscles"] : ["track"]
+        case .track: return trackView == "muscles" ? ["muscles"] : ["track"]
         }
     }
 

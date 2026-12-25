@@ -50,7 +50,9 @@ struct ChartBar: View {
     let theme: Theme
     let now: Bool
     var corner: CGFloat = 3
-    var body: some View { RoundedRectangle(cornerRadius: corner, style: .continuous).fill(now ? (theme.mode == .white ? Theme.acid : Tab.track.band) : theme.lit.words) }
+    /// The tab the chart is on (the latest bar takes its colour in Black).
+    var tab: Tab = .track
+    var body: some View { RoundedRectangle(cornerRadius: corner, style: .continuous).fill(now ? (theme.mode == .white ? Theme.acid : tab.band) : theme.lit.words) }
 }
 
 struct ProgressRow: View {

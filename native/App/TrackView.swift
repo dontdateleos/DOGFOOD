@@ -20,7 +20,7 @@ struct TrackView: View {
     var body: some View {
         let theme = app.theme, on = theme.on(.track)
         let s = app.trackModel(peek: peek)
-        let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
+        let chip = app.trackView == "muscles" ? 1 : 0
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -31,8 +31,7 @@ struct TrackView: View {
                     .tabTop(theme, .track, inset: topInset)
                     Group {
                         switch chip {
-                        case 1: TrackHistoryView(h: app.trackHistoryModel(peek: peek))
-                        case 2: MusclesView(m: app.musclesModel(peek: peek))
+                        case 1: MusclesView(m: app.musclesModel(peek: peek))
                         default: if !s.isEmpty { chart(s, theme); groups(s, theme) }
                         }
                     }
@@ -45,7 +44,7 @@ struct TrackView: View {
             }
             .scrollIndicators(.hidden).contourScroll()
             // -PMScreen trendsmore, historymore: the foot of the page.
-            .defaultScrollAnchor(["trendsmore", "historymore"].contains(MotionShots.screen ?? "") ? .bottom : .top)
+            .defaultScrollAnchor(MotionShots.screen == "trendsmore" ? .bottom : .top)
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
         }
@@ -56,25 +55,17 @@ struct TrackView: View {
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {
-        UnderlineTabs(theme: theme, labels: ["Trends", "History", "Muscles"], selected: chip) { i in pickChip(i) }
+        UnderlineTabs(theme: theme, labels: ["Trends", "Muscles"], selected: chip) { i in pickChip(i) }
     }
 
     private func pickChip(_ i: Int) {
-        let views = ["trends", "history", "muscles"]
+        let views = ["trends", "muscles"]
         app.trackView = views[i]; app.markFresh()
     }
 
     /// What each view leads with, on the band.
     @ViewBuilder private func top(_ chip: Int, _ s: TrackScreen, _ theme: Theme) -> some View {
         if chip == 1 {
-            let h = app.trackHistoryModel(peek: peek)
-            BandHero(theme: theme, label: "Sessions \u{00B7} last 12 weeks", figure: "\(h.workouts)",
-                     line: h.workouts == 0 ? "Log a session and it shows up here."
-                         : "\(h.totalTime) in total" + (h.prs.isEmpty ? "." : ", \(h.prs.count) new best\(h.prs.count == 1 ? "" : "s").")) {
-                if h.hasAny { PillButton(title: "See all", theme: theme) { app.pushTrack("all") }.accessibilityLabel("See all sessions") }
-                if !h.prs.isEmpty { OutlinePill(title: "New bests", theme: theme) { app.pushTrack("prs") } }
-            }
-        } else if chip == 2 {
             let m = app.musclesModel(peek: peek), aimed = m.rows.filter { $0.aim != nil && $0.lifted }
             let good = aimed.filter { $0.word == "sets" }.count, low = aimed.filter { $0.word.hasSuffix("low") }.map(\.name)
             BandHero(theme: theme, label: "Muscles on target \u{00B7} 7 days", figure: "\(good)", beside: aimed.isEmpty ? nil : "/ \(aimed.count)",
@@ -222,30 +213,31 @@ struct Spark: Shape {
     }
 }
 
-/// Progress › History: the twelve weeks as bars in a card, the three latest sessions, Lifts, Blocks.
-struct TrackHistoryView: View {
+/// Train › Week's foot: the twelve weeks as bars in a card, then every session, the new bests,
+/// Lifts and Blocks. (It was Progress › History until 2026-12-25.)
+struct TrainHistory: View {
     @Environment(AppModel.self) private var app
     let h: TrackHistory
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
+            Text("HISTORY \u{00B7} LAST 12 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            Text(Self.line(h)).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             ChartCard(theme: theme, title: "Sessions a week", from: "12 weeks ago", to: "Now",
                       spoken: "Sessions each week, last 12 weeks: " + h.counts.map(String.init).joined(separator: ", ")) {
                 HStack(alignment: .bottom, spacing: 4.5) {
                     ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                        ChartBar(theme: theme, now: b.current, corner: 5).opacity(b.empty ? 0.3 : 1)
+                        ChartBar(theme: theme, now: b.current, corner: 5, tab: .train).opacity(b.empty ? 0.3 : 1)
                             .frame(height: b.empty ? 3 : 70 * b.height / 100)
                     }
                 }
                 .frame(height: 70, alignment: .bottom)
             }
-            .padding(.top, BandMetrics.gap - 14)
-            VStack(spacing: 8) {
-                ForEach(Array(h.recent.enumerated()), id: \.offset) { _, w in session(w, theme) }
-            }
-            .padding(.top, 10)
+            .padding(.top, 16)
             if h.hasAny {
                 VStack(spacing: 0) {
+                    Button { app.pushTrack("all") } label: { row("All sessions", nil, theme) }.buttonStyle(.studio)
+                    if !h.prs.isEmpty { Button { app.pushTrack("prs") } label: { row("New bests", nil, theme) }.buttonStyle(.studio) }
                     Button { app.pushTrack("lifts") } label: { row("Lifts", nil, theme) }.buttonStyle(.studio)
                     Button { app.pushTrack("blocks") } label: { row("Blocks", nil, theme) }.buttonStyle(.studio)
                 }
@@ -255,32 +247,10 @@ struct TrackHistoryView: View {
         .padding(.horizontal, gutter)
     }
 
-    /// One session: its name, its day and length, and "New best" when it set one.
-    private func session(_ w: TrackHistory.Workout, _ theme: Theme) -> some View {
-        let best = w.type == "strength" && h.prs.contains { $0.date == w.date && $0.timestamp == w.timestamp }
-        return Button { app.pushTrack("workout:\(w.date):\(w.timestamp)") } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(w.name).studio(15, 500)
-                    Text(w.sub).studio(12.5, 500).foregroundStyle(theme.dim)
-                }
-                .lineLimit(1)
-                Spacer(minLength: 6)
-                if best {
-                    Text("New best").studio(12.5, 500).foregroundStyle(Tab.track.onPop).fixedSize()
-                        .padding(.horizontal, 10).frame(height: 25).background(Capsule().fill(Tab.track.pop))
-                }
-                RowChevron(theme: theme).scaleEffect(0.8)
-            }
-            .foregroundStyle(theme.ink)
-            .padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 10).frame(minHeight: 60)
-            .modifier(TileGround(theme: theme, corner: 20))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(voice(w.name, w.sub) + (best ? ", new best" : ""))
-        .accessibilityAddTraits(.isButton)
+    /// "24 sessions, ~13 h in total, 18 new bests."
+    static func line(_ h: TrackHistory) -> String {
+        guard h.workouts > 0 else { return "Log a session and it shows up here." }
+        return "\(h.workouts) session\(h.workouts == 1 ? "" : "s"), \(h.totalTime) in total" + (h.prs.isEmpty ? "." : ", \(h.prs.count) new best\(h.prs.count == 1 ? "" : "s").")
     }
 
     private func row(_ t: String, _ sub: String?, _ theme: Theme) -> some View {
