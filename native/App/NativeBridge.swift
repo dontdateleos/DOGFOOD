@@ -39,7 +39,7 @@ enum NativeBridge {
         // app did; the widget is handed the new Charge each time.
         healthLoop?.cancel()
         healthLoop = Task { @MainActor [weak app] in
-            await HealthReader.shared.askAgainIfNeeded(app)
+            if let app { await HealthReader.shared.askAgainIfNeeded(app) }
             var first = true
             while !Task.isCancelled, let app {
                 let h = HealthReader.shared
