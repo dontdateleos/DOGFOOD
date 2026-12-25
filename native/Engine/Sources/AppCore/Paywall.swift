@@ -81,8 +81,7 @@ public struct SubPlan {
     var perYear: Decimal { price * period.perYear }
 }
 
-/// The two products. Their ids keep the ".plus." made before the one-tier decision: an App Store
-/// product id can't be changed or reused once created, and nobody sees it.
+/// The two products. An App Store product id can't be changed or reused once created; nobody sees it.
 public enum SubProducts {
     public static let group = "Uptempo"
     public static let monthly = "com.touringgroup.dogfood.monthly"

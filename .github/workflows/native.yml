@@ -94,8 +94,10 @@ jobs:
               if [ "$SCREEN" = onboarding ] || [ "$SCREEN" = sampledemo ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi
               # A name ending in xl is that screen at the largest text size: [shot fuelxl].
               BIG=""; case "$SCREEN" in *xl) BIG="-PMLarge YES";; esac
+              # One starting with store is that screen on the App Store pictures' made-up week: [shot storetrain].
+              WEEK=""; NAME="${SCREEN%xl}"; case "$SCREEN" in store*) WEEK="-PMStore YES"; NAME="${NAME#store}";; esac
               xcrun simctl launch "$DEV" com.touringgroup.dogfood $DATA -PMNow 2026-06-17T07:30:00+10:00 \
-                -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen "${SCREEN%xl}" $BIG > /dev/null
+                -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen "$NAME" $BIG $WEEK > /dev/null
               sleep 6
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
               # A slow Mac may still be opening the app: a near-black picture is tiny. Wait and take it again.

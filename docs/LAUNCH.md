@@ -29,7 +29,7 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 ### Still needed from you before submitting
 
 1. ~~A contact route.~~ Done 22 December 2026: support@thinkswim.com.au, in the policy and the app.
-2. ~~A public URL for the privacy policy.~~ Done: thinkswim.com.au/uptempo-privacy.html, set in App Store Connect. Update that page when a build with new wording ships, not before.
+2. ~~A public URL for the privacy policy.~~ Done: thinkswim.com.au/uptempo-privacy.html, set in App Store Connect. Update that page when a build with new wording ships, not before (1313 has new wording in section 6, so the page is due, with the owner's word).
 3. ~~Confirm how you want to be described.~~ Settled 22 December 2026: "Thinkswim, an independent app studio in Australia" (the registered business name), in the policy and in the app.
 4. **Lawyer review** once a month goes well (around 100 subscribers): ask for a one-off review of the privacy policy and the medical-advice wording rather than a rewrite.
 
@@ -91,11 +91,11 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 - [ ] Subscription group and two products created, with localisation and review screenshot
 - [x] Purchase flow built (StoreKit 2)
 - [ ] Purchase flow tested in sandbox on a phone
-- [ ] Privacy Policy URL and Support URL set
+- [x] Privacy Policy URL and Support URL set
 - [ ] App Privacy answers entered (see `docs/app-store-review.md`)
 - [ ] Reviewer notes pasted, with the sandbox account note (the app needs a subscription after the trial)
 - [ ] Age rating: 4+; category Health & Fitness
-- [ ] Screenshots (6.7" and 6.1"), subtitle, keywords
+- [ ] Screenshots (6.9" and 6.7"), promotional text and description pasted from `docs/appstore/listing.md` (rewritten 25 December 2026)
 - [ ] Final TestFlight build checked on a real phone: Health permission, widget, Live Activity, notifications
 
 

@@ -72,7 +72,7 @@ extension PlanTiles {
         return [
             // "Back Squat 120 kg": the target is the figure, the lift the line under it.
             Small(key: "goal", label: "Goal", figure: g.map { goalParts($0.title).figure } ?? "None",
-                  of: g.flatMap { x in goalParts(x.title).of.map { $0 + (x.reached || x.finish != nil ? ", reached" : "") } } ?? goalOf,
+                  of: g.flatMap { x in goalParts(x.title).of.map { x.reached || x.finish != nil ? "Reached" : $0 } } ?? goalOf,
                   spoken: "Goal, " + (g.map { "\($0.title), \(goalOf)" } ?? "none yet")),
             Small(key: "skill", label: "Skill", figure: k.map { level($0.level, " / ") } ?? "Pick", of: k?.label ?? "A skill to work on",
                   spoken: "Skill, " + (k.map { "\($0.label), level \(level($0.level, " of "))" } ?? "none yet")),

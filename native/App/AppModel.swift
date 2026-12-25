@@ -222,6 +222,8 @@ final class AppModel {
         startClock()
         // What the first launch carried over from the old app (read before the import ran).
         lastExportMs = UserDefaults.standard.object(forKey: "pm.lastExport") as? Double
+        // -PMStore YES: the App Store pictures' ordinary week, on any screen (names starting with store).
+        if launch.sample, launch.screen != nil, UserDefaults.standard.bool(forKey: "PMStore") { write(StoreDemo.writes(records: records, day: day), quiet: true) }
         // -PMLarge YES: any screen at the largest text size the app follows (the job's names ending in xl).
         largeTextDemo = launch.screen != nil && UserDefaults.standard.bool(forKey: "PMLarge")
         if let s = launch.screen {

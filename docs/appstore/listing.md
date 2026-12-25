@@ -22,46 +22,51 @@ Strength, running & recovery
 ## Promotional text (170 max)
 
 ```
-Uptempo plans your lifting and running around last night's sleep, logs sessions from your Apple Watch, and tells you what to eat and when to back off.
+Uptempo plans your lifting and running around how you slept. A little more on good days, a little less on rough ones, and a line saying why.
 ```
-150 characters. This can change any time without a new build.
+140 characters. This can change any time without a new build.
 
 ## Description (4000 max)
 
 ```
-Uptempo is a training app for lifting and running that changes the plan to fit how you slept, what you did last time and where your goal is.
+Some days you're ready to lift. Some days you slept five hours. Most plans can't tell the difference.
+
+Uptempo plans your strength, running and mobility, then adjusts each day to how recovered you are.
 
 CHARGE
-Each morning Uptempo turns your sleep, resting heart rate and recent training from Apple Health into one score out of 100. Low Charge makes today's session lighter, with the weights brought down and a line saying why. Recover shows what is pulling Charge down most, what would help (an earlier night, an easy day, water) and what tomorrow morning could look like if you sleep your need.
+Each morning, one number out of 100 from your sleep, resting heart rate and recent training. When it's low, Uptempo can take a set off your lifts or shorten the run. When it's high, it can add a set. It says so each time, and you can undo it.
 
 TRAIN
-Today's session is ready when you open the app. Every set shows what you did last time and today's target, and the plan moves the weights on when you hit your reps. A rest timer runs on the lock screen. Did a strength session with your Apple Watch? Uptempo matches it to today's plan so you only check the weights and save. Runs, mobility and skill work sit beside your lifts, with a how-to figure for each exercise.
+Today's session is ready when you open the app. Tap the card to turn it over and change the exercises, or start. Each set shows what you did last time and what to aim for today. A moving figure shows how each lift is done, and the rest timer runs on your lock screen. Trained without your phone? Type it in the way you'd write it in your notes, or let Uptempo match the session from your Apple Watch.
 
-ADAPTIVE PLAN
-Set a goal: a lift, a race time, your longest run or weekly distance. Plan shows how far you are from it and, once your trend is clear, when you will get there. It builds training blocks with an easy week, reminds you when a test is due and offers the next target once you reach the goal.
+PLAN
+Getting stronger, building muscle, running, or just staying fit. Uptempo builds the weeks around it, with an easy one when you need it. Sessions run about 30, 60 or 90 minutes.
 
-FUEL
-Food and water from Apple Health form the base, and meals you add go on top. Uptempo sets protein, carbs and water for the day's training, raises water for long or hot runs, and has one-tap chips for the meals you usually log.
+FUEL (BETA)
+Type a meal or scan a barcode. Calories, protein, carbs and water are set for the day's training.
 
 PROGRESS
-Charge, resting heart rate, sleep, weight and your lifts over time, with your best sets and the weekly review.
+Your lifts, runs, sleep and weight over time, and how much work each muscle got this week, counting the share it does in the bigger lifts.
+
+TURN OFF WHAT YOU DON'T USE
+Only here to train? Switch Fuel or Recover off in Settings and they're gone.
 
 APPLE HEALTH
 Uptempo reads sleep, heart rate, blood oxygen, workouts, steps, body measurements and nutrition. It writes only the sessions you log, and you can switch that off.
 
-PRIVATE BY DESIGN
-Your data stays on your iPhone. Account & backup is optional: if you turn it on, the backup is encrypted on your phone with a key from your password, so nobody else can read it, us included. Export or erase everything from Settings.
-
-Also: a home screen widget for today's Charge, session reminders, a note on low Charge mornings, and White and Studio Black themes.
+YOUR DATA
+Your data stays on your iPhone unless you turn on something that sends it. Account & backup is optional, and the backup is encrypted on your phone with a key from your password. If you use an AI coach, you can give it a key to read a summary of your training and suggest changes. That summary is not encrypted, and nothing changes in your plan until you accept it. You can export or erase everything from Settings.
 
 Uptempo gives general training information. It is not medical advice. Check with a doctor before you train hard.
 
-Uptempo subscription: A$10.00/month with a 7-day free trial, or A$80.00/year with a 14-day free trial. Auto-renews; manage or cancel in App Store settings.
+Uptempo needs a subscription after the free trial: A$10.00/month with a 7-day free trial, or A$80.00/year with a 14-day free trial. Prices are for Australia and vary by country. Auto-renews; manage or cancel in App Store settings.
+
+Your own pace. We'll keep the plan up to date.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://dontdateleos.github.io/DOTA/uptempo-privacy.html
+Privacy Policy: https://thinkswim.com.au/uptempo-privacy.html
 ```
-2,635 characters. The Terms of Use line is Apple's standard licence agreement (EULA), which App Review
+2,549 characters. The Terms of Use line is Apple's standard licence agreement (EULA), which App Review
 asks to see linked in the description of an app with auto-renewing subscriptions.
 
 ## Keywords (100 max, commas, no spaces)
@@ -103,26 +108,25 @@ question raises it, accept what it gives rather than answering differently.
 ## What's New in 2.0
 
 ```
-Uptempo 2.0 is rebuilt from the ground up as a native iPhone app.
-- Charge: one morning score from your sleep, heart rate and training, and what would help
-- Sessions that ease off on low Charge
-- Strength sessions from your Apple Watch matched to today's plan
-- Last time and today's target on every set
-- Plan: goals with a finish date, blocks with an easy week, tests when they're due
-- Fuel built on Apple Health's food, with targets for the day's training
-- Rest timer on the lock screen, and a Charge widget
-- Optional Account & backup, encrypted on your phone
+Uptempo 2.0 is rebuilt as a native iPhone app.
+- Charge: one morning score from your sleep, heart rate and training
+- Sessions that ease off when Charge is low
+- Session cards you can turn over to see and change the lifts
+- Log by typing it the way you'd write it in your notes
+- Goals for strength, muscle, running, or just staying fit
+- Fuel, in beta: type a meal or scan a barcode
+- Muscle balance that counts the share each muscle does in the big lifts
 Your training history comes across from the previous version.
 ```
-628 characters (4000 max).
+518 characters (4000 max).
 
 ## URLs
 
 Set in App Store Connect on 2026-12-21, all on the Thinkswim site:
 
-- Support URL: `https://dontdateleos.github.io/DOTA/uptempo-support.html`
-- Privacy Policy URL: `https://dontdateleos.github.io/DOTA/uptempo-privacy.html`
-- Marketing URL: `https://dontdateleos.github.io/DOTA/uptempo.html`
+- Support URL: `https://thinkswim.com.au/uptempo-support.html`
+- Privacy Policy URL: `https://thinkswim.com.au/uptempo-privacy.html`
+- Marketing URL: `https://thinkswim.com.au/uptempo.html`
 
 ## Notes for App Review
 
@@ -157,12 +161,12 @@ The reviewer sees Charge filled in with "Try with sample data", so no demo accou
 
 | # | Screen (CI shot) | Caption |
 |---|---|---|
-| 1 | Recover, Charge (`recover-white`) | Train to how you slept |
-| 2 | Train, watch card (`watchmatch-black`) | Logs itself from your watch |
-| 3 | Log sheet, last time (`lasttime-white`) | Beat last time, set by set |
-| 4 | Fuel (`fuelplus-black`) | Fuel for today's session |
-| 5 | A lift on Progress, goal reached (`lift-white`) | Lifts climbing to your goal |
-| 6 | Progress, trends (`track-black`) | Trends that matter |
+| 1 | Train, today's card (`storetrain-white`) | Today's session, ready |
+| 2 | Recover, sleep and Charge (`storerecover-black`) | It knows how you slept |
+| 3 | Logging, a lift (`storeloglifts-white`) | Last time, and today |
+| 4 | Fuel (`storefuel-black`) | Enough for the day's work |
+| 5 | Plan (`storebuild-white`) | One goal, week by week |
+| 6 | Progress (`storetrack-black`) | Slowly, then clearly |
 
 The CI copies are 780 × 1688 (the simulator's 1170 × 2532 scaled down for the log), shown at
 960 px wide in the frame, so they're upscaled about 1.2× with Lanczos. For sharper art, pull the
