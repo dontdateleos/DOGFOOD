@@ -139,6 +139,14 @@ final class CoachTests: XCTestCase {
         let i = try change(#"{"id":"p7","type":"injury_add","payload":{"part":"Knee","severity":4,"injury_type":"tendinopathy"}}"#)
         XCTAssertEqual(i.writes.first?.value?.object?.number("halfLife"), 45)
         XCTAssertEqual(try change(#"{"id":"p8","type":"wipe","payload":{}}"#).bad, "Unknown change type")
+        // Goals: the list it would set, saved on Accept as the Goals page saves them (no writes of its own).
+        let g = try change(#"{"id":"p9","type":"goals","payload":{"goals":[{"type":"strength","lift":"Back Squat","target_kg":120},{"type":"running","role":"maintenance","distance_km":10,"time_min":55}]}}"#)
+        XCTAssertNil(g.bad); XCTAssertTrue(g.writes.isEmpty)
+        XCTAssertEqual(g.goals?.map(\.type), ["strength", "running"]); XCTAssertEqual(g.goals?.first?.targetWeight, 120)
+        XCTAssertTrue(g.lines.contains { $0.hasPrefix("+ Get stronger: ") && $0.contains("120 kg") }, g.lines.joined(separator: " | ")); XCTAssertTrue(g.lines.last?.hasSuffix("(just keeping it)") == true)
+        XCTAssertEqual(try change(#"{"id":"p10","type":"goals","payload":{"goals":[{"type":"marathon"}]}}"#).bad, "A goal's type is strength, hypertrophy, running or general_fitness")
+        XCTAssertEqual(try change(#"{"id":"p11","type":"goals","payload":{"goals":[{"type":"strength"},{"type":"running","role":"main"}]}}"#).bad, "Exactly one goal is the main one")
+        XCTAssertNil(try change(#"{"id":"p12","type":"goals","payload":{"goals":[{"type":"general_fitness"}]}}"#).bad)
         // Waiting changes show on Train's card and leave when answered.
         var st = PersonalSync.State()
         st.changes = #"[{"id":"p1","type":"fuel_targets","payload":{}},{"id":"p3","type":"body_metrics","payload":{}}]"#

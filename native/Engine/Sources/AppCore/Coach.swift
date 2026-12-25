@@ -64,7 +64,7 @@ public enum CoachKey {
         t += "Send a plan: \(base)/rest/v1/rpc/submit_plan  body {\"p_token\":\"\(raw)\",\"p_plan\":<plan JSON, schema_version 1>}\n"
         t += "Read the plan on file: \(base)/rest/v1/rpc/read_plan  body {\"p_token\":\"\(raw)\"}\n"
         if scope == .read { t += "Read my summary: \(base)/rest/v1/rpc/read_export  body {\"p_token\":\"\(raw)\"}\n" }
-        t += "Propose a change: \(base)/rest/v1/rpc/submit_change  body {\"p_token\":\"\(raw)\",\"p_type\":\"fuel_targets|fuel_log|body_metrics|training_setup|injury_add\",\"p_payload\":{...},\"p_note\":\"why\"}\n"
+        t += "Propose a change: \(base)/rest/v1/rpc/submit_change  body {\"p_token\":\"\(raw)\",\"p_type\":\"fuel_targets|fuel_log|body_metrics|training_setup|injury_add|goals\",\"p_payload\":{...},\"p_note\":\"why\"}\n"
         t += "See what happened to changes: \(base)/rest/v1/rpc/read_proposals  body {\"p_token\":\"\(raw)\"}\n"
         t += "Plans and changes are proposals: the app asks me before anything is applied."
         return t
@@ -177,7 +177,7 @@ public enum CoachSync {
    make and lines a person can read; nothing is written until Accept (the old app's buildChange). */
 public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
-                                "training_setup": "Training setup", "injury_add": "New injury"]
+                                "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals"]
     static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
                                               "availableDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -191,6 +191,9 @@ public enum CoachChange {
         public var writes: [RecordWrite]
         /// Why it can't be applied (nil: it can).
         public var bad: String?
+        /// A goals change: the goals it would set. Accept saves them as the Goals page does (first
+        /// targets, timelines, the days ahead planned again and read first), so it carries no writes.
+        public var goals: [Goals.Goal]? = nil
     }
 
     /// A real calendar date and nothing else ("2026-99-99" or a date with a line break after it is not one).
@@ -216,6 +219,7 @@ public enum CoachChange {
         let pl = p.object("payload") ?? JSONObject()
         let type = p.string("type") ?? ""
         var L: [String] = [], W: [RecordWrite] = [], bad: String? = nil
+        var G: [Goals.Goal]? = nil
         switch type {
         case "fuel_targets":
             let cur = records.object("settings:fuelTarget") ?? JSONObject()
@@ -301,10 +305,56 @@ public enum CoachChange {
                                   ("resolved", .bool(false))])
             L.append("+ \(part) (\(ty.replacingOccurrences(of: "_", with: " "))), severity \(JS.str(sev)), from \(date)")
             W.append(("injury:\(id)", .object(inj)))
+        case "goals":
+            // Up to three, the first the main one unless it says otherwise: what you want, and its numbers.
+            let rows = pl.objects("goals") ?? []
+            guard !rows.isEmpty, rows.count <= 3 else { bad = "Needs one to three goals"; break }
+            var list: [Goals.Goal] = []
+            for (i, r) in rows.enumerated() {
+                let type = r.string("type") ?? ""
+                guard Goals.wants.contains(where: { $0.key == type }) else { bad = "A goal's type is strength, hypertrophy, running or general_fitness"; continue }
+                let role = r.string("role") ?? (i == 0 ? "main" : "maintenance")
+                guard role == "main" || role == "maintenance" else { bad = "A goal's role is main or maintenance"; continue }
+                var g = Goals.Goal(type: type, role: role)
+                if type == "strength" {
+                    g.targetExercise = String((r.string("lift") ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+                    if let kg = num(r["target_kg"]) {
+                        guard kg >= 5, kg <= 600, !g.targetExercise.isEmpty else { bad = "A target needs a lift and 5 to 600 kg"; continue }
+                        g.targetWeight = kg
+                    }
+                } else if type == "running" {
+                    if let km = num(r["distance_km"]) {
+                        guard km >= 0.4, km <= 200 else { bad = "A distance is 0.4 to 200 km"; continue }
+                        g.targetDistance = km
+                    }
+                    if let t = num(r["time_min"]) {
+                        guard g.targetDistance != nil, t >= 1, t <= 2000 else { bad = "A time needs a distance, and is 1 to 2000 minutes"; continue }
+                        g.targetTime = t
+                    }
+                    if let d = r.string("race_date") {
+                        guard okDate(d), d >= today else { bad = "A race day is a real date, today or later"; continue }
+                        g.targetDate = d
+                    }
+                }
+                list.append(g)
+            }
+            if bad == nil, list.filter({ $0.role == "main" }).count != 1 { bad = "Exactly one goal is the main one" }
+            if bad == nil {
+                let now = Goals.board(day: AppDay(today: today, nowMs: nowMs, timeZone: .current), records: records)
+                func say(_ g: Goals.Goal) -> String {
+                    (Goals.wants.first { $0.key == g.type }?.title ?? g.type) + (g.lane.isEmpty ? "" : ": " + g.lane) + (g.role == "maintenance" ? " (just keeping it)" : "")
+                }
+                let saved = records.keys(prefix: "goals:").contains { String($0.dropFirst(6)) <= today }
+                for g in (saved ? now : []) { L.append("\u{2212} " + say(g)) }
+                for g in list { L.append("+ " + say(g)) }
+                G = list
+            }
         default:
             bad = "Unknown change type"
         }
-        return Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? String(type.prefix(60)), note: String((p.string("note") ?? "").prefix(PersonalSync.maxText)), lines: L, writes: W, bad: bad)
+        var out = Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? String(type.prefix(60)), note: String((p.string("note") ?? "").prefix(PersonalSync.maxText)), lines: L, writes: W, bad: bad)
+        out.goals = G
+        return out
     }
 }
 

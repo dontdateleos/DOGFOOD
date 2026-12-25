@@ -197,9 +197,17 @@ extension AppModel {
         guard before.pendingChanges.contains(where: { $0.string("id") == c.id }) else { return }
         if accept {
             guard c.bad == nil else { return }
-            let undo: [RecordWrite] = c.writes.map { (key: $0.key, value: records[$0.key]) }
-            write(c.writes)
-            showToast(c.title + " applied", undo: { [weak self] in self?.write(undo); self?.answeredChanges.removeAll { $0 == c.id }; self?.saveCoach(before) })
+            if let goals = c.goals {
+                // Goals are saved as the Goals page saves them: first targets, timelines, and the
+                // days ahead planned again, which is read first before it is taken.
+                let r = GoalSave.save(goals, day: day, records: records, content: content)
+                if r.refused { Haptics.play(.error); showToast(r.toasts.first ?? "Those goals could not be saved"); return }
+                _ = saveGoals(r)
+            } else {
+                let undo: [RecordWrite] = c.writes.map { (key: $0.key, value: records[$0.key]) }
+                write(c.writes)
+                showToast(c.title + " applied", undo: { [weak self] in self?.write(undo); self?.answeredChanges.removeAll { $0 == c.id }; self?.saveCoach(before) })
+            }
         }
         // Kept, so one the coach could not be told about is not offered a second time.
         answeredChanges = Array((answeredChanges + [c.id]).suffix(50))

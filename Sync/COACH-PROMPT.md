@@ -34,6 +34,7 @@ Each one waits for my Accept in the app. Types and payloads:
 - body_metrics: {"date":"YYYY-MM-DD","weight_kg":81.4}
 - training_setup: any of sessionLength ("15","20","30","45","60","75","90"), availableDays (["Mon","Wed",...]), multiSessionOk, bodyweightAll, bodyweightMobility, useSupersets, useDropSets, finishers, growth (true/false)
 - injury_add: {"part":"Left shoulder","severity":1-10,"injury_type":"general"|"tendinopathy"|"sprain_strain","date":"YYYY-MM-DD","movement":"squat"|"hinge"|"push"|"pull"|"isolation","irritability":"low"|"moderate"|"high","notes":"..."}
+- goals: {"goals":[{"type":"strength","lift":"Back Squat","target_kg":120},{"type":"running","role":"maintenance","distance_km":10,"time_min":55,"race_date":"YYYY-MM-DD"}]}. One to three goals, replacing the ones I have. `type` is strength, hypertrophy, running or general_fitness. `role` is main or maintenance (exactly one main; the first is main if you leave it out). Targets are optional: leave them out and the app works one out from my training.
 To see what happened to your proposals: POST .../rest/v1/rpc/read_proposals with {"p_token":"<MY KEY>"}.
 
 ## Reading my data
