@@ -276,3 +276,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-25: TestFlight 2.0 (1314) uploaded from 767bcc0: large text fixes, the two paywall lines, readable Fuel cards, no "First time" over a last time. Not in it: the Trends pages in magenta.
 - 2026-12-25: The owner approved the six new App Store pictures; they replace the old set in docs/appstore/shots. Not uploaded to App Store Connect. A page from Trends in magenta: on its way as TestFlight 2.0 (1315), from 694c2b2.
 - 2026-12-25: The owner approved the App Store words (docs/appstore/listing.md; not sent to App Store Connect). The public privacy page (site repo DOTA) now reads the same as the app: a coach key's summary has planned sessions too.
+- 2026-12-25: TestFlight 2.0 (1315) uploaded (app code 590ae85): pages opened from Trends in magenta.
