@@ -40,6 +40,14 @@ public struct FoodLine: Equatable {
 
     /// The amounts plus and minus step through: half, then by halves up to five.
     public static func step(_ now: Double, up: Bool) -> Double { min(5, max(0.5, now + (up ? 0.5 : -0.5))) }
+    /// Where a food taken from the suggestions keeps its amount: by its place, apart from anything typed.
+    public static func takenKey(_ i: Int) -> String { "\u{0}\(i)" }
+    /// The amounts after the taken food at `i` goes: the ones after it move up a place, the rest stay.
+    public static func removing(_ i: Int, of count: Int, from amounts: [String: Double]) -> [String: Double] {
+        var out = amounts
+        for j in i..<max(i, count) { out[takenKey(j)] = amounts[takenKey(j + 1)] }
+        return out
+    }
     /// "\u{00D7}1.5", or nothing at one.
     public static func times(_ x: Double) -> String { x == 1 ? "" : "\u{00D7}" + JS.str(x) }
     /// The line with some of its foods at another amount, by what was typed: "Toast \u{00D7}2".

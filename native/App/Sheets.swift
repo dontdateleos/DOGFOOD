@@ -168,7 +168,7 @@ struct MealSheetView: View {
     @State private var sized: [String: Double] = [:]
     /// Foods taken from the suggestions under the typing box.
     @State private var adds: [MealSheet.Meal] = []
-    /// More or less of one line, by what was typed ("a" and its place for a food taken from the suggestions).
+    /// More or less of one line, by what was typed (FoodLine.takenKey for a food taken from the suggestions).
     @State private var amounts: [String: Double] = [:]
     // Food search (AppCore FoodList): the food picked, which of its serves, how many, and the foods
     // already added to this meal.
@@ -304,7 +304,7 @@ struct MealSheetView: View {
     @ViewBuilder private func soFar(_ m: MealSheet, _ theme: Theme) -> some View {
         let plain = FoodLine(typed, own: m.usual), ink = theme.lit.words
         let read = plain.scaled(amounts)
-        let taken = adds.enumerated().map { FoodLine.scaled($0.element, amounts["a\($0.offset)"] ?? 1) }
+        let taken = adds.enumerated().map { FoodLine.scaled($0.element, amounts[FoodLine.takenKey($0.offset)] ?? 1) }
         let meals = read.meals(parts: taken, sized: sized)
         let cal = meals.reduce(0) { $0 + $1.cal }, pro = meals.reduce(0) { $0 + ($1.p ?? 0) }
         ForEach(read.unknown, id: \.typed) { u in
@@ -346,7 +346,7 @@ struct MealSheetView: View {
                     soFarRow(x.name ?? x.typed, groupedNumber(JS.round(x.cal)), ink, key: x.typed, remove: nil)
                 }
                 ForEach(Array(taken.enumerated()), id: \.offset) { i, x in
-                    soFarRow(x.n, groupedNumber(JS.round(x.cal)), ink, key: "a\(i)") { adds.remove(at: i); amounts = amounts.filter { !$0.key.hasPrefix("a") } }
+                    soFarRow(x.n, groupedNumber(JS.round(x.cal)), ink, key: FoodLine.takenKey(i)) { amounts = FoodLine.removing(i, of: adds.count, from: amounts); adds.remove(at: i) }
                 }
                 Button { logTyped(m, read, meals) } label: {
                     Text("LOG \(groupedNumber(JS.round(cal))) CAL").studio(11, 500, tracking: 1.2).foregroundStyle(theme.lit.onButton)

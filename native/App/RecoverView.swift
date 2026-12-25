@@ -11,9 +11,9 @@ struct RecoverView: View {
     let topInset: CGFloat
     /// -PMScreen recoversleep, flightplan, flightsheet: Tonight opened; recovermore: scrolled to what would help.
     private static let shot = MotionShots.screen
-    /// The small card opened in place: tonight, heart or tomorrow.
     /// Tonight's bedtime, dragged this many minutes from the app's own.
     @State private var bedBy = 0
+    /// The small card opened in place: tonight, heart or tomorrow.
     @State private var open: String? = ["recoversleep", "flightplan", "flightsheet"].contains(RecoverView.shot ?? "") ? "tonight" : nil
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0
@@ -54,6 +54,8 @@ struct RecoverView: View {
         }
         .background(theme.paper)
         .onChange(of: app.recoverOpens) { open = nil; week = false; app.markFresh() }
+        // A new day has its own bedtime: last night's drag does not carry over.
+        .onChange(of: app.day.today) { bedBy = 0 }
         .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
             // What the panel keeps as it is drawn: the charge you woke with, a learned sleep need.
             // Only from a model of the records as they are, and as the app's own change.
@@ -291,7 +293,8 @@ struct RecoverView: View {
                 bedRail(l.words, spoken: moved.bed).padding(.top, 14)
                 if let line = moved.line { Text(line + ".").studio(13.5, 500).opacity(0.85).padding(.top, 10) }
             }
-            ForEach(Array(o.lines.enumerated()), id: \.offset) { _, t in
+            // Dragged off the app's own time, it is no longer "for 8 h, your sleep need".
+            ForEach(Array(o.lines.dropFirst(moved != nil && bedBy != 0 ? 1 : 0).enumerated()), id: \.offset) { _, t in
                 Text(t).studio(13.5, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
             if let b = (bedBy == 0 || set == moved?.bed ? set.map({ "Set for \($0)" }) : nil) ?? o.button {

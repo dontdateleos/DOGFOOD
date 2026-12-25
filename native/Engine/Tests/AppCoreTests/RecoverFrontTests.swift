@@ -104,3 +104,13 @@ final class MuscleCreditDumpTests: XCTestCase {
         if let p = ProcessInfo.processInfo.environment["CREDIT_DUMP"] { try? lines.joined(separator: "\n").write(toFile: p, atomically: true, encoding: .utf8) }
     }
 }
+
+final class TakenAmountTests: XCTestCase {
+    /// Removing one picked food keeps every other food's amount, a typed "apple" with them.
+    func testRemovingKeepsTheRest() {
+        let k = FoodLine.takenKey
+        let was = ["apple": 2.0, k(0): 1.5, k(1): 3, k(2): 0.5]
+        XCTAssertEqual(FoodLine.removing(1, of: 3, from: was), ["apple": 2, k(0): 1.5, k(1): 0.5])
+        XCTAssertEqual(FoodLine.removing(0, of: 1, from: ["apple": 2, k(0): 1.5]), ["apple": 2])
+    }
+}

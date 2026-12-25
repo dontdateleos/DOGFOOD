@@ -60,7 +60,7 @@ extension RecoverScreen {
         return [
             Small(key: "tonight", label: "Tonight", figure: bed ?? "\u{2013}", of: "Bed by", spoken: bed.map { "Tonight, bed by \($0)" } ?? "Tonight, no bedtime yet"),
             Small(key: "heart", label: "Heart", figure: rhr.map(JS.str) ?? "\u{2013}", of: "bpm, resting", spoken: rhr.map { "Resting heart rate \(JS.str($0))" } ?? "Resting heart rate, not known yet"),
-            Small(key: "tomorrow", label: "Tomorrow", figure: (t.value ?? "").isEmpty ? "\u{2013}" : (t.value ?? ""), of: "Charge", spoken: "Charge tomorrow, " + ((t.value ?? "").isEmpty ? t.sub : (t.value ?? "")))]
+            Small(key: "tomorrow", label: "Tomorrow", figure: (t.value ?? "").isEmpty ? "\u{2013}" : (t.value ?? ""), of: "Charge", spoken: "Charge tomorrow, " + ((t.value ?? "").isEmpty ? t.sub : (t.value ?? "").replacingOccurrences(of: "~", with: "about ")))]
     }
 
     public struct Opened: Equatable {
