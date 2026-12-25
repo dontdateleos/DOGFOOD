@@ -94,7 +94,7 @@ public struct Paywall {
     public static let title = "Uptempo"
     public static let tagline = "Training that keeps up with you."
     /// Over the plans when the trial or subscription has ended (the locked paywall).
-    public static let lockedTagline = "Your free trial has ended. Subscribe to keep training with Uptempo."
+    public static let lockedTagline = "Your subscription or free trial has ended. Subscribe to keep training with Uptempo."
     /// Over the plans the first time, right after the first run.
     public static let startTagline = "Start your free trial. Your first week is ready."
     /// Under the plans while locked: the person's data stays theirs.
@@ -104,7 +104,7 @@ public struct Paywall {
         "Recovery, sleep and fuel read from Apple Health",
         "Blocks, goals and progress that build week on week",
     ]
-    public static let cancelLine = "Cancel anytime in Settings \u{203A} Apple ID \u{203A} Subscriptions, at least 24 hours before it renews."
+    public static let cancelLine = "Cancel anytime in Settings \u{203A} your name \u{203A} Subscriptions, at least 24 hours before it renews."
     /// With a free trial: when cancelling costs nothing.
     public static let trialCancelLine = "Cancel at least 24 hours before the trial ends and you won\u{2019}t be charged."
     /// Apple's standard licence agreement (Settings › Legal › Terms names it).

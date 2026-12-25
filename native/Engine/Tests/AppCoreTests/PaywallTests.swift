@@ -76,7 +76,7 @@ final class PaywallTests: XCTestCase {
         let p = Paywall(plans: plans())
         XCTAssertEqual(p.terms, ["14-day free trial, then $79.99 a year.",
                                  "Renews automatically at $79.99 every year until you cancel.",
-                                 "Cancel anytime in Settings \u{203A} Apple ID \u{203A} Subscriptions, at least 24 hours before it renews.",
+                                 "Cancel anytime in Settings \u{203A} your name \u{203A} Subscriptions, at least 24 hours before it renews.",
                                  "Cancel at least 24 hours before the trial ends and you won\u{2019}t be charged."])
         let m = Paywall(plans: plans(), selected: SubProducts.monthly)
         XCTAssertEqual(m.priceLine, "7-day free trial, then $9.99 a month.")
