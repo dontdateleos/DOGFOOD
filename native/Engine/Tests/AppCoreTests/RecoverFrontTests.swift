@@ -71,13 +71,36 @@ final class NightStagesTests: XCTestCase {
 final class MusclesWhyTests: XCTestCase {
     func testWhyAMuscleHasNoSets() {
         let c = RecoverFuelTests.content
-        // Squats count for quads and hips, not glutes: only its own lifts count here.
+        // A full set for glutes: deadlifts and hip thrusts. A squat gives them half.
         let glutes = MusclesScreen.counting("glutes", content: c)
-        XCTAssertTrue(glutes.contains("Hip Thrust")); XCTAssertFalse(glutes.contains("Back Squat"))
+        XCTAssertTrue(glutes.contains("Deadlift")); XCTAssertFalse(glutes.contains("Back Squat"))
+        func part(_ n: String, _ a: String) -> Double { MuscleCredit.shares(name: n, area: "", second: "").first { $0.area == a }?.part ?? 0 }
+        XCTAssertEqual(part("Back Squat", "glutes"), 0.5); XCTAssertEqual(part("Back Squat", "hamstrings"), 0)
+        XCTAssertEqual(part("Romanian Deadlift", "glutes"), 1); XCTAssertEqual(part("Leg Press", "adductors"), 0.25)
+        XCTAssertEqual(part("Overhead Press", "side_delts"), 0.5); XCTAssertEqual(part("Barbell Row", "rear_delts"), 0.5)
+        XCTAssertEqual(part("Leg Curl", "hamstrings"), 1); XCTAssertEqual(part("Leg Curl", "biceps"), 0)
+        XCTAssertEqual(part("Bulgarian Split Squat", "glutes"), 1); XCTAssertEqual(part("Leg Extension", "triceps"), 0)
+        // A name no rule knows falls back to the list's main and second muscle.
+        XCTAssertEqual(MuscleCredit.shares(name: "Calf Raise", area: "calves", second: "").map(\.part), [1])
         let m = MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: c)
         for r in m.rows where r.setsValue == 0 { XCTAssertNotNil(r.why, r.name) }
         for n in m.idle { XCTAssertFalse((m.idleWhy[n] ?? "").isEmpty, n) }
         XCTAssertEqual(m.export.object?.string("rule"), MusclesScreen.rule)
         XCTAssertEqual(m.export.object?.objects("areas")?.count, m.rows.count)
+    }
+}
+
+final class MuscleCreditDumpTests: XCTestCase {
+    /// Every lift in both lists, with what a set of it gives (read when the rule changes).
+    func testEveryLiftHasShares() {
+        let c = RecoverFuelTests.content
+        var lines: [String] = []
+        for e in c.library.byId.values.sorted(by: { $0.name < $1.name }) {
+            let s = MuscleCredit.shares(name: e.name, area: e.area ?? "", second: e.secondaryArea ?? "")
+            XCTAssertFalse(s.isEmpty, e.name)
+            XCTAssertEqual(Set(s.map(\.area)).count, s.count, e.name)
+            lines.append("\(e.movement ?? "")|\(e.name)|\(e.area ?? "")/\(e.secondaryArea ?? "")|" + s.map { "\($0.area) \($0.part)" }.joined(separator: ", "))
+        }
+        if let p = ProcessInfo.processInfo.environment["CREDIT_DUMP"] { try? lines.joined(separator: "\n").write(toFile: p, atomically: true, encoding: .utf8) }
     }
 }

@@ -200,19 +200,21 @@ public struct MusclesScreen {
     /// Lifts logged this week that count toward no muscle: the app could not place their names.
     public private(set) var uncounted: [String] = []
     /// What the sets are: said once, for the page and for a coach reading the summary.
-    public static let rule = "Sets are counted over the last 7 days. A lift counts in full for its main muscle and half for one second muscle, and for no others."
+    public static let rule = "Sets are counted over the last 7 days. A lift gives a full set to each muscle it is for, half a set to a strong helper and a quarter to a small one."
 
-    /// The lifts in the app's list whose main muscle this is: the ones that count here in full.
+    /// Lifts in the app's list that give this muscle a full set, the big ones first.
     public static func counting(_ area: String, content: EngineContent) -> [String] {
         let rank = ["main_strength": 0, "secondary_strength": 1, "isolation": 2, "calisthenics": 3]
-        return content.library.byId.values.filter { $0.area == area && rank[$0.category ?? ""] != nil }
-            .sorted { (rank[$0.category ?? ""] ?? 9, $0.name.count, $0.name) < (rank[$1.category ?? ""] ?? 9, $1.name.count, $1.name) }
-            .prefix(4).map(\.name)
+        return content.library.byId.values.filter { e in
+            rank[e.category ?? ""] != nil && MuscleCredit.shares(name: e.name, area: e.area ?? "", second: e.secondaryArea ?? "").contains { $0.area == area && $0.part == 1 }
+        }
+        .sorted { (rank[$0.category ?? ""] ?? 9, $0.name.count, $0.name) < (rank[$1.category ?? ""] ?? 9, $1.name.count, $1.name) }
+        .prefix(4).map(\.name)
     }
     /// Why a muscle has no sets this week.
     static func why(_ area: String, last: (date: String, name: String)?, today: String, content: EngineContent) -> String {
         let can = counting(area, content: content)
-        let these = can.isEmpty ? "No lift in the app\u{2019}s list has this as its main muscle." : "Counts here: " + can.joined(separator: ", ") + "."
+        let these = can.isEmpty ? "No lift in the app\u{2019}s list gives this a full set." : "A full set from: " + can.joined(separator: ", ") + "."
         if let last {
             let n = Day.between(last.date, today)
             return "Last lifted \(n) days ago (\(last.name)). Only the last 7 days count. " + these
@@ -241,9 +243,10 @@ public struct MusclesScreen {
                     guard let nm = ex.string("name"), !nm.isEmpty, ex.bool("skippedForInjury") != true, let s = ex.number("sets"), s > 0 else { continue }
                     var pa = ex.string("area") ?? "", sa = ex.string("secondaryArea") ?? ""
                     if pa.isEmpty, let g = content.guess(nm) { pa = g.primary ?? ""; if sa.isEmpty { sa = g.secondary ?? "" } }
-                    if pa.isEmpty, week(date) { let n = nm.trimmingCharacters(in: .whitespaces); if !lost.contains(n) { lost.append(n) } }
-                    for a in [pa, sa] where !a.isEmpty && date <= day.today && date > (last[a]?.date ?? "") { last[a] = (date, nm.trimmingCharacters(in: .whitespaces)) }
-                    for (a, f) in [(pa, 1.0), (sa, 0.5)] where !a.isEmpty {
+                    if pa.isEmpty, MuscleCredit.shares(name: nm, area: "", second: "").isEmpty, week(date) { let n = nm.trimmingCharacters(in: .whitespaces); if !lost.contains(n) { lost.append(n) } }
+                    let shares = MuscleCredit.shares(name: nm, area: pa, second: sa)
+                    for (a, _) in shares where date <= day.today && date > (last[a]?.date ?? "") { last[a] = (date, nm.trimmingCharacters(in: .whitespaces)) }
+                    for (a, f) in shares {
                         if week(date) {
                             sets[a, default: 0] += s * f
                             let lk = TrackSessions.liftKey(nm)
@@ -276,12 +279,13 @@ public struct MusclesScreen {
         for a in Self.order {
             let n = exCount[a]?.count ?? 0
             if n == 0 && !hasM.contains(a) { idle.append(name(a)); notes[name(a)] = Self.why(a, last: last[a], today: day.today, content: content); continue }
-            let s1 = JS.round((sets[a] ?? 0) * 10) / 10
+            let s1 = JS.round((sets[a] ?? 0) * 100) / 100
             let sc = secs[a] ?? 0
-            let lm = C["VOLUME_LANDMARKS"][a]
+            // Hips, ankles and neck are worked directly or not at all: sets shown, no range to be low against.
+            let lm = ["hips", "ankles", "neck"].contains(a) ? C["VOLUME_LANDMARKS"]["none"] : C["VOLUME_LANDMARKS"][a]
             let stretched = sc > 0 ? Self.mins(sc) + " stretched" : nil
             let lifts = (byLift[a] ?? []).map { l -> Lift in
-                let v = JS.round(l.sets * 10) / 10
+                let v = JS.round(l.sets * 100) / 100
                 return Lift(key: l.key, name: l.name, setsValue: v, sets: JS.str(v) + (v == 1 ? " set" : " sets"))
             }.sorted { ($1.setsValue, $0.name) < ($0.setsValue, $1.name) }
             if let lo = lm["mavLow"].num, let hi = lm["mavHigh"].num, hi > 0 {

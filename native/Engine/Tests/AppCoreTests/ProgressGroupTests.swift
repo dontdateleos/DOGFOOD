@@ -37,11 +37,11 @@ final class ProgressGroupTests: XCTestCase {
         XCTAssertEqual(chest.lifts.first?.name, "Bench Press")
         XCTAssertEqual(chest.lifts.first?.sets, "6 sets")
         XCTAssertEqual(chest.lifts.first?.key, TrackSessions.liftKey("Bench Press"))
-        // Half a set for the second muscle, shown as the total shows it.
+        // Half a set for a helper, a quarter for a small one, shown as the total shows it.
         let all: [MusclesScreen.Lift] = m.rows.flatMap { $0.lifts }
         let halves = all.filter { $0.setsValue != $0.setsValue.rounded() }
         XCTAssertFalse(halves.isEmpty)
-        for h in halves { XCTAssertTrue(h.sets.hasSuffix(".5 sets"), h.sets) }
+        for h in halves { XCTAssertTrue([".5 sets", ".25 sets", ".75 sets"].contains { h.sets.hasSuffix($0) }, h.sets) }
     }
 
     func testOneSetIsASet() {

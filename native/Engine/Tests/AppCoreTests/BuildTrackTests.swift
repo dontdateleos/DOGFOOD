@@ -179,15 +179,17 @@ final class TrackMoreTests: XCTestCase {
 
     func testMuscles() {
         let m = MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
-        XCTAssertEqual(m.rows.map(\.name), ["Chest", "Core", "Quads/Knees", "Hamstrings", "Hips", "Ankles"])
-        XCTAssertEqual(m.rows.map(\.sets), ["0", "1.5", "4", "0", "2", "0"])
-        XCTAssertEqual(m.rows.map(\.word), Array(repeating: "sets \u{00B7} low", count: 6))
-        XCTAssertEqual(m.rows.map(\.stretched), [nil, nil, "1.5 min stretched", nil, "6.5 min stretched", "1.5 min stretched"])
-        XCTAssertEqual(m.idle.count, 12)
+        // A squat's sets reach glutes and adductors (half) and lower back and core (a quarter): MuscleCredit.
+        XCTAssertEqual(m.rows.map(\.name), ["Chest", "Thoracic/Upper back", "Shoulders", "Side delts", "Triceps", "Forearms/Grip", "Core", "Lower back", "Quads/Knees", "Hamstrings", "Glutes", "Hips", "Adductors", "Ankles"])
+        XCTAssertEqual(m.rows.map(\.sets), ["0", "1.5", "0", "0", "0", "3", "2.5", "1", "4", "0", "2", "0", "2", "0"])
+        // Hips and ankles have no range to be low against.
+        XCTAssertEqual(m.rows.map(\.word), Array(repeating: "sets \u{00B7} low", count: 11) + ["sets", "sets \u{00B7} low", "sets"])
+        XCTAssertEqual(m.rows.map(\.stretched), [nil, nil, nil, nil, nil, nil, nil, nil, "1.5 min stretched", nil, nil, "6.5 min stretched", nil, "1.5 min stretched"])
+        XCTAssertEqual(m.idle.count, 4)
         XCTAssertEqual(m.rows[0].band!.lowerBound, 0.463, accuracy: 0.0005)
         XCTAssertEqual(m.rows[0].band!.upperBound, 0.741, accuracy: 0.0005)
-        XCTAssertEqual(m.rows[1].mark, 0.069, accuracy: 0.0005)
-        XCTAssertEqual(m.rows[2].mark, 0.195, accuracy: 0.0005)
+        XCTAssertEqual(m.rows[1].mark, 0.063, accuracy: 0.0005)
+        XCTAssertEqual(m.rows[8].mark, 0.195, accuracy: 0.0005)
     }
 }
 
