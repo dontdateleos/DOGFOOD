@@ -20,6 +20,7 @@ struct RecoverView: View {
     private var bedSet: String? { bedTick >= 0 ? Reminders.tonightSet(app.day.today) : nil }
     @State private var week = RecoverView.shot == "recoverweek" || RecoverView.shot == "sleepweek"
     static let cardHeight: CGFloat = 196
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let theme = app.theme, on = theme.on(.recover)
@@ -96,21 +97,25 @@ struct RecoverView: View {
 
     /// Three bars, the longest in full white: a tap shows all of why.
     private func whyBars(_ bars: [RecoverScreen.WhyBar], _ theme: Theme) -> some View {
-        Button { app.sheet = .why } label: {
+        // Larger text: the names take two lines and the points the room they need.
+        let big = textSize > .large
+        return Button { app.sheet = .why } label: {
             VStack(spacing: 9) {
                 ForEach(Array(bars.enumerated()), id: \.offset) { i, b in
                     HStack(spacing: 10) {
-                        Text(b.label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.8).frame(width: 150, alignment: .leading)
+                        Text(b.label).studio(13, 500).lineLimit(big ? 2 : 1).minimumScaleFactor(0.8).multilineTextAlignment(.leading).frame(width: big ? 180 : 150, alignment: .leading)
                         GeometryReader { g in
                             RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme.ink.opacity(i == 0 ? 1 : 0.5))
                                 .frame(width: max(10, g.size.width * b.share))
                         }
                         .frame(height: 20)
-                        Text(b.pts).studio(13, 500).frame(width: 34, alignment: .trailing)
+                        Text(b.pts).studio(13, 500).lineLimit(1).fixedSize().frame(minWidth: 34, alignment: .trailing)
                     }
                 }
             }
             .foregroundStyle(theme.ink)
+            // The full width said outright: the row of buttons it sits in asks for its smallest size at larger text.
+            .frame(width: UIScreen.main.bounds.width - 2 * gutter)
             .padding(.top, 6).padding(.bottom, 4)
             .contentShape(Rectangle())
         }
@@ -176,7 +181,8 @@ struct RecoverView: View {
         }
         Group {
             if let k = open { opened(k, s, theme) } else {
-                HStack(spacing: 8) { ForEach(s.smalls, id: \.key) { small($0, theme) } }
+                // One height for the three, whatever each one's words shrink to.
+                HStack(spacing: 8) { ForEach(s.smalls, id: \.key) { small($0, theme) } }.fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, gutter).padding(.top, 8).rise(2)
@@ -258,13 +264,13 @@ struct RecoverView: View {
     private func small(_ c: RecoverScreen.Small, _ theme: Theme) -> some View {
         Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { open = c.key } } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99)
+                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.6)
                 Text(c.figure).studio(30, 300, tracking: -1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14)
                 Text(c.of).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
             }
             .foregroundStyle(theme.ink)
             .padding(.horizontal, 14).padding(.top, 18).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .modifier(TileGround(theme: theme))
             .contentShape(Rectangle())
         }
@@ -413,9 +419,9 @@ struct RecoverView: View {
                 HStack(spacing: 8) {
                     Text(title).studio(15, 500)
                     Spacer(minLength: 8)
-                    Text(value + " \u{203A}").studio(14, 400).foregroundStyle(theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(value + " \u{203A}").studio(14, 400).foregroundStyle(theme.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
                 }
-                .foregroundStyle(theme.ink).frame(minHeight: 50)
+                .padding(.vertical, 6).foregroundStyle(theme.ink).frame(minHeight: 50)
                 Rule(theme: theme)
             }
             .contentShape(Rectangle())

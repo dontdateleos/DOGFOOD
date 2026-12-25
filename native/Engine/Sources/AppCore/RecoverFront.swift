@@ -112,7 +112,9 @@ extension RecoverScreen {
         let ch = weekHero(.charge), sl = weekHero(.sleep)
         let short = recap(.sleep)?.rows.first?.value ?? ""
         let n = Int(short.components(separatedBy: " ").first ?? "") ?? 0
-        let title = ch.figure == "\u{2013}" ? "Nothing to go on yet" : n >= 3 ? "Short nights are adding up" : n > 0 ? "Mostly rested" : "A rested week"
+        let title = ch.figure == "\u{2013}" ? "Nothing to go on yet" : n >= 3 ? "Short nights are adding up"
+            // Low most of the week (under 31, as the morning note counts it) is not a rested one, however the nights went.
+            : (Double(ch.figure) ?? 100) < 31 ? "Charge ran low" : n > 0 ? "Mostly rested" : "A rested week"
         let line = [ch.figure == "\u{2013}" ? ch.line : "Charge averaged \(ch.figure).", sl.figure == "\u{2013}" ? "" : "Sleep averaged \(sl.figure), \(short) nights short."]
             .filter { !$0.isEmpty }.joined(separator: " ")
         return (title, line)

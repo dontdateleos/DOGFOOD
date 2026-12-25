@@ -265,9 +265,9 @@ struct FuelView: View {
                 HStack(spacing: 8) {
                     Text(title).studio(15, 500)
                     Spacer(minLength: 8)
-                    Text(value + " \u{203A}").studio(14, 400).foregroundStyle(theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(value + " \u{203A}").studio(14, 400).foregroundStyle(theme.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
                 }
-                .foregroundStyle(theme.ink).frame(minHeight: 50)
+                .padding(.vertical, 6).foregroundStyle(theme.ink).frame(minHeight: 50)
                 Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1)
             }
             .contentShape(Rectangle())

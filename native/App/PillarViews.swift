@@ -307,7 +307,7 @@ private struct DayBar: ViewModifier {
 struct Colophon: View {
     let theme: Theme
     var body: some View {
-        Text("UPTEMPO (ADJ.) \u{2014} AT A QUICKER PACE THAN BEFORE.").studio(10, 500, tracking: 1.6)
+        Text("UPTEMPO (ADJ.) \u{2014} AT A QUICKER PACE THAN BEFORE.").studio(10, 500, tracking: 1.6).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, gutter)
             .foregroundStyle(theme.ink).opacity(0.32).frame(height: 12).frame(maxWidth: .infinity)
             .accessibilityHidden(true)
     }

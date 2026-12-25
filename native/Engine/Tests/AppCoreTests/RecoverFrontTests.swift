@@ -29,6 +29,8 @@ final class RecoverFrontTests: XCTestCase {
         let s = RecoverScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         if let c = s.sleepCard { XCTAssertFalse(c.score.isEmpty); XCTAssertTrue(c.spoken.hasPrefix("Sleep")) }
         XCTAssertFalse(s.weekSay.title.isEmpty)
+        // The sample's week averages 19: never called a rested one.
+        XCTAssertEqual(s.weekSay.title, "Charge ran low")
         XCTAssertFalse(s.weekSay.line.isEmpty)
     }
 }

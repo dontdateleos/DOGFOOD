@@ -153,7 +153,7 @@ struct BuildView: View {
             }
             if !p.ring.marks.isEmpty { blockCard(p, theme) }
             if let k = open { opened(k, b, pt, theme) } else {
-                HStack(spacing: 8) { ForEach(PlanTiles.smalls(board: b, tiles: pt), id: \.key) { small($0, theme) } }
+                HStack(spacing: 8) { ForEach(PlanTiles.smalls(board: b, tiles: pt), id: \.key) { small($0, theme) } }.fixedSize(horizontal: false, vertical: true)
             }
             if let n = p.next, open == nil { nextBlock(n, theme) }
             if app.planTab == 1 { allSkills(b, theme).padding(.top, 14) }
@@ -258,13 +258,13 @@ struct BuildView: View {
     private func small(_ c: PlanTiles.Small, _ theme: Theme) -> some View {
         Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { open = c.key } } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99)
+                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.6)
                 Text(c.figure).studio(27, 300, tracking: -1.2).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 14)
                 Text(app.units.dose(c.of)).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
             }
             .foregroundStyle(theme.ink)
             .padding(.horizontal, 14).padding(.top, 18).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .modifier(TileGround(theme: theme))
             .contentShape(Rectangle())
         }

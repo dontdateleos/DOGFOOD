@@ -85,7 +85,8 @@ struct BandHero<Actions: View>: View {
                 if let m = mark { BandPill(mark: m, theme: theme) }
                 Text(line).studio(14, 500).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
             }
-            .frame(minHeight: 58).heroIntro(2)
+            // Larger text on two lines fills the box: a little room before the buttons.
+            .padding(.vertical, textSize > .large ? 7 : 0).frame(minHeight: 58).heroIntro(2)
             .accessibilityElement(children: .combine)
             // Larger text: the buttons go on to a second row rather than squeeze.
             Group { if textSize > .large { ChipFlow(spacing: 8) { actions() } } else { HStack(spacing: 8) { actions() } } }
@@ -140,7 +141,7 @@ struct DateWords: View {
         let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
         HStack(spacing: 8) {
             Text(String((parts.first ?? "").prefix(3))).studio(13, 500, tracking: 0.13)
-            Text(parts.count > 1 ? parts[1] : "").studio(13, 500, tracking: 0.13).opacity(0.72)
+            Text(parts.count > 1 ? parts[1] : "").studio(13, 500, tracking: 0.13).opacity(0.9)
         }
         .frame(height: 15.6).foregroundStyle(theme.ink)
         .accessibilityElement(children: .ignore).accessibilityLabel(line)
