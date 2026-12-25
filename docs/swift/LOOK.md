@@ -6,7 +6,8 @@ The owner picked all of this from mock-ups. Show a picture before changing any o
 
 Each tab has one of the owner's poster colours as its band, the same strength in both themes, White and
 Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5, Fuel orange FF5A1F (the
-studio's), Recover blue 3F8CF6, Plan lime A9FC4F, Progress magenta D739EE.
+studio's), Recover blue 3F8CF6, Plan lime A9FC4F, Progress magenta D739EE. A page keeps the colour of the tab it was opened from
+(everything in Trends is magenta, Charge too).
 
 Everything on top is black, white or one acid accent, C8FF00, the same on every tab (`Theme.acid`). The
 owner chose this over a second colour per tab (yellow, lime, blue, mint), which never sat together.

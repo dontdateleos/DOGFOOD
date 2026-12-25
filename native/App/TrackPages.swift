@@ -80,19 +80,9 @@ private struct TrackPageBody: View {
         .background(theme.paper.ignoresSafeArea())
     }
 
-    /// The band is the colour of the tab the page was opened from (Plan › Block › All blocks stays
-    /// Plan's green, Plan's weight card opens Weight in green); Charge is Recover's, so its page is
-    /// Recover blue wherever it opens from.
-    private var bandTab: Tab { Self.band(seg) ?? app.tab }
-
-    /// A page is the colour of what it is about, wherever it opens from: Charge, sleep and resting
-    /// heart rate are Recover's; a lift, a session, cardio and running are Train's. Weight, body fat
-    /// and blocks have no one home, so they keep the tab they were opened from.
-    static func band(_ seg: String) -> Tab? {
-        if ["metric:charge", "metric:restingHR", "metric:sleepHrs", "metric:sleepDebt"].contains(seg) { return .recover }
-        if ["lifts", "cardio", "running", "all", "prs"].contains(seg) || seg.hasPrefix("lift:") || seg.hasPrefix("workout:") { return .train }
-        return nil
-    }
+    /// A page is the colour of the tab it was opened from: everything in Trends is Progress's, the
+    /// same Charge or lift opened from Recover or Train is theirs.
+    private var bandTab: Tab { app.tab }
 
     @ViewBuilder private func content(_ theme: Theme) -> some View {
         if seg == "all" || seg == "prs" {
