@@ -343,6 +343,9 @@ struct RecoverView: View {
             })
         }
         .frame(height: 44)
+        // The slider keeps its sideways drag: the tab swipe leaves this strip alone.
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if !peek { app.bedSwipe = $0 } }
+        .onDisappear { app.bedSwipe = nil }
         .accessibilityElement().accessibilityLabel("Bedtime").accessibilityValue(spoken)
         .accessibilityAdjustableAction { d in
             switch d { case .increment: bedBy = min(120, bedBy + 15); case .decrement: bedBy = max(-120, bedBy - 15); default: break }

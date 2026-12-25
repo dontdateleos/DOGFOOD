@@ -366,7 +366,8 @@ extension RootView {
         guard Onboarding.isSetUp(app.records) else { return }
         guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, app.moment == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
               !(app.ownSwipe?.contains(start) ?? false), !(app.tab == .train && (app.todaySwipe?.contains(start) ?? false)),
-              !(app.tab == .train && app.trainWeek && (app.weekSwipe?.contains(start) ?? false)) else { return }
+              !(app.tab == .train && app.trainWeek && (app.weekSwipe?.contains(start) ?? false)),
+              !(app.tab == .recover && (app.bedSwipe?.contains(start) ?? false)) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }
         let order = app.tabs, at = index(app.tab)

@@ -27,6 +27,8 @@ final class AppModel {
     @ObservationIgnored var todaySwipe: CGRect? = nil
     /// The week's cards on Train: they swipe on their own, so the tab swipe keeps off them.
     @ObservationIgnored var weekSwipe: CGRect? = nil
+    /// Where Recover's bedtime slider is: a drag that starts there moves the time, not the tabs.
+    @ObservationIgnored var bedSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false
     var settingsPath: [String] = []
