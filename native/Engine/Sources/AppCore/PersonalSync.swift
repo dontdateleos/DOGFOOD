@@ -457,6 +457,7 @@ public enum PersonalSync {
             ("completed_sessions", .array(sessions)), ("readiness_note", .string(readinessNote)), ("readiness", .array(readiness)), ("sleep", .array(sleep)),
             ("bodyweight", .array(bw)), ("nutrition", .array(nut)), ("fuel_log", .array(fuelLog)), ("targets", .object(targets)), ("injuries", .array(injuries)),
             ("muscles", MusclesScreen(day: day, records: records, content: content).export),
+            ("plan_vs_done", PlanReview.export(day: day, records: records, content: content)),
         ]))
     }
 
