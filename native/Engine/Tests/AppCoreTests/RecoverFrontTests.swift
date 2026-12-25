@@ -67,3 +67,17 @@ final class NightStagesTests: XCTestCase {
         XCTAssertEqual(n?.stagesNote, "Deep 1 h 20 \u{00B7} REM 45 min")
     }
 }
+
+final class MusclesWhyTests: XCTestCase {
+    func testWhyAMuscleHasNoSets() {
+        let c = RecoverFuelTests.content
+        // Squats count for quads and hips, not glutes: only its own lifts count here.
+        let glutes = MusclesScreen.counting("glutes", content: c)
+        XCTAssertTrue(glutes.contains("Hip Thrust")); XCTAssertFalse(glutes.contains("Back Squat"))
+        let m = MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: c)
+        for r in m.rows where r.setsValue == 0 { XCTAssertNotNil(r.why, r.name) }
+        for n in m.idle { XCTAssertFalse((m.idleWhy[n] ?? "").isEmpty, n) }
+        XCTAssertEqual(m.export.object?.string("rule"), MusclesScreen.rule)
+        XCTAssertEqual(m.export.object?.objects("areas")?.count, m.rows.count)
+    }
+}

@@ -323,7 +323,24 @@ struct MusclesView: View {
                     LinkLabel("Not trained \u{00B7} \(m.idle.count)").foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.leading, 18).padding(.top, 24)
-                if showIdle { Text(m.idle.joined(separator: ", ")).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
+                if showIdle {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(m.idle, id: \.self) { n in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(n).studio(13.5, 500).foregroundStyle(theme.ink)
+                                if let w = m.idleWhy[n] { Text(w).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true) }
+                            }
+                        }
+                    }
+                    .padding(.leading, 18).padding(.top, 10)
+                }
+            }
+            if !m.uncounted.isEmpty {
+                Text("Not counted this week: " + m.uncounted.joined(separator: ", ") + ". The app does not know which muscle these work.")
+                    .studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.leading, 18).padding(.top, 20)
+            }
+            if !m.rows.isEmpty {
+                Text(MusclesScreen.rule).studio(12.5, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.leading, 18).padding(.top, 20)
             }
             if m.rows.isEmpty {
                 Text(EmptyText.muscles).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
@@ -338,7 +355,18 @@ struct MusclesView: View {
     /// One muscle: its row (a button when lifts counted this week), and under it the lifts.
     @ViewBuilder private func muscle(_ r: MusclesScreen.Row, _ theme: Theme) -> some View {
         let isOpen = open == r.area && !r.lifts.isEmpty
-        if r.lifts.isEmpty {
+        if r.lifts.isEmpty, let why = r.why {
+            // At nothing this week: a tap says why.
+            Button { toggle(r.area) } label: { head(r, theme).contentShape(Rectangle()) }
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.spoken(r))
+                .accessibilityHint(open == r.area ? "Hides why" : "Says why it has no sets")
+            if open == r.area {
+                Text(why).studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 18).padding(.bottom, 14)
+            }
+        } else if r.lifts.isEmpty {
             head(r, theme)
                 .accessibilityElement(children: .ignore).accessibilityLabel(Self.spoken(r))
         } else {

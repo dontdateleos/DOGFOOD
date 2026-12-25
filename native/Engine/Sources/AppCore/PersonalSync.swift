@@ -456,6 +456,7 @@ public enum PersonalSync {
             ("exercise_library", .array(libOrder.compactMap { lib[$0].map { .object($0) } })),
             ("completed_sessions", .array(sessions)), ("readiness_note", .string(readinessNote)), ("readiness", .array(readiness)), ("sleep", .array(sleep)),
             ("bodyweight", .array(bw)), ("nutrition", .array(nut)), ("fuel_log", .array(fuelLog)), ("targets", .object(targets)), ("injuries", .array(injuries)),
+            ("muscles", MusclesScreen(day: day, records: records, content: content).export),
         ]))
     }
 

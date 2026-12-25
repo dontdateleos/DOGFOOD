@@ -179,6 +179,11 @@ public struct MusclesScreen {
         /// The lifts that counted toward the week's sets, most sets first: the same credit the
         /// total is made of (all of a set for the main muscle, half for the second), so they add up to it.
         public var lifts: [Lift] = []
+        /// At no sets this week: why, in a sentence or two.
+        public var why: String? = nil
+        /// The day a lift last counted here, and the minutes stretched this week.
+        public var lastLifted: String? = nil
+        public var stretchedMin: Double = 0
     }
     /// One lift's share of a muscle's week.
     public struct Lift: Equatable {
@@ -190,6 +195,30 @@ public struct MusclesScreen {
     }
     public let rows: [Row]
     public let idle: [String]
+    /// Why each muscle under Not trained has nothing, by its name.
+    public private(set) var idleWhy: [String: String] = [:]
+    /// Lifts logged this week that count toward no muscle: the app could not place their names.
+    public private(set) var uncounted: [String] = []
+    /// What the sets are: said once, for the page and for a coach reading the summary.
+    public static let rule = "Sets are counted over the last 7 days. A lift counts in full for its main muscle and half for one second muscle, and for no others."
+
+    /// The lifts in the app's list whose main muscle this is: the ones that count here in full.
+    public static func counting(_ area: String, content: EngineContent) -> [String] {
+        let rank = ["main_strength": 0, "secondary_strength": 1, "isolation": 2, "calisthenics": 3]
+        return content.library.byId.values.filter { $0.area == area && rank[$0.category ?? ""] != nil }
+            .sorted { (rank[$0.category ?? ""] ?? 9, $0.name.count, $0.name) < (rank[$1.category ?? ""] ?? 9, $1.name.count, $1.name) }
+            .prefix(4).map(\.name)
+    }
+    /// Why a muscle has no sets this week.
+    static func why(_ area: String, last: (date: String, name: String)?, today: String, content: EngineContent) -> String {
+        let can = counting(area, content: content)
+        let these = can.isEmpty ? "No lift in the app\u{2019}s list has this as its main muscle." : "Counts here: " + can.joined(separator: ", ") + "."
+        if let last {
+            let n = Day.between(last.date, today)
+            return "Last lifted \(n) days ago (\(last.name)). Only the last 7 days count. " + these
+        }
+        return "Nothing you have logged counts here. " + these
+    }
 
     public static let order = ["chest", "thoracic", "shoulders", "side_delts", "rear_delts", "biceps", "triceps", "forearms", "core", "lower_back",
                                "neck", "quads_knees", "hamstrings", "glutes", "hips", "adductors", "calves", "ankles"]
@@ -203,6 +232,7 @@ public struct MusclesScreen {
         var sets: [String: Double] = [:], exCount: [String: Set<String>] = [:], secs: [String: Double] = [:], hasM = Set<String>()
         // Each muscle's week by lift, in the order first met.
         var byLift: [String: [(key: String, name: String, sets: Double)]] = [:]
+        var last: [String: (date: String, name: String)] = [:], lost: [String] = []
         let planner = PlanBridge.planner(records, content: content, today: day.today)
         for k in records.keys(prefix: "training:") {
             guard let sn = records.object(k), let date = sn.string("date"), !date.isEmpty else { continue }
@@ -211,6 +241,8 @@ public struct MusclesScreen {
                     guard let nm = ex.string("name"), !nm.isEmpty, ex.bool("skippedForInjury") != true, let s = ex.number("sets"), s > 0 else { continue }
                     var pa = ex.string("area") ?? "", sa = ex.string("secondaryArea") ?? ""
                     if pa.isEmpty, let g = content.guess(nm) { pa = g.primary ?? ""; if sa.isEmpty { sa = g.secondary ?? "" } }
+                    if pa.isEmpty, week(date) { let n = nm.trimmingCharacters(in: .whitespaces); if !lost.contains(n) { lost.append(n) } }
+                    for a in [pa, sa] where !a.isEmpty && date <= day.today && date > (last[a]?.date ?? "") { last[a] = (date, nm.trimmingCharacters(in: .whitespaces)) }
                     for (a, f) in [(pa, 1.0), (sa, 0.5)] where !a.isEmpty {
                         if week(date) {
                             sets[a, default: 0] += s * f
@@ -240,10 +272,10 @@ public struct MusclesScreen {
                 if recent(d) { hasM.insert(m.key) }; if week(d) { secs[m.key, default: 0] += s }
             }
         }
-        var rows: [Row] = [], idle: [String] = []
+        var rows: [Row] = [], idle: [String] = [], notes: [String: String] = [:]
         for a in Self.order {
             let n = exCount[a]?.count ?? 0
-            if n == 0 && !hasM.contains(a) { idle.append(name(a)); continue }
+            if n == 0 && !hasM.contains(a) { idle.append(name(a)); notes[name(a)] = Self.why(a, last: last[a], today: day.today, content: content); continue }
             let s1 = JS.round((sets[a] ?? 0) * 10) / 10
             let sc = secs[a] ?? 0
             let lm = C["VOLUME_LANDMARKS"][a]
@@ -262,7 +294,28 @@ public struct MusclesScreen {
                 rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: "sets", band: nil, mark: 0, setsValue: s1, lifted: n > 0, lifts: lifts))
             }
         }
-        self.rows = rows; self.idle = idle
+        for i in rows.indices {
+            let a = rows[i].area
+            rows[i].lastLifted = last[a]?.date; rows[i].stretchedMin = JS.round((secs[a] ?? 0) / 6) / 10
+            if rows[i].setsValue == 0 { rows[i].why = Self.why(a, last: last[a], today: day.today, content: content) }
+        }
+        self.rows = rows; self.idle = idle; idleWhy = notes; uncounted = lost
+    }
+    /// The week by muscle for a coach's summary: each muscle's sets, its range, the lifts that
+    /// counted, and for one at nothing, why. Then the lifts that counted nowhere.
+    public var export: JSONValue {
+        let areas: [JSONValue] = rows.map { r in
+            var o = JSONObject([("area", .string(r.area)), ("name", .string(r.name)), ("sets_7d", .number(r.setsValue))])
+            if let a = r.aim { o["range_low"] = .number(a.lowerBound); o["range_high"] = .number(a.upperBound) }
+            if r.stretchedMin > 0 { o["stretched_min_7d"] = .number(r.stretchedMin) }
+            if let d = r.lastLifted { o["last_lifted"] = .string(d) }
+            if !r.lifts.isEmpty { o["lifts"] = .array(r.lifts.map { .object(JSONObject([("name", .string($0.name)), ("sets", .number($0.setsValue))])) }) }
+            if let w = r.why { o["why_zero"] = .string(w) }
+            return .object(o)
+        }
+        let never: [JSONValue] = idle.map { .object(JSONObject([("name", .string($0)), ("sets_7d", .number(0)), ("why_zero", .string(idleWhy[$0] ?? ""))])) }
+        return .object(JSONObject([("rule", .string(Self.rule)), ("areas", .array(areas)), ("not_trained", .array(never)),
+                                   ("uncounted_lifts", .array(uncounted.map { .string($0) }))]))
     }
     static func mins(_ s: Double) -> String { let m = s / 60; return JS.str(m >= 10 ? JS.round(m) : JS.round(m * 10) / 10) + " min" }
 }
