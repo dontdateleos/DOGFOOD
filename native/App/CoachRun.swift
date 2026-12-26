@@ -203,6 +203,13 @@ extension AppModel {
                 let r = GoalSave.save(goals, day: day, records: records, content: content)
                 if r.refused { Haptics.play(.error); showToast(r.toasts.first ?? "Those goals could not be saved"); return }
                 _ = saveGoals(r)
+            } else if let g = c.generate {
+                // The app's own Generate, run now with the goals and setup it has now.
+                let r = CoachChange.run(g, day: day, records: records, content: content)
+                if r.failed { Haptics.play(.error); showToast(r.message); return }
+                let undo: [RecordWrite] = r.writes.map { (key: $0.key, value: records[$0.key]) }
+                write(r.writes)
+                showToast(r.message, undo: { [weak self] in self?.write(undo); self?.answeredChanges.removeAll { $0 == c.id }; self?.saveCoach(before) })
             } else {
                 let undo: [RecordWrite] = c.writes.map { (key: $0.key, value: records[$0.key]) }
                 write(c.writes)

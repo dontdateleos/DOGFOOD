@@ -140,6 +140,53 @@ final class PlanGroupTests: XCTestCase {
 
     /// Lifts a week and Runs a week on Plan the week: the planner's own counts until one is
     /// stepped, then that count is planned, with runs even when no goal is for running.
+    /// A coach's "generate": read and checked when it arrives, run by the app's own planner on Accept.
+    func testACoachCanAskTheAppToBuildThePlan() throws {
+        var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
+                          "settings:trainingSetup": #"{"availableDays":["Mon","Tue","Thu","Sat"],"sessionLength":"60"}"#])
+        func change(_ payload: String) throws -> CoachChange.Change {
+            CoachChange.build(try JSONParser.parse("{\"id\":\"g1\",\"type\":\"generate\",\"payload\":\(payload)}").object!, records: b, today: Self.day.today, nowMs: Self.day.nowMs, content: Self.content)
+        }
+        let c = try change(#"{"weeks":4,"lifts_per_week":2,"runs_per_week":1,"split":"upper_lower"}"#)
+        XCTAssertNil(c.bad); XCTAssertTrue(c.writes.isEmpty); XCTAssertEqual(c.title, "Your plan")
+        XCTAssertEqual(c.generate, CoachChange.Generate(weeks: 4, action: "build", split: "upper_lower", lifts: 2, runs: 1))
+        XCTAssertEqual(c.lines, ["The app builds 4 weeks from your goals and setup", "Days already planned stay as they are", "Lifts a week: 2", "Runs a week: 1", "Split: Upper / Lower"])
+        XCTAssertEqual(try change("{}").generate, CoachChange.Generate())
+        XCTAssertEqual(try change(#"{"weeks":3}"#).bad, "weeks is 1, 4 or 8")
+        XCTAssertEqual(try change(#"{"action":"wipe"}"#).bad, "action is build, rebuild or clear")
+        XCTAssertEqual(try change(#"{"from":"2026-06-23"}"#).bad, "from and to go with action clear")
+        XCTAssertEqual(try change(#"{"lifts_per_week":2.5}"#).bad, "lifts_per_week is a whole number from 0 to 7")
+        XCTAssertEqual(try change(#"{"wipe":true}"#).bad, "\"wipe\" can not be set this way")
+        XCTAssertNotNil(try change(#"{"split":"bro"}"#).bad)
+        // Accepted: the weeks are built with the counts asked for, and the setup keeps them.
+        let r = CoachChange.run(c.generate!, day: Self.day, records: b, content: Self.content)
+        XCTAssertFalse(r.failed, r.message)
+        PlanTabTests.apply(r.writes, &b)
+        let week = b.keys(prefix: "weekplan:2026-06-2").filter { $0 >= "weekplan:2026-06-22" && $0 < "weekplan:2026-06-29" }.compactMap { b.object($0)?.string("type") }
+        XCTAssertEqual(week.filter { $0 == "run" }.count, 1, "\(week)"); XCTAssertEqual(week.filter { $0 == "strength" }.count, 2, "\(week)")
+        XCTAssertEqual(b.object("goals:2026-06-01")?.objects("list")?.count, 1)
+        // Asked again with everything planned: nothing to add, said plainly; with replace, the days ahead are planned again.
+        XCTAssertTrue(CoachChange.run(c.generate!, day: Self.day, records: b, content: Self.content).failed)
+        let again = try change(#"{"action":"rebuild"}"#)
+        XCTAssertEqual(again.lines.first, "The app plans the days ahead again, from your goals and setup")
+        XCTAssertFalse(CoachChange.run(again.generate!, day: Self.day, records: b, content: Self.content).failed)
+        // Clear: one day, then everything ahead; then there is nothing left to clear.
+        func planned() -> [String] { b.keys(prefix: "weekplan:").filter { b[$0] != nil && $0 >= "weekplan:" + Self.day.today }.sorted() }
+        let all = planned(), pick = String(all.last!.split(separator: ":")[1])
+        let one = try change("{\"action\":\"clear\",\"from\":\"\(pick)\",\"to\":\"\(pick)\"}")
+        XCTAssertNil(one.bad); XCTAssertTrue(one.lines[0].hasPrefix("Planned sessions on "), one.lines[0])
+        let r1 = CoachChange.run(one.generate!, day: Self.day, records: b, content: Self.content)
+        XCTAssertFalse(r1.failed); XCTAssertTrue(r1.writes.allSatisfy { $0.value == nil && $0.key.contains(pick) })
+        PlanTabTests.apply(r1.writes, &b)
+        XCTAssertEqual(planned(), all.filter { !$0.contains(pick) })
+        XCTAssertTrue(CoachChange.run(one.generate!, day: Self.day, records: b, content: Self.content).failed)
+        let rest = try change(#"{"action":"clear"}"#)
+        XCTAssertEqual(rest.lines.first, "Planned sessions from today on are taken off")
+        PlanTabTests.apply(CoachChange.run(rest.generate!, day: Self.day, records: b, content: Self.content).writes, &b)
+        XCTAssertEqual(planned(), [])
+        XCTAssertEqual(CoachChange.run(rest.generate!, day: Self.day, records: b, content: Self.content).message, "Nothing to clear")
+    }
+
     func testLiftsAndRunsAWeekAreSetByCount() {
         var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
                           "settings:trainingSetup": #"{"availableDays":["Mon","Tue","Thu","Sat"],"sessionLength":"60"}"#])

@@ -178,7 +178,7 @@ public enum CoachSync {
    make and lines a person can read; nothing is written until Accept (the old app's buildChange). */
 public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
-                                "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals", "workout": "Workout"]
+                                "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals", "workout": "Workout", "generate": "Your plan"]
     static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
                                               "availableDays": "days", "homeDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -195,6 +195,44 @@ public enum CoachChange {
         /// A goals change: the goals it would set. Accept saves them as the Goals page does (first
         /// targets, timelines, the days ahead planned again and read first), so it carries no writes.
         public var goals: [Goals.Goal]? = nil
+        /// A generate change: the app builds the plan itself, on Accept, from the goals and setup it
+        /// has then (`run`), so it carries no writes either.
+        public var generate: Generate? = nil
+    }
+
+    /// What a coach may ask of the app's own Generate.
+    public struct Generate: Equatable {
+        public var weeks = 4
+        /// build: fill the days with nothing planned. rebuild: plan the days ahead again. clear: take the
+        /// planned days ahead off. In all three, what is logged, a coach's own sessions and days you moved or swapped stay.
+        public var action = "build"
+        /// clear only: the first and last day to clear (nil: from today, to the end of what is planned).
+        public var from: String? = nil
+        public var to: String? = nil
+        public var split: String? = nil
+        public var lifts: Int? = nil
+        public var runs: Int? = nil
+    }
+
+    /// Generate as Plan the week runs it, with what the coach asked for on top of the setup in the app.
+    public static func run(_ g: Generate, day: AppDay, records: RecordBag, content: EngineContent) -> ProgramSetup.Generated {
+        if g.action == "clear" {
+            let o = ProgramMore.clearAll(day: day, records: records, content: content)
+            let ranged = g.from != nil || g.to != nil
+            let w = o.writes.filter { x in
+                let parts = x.key.split(separator: ":")
+                guard parts.count >= 2, parts[0] != "planSummary" else { return !ranged }
+                return String(parts[1]) >= (g.from ?? "") && String(parts[1]) <= (g.to ?? "9999")
+            }
+            let n = w.filter { $0.key.hasPrefix("weekplan:") }.count
+            return ProgramSetup.Generated(writes: n > 0 ? w : [], message: n > 0 ? "Cleared \(n) session\(n == 1 ? "" : "s")" : ranged ? "Nothing to clear on those days" : o.message, placed: n, failed: n == 0)
+        }
+        var s = ProgramSetup(day: day, records: records, content: content)
+        s.weeks = g.weeks
+        if let sp = g.split { s.split = sp }
+        if let n = g.lifts { s.lifts = max(0, min(s.days.count, n)) }
+        if let n = g.runs { s.runs = max(0, min(s.days.count, n)) }
+        return g.action == "rebuild" ? s.replan(day: day, records: records, content: content) : s.generate(day: day, records: records, content: content)
     }
 
     /// A real calendar date and nothing else ("2026-99-99" or a date with a line break after it is not one).
@@ -221,6 +259,7 @@ public enum CoachChange {
         let type = p.string("type") ?? ""
         var L: [String] = [], W: [RecordWrite] = [], bad: String? = nil
         var G: [Goals.Goal]? = nil
+        var N: Generate? = nil
         switch type {
         case "fuel_targets":
             let cur = records.object("settings:fuelTarget") ?? JSONObject()
@@ -355,11 +394,54 @@ public enum CoachChange {
                 for g in list { L.append("+ " + say(g)) }
                 G = list
             }
+        case "generate":
+            // The app's own planner builds the weeks, from the goals and setup in the app when you accept.
+            var g = Generate()
+            for m in pl {
+                switch m.key {
+                case "weeks":
+                    guard let n = num(m.value), [1, 4, 8].contains(n) else { bad = "weeks is 1, 4 or 8"; continue }
+                    g.weeks = Int(n)
+                case "action":
+                    guard let v = m.value.string, ["build", "rebuild", "clear"].contains(v) else { bad = "action is build, rebuild or clear"; continue }
+                    g.action = v
+                case "from", "to":
+                    guard okDate(m.value.string), let d = m.value.string, d >= today else { bad = "\(m.key) is a real date, today or later"; continue }
+                    if m.key == "from" { g.from = d } else { g.to = d }
+                case "split":
+                    guard let v = m.value.string, v == "auto" || ProgramSetup.splits.contains(where: { $0.value == v }) else {
+                        bad = "split is auto, " + ProgramSetup.splits.map(\.value).joined(separator: ", "); continue
+                    }
+                    g.split = v
+                case "lifts_per_week", "runs_per_week":
+                    guard let n = num(m.value), n >= 0, n <= 7, n == n.rounded() else { bad = "\(m.key) is a whole number from 0 to 7"; continue }
+                    if m.key == "lifts_per_week" { g.lifts = Int(n) } else { g.runs = Int(n) }
+                default: bad = "\"\(m.key)\" can not be set this way"
+                }
+            }
+            if bad == nil, g.action != "clear", g.from != nil || g.to != nil { bad = "from and to go with action clear" }
+            if bad == nil, let f = g.from, let t = g.to, f > t { bad = "from is after to" }
+            if bad == nil, g.action == "clear" {
+                let days = g.from == nil && g.to == nil ? "from today on"
+                    : g.from == g.to ? "on " + ProgramMore.dateWords(g.from!, today: today)
+                    : (g.from.map { "from " + ProgramMore.dateWords($0, today: today) } ?? "from today") + (g.to.map { " to " + ProgramMore.dateWords($0, today: today) } ?? " on")
+                L.append("Planned sessions \(days) are taken off")
+                L.append("What you logged, your coach\u{2019}s sessions and days you moved or swapped stay")
+                N = g
+            } else if bad == nil {
+                L.append(g.action == "rebuild" ? "The app plans the days ahead again, from your goals and setup" : "The app builds \(g.weeks) week\(g.weeks == 1 ? "" : "s") from your goals and setup")
+                L.append(g.action == "rebuild" ? "What you logged, moved or swapped stays" : "Days already planned stay as they are")
+                if let n = g.lifts { L.append("Lifts a week: \(n)") }
+                if let n = g.runs { L.append("Runs a week: \(n)") }
+                if let sp = g.split, sp != "auto" { L.append("Split: " + (ProgramSetup.splits.first { $0.value == sp }?.label ?? sp)) }
+                N = g
+            }
         default:
             bad = "Unknown change type"
         }
         var out = Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? String(type.prefix(60)), note: String((p.string("note") ?? "").prefix(PersonalSync.maxText)), lines: L, writes: W, bad: bad)
         out.goals = G
+        out.generate = N
         return out
     }
 }
