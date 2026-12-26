@@ -123,7 +123,7 @@ final class AppModel {
     /// Train's session-type pills: the type picked today (nil: the plan's).
     var trainType: String? = nil
     /// The day `trainType` was picked on.
-    @ObservationIgnored private var trainDay: String? = nil
+    @ObservationIgnored private var typeDay: String? = nil
     /// The injury check card whose sheet is open: answered when the sheet saves.
     var injuryCard: TrainMore.Card? = nil
     /// What the injury just logged replaced, for Undo after its plan question.
@@ -791,7 +791,7 @@ final class AppModel {
     /// the open tab's first, the rest after. Nothing here runs on the main thread but the landing.
     func refreshModels(recordsChanged: Bool = false, also: [String] = []) {
         // A new day opens on what it holds, not on the kind picked yesterday.
-        if trainDay != day.today, !logOpen { if trainDay != nil { trainType = nil }; trainDay = day.today }
+        if typeDay != day.today, !logOpen { if typeDay != nil { trainType = nil }; typeDay = day.today }
         let d = day, recs = records, content = content, v = recordsVersion
         let stamp = ModelStamp(version: v, day: d)
         if !recordsChanged, let r = refreshStamp, r >= stamp {
