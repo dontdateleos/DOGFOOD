@@ -144,7 +144,7 @@ extension AppModel {
         guard firstRunDoor else { return }
         firstRunDoor = false
         settingsOpen = false; settingsShortcut = false; settingsPath = []
-        tab = .train; trainWeek = false
+        tab = .train; trainDay = nil
     }
 }
 

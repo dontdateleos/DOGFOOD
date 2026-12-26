@@ -229,7 +229,8 @@ extension RootView {
             WeekReviewView(topInset: top)
                 .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
                                                             removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
-                .zIndex(2.6)
+                // Over the week's page, where it is opened from.
+                .zIndex(2.7)
         }
         if let p = app.trackPage {
             TrackListPage(page: p, topInset: top)
@@ -365,8 +366,7 @@ extension RootView {
         // Before set-up there is only Train: no swipe to the other tabs (the tab bar is hidden for the same reason).
         guard Onboarding.isSetUp(app.records) else { return }
         guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, app.moment == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
-              !(app.ownSwipe?.contains(start) ?? false), !(app.tab == .train && (app.todaySwipe?.contains(start) ?? false)),
-              !(app.tab == .train && app.trainWeek && (app.weekSwipe?.contains(start) ?? false)),
+              !(app.ownSwipe?.contains(start) ?? false),
               !(app.tab == .recover && (app.bedSwipe?.contains(start) ?? false)) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }

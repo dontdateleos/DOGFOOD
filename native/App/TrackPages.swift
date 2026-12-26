@@ -14,6 +14,7 @@ import StoreCore
      running             easy pace at the same heart rate, race estimates (ProgressPages.swift)
      workout:<date>:<ts> one workout against last time, with Edit (the log sheet on it) and Delete
      lift:<key>|<name>   a lift's page: est. max, chart, new bests, recent sessions
+     week                Train's week in numbers, its review and History (WeekPage.swift)
      lifts / blocks      History's Lifts (with search) and Blocks rows
    From AppCore's MetricDetail, WorkoutPage, LiftPage, LiftIndex and BlockHistory. */
 struct TrackListPage: View {
@@ -69,6 +70,10 @@ private struct TrackPageBody: View {
             }
             // -PMScreen weightchart / weighttap: the Weight page at its chart.
             .onAppear {
+                // -PMScreen history: the week's page at its foot.
+                if seg == "week", MotionShots.screen == "history" {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("train-history", anchor: .top) }
+                }
                 guard seg == "metric:weight", ["weightchart", "weighttap"].contains(MotionShots.screen ?? "") else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo("weight-chart", anchor: UnitPoint(x: 0.5, y: 0.12)) }
             }
@@ -103,6 +108,8 @@ private struct TrackPageBody: View {
             LiftsPageView()
         } else if seg == "cardio" {
             CardioPageView()
+        } else if seg == "week" {
+            WeekPage()
         } else if seg == "blocks" {
             BlocksPageView()
         } else {

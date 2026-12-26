@@ -23,10 +23,6 @@ final class AppModel {
     /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
     var restDemo = false
     var themeOverride: StudioMode? = nil
-    /// Today's plan on Train, while they can still swipe on.
-    @ObservationIgnored var todaySwipe: CGRect? = nil
-    /// The week's cards on Train: they swipe on their own, so the tab swipe keeps off them.
-    @ObservationIgnored var weekSwipe: CGRect? = nil
     /// Where Recover's bedtime slider is: a drag that starts there moves the time, not the tabs.
     @ObservationIgnored var bedSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
@@ -55,8 +51,10 @@ final class AppModel {
     var fuelOpen: String? = nil
     /// Track's view: trends, history or muscles.
     var trackView = "trends"
-    /// Train's Today or Week.
-    var trainWeek = false
+    /// The day Train is on (nil: today; read it as `shownDay`), and while a day is being swapped,
+    /// the days it can trade with (TrainDays.swift).
+    var trainDay: String? = nil
+    var trainSwap: [String] = []
     /// A short message at the bottom, with Undo when it can be taken back.
     var toast: String? = nil
     var toastUndo: (() -> Void)? = nil
@@ -231,18 +229,17 @@ final class AppModel {
             case "log": logOpen = true; logStage = .warmup
             // The lift card with its line saying where today's weight came from.
             case "loglifts", "logwhy": logOpen = true; logStage = .lifts
-            // Train's card on its back, its first lift open with its why line (trainback: none open).
+            // Train's card open, its first lift open with its why line (trainback: none open).
             case "trainwhy": tab = .train
             // Back after 24 days off: the sample without its last lifting sessions (made-up data).
             case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
-            case "trainlines", "trainback", "trainbackmore", "trainbackend", "weeklines", "tracklines", "buildlines":
-                tab = s == "trainlines" || s.hasPrefix("trainback") || s == "weeklines" ? .train : s == "tracklines" ? .track : .build
-                trainWeek = s == "weeklines"
+            case "trainlines", "trainback", "trainbackmore", "tracklines", "buildlines":
+                tab = s == "trainlines" || s.hasPrefix("trainback") ? .train : s == "tracklines" ? .track : .build
                 write([(key: "studio:contours", value: .string("on"))], quiet: true)
-                // More lifts than the back holds: it fades out at the foot, and scrolled to its end, at the top.
-                if s == "trainbackmore" || s == "trainbackend" {
+                // Six lifts: the open card grows with them.
+                if s == "trainbackmore" {
                     for n in ["Pull-up", "Plank"] {
                         if let o = CardEdit.apply(.add(n), lift: 0, name: "", to: liftToday, nowMs: day.nowMs) { write(o.writes, quiet: true) }
                     }
@@ -306,8 +303,8 @@ final class AppModel {
             case "strength": tab = .build; buildPage = .skills("exercise")
             case "mobility", "skillsheet": tab = .build; buildPage = .skills("mobility")
             case "assessment": tab = .build; planAssessing = true
-            case "review", "sharecard": tab = .train; trainWeek = true; reviewOpen = true
-            case "allworkouts": tab = .train; trainWeek = true; trackPage = "all"
+            case "review", "sharecard": tab = .train; reviewOpen = true
+            case "allworkouts": tab = .train; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its Edit (the log sheet on it), Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
             case "metricweight": tab = .track; trackPage = "metric:weight"
@@ -318,13 +315,13 @@ final class AppModel {
                 let gone: [RecordWrite] = records.keys(prefix: "bodymetrics:").filter { !keep.contains($0) }.map { (key: $0, value: nil) }
                 write(gone + demo, quiet: true); tab = .track; trackPage = "metric:weight"
             case "running": write(ProgressDemo.runs(day: day), quiet: true); tab = .track; trackPage = "running"
-            case "workout": tab = .train; trainWeek = true; trackPage = "workout:2026-06-15:"
+            case "workout": tab = .train; trackPage = "workout:2026-06-15:"
             case "workoutedit":
-                tab = .train; trainWeek = true; trackPage = "workout:2026-06-15:"
+                tab = .train; trackPage = "workout:2026-06-15:"
                 if let f = WorkoutPage.find(records, date: "2026-06-15", timestamp: nil) { openLog(editing: f.key) }
-            case "lift": tab = .train; trainWeek = true; trackPage = "lift:back squat|Back Squat"
-            case "lifts": tab = .train; trainWeek = true; trackPage = "lifts"
-            case "blocks": tab = .train; trainWeek = true; trackPage = "blocks"
+            case "lift": tab = .train; trackPage = "lift:back squat|Back Squat"
+            case "lifts": tab = .train; trackPage = "lifts"
+            case "blocks": tab = .train; trackPage = "blocks"
             case "onboarding": tab = .train
             case "firsthave": tab = .train; firstRunHaveDemo = true
             case "firstgoal": tab = .train; firstRunStarted = true
@@ -359,10 +356,18 @@ final class AppModel {
             case "howto", "howtosetup", "howtofault", "howtofront": tab = .train; sheet = .howTo("Back Squat")
             case "howtomore": tab = .train; sheet = .howTo("Machine Row")
             case "addlift", "addliftfind": logOpen = true; logStage = .lifts
-            case "trainweek", "weekopen", "weekdone": tab = .train; trainWeek = true
+            // Train on Friday's run, asked which day to swap it with, on a rest day, with Add open, on Monday's done
+            // session; then the page behind Week in review and history.
+            case "trainday", "trainswap", "trainrest", "weekdone":
+                tab = .train
+                let d = day.weekDates[s == "weekdone" ? 0 : s == "trainrest" ? 3 : 4]
+                trainDay = d
+                if s == "trainswap" { trainSwap = TrainMore.swapDays(d, day: day, records: records, content: content) }
+            case "trainadd": tab = .train
+            case "trainweek": tab = .train; trackPage = "week"
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
-            case "history", "historymore": tab = .train; trainWeek = true
+            case "history", "historymore": tab = .train; trackPage = "week"
             case "trendsmore": tab = .track
             case "muscles", "musclesopen": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
@@ -796,7 +801,7 @@ final class AppModel {
         refreshStamp = stamp
         // A clock tick on the same records reuses the readiness window (Readings(reusing:)).
         let prev = models.current("readings", version: v, as: Readings.self)
-        let first = Self.tabKeys(tab, trainType: trainType, trainWeek: trainWeek, trackView: trackView)
+        let first = Self.tabKeys(tab, trainType: trainType, trackView: trackView)
         let extra = Array(pendingAlso.union(also)); pendingAlso = []
         let (charge, readiness, learned) = (chargeNow, srNow, self.learned)
         let models = models
@@ -846,9 +851,9 @@ final class AppModel {
     @ObservationIgnored private var scoreStamp: ModelStamp? = nil
 
     /// The keys a tab shows (built first in a pass).
-    static func tabKeys(_ t: Tab, trainType: String?, trainWeek: Bool, trackView: String) -> [String] {
+    static func tabKeys(_ t: Tab, trainType: String?, trackView: String) -> [String] {
         switch t {
-        case .train: return trainWeek ? ["trainWeek", "trackHistory"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")", "today:", "today:strength", "today:run", "today:mobility"]
+        case .train: return ["trainWeek", "today:\(trainType ?? "")", "trainRows:\(trainType ?? "")", "today:", "today:strength", "today:run", "today:mobility"]
         case .fuel: return ["fuel"]
         case .recover: return ["recover"]
         case .build: return ["build"]

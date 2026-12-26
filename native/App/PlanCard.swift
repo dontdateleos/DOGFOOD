@@ -1,125 +1,77 @@
 import SwiftUI
 import AppCore
 
-/* The session card Train shares between Today (Strength, Cardio, Mobility) and Week (the week's
-   sessions): the session's name over the owner's contour lines, and its button. A tap
-   turns it over to what is in it, or to what you did (PlanCardBack.swift).
-   The card you are on is lit; the rest are plain tiles. */
-struct PlanCardFace: Equatable, Identifiable {
+/* A session's card on Train: its day, its name and its buttons over the contour lines. A tap opens it
+   where it sits to what is in it, or what you did (PlanCardBack.swift); another tap closes it. */
+struct DayFace: Equatable {
     var id: String
-    /// "STRENGTH" or "TODAY · WED", and across from it "44 min".
+    /// "TODAY \u{00B7} WED", and across from it "44 min \u{00B7} 4 lifts".
     var label: String, right: String
     var title: String
     var lines: [TodayCard.Line]
-    /// Said in place of the list when there is none.
-    var empty: String? = nil
     var setsDone = 0, setsTotal = 0
-    var action: String, foot: String
     /// A lift's name opens How to.
     var lifts = false
-    /// The name on the front, what is in it on the back.
-    var flips = false
-    /// The lifts can be changed on the back.
+    /// The lifts can be changed here.
     var edits = false
-    /// Across from the button on the back, when the lifts can't be changed ("As planned").
-    var backNote = ""
+    /// Under the list, when it is the plan and not what was logged ("As planned").
+    var note = ""
     var spoken: String, hint: String
-
-    static let size = CGSize(width: 300, height: 324)
 }
 
-struct PlanCardView<Extra: View>: View {
+struct DayCard<Actions: View>: View {
     @Environment(AppModel.self) private var app
-    let face: PlanCardFace
+    @Environment(\.dynamicTypeSize) private var textSize
+    let face: DayFace
     let theme: Theme
-    let lit: Bool
-    /// On its back.
-    var out = false
+    let open: Bool
     let tap: () -> Void
-    /// The card's button: starts, opens or changes the session.
-    var act: () -> Void = {}
-    /// In the empty card, under its line (Cardio's machines).
-    @ViewBuilder let extra: () -> Extra
-
-    /// Stronger where no words lie over them.
-    private var lines: Double { lit ? (face.flips ? 0.32 : 0.18) : (face.flips ? 0.14 : 0.08) }
-    private var contours: Bool { app.records.string("studio:contours") != "off" }
+    /// Logs today's lifts as they stand, when nothing has been entered.
+    let planned: (() -> Void)?
+    @ViewBuilder let actions: () -> Actions
 
     var body: some View {
-        ZStack {
-            front.modifier(CardSide(angle: face.flips && out ? 180 : 0, back: false))
-            if face.flips {
-                PlanCardBack(face: face, theme: theme, lit: lit, contours: contours, turn: tap, act: act, extra: extra)
-                    .modifier(CardSide(angle: out ? 180 : 0, back: true))
+        let c = theme.lit
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if textSize.isAccessibilitySize { VStack(alignment: .leading, spacing: 4) { small(face.label); small(face.right) } }
+                else { HStack { small(face.label); Spacer(minLength: 8); small(face.right) } }
             }
+            .still()
+            Text(face.title).studio(44, 300, tracking: -2).lineLimit(2).minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 10).padding(.leading, -2).still()
+            if open { CardLines(face: face, words: c.words, planned: planned).padding(.top, 12).transition(.opacity) }
+            else { Spacer(minLength: 24) }
+            if face.setsTotal > 0 { ticks(c.words).padding(.vertical, 14).still() }
+            ChipFlow(spacing: 8) { actions() }.padding(.top, open ? 14 : 0)
         }
-        .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
-        // The card has lines of its own: the page's stop at its edge.
-        .aboveLines(corner: 22)
-        .animation(.easeInOut(duration: 0.2), value: lit)
-    }
-
-    private var front: some View {
-        let c = theme.planCard(lit: lit)
-        return ZStack(alignment: .topLeading) {
-            // The card itself is the button; only a lift's name (and a machine) sits over it.
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 206, alignment: .topLeading)
+        .foregroundStyle(c.words)
+        .background {
+            // The card itself is the button; its own buttons sit over it.
             Button(action: tap) {
                 ZStack {
                     c.ground
-                    if contours { CardContours().stroke(c.words, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).opacity(lines) }
+                    if app.records.string("studio:contours") != "off" {
+                        CardContours().stroke(c.words, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).opacity(open ? 0.12 : 0.3)
+                    }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.studio)
+            .disabled(face.lines.isEmpty)
             .accessibilityLabel(face.spoken)
-            .accessibilityHint(face.hint)
-            .accessibilityAddTraits(lit ? .isSelected : [])
+            .accessibilityValue(face.lines.isEmpty ? "" : open ? "Open" : "Closed")
+            .accessibilityHint(open ? "Closes it" : face.hint)
             .accessibilityIdentifier("card-\(face.id)")
-            words(c.words, c.ground)
         }
-        .foregroundStyle(c.words)
-        .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        // The card has lines of its own: the page's stop at its edge.
+        .aboveLines(corner: 22)
     }
 
-    private func words(_ ink: Color, _ ground: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                small(face.label)
-                Spacer(minLength: 8)
-                small(face.right)
-            }
-            .still()
-            if face.flips {
-                Text(face.title).studio(52, 300, tracking: -2.6).lineLimit(3).minimumScaleFactor(0.5).lineSpacing(-6)
-                    .fixedSize(horizontal: false, vertical: true).padding(.top, 14).padding(.leading, -2).still()
-            } else {
-                Text(face.title).studio(38, 300, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.55)
-                    .frame(height: 46, alignment: .leading).padding(.top, 8).padding(.bottom, 10).padding(.leading, -2).still()
-                line(ink)
-                if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 10).still() }
-                extra().padding(.top, 10)
-            }
-            Spacer(minLength: 0)
-            if face.setsTotal > 0 { ticks(ink).padding(.bottom, 14).still() }
-            foot(ink, ground)
-        }
-        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
-    }
-
-    private func foot(_ ink: Color, _ ground: Color) -> some View {
-        HStack {
-            if lit { CardButton(title: face.action, spoken: voice(face.action, face.title), ink: theme.lit.button, ground: theme.lit.onButton, act: act) } else { small(face.action).still() }
-            Spacer(minLength: 8)
-            // On a card that turns over, what is on its back.
-            small(face.foot).underline(face.flips && lit).opacity(0.7).still()
-        }
-        .frame(height: 34)
-    }
-
-    private func small(_ s: String) -> some View { Text(s.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1) }
-
-    private func line(_ ink: Color) -> some View { Rectangle().fill(ink.opacity(0.25)).frame(height: 1).still() }
+    private func small(_ s: String) -> some View { Text(s.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1).minimumScaleFactor(0.8) }
 
     /// A tick a set, solid once done.
     private func ticks(_ ink: Color) -> some View {
@@ -131,32 +83,24 @@ struct PlanCardView<Extra: View>: View {
     }
 }
 
-/// The filled button on a lit card.
-struct CardButton: View {
-    let title: String, spoken: String
-    let ink: Color, ground: Color
-    let act: () -> Void
+/// A button on a session's card: filled for the one that starts or opens it, outlined for the rest.
+struct CardPill: View {
+    let title: String
+    var spoken: String? = nil
+    let theme: Theme
+    var filled = false
+    let action: () -> Void
     var body: some View {
-        Button(action: act) {
-            Text(title.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1).foregroundStyle(ground)
-                .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(ink)).tapArea(5)
+        let c = theme.lit
+        Button(action: action) {
+            Text(title.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1).foregroundStyle(filled ? c.onButton : c.words)
+                .padding(.horizontal, 16).lineBox(36)
+                .background { if filled { Capsule().fill(c.button) } }
+                .overlay { if !filled { Capsule().strokeBorder(c.words.opacity(0.55), lineWidth: 1) } }
+                .tapArea(4)
         }
         .buttonStyle(.studio)
-        .accessibilityLabel(spoken)
-    }
-}
-
-/// One side of a card that turns over: there only while it faces you. (Kept hidden behind the other,
-/// the back's scrolling list stayed deaf to touches once it came round.)
-struct CardSide: ViewModifier, Animatable {
-    var angle: Double
-    let back: Bool
-    var animatableData: Double { get { angle } set { angle = newValue } }
-    private var facing: Bool { back ? angle >= 90 : angle < 90 }
-    func body(content: Content) -> some View {
-        ZStack { if facing { content.transition(.identity) } }
-            .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
-            .rotation3DEffect(.degrees(back ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.35)
+        .accessibilityLabel(spoken ?? title)
     }
 }
 
@@ -165,111 +109,9 @@ extension View {
     func still() -> some View { allowsHitTesting(false).accessibilityHidden(true) }
 }
 
-/// A list that scrolls in a card fades out at the foot while there is more of it below, and at the
-/// top while there is more above.
-/// `.fadeContent()` goes on what scrolls, `.fadesMore()` on its ScrollView.
-private struct FadeEnd: PreferenceKey {
-    struct Span: Equatable { var top: CGFloat = 0, end: CGFloat = 0 }
-    static let defaultValue = Span()
-    static func reduce(value: inout Span, nextValue: () -> Span) {
-        let n = nextValue()
-        value = Span(top: min(value.top, n.top), end: max(value.end, n.end))
-    }
-}
-private struct FadesMore: ViewModifier {
-    @State private var span = FadeEnd.Span()
-    @State private var height: CGFloat = 0
-    private var more: Bool { height > 0 && span.end > height + 4 }
-    private var above: Bool { span.top < -4 }
-    func body(content: Content) -> some View {
-        content
-            .coordinateSpace(name: "cardScroll")
-            .onPreferenceChange(FadeEnd.self) { span = $0 }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.black.opacity(above ? 0 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 30)
-                    Rectangle()
-                    LinearGradient(colors: [.black, .black.opacity(more ? 0 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 44)
-                }
-            }
-            .animation(.easeInOut(duration: 0.2), value: more)
-            .animation(.easeInOut(duration: 0.2), value: above)
-    }
-}
-extension View {
-    func fadesMore() -> some View { modifier(FadesMore()) }
-    func fadeContent() -> some View {
-        background(GeometryReader { g in
-            let f = g.frame(in: .named("cardScroll"))
-            Color.clear.preference(key: FadeEnd.self, value: FadeEnd.Span(top: f.minY, end: f.maxY))
-        })
-    }
-}
-
 /// The mark's four lines, large, running off the card's right side.
 struct CardContours: Shape {
     func path(in r: CGRect) -> Path {
         ContourMarkShape.centrelines(in: CGRect(x: r.width - 237, y: -21, width: 386, height: 325))
-    }
-}
-
-/// The cards in a row, swiped side by side: `at` is the one you are on. Today's sit on the page's
-/// left edge, the week's in the middle.
-struct PlanCards<Extra: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    let faces: [PlanCardFace]
-    let theme: Theme
-    var centred = false
-    /// The card to open on.
-    let first: String?
-    @Binding var at: String?
-    let open: (String) -> Void
-    @ViewBuilder let extra: (String) -> Extra
-
-    /// The card on its back (-PMScreen weekopen, trainback, trainwhy: the one it opens on; weekdone: the week's first).
-    @State private var out: String?
-    private var lit: String? { at ?? first }
-
-    var body: some View {
-        GeometryReader { geo in
-            let spare: CGFloat = max(gutter, geo.size.width - PlanCardFace.size.width - gutter)
-            let middle: CGFloat = max(gutter, (geo.size.width - PlanCardFace.size.width) / 2)
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(faces) { f in
-                        PlanCardView(face: f, theme: theme, lit: f.id == lit, out: f.id == out, tap: { tapped(f) }, act: { open(f.id) }) { extra(f.id) }
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            // As content margins, not padding: a card snaps to its place, not to the row's edge.
-            .contentMargins(.leading, centred ? middle : gutter, for: .scrollContent)
-            .contentMargins(.trailing, centred ? middle : spare, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $at, anchor: centred ? .center : .leading)
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-        }
-        .frame(height: PlanCardFace.size.height)
-        // Laid out to the point: stays at the default text size (VoiceOver reads it).
-        .dynamicTypeSize(.large)
-        // Set once the cards are there: a place given before they are laid out is not scrolled to.
-        .onAppear {
-            if at == nil { at = MotionShots.screen == "weekdone" ? faces.first?.id : first }
-            if MotionShots.screen == "weekdone" { out = faces.first?.id }
-            if ["weekopen", "trainback", "trainbackmore", "trainbackend", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
-        }
-        .onChange(of: at) { if at != out { out = nil } }
-    }
-
-    /// The card you are on turns over and back (with nothing in it, it opens);
-    /// another one comes in first.
-    private func tapped(_ f: PlanCardFace) {
-        let id = f.id
-        if id == lit, f.flips {
-            Haptics.play(.tap)
-            withAnimation(reduce ? nil : .easeInOut(duration: 0.45)) { out = out == id ? nil : id }
-        } else if id == lit { open(id) } else { withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { at = id } }
     }
 }

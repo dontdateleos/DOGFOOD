@@ -33,7 +33,7 @@ extension AppModel {
         let ctx = container.mainContext
         do { _ = try StoreImporter(context: ctx).importBackup(demo, source: "sample") } catch { ctx.rollback(); reload(); return }
         reload()
-        tab = .train; trainWeek = false
+        tab = .train; trainDay = nil; trainSwap = []
         NativeBridge.refresh(self, now: true)
     }
 
@@ -44,7 +44,7 @@ extension AppModel {
         let w = SampleData.clearWrites(records)
         settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil
         reviewOpen = false; sheet = nil; trainSheet = nil; logOpen = false; sessionDone = nil; moment = nil; momentDone = nil
-        trainWeek = false; tab = .train
+        trainDay = nil; trainSwap = []; tab = .train
         write(w)
         NativeBridge.refresh(self, now: true)
         showToast("Sample data cleared")

@@ -1,92 +1,45 @@
 import SwiftUI
 import AppCore
 
-/* The back of a session card: what is in it, each with its sets, reps and today's weight; or, once it is
+/* What is in an open session card: each lift with its sets, reps and today's weight; or, once it is
    done, what you logged and how it compares with the last time (its row opens How to).
    A lift's row opens to where its weight came from, Swap, its number of sets, How to and Remove
-   (AppCore CardEdit). A tap anywhere else turns the card back. */
-struct PlanCardBack<Extra: View>: View {
+   (AppCore CardEdit). */
+struct CardLines: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
-    let face: PlanCardFace
-    let theme: Theme
-    let lit: Bool
-    let contours: Bool
-    let turn: () -> Void
-    let act: () -> Void
-    /// Under the list (Cardio's machines).
-    @ViewBuilder let extra: () -> Extra
+    @Environment(\.dynamicTypeSize) private var textSize
+    let face: DayFace
+    let words: Color
+    let planned: (() -> Void)?
     /// The lift being changed, by its place.
-    @State private var open: Int?
+    @State private var open: Int? = MotionShots.screen == "trainwhy" ? 0 : nil
 
     var body: some View {
-        let c = theme.planCard(lit: lit)
-        ZStack(alignment: .topLeading) {
-            Button(action: turn) {
-                ZStack {
-                    c.ground
-                    if contours { CardContours().stroke(c.words, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).opacity(0.12) }
-                }
-                .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(face.lines.enumerated()), id: \.offset) { i, l in
+                Rectangle().fill(words.opacity(0.25)).frame(height: 1).still()
+                if face.lifts { lift(i, l) } else { plain(l) }
             }
-            .buttonStyle(.studio)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                head
-                ScrollViewReader { scroll in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(face.lines.enumerated()), id: \.offset) { i, l in
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Rectangle().fill(c.words.opacity(0.25)).frame(height: 1)
-                                    if face.lifts { lift(i, l) } else { plain(l) }
-                                }
-                                .id(i)
-                            }
-                            extra().padding(.top, 14)
-                        }
-                        .contentShape(Rectangle()).onTapGesture(perform: turn).fadeContent()
-                    }
-                    .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fadesMore()
-                    // A lift just added, or a row just opened, comes to the middle, clear of both fades.
-                    .onChange(of: face.lines.count) { was, now in if now > was, MotionShots.screen != "trainbackmore" { show(now - 1, scroll) } }
-                    .onChange(of: open) { if let i = open { show(i, scroll) } }
-                }
+            if face.edits || planned != nil || !face.note.isEmpty {
+                Rectangle().fill(words.opacity(0.25)).frame(height: 1).still()
                 HStack {
-                    CardButton(title: face.action, spoken: voice(face.action, face.title), ink: lit ? theme.lit.button : c.words, ground: lit ? theme.lit.onButton : c.ground, act: act)
-                    Spacer(minLength: 8)
-                    if !face.backNote.isEmpty { Text(face.backNote.uppercased()).studio(11, 500, tracking: 0.6).opacity(0.72) }
                     if face.edits { word("Add a lift", underline: true) { app.trainSheet = .cardAdd } }
+                    Spacer(minLength: 8)
+                    if let planned { word("Log as planned", underline: true, planned) }
+                    if !face.note.isEmpty { Text(face.note.uppercased()).studio(11, 500, tracking: 0.6).opacity(0.72) }
                 }
-                .frame(height: 34).padding(.top, 10)
+                .frame(minHeight: 44)
             }
-            .padding(.horizontal, 18).padding(.bottom, 18)
         }
-        .foregroundStyle(c.words)
-        .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .onAppear { if MotionShots.screen == "trainwhy" { open = 0 } }
         .onChange(of: face.lines.map(\.name)) { open = nil }
-    }
-
-    private func show(_ i: Int, _ scroll: ScrollViewProxy) {
-        withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { scroll.scrollTo(i, anchor: .center) }
-    }
-
-    private var head: some View {
-        HStack {
-            Text(face.title.uppercased()).studio(11, 500, tracking: 0.6).lineLimit(1).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            word("Back", underline: true, turn).accessibilityLabel("Turn the card back")
-        }
-        .frame(height: 48)
     }
 
     /// Small capitals that do something, 44 pt tall to the finger.
     private func word(_ s: String, underline: Bool = false, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(s.uppercased()).studio(11, 500, tracking: 0.6).underline(underline).fixedSize()
-                .padding(.vertical, 15).padding(.horizontal, 4).contentShape(Rectangle()).padding(.vertical, -15).padding(.horizontal, -4)
+                .frame(minHeight: 44).padding(.horizontal, 4).contentShape(Rectangle()).padding(.horizontal, -4)
         }
         .buttonStyle(.studio)
         .accessibilityLabel(s)
@@ -95,11 +48,11 @@ struct PlanCardBack<Extra: View>: View {
     /// A run's or a stretch session's line.
     private func plain(_ l: TodayCard.Line) -> some View {
         HStack(spacing: 10) {
-            Text(l.name).studio(14, 500).lineLimit(1).truncationMode(.tail)
+            Text(l.name).studio(14, 500).lineLimit(textSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
             Spacer(minLength: 4)
             Text(app.units.dose(l.dose)).studio(14, 500).opacity(0.72).fixedSize()
         }
-        .frame(height: 40).accessibilityElement(children: .combine)
+        .frame(minHeight: 40).allowsHitTesting(false).accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func lift(_ i: Int, _ l: TodayCard.Line) -> some View {
@@ -112,13 +65,13 @@ struct PlanCardBack<Extra: View>: View {
         } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(l.name).studio(14, 500).lineLimit(1).truncationMode(.tail)
+                    Text(l.name).studio(14, 500).lineLimit(textSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
                     Text(said(l)).studio(12, 500).opacity(0.72).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
                 Text(face.edits ? (on ? "CLOSE" : "EDIT") : l.vs?.uppercased() ?? "HOW TO").studio(11, 500, tracking: 0.6).opacity(0.72).fixedSize()
             }
-            .frame(height: 48).contentShape(Rectangle())
+            .padding(.vertical, 5).frame(minHeight: 48).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityLabel(voice(l.name, said(l), l.vs))
@@ -130,19 +83,18 @@ struct PlanCardBack<Extra: View>: View {
                 if let w = l.why {
                     Text("Why: " + w).studio(12, 500).opacity(0.72).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
                 }
-                HStack(spacing: 0) {
+                let row = textSize.isAccessibilitySize ? AnyLayout(ChipFlow(spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
+                row {
                     word("Swap") { app.trainSheet = .cardSwap(i, l.name) }.accessibilityLabel("Swap \(l.name)")
-                    Spacer(minLength: 6)
-                    if l.sets > 0 { sets(i, l); Spacer(minLength: 6) }
+                    if l.sets > 0 { sets(i, l) }
                     word("How to") { app.sheet = .howTo(l.name) }.accessibilityLabel("How to for \(l.name)")
                     if face.lines.count > 1 {
-                        Spacer(minLength: 6)
                         word("Remove") { app.editCard(.remove, lift: i, name: l.name) }.accessibilityLabel("Remove \(l.name)")
                     }
                 }
-                .frame(height: 44)
+                .frame(minHeight: 44)
             }
-            // A miss between the words does not turn the card.
+            // A miss between the words does not close the card.
             .contentShape(Rectangle()).onTapGesture {}
             .transition(.opacity)
         }

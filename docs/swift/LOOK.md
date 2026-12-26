@@ -29,10 +29,12 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Inter at thin weights, a 22 pt side gutter, short labels, no icons on the cards.
 - Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
   (`BandTop.swift`), never a one-off layout.
-- Train's sessions are cards, on Today and on Week (`PlanCard.swift`). The one you are on is lit (black) and
-  has its own acid button. A card shows the workout's name; a tap turns it over
-  (`PlanCardBack.swift`). Today's lifts are changed there, on either page; a done session's back is what you
-  logged and how it compares with last time. The session is never listed again under the card.
+- Train is one page, with no Today or Week and nothing to swipe through. The seven days sit under the logo, each
+  with its session's short name; the day you are on is a black tile and its card is under it (`TrainDays.swift`).
+  A card has its own buttons (`PlanCard.swift`): Start in acid, then Swap, Remove and Change outlined. A tap opens it
+  where it sits (`PlanCardBack.swift`): today's lifts are changed there, a done session shows what you
+  logged and how it compares with last time. Swap asks which day on the days themselves. The week's numbers and
+  History are a page behind the last row (`WeekPage.swift`).
 - The contour lines drift slowly behind the page. They stop at the cards and filled buttons, and never run
   through UPTEMPO or a tab's big figure (`aboveLines`, `LineHoles.swift`).
 

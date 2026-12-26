@@ -213,7 +213,7 @@ struct Spark: Shape {
     }
 }
 
-/// Train › Week's foot: the twelve weeks as bars in a card, then every session, the new bests,
+/// The foot of the week's page (WeekPage): the twelve weeks as bars in a card, then every session, the new bests,
 /// Lifts and Blocks. (It was Progress › History until 2026-12-25.)
 struct TrainHistory: View {
     @Environment(AppModel.self) private var app

@@ -61,9 +61,11 @@ struct BandHero<Actions: View>: View {
     var beside: String? = nil
     /// The figure is words (a session's name), not a number.
     var words = false
-    /// The mark and UPTEMPO in the figure's place (Train's Today).
+    /// The mark and UPTEMPO in the figure's place (Train).
     var logo = false
     var mark: Band.Mark? = nil
+    /// No row of buttons: what follows sits right under the line (Train's days).
+    var bare = false
     /// Today / Week, at the right of the label.
     var week: Binding<Bool>? = nil
     let line: String
@@ -89,8 +91,10 @@ struct BandHero<Actions: View>: View {
             .padding(.vertical, textSize > .large ? 7 : 0).frame(minHeight: 58).heroIntro(2)
             .accessibilityElement(children: .combine)
             // Larger text: the buttons go on to a second row rather than squeeze.
-            Group { if textSize > .large { ChipFlow(spacing: 8) { actions() } } else { HStack(spacing: 8) { actions() } } }
-                .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).heroIntro(3)
+            if !bare {
+                Group { if textSize > .large { ChipFlow(spacing: 8) { actions() } } else { HStack(spacing: 8) { actions() } } }
+                    .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).heroIntro(3)
+            }
         }
         .foregroundStyle(theme.ink)
         .overlay(alignment: .topTrailing) { if let week { DaySeg(theme: theme, week: week).padding(.top, 25.5) } }

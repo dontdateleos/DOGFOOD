@@ -3,10 +3,9 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Train: the old app's Workouts tab, Today view. The session card on the band (what today is,
-   whether it is under way, the one button), the session-type pills, and the planned lifts
-   with the weight the progression aims for. Layout and copy from the current app's Studio
-   look (stSessHero, previewWorkout), measured off its screenshots at 390 pt wide. */
+/* Train: one page. The logo, a line on the week and its seven days on the colour; under them the card
+   of the day you are on (TrainDays.swift), then what bears on today (the coach, bedtime, warm-up,
+   cooldown) and the way to the week's numbers and history (WeekPage). */
 struct TrainView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
@@ -24,7 +23,6 @@ struct TrainView: View {
     /// history). Kept on the app, so coming back to Train shows it at once.
     private var stackCards: [TrainMore.Card] { app.stackCards }
 
-    @Environment(\.dynamicTypeSize) private var textSize
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
     var body: some View {
@@ -50,12 +48,6 @@ struct TrainView: View {
             proxy.scrollTo("train-rows", anchor: UnitPoint(x: 0.5, y: 0.18))
             #endif
         }
-        .task {
-            // -PMScreen history: the week's foot.
-            guard MotionShots.screen == "history" else { return }
-            try? await Task.sleep(for: .milliseconds(1200))
-            proxy.scrollTo("train-history", anchor: .top)
-        }
         }
         .coordinateSpace(name: "trainScroll")
         .trainScrollOffset { sc.y = $0 }
@@ -67,15 +59,17 @@ struct TrainView: View {
         .background(firstRun ? theme.band(.train) : theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: on).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
-        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
+        .overlay(alignment: .bottom) { if !firstRun { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
         // The very first screen, over the questions until Get started (OnboardingView.swift).
         .overlay { if firstRun && !app.firstRunStarted { FirstScreen() } }
+        // A new day opens on itself.
+        .onChange(of: app.day.today) { app.showDay(app.day.today) }
         .onChange(of: firstRun) { if !firstRun { app.firstRunEnded() } }
     }
 
-    /// The page above its foot room: set-up, or the band and Today or Week under it.
+    /// The page above its foot room: set-up, or the band and the day under it.
     @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme) -> some View {
-                // Set-up first: no settings, no Today / Week and no tab bar until it is done (RootView).
+                // Set-up first: no settings, no days and no tab bar until it is done (RootView).
                 if firstRun {
                     TabHeader(theme: on, tab: .train, settings: false, height: 58) {
                         LogoMark().fill(on.ink).frame(width: 24, height: 24).offset(y: -5).accessibilityHidden(true)
@@ -84,53 +78,33 @@ struct TrainView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         TabHeader(theme: on, tab: .train) { dateWords(s.dateLine, on) }
-                        if app.trainWeek { weekHero(app.trainWeekModel, on).rise(1) } else { hero(s, on).rise(1) }
+                        hero(s, on).rise(1)
+                        WeekStrip(week: app.trainWeekModel, on: on).padding(.top, s.welcome == nil || app.shownDay != app.day.today ? 0 : 18).rise(1)
                     }
                     .tabTop(theme, .train, inset: topInset)
-                    if app.trainWeek { weekView(app.trainWeekModel, theme) } else { todayPage(s, theme) }
+                    dayPage(s, theme)
                 }
     }
 
-    /// Today: the plan, the coach's card, tonight's note and the rows.
-    @ViewBuilder private func todayPage(_ s: TrainScreen, _ theme: Theme) -> some View {
-                if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
-                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme) { cardioChips(s, $0) }.padding(.top, BandMetrics.gap - 16).rise(2) }
-                if textSize.isAccessibilitySize, s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.horizontal, gutter).padding(.top, 12) }
-                coachCard(theme)
-                bedtimeNote(theme)
-                largeRows(s, theme)
-                trainRows(theme).rise(4)
-    }
-
-    private static func spokenRow(_ r: TrainScreen.Row) -> String {
-        var parts: [String] = [r.name, r.dose]
-        if let s = r.sub { parts.append(s) }
-        if let w = r.why { parts.append(w) }
-        return parts.joined(separator: ", ")
-    }
-
-    /// At the largest text sizes the plan is a list of rows.
-    @ViewBuilder private func largeRows(_ s: TrainScreen, _ theme: Theme) -> some View {
-                if let h = s.heading, textSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Rule(theme: theme)
-                        Text(h.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, 14)
-                        VStack(spacing: 0) {
-                            ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
-                                if i > 0 { Rule(theme: theme) }
-                                // A lift's row opens How to (li[data-howto]).
-                                Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
-                                    .buttonStyle(.studio)
-                                    .accessibilityLabel(Self.spokenRow(r))
-                                    .accessibilityHint("Opens how to do it")
-                            }
-                        }
-                        .padding(.top, 3.5)
-                    }
-                    .padding(.horizontal, gutter)
-                    .padding(.top, 14)
-                    .rise(3)
-                }
+    /// The day's cards; on today, the coach's card, tonight's note and the rows; then the week's numbers.
+    @ViewBuilder private func dayPage(_ s: TrainScreen, _ theme: Theme) -> some View {
+        DayPlan(week: app.trainWeekModel, theme: theme) { logAsPlanned(app.liftToday) }.padding(.top, 18).rise(2)
+        if app.shownDay == app.day.today {
+            coachCard(theme)
+            bedtimeNote(theme)
+            trainRows(theme).rise(4)
+        }
+        Button { app.pushTrack("week") } label: {
+            HStack(spacing: 22) {
+                Text("Week in review and history").studio(16, 500)
+                Spacer()
+                RowChevron(theme: theme)
+            }
+            .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .overlay(alignment: .bottom) { Rule(theme: theme) }
+        .padding(.horizontal, gutter)
     }
 
     // MARK: the sticky bar, the floating button and the strip
@@ -180,13 +154,13 @@ struct TrainView: View {
                     .onLongPressGesture(minimumDuration: 0.65, perform: {
                         guard armed else { return }
                         Haptics.play(.thud)
-                        logAsPlanned()
+                        logAsPlanned(app.today)
                     }, onPressingChanged: { holding = armed && $0 })
                     .accessibilityLabel(TrainMore.fabWord(t))
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(armed ? "Hold to log as planned" : "")
                     .accessibilityActions {
-                        if armed { Button("Log as planned") { Haptics.play(.thud); logAsPlanned() } }
+                        if armed { Button("Log as planned") { Haptics.play(.thud); logAsPlanned(app.today) } }
                     }
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
@@ -197,10 +171,10 @@ struct TrainView: View {
 
     /// logTodayAsPlanned: the sheet opened silently on today's session and saved as it stands
     /// (Save logs an untouched lift as planned).
-    private func logAsPlanned() {
-        guard TrainMore.holdArmed(app.today) else { return }
-        let slot: String = app.today.slot, was: String? = app.trainType
-        var t = Today(day: app.day, records: app.records, content: app.content, sessionType: app.trainType, slot: slot)
+    private func logAsPlanned(_ on: Today) {
+        guard TrainMore.holdArmed(on) else { return }
+        let was: String? = app.trainType
+        var t = Today(day: app.day, records: app.records, content: app.content, sessionType: on.sessionType, slot: on.slot)
         t.charge = app.chargeNow; t.readiness = app.srNow; t.learned = app.learned
         let s = LogSheet(t)
         let sr = app.readings.sr
@@ -237,19 +211,9 @@ struct TrainView: View {
             }
             if app.today.sessionType != "cardio", let w = rows[1] { stageRow(w, theme) { app.openLog(); app.logStage = .warmup } }
             if app.today.sessionType != "cardio", let c = rows[2] { stageRow(c, theme) { app.openLog(); app.logStage = .cooldown } }
-            Rule(theme: theme)
-            Button { app.trainSheet = .dayOptions(app.day.today) } label: {
-                HStack(spacing: 22) {
-                    Text("Change today\u{2019}s plan").studio(16, 500)
-                    Spacer()
-                    RowChevron(theme: theme)
-                }
-                .foregroundStyle(theme.ink).lineBox(60).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio)
         }
         .padding(.horizontal, gutter)
-        .padding(.top, 36)
+        .padding(.top, 24)
         .id("train-rows")
     }
 
@@ -498,16 +462,16 @@ struct TrainView: View {
         "\(app.recordsVersion)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
     }
 
-    /// The session on the band: its name, how long and how much (or where it stands), and the ways in.
+    /// The logo and a line on the week; back from a long break, that and its two ways in.
     @ViewBuilder private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
-        if let w = s.welcome { welcomeHero(w, theme) } else { sessionHero(s, theme) }
+        if let w = s.welcome, app.shownDay == app.day.today { welcomeHero(w, theme) } else { weekHero(s, theme) }
     }
 
     /// Back after three weeks or more with a lift planned (AppCore WelcomeBack): how long it has been
     /// and what the break rule does about it. Start lighter opens the session at the weights the rule
     /// gives; As planned opens it at the ones from before the break, for this session only.
     private func welcomeHero(_ w: WelcomeBack, _ theme: Theme) -> some View {
-        BandHero(theme: theme, label: w.label, figure: w.figure, words: true, week: weekOn, line: w.line, spoken: w.label + ", " + w.figure) {
+        BandHero(theme: theme, label: w.label, figure: w.figure, words: true, line: w.line, spoken: w.label + ", " + w.figure) {
             if w.started {
                 PillButton(title: "Resume", theme: theme) { app.openLog() }
                     .background(buttonFoot)
@@ -527,25 +491,9 @@ struct TrainView: View {
         app.openLog()
     }
 
-    private func sessionHero(_ s: TrainScreen, _ theme: Theme) -> some View {
-        let planned = TrainMore.holdArmed(app.today), lifts = s.sessionType == "strength"
-        let pad: CGFloat = planned && lifts ? 18 : 22
-        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: !textSize.isAccessibilitySize, week: weekOn, line: heroSays(s), spoken: s.label + ", " + s.title) {
-            PillButton(title: s.button, theme: theme, pad: pad) { app.openLog() }
-            .background(buttonFoot)
-            // A planned lift not yet started logs as planned in one tap (the floating button's hold does the same).
-            if planned {
-                OutlinePill(title: "As planned", theme: theme, pad: pad) {
-                    Haptics.play(.thud)
-                    logAsPlanned()
-                }
-                .accessibilityLabel("Log as planned")
-            }
-            // Lifts written down, not ticked off one by one.
-            if lifts {
-                OutlinePill(title: "Quick log", theme: theme, pad: pad) { app.trainSheet = .quickLog }
-            }
-        }
+    private func weekHero(_ s: TrainScreen, _ theme: Theme) -> some View {
+        let w = app.trainWeekModel, line = heroSays(s, w)
+        return BandHero(theme: theme, label: "Uptempo", figure: "Uptempo", words: true, logo: true, bare: true, line: line, spoken: "Train") { EmptyView() }
     }
 
     /// "Wednesday 17 Jun" as "Wed" and, softer, "17 Jun".
@@ -556,32 +504,11 @@ struct TrainView: View {
         GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) }
     }
 
-    private var weekOn: Binding<Bool> { Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }) }
-
-    /// Under way, how far in ("4 of 13 sets done."); else the session's line.
-    private func heroSays(_ s: TrainScreen) -> String {
-        if s.sessionType == "strength", s.state == .inProgress, let p = app.todayCards.first(where: { $0.kind == "strength" })?.progress { return p }
-        // One kind of three with nothing on it is not a day with nothing planned.
-        if s.state == .empty { return "Nothing planned. Log one and it counts." }
-        return Self.heroLine(s)
-    }
-
-    /// "About 45 min. 6 exercises, 15 sets." before it starts; else the screen's own line.
-    static func heroLine(_ s: TrainScreen) -> String {
-        if let c = s.caption { return c }
-        var parts: [String] = []
-        if let m = s.bigMinutes { parts.append("About \(m) min.") }
-        if let l = s.line { parts.append(l.left + ", " + l.right + ".") }
-        return parts.joined(separator: " ")
-    }
-
-    /// The week on the band: sessions done of the ones planned, and the streak.
-    private func weekHero(_ w: TrainWeek, _ theme: Theme) -> some View {
-        let of = w.sessionsPlanned
-        return BandHero(theme: theme, label: "Sessions \u{00B7} this week", figure: "\(w.workouts)", beside: of > 0 ? "/ \(of)" : nil, week: weekOn, line: w.streak,
-                        spoken: "\(w.workouts) of \(of) sessions this week") {
-            PillButton(title: "Week in review", theme: theme) { app.reviewOpen = true }
-        }
+    /// While a day is swapped, the question; under way, how far in ("4 of 13 sets done."); else the week.
+    private func heroSays(_ s: TrainScreen, _ w: TrainWeek) -> String {
+        if !app.trainSwap.isEmpty, let at = app.day.weekDates.firstIndex(of: app.shownDay) { return "Swap \(TrainMore.dayFull[at]) with which day?" }
+        if let p = app.todayCards.first(where: { $0.kind == "strength" })?.progress { return p }
+        return w.say(today: app.day.today, off: app.isDayOff(app.day.today))
     }
 
     // MARK: Bedtime
@@ -626,84 +553,6 @@ struct TrainView: View {
         }
     }
 
-    // MARK: Week
-
-    private func weekView(_ w: TrainWeek, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !w.cards.isEmpty { WeekCards(week: w, theme: theme).padding(.top, BandMetrics.gap - 16) }
-            WeekList(week: w, theme: theme).padding(.top, w.cards.isEmpty ? BandMetrics.gap - 4 : 30)
-            VStack(spacing: 0) {
-                Rule(theme: theme)
-                Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
-                    .foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                Rule(theme: theme)
-                Rule(theme: theme).padding(.top, 36)
-                Button { app.tab = .build; app.buildPage = .block } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Weekly focus").studio(28, 400, tracking: -1.1)
-                            Spacer()
-                            RowChevron(theme: theme)
-                        }
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(w.focusTitle).studio(14, 500)
-                                HStack(spacing: 4) {
-                                    ForEach(0..<max(w.sessionsPlanned, 1), id: \.self) { q in
-                                        Capsule().fill(theme.ink.opacity(q < w.workouts ? 1 : 0.2)).frame(height: 4)
-                                    }
-                                }
-                            }
-                            Text("\(w.workouts)/\(w.sessionsPlanned)").studio(14, 500)
-                        }
-                    }
-                    .foregroundStyle(theme.ink).padding(.vertical, 14).contentShape(Rectangle())
-                }
-                .buttonStyle(.studio)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Weekly focus, \(w.focusTitle), \(w.workouts) of \(w.sessionsPlanned) done")
-                .accessibilityAddTraits(.isButton)
-            }
-            .padding(.horizontal, gutter).padding(.top, 40)
-            weekFigures(w, theme).padding(.top, 30)
-            // What was Progress \u{203A} History: the twelve weeks, and the way to every session, best, lift and block.
-            TrainHistory(h: app.trackHistoryModel(peek: peek)).padding(.top, 44).id("train-history")
-        }
-    }
-
-    /// The week's sets, the line under them, the streak and the last 14 days as bars.
-    private func weekFigures(_ w: TrainWeek, _ theme: Theme) -> some View {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("TRAINING \u{00B7} THIS WEEK").studio(11, 500, tracking: 1.32)
-                if w.isEmpty {
-                    Text(EmptyText.trainWeek.title).studio(40, 300, tracking: -1.2).padding(.top, 10)
-                    Text(EmptyText.trainWeek.line).studio(14, 500).opacity(0.88).padding(.top, 12)
-                } else {
-                    HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        Text("\(w.sets)").studio(80, 400, tracking: -5).fixedSize()
-                        Text("sets").studio(22, 400, tracking: -0.22)
-                    }
-                    .frame(height: 78).padding(.leading, -4).padding(.top, 7)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(w.sets) sets this week")
-                    Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
-                    Text("SETS \u{00B7} LAST 14 DAYS").studio(11, 500, tracking: 1.32).opacity(0.7).padding(.top, 29)
-                    let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
-                    HStack(alignment: .bottom, spacing: 3.2) {
-                        ForEach(w.bars.indices, id: \.self) { i in
-                            Rectangle().fill(theme.bar(.train, now: i == w.bars.count - 1))
-                                .frame(height: max(3, CGFloat(w.bars[i]) / CGFloat(hi) * H))
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(height: H, alignment: .bottom).padding(.top, 11)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Sets, last 14 days: " + w.bars.map(String.init).joined(separator: ", ") + ". Today is the last.")
-                }
-            }
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, gutter).padding(.top, 25)
-    }
-
     /// A day of the week as VoiceOver says it: "Tue, today, Full body planned, score 82".
     static func spokenDay(_ d: TrainWeek.Day, _ on: [TrainWeek.Session], off: Bool) -> String {
         var parts = [d.name.capitalized]
@@ -714,71 +563,6 @@ struct TrainView: View {
         return parts.joined(separator: ", ")
     }
 
-    private func typePills(_ s: TrainScreen, _ theme: Theme) -> some View {
-        ChipFlow(spacing: 8) {
-            ForEach([("strength", "Strength"), ("run", "Cardio"), ("mobility", "Mobility")], id: \.0) { type, label in
-                let on = type == (s.sessionType == "cardio" ? "run" : s.sessionType)
-                // todaySessionType: the pills switch what today shows and logs.
-                Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type } label: {
-                    Text(label).studio(15, 500).lineLimit(1)
-                    .foregroundStyle(on ? theme.paper : theme.ink)
-                    .padding(.horizontal, 14)
-                    .frame(height: 40)
-                    .background(Capsule().fill(on ? theme.ink : .clear))
-                    .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
-                    .tapArea(2)
-                }
-                .buttonStyle(.studio)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, gutter)
-    }
-
-    /// Under Cardio: the run first (what the plan trains), then the machines, each opening its
-    /// form filled in as last time.
-    private func cardioChips(_ s: TrainScreen, _ theme: Theme) -> some View {
-        let done = s.sessionType == "cardio" ? Cardio.logged(app.records, on: app.day.today).last?.sn.string("machine") : nil
-        // Wrapped, so every machine shows and nothing sideways fights the swipe between kinds.
-        return ChipFlow(spacing: 8) {
-            cardioChip("Run", s.sessionType == "run", theme) {
-                // Already on the run: the chip opens its form, as a machine's does.
-                if s.sessionType == "run" { app.openLog() } else { app.trainType = "run" }
-            }
-            ForEach(CardioKind.all, id: \.key) { k in
-                cardioChip(k.label, done == k.key, theme) {
-                    app.openCardio(k.key)
-                }
-            }
-        }
-    }
-    private func cardioChip(_ label: String, _ on: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) { ChipLabel(label: label, on: on, theme: theme) }
-            .buttonStyle(.studio)
-            .accessibilityLabel(label)
-            .accessibilityAddTraits(on ? [.isSelected] : [])
-    }
-
-    private func row(_ r: TrainScreen.Row, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top, spacing: 12) {
-                Text(r.name).studio(20, 500).lineSpacing(0.8).foregroundStyle(theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(app.units.dose(r.dose)).studio(16, 500).foregroundStyle(theme.ink)
-                    if let sub = r.sub { Text(app.units.dose(sub)).studio(12, 500).foregroundStyle(theme.ink.opacity(0.65)).padding(.top, 0.6) }
-                }
-                .padding(.top, 3)
-                .fixedSize()
-            }
-            // Where today's weight came from (AppCore WhyLine).
-            if let w = r.why {
-                Text("Why: " + w).studio(13, 500).foregroundStyle(theme.ink.opacity(0.65)).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.top, 14)
-        .padding(.bottom, 14)
-    }
 }
 
 /// One line of ticks under a big number: a tall tick starts each part, ink up to what is done.

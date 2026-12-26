@@ -349,6 +349,8 @@ struct DayOptionsSheet: View {
     @Environment(AppModel.self) private var app
     let date: String
     let close: () -> Void
+    /// Opened from Add a session: at its choices.
+    var adding = false
     @State private var open: String? = nil
     /// "Add a session": the slot waiting for a type, picked in place as the web's "What did you do?".
     @State private var addSlot: String? = nil
@@ -420,6 +422,10 @@ struct DayOptionsSheet: View {
             }
             .frame(maxHeight: 520)
         }
+        .onAppear {
+            guard adding, let s = o.rows.first(where: { $0.key == "edit" })?.subs.first(where: { $0.act == .add }) else { return }
+            open = "edit"; addSlot = s.slot ?? "am"
+        }
     }
 
     private func moveStrip(_ o: TrainMore.DayOptions, _ theme: Theme) -> some View {
@@ -445,7 +451,7 @@ struct DayOptionsSheet: View {
                     .disabled(c.disabled)
                 }
             }
-            Text("Quicker: hold a day on the week and drag it onto another.").studio(12, 400).foregroundStyle(theme.dim)
+            Text("Quicker: hold a day at the top of Train and drag it onto another.").studio(12, 400).foregroundStyle(theme.dim)
         }
         .padding(.bottom, 12)
     }
@@ -525,10 +531,7 @@ struct DayOptionsSheet: View {
         apply(out)
     }
     private func apply(_ out: ProgramMore.Outcome) {
-        if out.isError { if !out.message.isEmpty { app.showToast(out.message) }; return }
-        app.write(out.writes)
-        let undo = out.undo
-        app.showToast(out.message, undo: { app.write(LogSheet.restoreWeek(undo, records: app.records)) })
+        app.applyDay(out)
     }
 }
 
@@ -537,7 +540,7 @@ enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
 }
 
-enum TrainSheet: Equatable { case dayOptions(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog
+enum TrainSheet: Equatable { case dayOptions(String), dayAdd(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog
     /// Today's lifts, from the back of Train's card: another in place of one, or one more.
     case cardSwap(Int, String), cardAdd
 }
@@ -548,6 +551,7 @@ struct TrainSheetHost: View {
     var body: some View {
         switch sheet {
         case .dayOptions(let d): DayOptionsSheet(date: d) { app.trainSheet = nil }
+        case .dayAdd(let d): DayOptionsSheet(date: d, close: { app.trainSheet = nil }, adding: true)
         case .injuryCheck: InjuryCheckSheet(items: TrainMore.injuryItems(app.records)) { app.trainSheet = nil }
         case .injuryLog: InjuryLogSheet { app.trainSheet = nil }
         case .injuryPlan(let o): InjuryPlanSheet(offer: o) { app.trainSheet = nil }
