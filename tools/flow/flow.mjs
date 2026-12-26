@@ -210,7 +210,7 @@ function build(o, lib, shape, areas, focusKey, past, style, arc, seed) {
   const opens = blocksFor('open'), GENERAL = { spine: 0.3, hips: 0.3, shoulders: 0.1 };
   const warm = b => { let g = 0; for (const a in b.areaSecs) g += b.areaSecs[a] * ((areas[a] || 0) / sum * 3 + (GENERAL[a] || 0)); return g / b.time; };
   for (let guard = 0; guard < 4 && left > 30; guard++) {
-    const can = opens.filter(b => !picked.open.some(x => x.id === b.id) && b.time <= left + 25 && free(b)), bestWarm = Math.max(0, ...can.map(warm));
+    const can = opens.filter(b => !picked.open.some(x => x.id === b.id || x.items.some(i => b.items.some(j => j.m === i.m))) && b.time <= left + 25 && free(b)), bestWarm = Math.max(0, ...can.map(warm));
     // A warm-up has to be about today's areas: nothing under half as apt as the best on offer.
     const scored = can.filter(b => warm(b) >= bestWarm * 0.5 && warm(b) > 0.12).map(b => [b, warm(b) * methodFit(b, 'open') * novelty(b) * (b.part ? 0.6 : 1) * (0.85 + r() * 0.3)]);
     if (!scored.length) break;
