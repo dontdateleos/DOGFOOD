@@ -67,7 +67,7 @@ struct WeekStrip: View {
         let list = week.sessions(on: d.date), off = app.isDayOff(d.date)
         let me = d.date == app.shownDay, swapping = !app.trainSwap.isEmpty, can = app.trainSwap.contains(d.date)
         let lit = app.theme.lit
-        let done = !list.isEmpty && list.allSatisfy { $0.state == .done }, missed = list.contains { $0.state == .missed }
+        let did = list.filter { $0.state == .done }.count, done = !list.isEmpty && did == list.count, missed = list.contains { $0.state == .missed }
         let names: [String] = list.isEmpty ? [off ? "Off" : "Rest"] : list.prefix(2).map(\.short)
         return Button { tap(d.date) } label: {
             VStack(spacing: 0) {
@@ -81,7 +81,7 @@ struct WeekStrip: View {
                 .frame(height: rows > 1 ? 34 : 16).padding(.top, 5)
                 ZStack {
                     if done { TickMark().stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 11, height: 11) }
-                    else if missed { Text("Missed").studio(10, 500).lineLimit(1).minimumScaleFactor(0.7) }
+                    else if missed { Text(did > 0 ? "\(did) of \(list.count)" : "Missed").studio(10, 500).lineLimit(1).minimumScaleFactor(0.7) }
                     else if d.today { Circle().fill(me ? lit.button : Tab.train.pop).frame(width: 6, height: 6) }
                 }
                 .frame(height: 16).padding(.top, 4)
