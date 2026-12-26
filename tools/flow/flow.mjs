@@ -137,7 +137,8 @@ function build(o, lib, shape, areas, focusKey, past, style, arc, seed) {
   const r = rng(seed), total = o.minutes * 60, gear = new Set(o.gear || []), avoid = new Set([...(o.avoid || []), ...(shape.ban || [])]);
   const st = STATIONS[arc], S = STYLE[style], rung = a => RUNG[(o.rung || {})[a] || 'access'];
   const maxLevel = Math.max(...Object.keys(areas).map(a => rung(a).max));
-  const baseOk = b => arc === 'stand' ? LEVEL[b] === 3 && b !== 'hang' || b === 'squat' : true;
+  // A standing session never leaves its feet; a floor session never gets up.
+  const baseOk = b => arc === 'stand' ? LEVEL[b] === 3 && b !== 'hang' || b === 'squat' : arc === 'floor' ? HEIGHT[b] !== 1 : true;
   const ok = m => (!m.needs || gear.has(m.needs)) && ![...m.flags].some(f => avoid.has(f)) && m.level <= maxLevel && m.bases.some(baseOk)
     && (!shape.quiet || m.flags.has('q') || NEUTRAL(m)) && !(shape.noPassive && m.method === 'P' && m.dose.min > 20) && !(o.shape === 'wake' && m.method === 'P' && m.dose.min > 25);
   // How fresh a move is: one from the last session of this kind is worth a third, then it climbs back.
