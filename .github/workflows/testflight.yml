@@ -20,10 +20,19 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: "swift (the app, version 2.0), or status (only reads what App Store Connect says about the latest builds; uploads nothing)"
+        description: "swift (the app, version 2.0), status (only reads what App Store Connect says about the latest builds; uploads nothing), or public (gives a build already uploaded to the outside testers)"
         type: choice
-        options: [swift, status]
+        options: [swift, status, public]
         default: swift
+      testers:
+        description: "who gets the new build: everyone (your team and the Public group), or only me (your team)"
+        type: choice
+        options: [everyone, only me]
+        default: everyone
+      build:
+        description: "with public: the build number, or empty for the newest"
+        type: string
+        default: ""
 concurrency: testflight
 # Read-only token: no job here writes to the repo.
 permissions:
@@ -214,6 +223,30 @@ jobs:
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+  public:
+    # Outside testers (the TestFlight group "Public", joined by the public link): every upload goes
+    # to them too, unless the owner says "only me" for it. tools/asc-public.mjs waits for Apple to
+    # process the build, adds it to the group and sends it to beta review where Apple asks for one.
+    needs: swift
+    if: ${{ !cancelled() && (inputs.app == 'public' || (inputs.app == 'swift' && inputs.testers == 'everyone' && needs.swift.result == 'success')) }}
+    environment: testflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Give the build to the outside testers
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP: ${{ inputs.app }}
+          PICKED: ${{ inputs.build }}
+          RUN: ${{ github.run_number }}
+        run: |
+          if [ "$APP" = "swift" ]; then BUILD=$((1000 + RUN)); else BUILD="$PICKED"; fi
+          BUILD="$BUILD" node tools/asc-public.mjs
   status:
     # Reads only: the latest builds of the app, their processing and TestFlight states, and why a
     # build can't be tested (export compliance, beta review, expiry). Nothing is changed or sent.
