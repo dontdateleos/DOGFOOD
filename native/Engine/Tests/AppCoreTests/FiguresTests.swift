@@ -12,7 +12,7 @@ final class FiguresTests: XCTestCase {
 
     func testEveryFigureDrawsAsTheWebDoes() {
         let t = Self.tables
-        XCTAssertEqual(t.ids.count, 409)
+        XCTAssertEqual(t.ids.count, 440)
         XCTAssertEqual(t.ks, [0, 0.5, 1])
         var bad: [String] = [], n = 0
         for id in t.ids {
@@ -37,7 +37,7 @@ final class FiguresTests: XCTestCase {
         for (name, want) in t.names where t.idFor(name) != want { bad.append(name) }
         XCTAssertEqual(bad, [])
         XCTAssertEqual(t.idFor("<b>Back Squat</b>"), "back_squat")
-        XCTAssertNil(t.idFor("Neck extension isometric"))
+        XCTAssertEqual(t.idFor("Neck extension isometric"), "d_neck_iso_b")   // had none until 2026-12-26
         XCTAssertNil(t.idFor(""))
     }
 

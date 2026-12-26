@@ -8257,6 +8257,1025 @@
    "z": [
     "chest"
    ]
+  },
+  "cut": {
+   "a": {
+    "gy": 0,
+    "tl": 30,
+    "lRf": 60,
+    "lRk": 80,
+    "lLf": -30,
+    "lLk": 20,
+    "aRf": -30,
+    "aRe": 90,
+    "aLf": 50,
+    "aLe": 90,
+    "r3": 1
+   },
+   "m": {
+    "gy": 70,
+    "tl": 34,
+    "lRf": 50,
+    "lRk": 75,
+    "lLf": 20,
+    "lLk": 60,
+    "aRf": 20,
+    "aRe": 90,
+    "aLf": 20,
+    "aLe": 90,
+    "r3": 1
+   },
+   "b": {
+    "gy": 180,
+    "tl": 30,
+    "lRf": -30,
+    "lRk": 20,
+    "lLf": 60,
+    "lLk": 80,
+    "aRf": 50,
+    "aRe": 90,
+    "aLf": -30,
+    "aLe": 90,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "hips",
+    "quads_knees"
+   ]
+  },
+  "jog": {
+   "a": {
+    "tl": 12,
+    "lRf": 40,
+    "lRk": 60,
+    "pR": 10,
+    "lLf": -24,
+    "lLk": 20,
+    "pL": 30,
+    "aRf": -20,
+    "aRe": 90,
+    "aLf": 40,
+    "aLe": 90,
+    "r3": 1
+   },
+   "b": {
+    "tl": 12,
+    "lLf": 40,
+    "lLk": 60,
+    "pL": 10,
+    "lRf": -24,
+    "lRk": 20,
+    "pR": 30,
+    "aLf": -20,
+    "aLe": 90,
+    "aRf": 40,
+    "aRe": 90,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "hips",
+    "calves"
+   ]
+  },
+  "skip_arm": {
+   "a": {
+    "lRf": 80,
+    "lRk": 90,
+    "lLf": -6,
+    "lLk": 4,
+    "air": 8,
+    "aRf": 160,
+    "aLf": 160,
+    "aRe": 0,
+    "aLe": 0,
+    "r3": 1
+   },
+   "m": {
+    "lRf": 10,
+    "lRk": 10,
+    "lLf": 10,
+    "lLk": 10,
+    "air": 0,
+    "aRf": 270,
+    "aLf": 270,
+    "aRe": 0,
+    "aLe": 0,
+    "r3": 1
+   },
+   "b": {
+    "lRf": -6,
+    "lRk": 4,
+    "lLf": 80,
+    "lLk": 90,
+    "air": 8,
+    "aRf": 380,
+    "aLf": 380,
+    "aRe": 0,
+    "aLe": 0,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "hips",
+    "shoulders"
+   ]
+  },
+  "knee_car": {
+   "a": {
+    "v": 20,
+    "lRf": 85,
+    "lRk": 100,
+    "lRa": 0,
+    "aRa": 20,
+    "aLa": 20,
+    "r3": 1
+   },
+   "m": {
+    "v": 20,
+    "lRf": 40,
+    "lRk": 100,
+    "lRa": 60,
+    "aRa": 20,
+    "aLa": 20,
+    "r3": 1
+   },
+   "b": {
+    "v": 20,
+    "lRf": -15,
+    "lRk": 110,
+    "lRa": 10,
+    "aRa": 20,
+    "aLa": 20,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "hips"
+   ]
+  },
+  "hydrant": {
+   "a": {
+    "v": -110,
+    "gp": 90,
+    "lRf": 90,
+    "lRk": 90,
+    "lRa": 0,
+    "lLf": 90,
+    "lLk": 90,
+    "aRf": 90,
+    "aLf": 90,
+    "r3": 1
+   },
+   "b": {
+    "v": -110,
+    "gp": 90,
+    "lRf": 90,
+    "lRk": 90,
+    "lRa": 55,
+    "lLf": 90,
+    "lLk": 90,
+    "aRf": 90,
+    "aLf": 90,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "glutes"
+   ]
+  },
+  "prone_ir": {
+   "a": {
+    "v": -90,
+    "gp": 90,
+    "lRk": 90,
+    "lLk": 90,
+    "lRr": 0,
+    "lLr": 0,
+    "aRf": 150,
+    "aRa": 40,
+    "aRe": 100,
+    "aLf": 150,
+    "aLa": 40,
+    "aLe": 100,
+    "r3": 1
+   },
+   "b": {
+    "v": -90,
+    "gp": 90,
+    "lRk": 90,
+    "lLk": 90,
+    "lRr": -40,
+    "lLr": -40,
+    "aRf": 150,
+    "aRa": 40,
+    "aRe": 100,
+    "aLf": 150,
+    "aLa": 40,
+    "aLe": 100,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "hips"
+   ]
+  },
+  "sl_add": {
+   "a": {
+    "v": 90,
+    "gr": -90,
+    "lRa": 34,
+    "lLa": 0,
+    "aLf": 175,
+    "aLe": 120,
+    "aRf": 20,
+    "aRe": 40,
+    "r3": 1
+   },
+   "b": {
+    "v": 90,
+    "gr": -90,
+    "lRa": 34,
+    "lLa": -24,
+    "aLf": 175,
+    "aLe": 120,
+    "aRf": 20,
+    "aRe": 40,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "adductors"
+   ]
+  },
+  "seat_rot": {
+   "a": {
+    "v": 50,
+    "Y": 62,
+    "gnd": 0,
+    "lRf": 90,
+    "lRk": 90,
+    "lLf": 90,
+    "lLk": 90,
+    "tw": -40,
+    "aRf": 60,
+    "aRe": 120,
+    "aLf": 60,
+    "aLe": 120,
+    "r3": 1
+   },
+   "b": {
+    "v": 50,
+    "Y": 62,
+    "gnd": 0,
+    "lRf": 90,
+    "lRk": 90,
+    "lLf": 90,
+    "lLk": 90,
+    "tw": 40,
+    "aRf": 60,
+    "aRe": 120,
+    "aLf": 60,
+    "aLe": 120,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "thoracic"
+   ]
+  },
+  "open_book": {
+   "a": {
+    "v": 90,
+    "gr": -90,
+    "lRf": 50,
+    "lRk": 80,
+    "lLf": 50,
+    "lLk": 80,
+    "aLf": 90,
+    "aRf": 90,
+    "aRa": 0,
+    "tw": 0,
+    "r3": 1
+   },
+   "b": {
+    "v": 90,
+    "gr": -90,
+    "lRf": 50,
+    "lRk": 80,
+    "lLf": 50,
+    "lLk": 80,
+    "aLf": 90,
+    "aRf": 90,
+    "aRa": 150,
+    "tw": 50,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "thoracic"
+   ]
+  },
+  "seg_roll": {
+   "a": {
+    "gp": -90,
+    "tw": 0,
+    "tw2": 0,
+    "py": 0,
+    "lRf": 0,
+    "lRk": 0,
+    "lRa": 0,
+    "aRf": 170,
+    "aRa": 0,
+    "aLf": 170,
+    "r3": 1
+   },
+   "b": {
+    "gp": -90,
+    "tw": -40,
+    "tw2": -30,
+    "py": 50,
+    "lRf": 60,
+    "lRk": 70,
+    "lRa": -30,
+    "aRf": 120,
+    "aRa": -40,
+    "aLf": 170,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "core"
+   ]
+  },
+  "ankle_seat": {
+   "a": {
+    "Y": 8,
+    "tl": -12,
+    "lRf": 92,
+    "lLf": 92,
+    "pR": 40,
+    "pL": 10,
+    "aRf": -30,
+    "aLf": -30,
+    "aRe": 10,
+    "aLe": 10,
+    "r3": 1
+   },
+   "b": {
+    "Y": 8,
+    "tl": -12,
+    "lRf": 92,
+    "lLf": 92,
+    "pR": -30,
+    "pL": 10,
+    "aRf": -30,
+    "aLf": -30,
+    "aRe": 10,
+    "aLe": 10,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "ankles"
+   ]
+  },
+  "ankle_kneel": {
+   "a": {
+    "X": 112,
+    "Y": 206,
+    "u": 2,
+    "ha": 6,
+    "fx": 190,
+    "fy": 258,
+    "kx": 180,
+    "ky": 212,
+    "rx": 50,
+    "ry": 262,
+    "k2x": 96,
+    "k2y": 270,
+    "tx": 170,
+    "ty": 200,
+    "fl": 1
+   },
+   "b": {
+    "X": 128,
+    "Y": 212,
+    "u": 12,
+    "ha": 14,
+    "fx": 190,
+    "fy": 258,
+    "kx": 214,
+    "ky": 214,
+    "rx": 50,
+    "ry": 262,
+    "k2x": 96,
+    "k2y": 270,
+    "tx": 204,
+    "ty": 206,
+    "fl": 1
+   },
+   "eq": null,
+   "z": [
+    "ankles",
+    "calves"
+   ]
+  },
+  "foot_seat": {
+   "a": {
+    "X": 130,
+    "Y": 210,
+    "u": 0,
+    "ha": 5,
+    "sa": 90,
+    "kx": 192,
+    "ky": 212,
+    "tx": 150,
+    "ty": 198,
+    "tvx": 22,
+    "tvy": 4,
+    "fl": 1
+   },
+   "b": {
+    "X": 130,
+    "Y": 210,
+    "u": 0,
+    "ha": 5,
+    "sa": 90,
+    "kx": 192,
+    "ky": 212,
+    "tx": 150,
+    "ty": 198,
+    "tvx": 20,
+    "tvy": -9,
+    "fl": 1
+   },
+   "eq": null,
+   "box": {
+    "bx": 70,
+    "by": 222,
+    "bw": 120
+   },
+   "z": [
+    "ankles"
+   ]
+  },
+  "ankle_circ": {
+   "a": {
+    "X": 130,
+    "Y": 210,
+    "u": 0,
+    "ha": 5,
+    "sa": 50,
+    "kx": 192,
+    "ky": 212,
+    "tx": 150,
+    "ty": 198,
+    "tvx": 14,
+    "tvy": 16,
+    "fl": 1
+   },
+   "m": {
+    "X": 130,
+    "Y": 210,
+    "u": 0,
+    "ha": 5,
+    "sa": 50,
+    "kx": 192,
+    "ky": 212,
+    "tx": 150,
+    "ty": 198,
+    "tvx": 22,
+    "tvy": 2,
+    "fl": 1
+   },
+   "b": {
+    "X": 130,
+    "Y": 210,
+    "u": 0,
+    "ha": 5,
+    "sa": 50,
+    "kx": 192,
+    "ky": 212,
+    "tx": 150,
+    "ty": 198,
+    "tvx": 12,
+    "tvy": -18,
+    "fl": 1
+   },
+   "eq": null,
+   "box": {
+    "bx": 70,
+    "by": 222,
+    "bw": 120
+   },
+   "z": [
+    "ankles"
+   ]
+  },
+  "foot_roll": {
+   "a": {
+    "lRf": 14,
+    "lRk": 6,
+    "pR": 10,
+    "lLf": -2,
+    "lLk": 0,
+    "aRf": 4,
+    "aLf": 4,
+    "r3": 1
+   },
+   "b": {
+    "lRf": 28,
+    "lRk": 8,
+    "pR": -10,
+    "lLf": -2,
+    "lLk": 0,
+    "aRf": 4,
+    "aLf": 4,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "ankles"
+   ]
+  },
+  "neck_iso_b": {
+   "a": {
+    "s": 0,
+    "t": 0,
+    "u": 0,
+    "hx": 0,
+    "hy": 0,
+    "ay": 0,
+    "tx": 106,
+    "ty": 40
+   },
+   "b": {
+    "s": 0,
+    "t": 0,
+    "u": 0,
+    "hx": 0,
+    "hy": 0,
+    "ay": 0,
+    "tx": 107,
+    "ty": 40
+   },
+   "eq": null,
+   "ep": "up",
+   "z": [
+    "neck"
+   ]
+  },
+  "neck_iso_l": {
+   "a": {
+    "aa": 150,
+    "eb": -140,
+    "aaL": 8,
+    "fr": 1
+   },
+   "b": {
+    "aa": 152,
+    "eb": -140,
+    "aaL": 8,
+    "fr": 1
+   },
+   "eq": null,
+   "z": [
+    "neck"
+   ]
+  },
+  "chin_tuck": {
+   "a": {
+    "hn": 14,
+    "aRf": 4,
+    "aLf": 4,
+    "r3": 1
+   },
+   "b": {
+    "hn": -4,
+    "aRf": 4,
+    "aLf": 4,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "neck"
+   ]
+  },
+  "bicep_wall": {
+   "a": {
+    "tw": 0,
+    "aRf": -50,
+    "aRe": 0,
+    "aLf": 6,
+    "aLe": 6,
+    "r3": 1
+   },
+   "b": {
+    "tw": -24,
+    "aRf": -78,
+    "aRe": 0,
+    "aLf": 6,
+    "aLe": 6,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "biceps"
+   ]
+  },
+  "prayer": {
+   "a": {
+    "v": 20,
+    "aRf": 40,
+    "aRe": 130,
+    "aLf": 40,
+    "aLe": 130,
+    "r3": 1
+   },
+   "b": {
+    "v": 20,
+    "aRf": 20,
+    "aRe": 110,
+    "aLf": 20,
+    "aLe": 110,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "forearms"
+   ]
+  },
+  "rev_prayer": {
+   "a": {
+    "v": 20,
+    "aRf": -30,
+    "aRe": 100,
+    "aLf": -30,
+    "aLe": 100,
+    "r3": 1
+   },
+   "b": {
+    "v": 20,
+    "aRf": -40,
+    "aRe": 130,
+    "aLf": -40,
+    "aLe": 130,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "forearms"
+   ]
+  },
+  "wrist_pull": {
+   "a": {
+    "aRf": 80,
+    "aRe": 0,
+    "aLf": 60,
+    "aLe": 60,
+    "r3": 1
+   },
+   "b": {
+    "aRf": 86,
+    "aRe": 0,
+    "aLf": 66,
+    "aLe": 50,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "forearms"
+   ]
+  },
+  "wrist_roll": {
+   "a": {
+    "aRf": 86,
+    "aRe": 4,
+    "aLf": 86,
+    "aLe": 4,
+    "r3": 1
+   },
+   "b": {
+    "aRf": 92,
+    "aRe": 14,
+    "aLf": 92,
+    "aLe": 14,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "forearms"
+   ]
+  },
+  "iso_curl": {
+   "a": {
+    "aRf": 4,
+    "aRe": 84,
+    "aLf": 4,
+    "aLe": 84,
+    "r3": 1
+   },
+   "b": {
+    "aRf": 4,
+    "aRe": 98,
+    "aLf": 4,
+    "aLe": 98,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "biceps"
+   ]
+  },
+  "iso_legext": {
+   "a": {
+    "X": 110,
+    "Y": 206,
+    "u": -6,
+    "ha": 4,
+    "sa": 44,
+    "kx": 170,
+    "ky": 208,
+    "tx": 128,
+    "ty": 190,
+    "fl": 1
+   },
+   "b": {
+    "X": 110,
+    "Y": 206,
+    "u": -6,
+    "ha": 4,
+    "sa": 34,
+    "kx": 170,
+    "ky": 208,
+    "tx": 128,
+    "ty": 190,
+    "fl": 1
+   },
+   "eq": null,
+   "pads": [
+    [
+     84,
+     216,
+     130,
+     216,
+     1
+    ],
+    [
+     88,
+     138,
+     94,
+     210,
+     0
+    ]
+   ],
+   "z": [
+    "quads_knees"
+   ]
+  },
+  "roll_arm": {
+   "a": {
+    "X": 100,
+    "Y": 240,
+    "u": 78,
+    "ha": 70,
+    "fx": -14,
+    "fy": 256,
+    "kx": 44,
+    "ky": 250,
+    "toe": 1,
+    "tx": 222,
+    "ty": 250,
+    "Rx": 196,
+    "Ry": 262,
+    "fl": 1
+   },
+   "b": {
+    "X": 90,
+    "Y": 240,
+    "u": 78,
+    "ha": 70,
+    "fx": -24,
+    "fy": 256,
+    "kx": 34,
+    "ky": 250,
+    "toe": 1,
+    "tx": 212,
+    "ty": 250,
+    "Rx": 192,
+    "Ry": 262,
+    "fl": 1
+   },
+   "eq": "roller",
+   "z": [
+    "triceps"
+   ]
+  },
+  "incl_y": {
+   "a": {
+    "X": 100,
+    "Y": 150,
+    "u": 45,
+    "ha": 40,
+    "fx": 86,
+    "fy": 258,
+    "kx": 106,
+    "ky": 206,
+    "tx": 156,
+    "ty": 162,
+    "fl": 1
+   },
+   "b": {
+    "X": 100,
+    "Y": 150,
+    "u": 45,
+    "ha": 40,
+    "fx": 86,
+    "fy": 258,
+    "kx": 106,
+    "ky": 206,
+    "tx": 206,
+    "ty": 74,
+    "fl": 1
+   },
+   "eq": null,
+   "ep": "back",
+   "pads": [
+    [
+     124,
+     146,
+     165,
+     105,
+     1
+    ]
+   ],
+   "z": [
+    "thoracic",
+    "shoulders"
+   ]
+  },
+  "bench_tsp": {
+   "a": {
+    "ta": -92,
+    "u": 66,
+    "ha": 60,
+    "fx": 56,
+    "fy": 262,
+    "kx": 115,
+    "ky": 270,
+    "tx": 196,
+    "ty": 196,
+    "fl": 1
+   },
+   "b": {
+    "ta": -100,
+    "u": 84,
+    "ha": 84,
+    "fx": 56,
+    "fy": 262,
+    "kx": 115,
+    "ky": 270,
+    "tx": 196,
+    "ty": 196,
+    "fl": 1
+   },
+   "eq": null,
+   "ep": "up",
+   "box": {
+    "bx": 176,
+    "by": 206,
+    "bw": 60
+   },
+   "z": [
+    "thoracic"
+   ]
+  },
+  "bear_tap": {
+   "a": {
+    "X": 132,
+    "Y": 214,
+    "u": 74,
+    "ha": 66,
+    "fx": 44,
+    "fy": 256,
+    "kx": 104,
+    "ky": 240,
+    "toe": 1,
+    "tx": 206,
+    "ty": 268,
+    "fl": 1
+   },
+   "b": {
+    "X": 132,
+    "Y": 214,
+    "u": 74,
+    "ha": 66,
+    "fx": 44,
+    "fy": 256,
+    "kx": 104,
+    "ky": 240,
+    "toe": 1,
+    "tx": 186,
+    "ty": 206,
+    "fl": 1
+   },
+   "eq": null,
+   "ep": "back",
+   "z": [
+    "core",
+    "shoulders"
+   ]
+  },
+  "copen_s": {
+   "a": {
+    "rot": 100,
+    "lt": -26,
+    "hy": 136,
+    "dy": -46,
+    "aa": 100,
+    "aaL": 150,
+    "eb": 0,
+    "ebR": 90,
+    "fR": 0.3,
+    "lsL": 2,
+    "laR": 20,
+    "kb": 30,
+    "fr": 1
+   },
+   "b": {
+    "rot": 90,
+    "lt": 0,
+    "hy": 136,
+    "dy": -46,
+    "aa": 90,
+    "aaL": 150,
+    "eb": 0,
+    "ebR": 90,
+    "fR": 0.3,
+    "lsL": 2,
+    "laR": 2,
+    "kb": 30,
+    "fr": 1
+   },
+   "eq": null,
+   "pads": [
+    [
+     70,
+     216,
+     150,
+     216,
+     1
+    ]
+   ],
+   "z": [
+    "adductors",
+    "core"
+   ]
+  },
+  "db_pullover": {
+   "a": {
+    "X": 120,
+    "Y": 219,
+    "u": -90,
+    "ha": -90,
+    "fx": 190,
+    "fy": 258,
+    "kx": 174,
+    "ky": 205,
+    "tx": 54,
+    "ty": 160,
+    "fl": 1
+   },
+   "b": {
+    "X": 120,
+    "Y": 219,
+    "u": -90,
+    "ha": -90,
+    "fx": 190,
+    "fy": 258,
+    "kx": 174,
+    "ky": 205,
+    "tx": -8,
+    "ty": 206,
+    "fl": 1
+   },
+   "eq": "db",
+   "ep": "up",
+   "pads": [
+    [
+     26,
+     236,
+     134,
+     236,
+     1
+    ]
+   ],
+   "z": [
+    "thoracic",
+    "chest"
+   ]
   }
  },
  "map": {
@@ -8923,7 +9942,7 @@
  "nameFix": [
   [
    "neck extension isometric",
-   null
+   "d_neck_iso_b"
   ],
   [
    "downward dog heel walk",
@@ -9018,8 +10037,12 @@
    "d_tke"
   ],
   [
-   "^(?!.*cat-cow).*(seated thoracic rotation|open-book|open book)",
-   null
+   "^(?!.*cat-cow).*(open-book|open book|side-lying windmill)",
+   "d_open_book"
+  ],
+  [
+   "^(?!.*cat-cow).*(seated thoracic rotation|^seated rotations)",
+   "d_seat_rot"
   ],
   [
    "thoracic rotation",
@@ -9090,7 +10113,7 @@
    "d_roll_quad"
   ],
   [
-   "^(?!.*(hamstring|calves|calf|upper back|thoracic|chest opener)).*foam roll",
+   "^(?!.*(hamstring|calves|calf|upper back|thoracic|chest opener|adductors)).*foam roll",
    null
   ],
   [
@@ -9118,7 +10141,7 @@
    "d_nordic"
   ],
   [
-   "fist curl|toe curl",
+   "fist curl|^(?!.*towel).*toe curl",
    null
   ],
   [
@@ -9135,7 +10158,7 @@
   ],
   [
    "step[- ]behind rotational",
-   null
+   "med_ball_rotational_throw"
   ],
   [
    "rotational (medicine|med)[- ]ball throw|(medicine|med)[- ]ball rotational throw|^rotational throw",
@@ -9199,7 +10222,7 @@
   ],
   [
    "copenhagen.*short lever",
-   null
+   "d_copen_s"
   ],
   [
    "side plank with the top leg|copenhagen",
@@ -9396,6 +10419,182 @@
   [
    "cable serratus punch",
    "d_punch"
+  ],
+  [
+   "change[- ]of[- ]direction|^cod drill|^cuts$|cutting drill|deceleration drill|shuttle|^5-?0-?5( drill)?$|^5[- ]10[- ]5$|45 degree cut|pro[- ]agility",
+   "d_cut"
+  ],
+  [
+   "fifa 11\\+ running series|easy cardio \\+ dynamic stretch|light general activation",
+   "d_jog"
+  ],
+  [
+   "skipping with arm circles",
+   "d_skip_arm"
+  ],
+  [
+   "easy row or bike",
+   "d_rower"
+  ],
+  [
+   "knee cars",
+   "d_knee_car"
+  ],
+  [
+   "fire hydrant",
+   "d_hydrant"
+  ],
+  [
+   "prone active hip internal rotation",
+   "d_prone_ir"
+  ],
+  [
+   "side-lying adduction",
+   "d_sl_add"
+  ],
+  [
+   "segmental roll",
+   "d_seg_roll"
+  ],
+  [
+   "banded hip distraction",
+   "d_child"
+  ],
+  [
+   "band pull-throughs?",
+   "d_hinge_bw"
+  ],
+  [
+   "frog stretch or straddle",
+   "d_pancake_lift"
+  ],
+  [
+   "adductor pnf",
+   "d_butterfly"
+  ],
+  [
+   "loaded dorsiflexion raise",
+   "tibialis_raise"
+  ],
+  [
+   "kneeling ankle dorsiflexion stretch|band-resisted dorsiflexion pnf",
+   "d_ankle_kneel"
+  ],
+  [
+   "^(?!.*drives).*(band(ed)? ankle|ankle (eversion|inversion)|light band (eversion|inversion)|seated band dorsiflexion)",
+   "d_ankle_seat"
+  ],
+  [
+   "short-foot|toe spread|towel toe curl|toe yoga",
+   "d_foot_seat"
+  ],
+  [
+   "ankle circles and alphabet|^ankle mobility circles",
+   "d_ankle_circ"
+  ],
+  [
+   "roll the underside of the foot",
+   "d_foot_roll"
+  ],
+  [
+   "gentle lateral neck isometric",
+   "d_neck_iso_l"
+  ],
+  [
+   "chin tuck",
+   "d_chin_tuck"
+  ],
+  [
+   "extended-arm wall bicep stretch|supinated wall stretch|band-assisted bicep pnf",
+   "d_bicep_wall"
+  ],
+  [
+   "band-assisted tricep pnf",
+   "d_tri_str"
+  ],
+  [
+   "band-assisted quad pnf",
+   "d_quad_stand"
+  ],
+  [
+   "band-assisted calf pnf",
+   "d_wall_calf"
+  ],
+  [
+   "band-assisted pec pnf",
+   "d_pec_door"
+  ],
+  [
+   "band-assisted shoulder pnf|overhead band reach",
+   "d_side_str"
+  ],
+  [
+   "band chest openers?",
+   "ref_band_pull_apart"
+  ],
+  [
+   "reverse prayer stretch",
+   "d_rev_prayer"
+  ],
+  [
+   "prayer stretch",
+   "d_prayer"
+  ],
+  [
+   "fingertip push-back",
+   "d_wrist_pull"
+  ],
+  [
+   "^wrist circles",
+   "d_prayer"
+  ],
+  [
+   "wrist roller",
+   "d_wrist_roll"
+  ],
+  [
+   "isometric (towel )?curl|^towel curl$",
+   "d_iso_curl"
+  ],
+  [
+   "isometric leg extension|patellar tendon isometric",
+   "d_iso_legext"
+  ],
+  [
+   "roll the (back|front) of the upper arm|forearm massage",
+   "d_roll_arm"
+  ],
+  [
+   "foam roll adductors",
+   "d_roll_quad"
+  ],
+  [
+   "full-body roll",
+   "d_roll_leg"
+  ],
+  [
+   "incline ytw",
+   "d_incl_y"
+  ],
+  [
+   "bench t-spine extension",
+   "d_bench_tsp"
+  ],
+  [
+   "bear crawl shoulder taps",
+   "d_bear_tap"
+  ],
+  [
+   "loaded pullover",
+   "d_db_pullover"
+  ],
+  [
+   "brief static hold circuit",
+   "d_ham_stand"
+  ],
+  [
+   "slow eccentric circuit",
+   "d_lunge_bw"
   ]
  ],
  "lib": {
@@ -12129,21 +13328,52 @@
   "d_tri_str",
   "d_quad_stand",
   "d_ham_stand",
-  "d_punch"
+  "d_punch",
+  "d_cut",
+  "d_jog",
+  "d_skip_arm",
+  "d_knee_car",
+  "d_hydrant",
+  "d_prone_ir",
+  "d_sl_add",
+  "d_seat_rot",
+  "d_open_book",
+  "d_seg_roll",
+  "d_ankle_seat",
+  "d_ankle_kneel",
+  "d_foot_seat",
+  "d_ankle_circ",
+  "d_foot_roll",
+  "d_neck_iso_b",
+  "d_neck_iso_l",
+  "d_chin_tuck",
+  "d_bicep_wall",
+  "d_prayer",
+  "d_rev_prayer",
+  "d_wrist_pull",
+  "d_wrist_roll",
+  "d_iso_curl",
+  "d_iso_legext",
+  "d_roll_arm",
+  "d_incl_y",
+  "d_bench_tsp",
+  "d_bear_tap",
+  "d_copen_s",
+  "d_db_pullover"
  ],
  "names": {
-  "505": null,
+  "505": "d_cut",
   "10m sprint": "sprint_acceleration",
   "20m sprint": "sprint_acceleration",
   "30m sprint": "sprint_acceleration",
   "4 way neck isometric": "neck_isometric_4way",
   "4-Way Neck Isometric": "neck_isometric_4way",
   "4-way neck": "neck_isometric_4way",
-  "45 degree cut": null,
-  "5 10 5 shuttle": null,
-  "5-0-5": null,
-  "5-10-5": null,
-  "505 drill": null,
+  "45 degree cut": "d_cut",
+  "5 10 5 shuttle": "d_cut",
+  "5-0-5": "d_cut",
+  "5-10-5": "d_cut",
+  "505 drill": "d_cut",
   "90 90 external rotation": "ninety_ninety_external_rotation",
   "90/90 External Rotation": "ninety_ninety_external_rotation",
   "90/90 er": "ninety_ninety_external_rotation",
@@ -12156,18 +13386,18 @@
   "A-Skip": "a_skip",
   "ATG Split Squat": "atg_split_squat",
   "Ab Wheel Rollout": "ab_wheel_rollout",
-  "Adductor PNF: press knees down against hands 6s → relax → deepen, 3-4 cycles": null,
+  "Adductor PNF: press knees down against hands 6s → relax → deepen, 3-4 cycles": "d_butterfly",
   "Ankle circles + calf raises, 10-12 reps": "calf_raise",
-  "Ankle circles and alphabet tracing, both directions": null,
+  "Ankle circles and alphabet tracing, both directions": "d_ankle_circ",
   "Arm circles + light band curls, 10-12 reps": "ref_band_curl",
   "Assisted Sissy Squat": "sissy_squat_assisted",
   "Back Extension": "back_extension",
   "Back Lever": "back_lever",
   "Back Squat": "back_squat",
   "Band External Rotation": "band_external_rotation",
-  "Band ankle eversion": null,
-  "Band ankle inversion": null,
-  "Band chest openers, 10-12 reps": null,
+  "Band ankle eversion": "d_ankle_seat",
+  "Band ankle inversion": "d_ankle_seat",
+  "Band chest openers, 10-12 reps": "ref_band_pull_apart",
   "Band curl": "ref_band_curl",
   "Band internal rotation": "ref_band_internal_rotation",
   "Band pull-apart": "ref_band_pull_apart",
@@ -12175,14 +13405,14 @@
   "Band pushdown": "ref_band_pushdown",
   "Band pushdowns + arm circles, 10-12 reps": "ref_band_pushdown",
   "Band-assisted PNF hamstring stretch: contract into band 6s → relax → pull deeper, 3-4 cycles each side": "d_ham_sup",
-  "Band-assisted bicep PNF: contract into band 6s → relax → deepen, 3-4 cycles each side": null,
-  "Band-assisted calf PNF against a step or band, 3-4 cycles each side": null,
+  "Band-assisted bicep PNF: contract into band 6s → relax → deepen, 3-4 cycles each side": "d_bicep_wall",
+  "Band-assisted calf PNF against a step or band, 3-4 cycles each side": "d_wall_calf",
   "Band-assisted hip flexor/hamstring PNF (addresses lower back indirectly), 3-4 cycles": "d_halfkneel",
-  "Band-assisted pec PNF: contract 6s → relax → deepen, 3-4 cycles": null,
-  "Band-assisted quad PNF: contract 6s → relax → deepen, 3-4 cycles each side": null,
-  "Band-assisted shoulder PNF: contract into band 6s → relax → deepen range, 3-4 cycles each side": null,
-  "Band-assisted tricep PNF: contract 6s → relax → deepen, 3-4 cycles each side": null,
-  "Band-resisted dorsiflexion PNF: push into band 6s → relax → deepen, 3-4 cycles": null,
+  "Band-assisted pec PNF: contract 6s → relax → deepen, 3-4 cycles": "d_pec_door",
+  "Band-assisted quad PNF: contract 6s → relax → deepen, 3-4 cycles each side": "d_quad_stand",
+  "Band-assisted shoulder PNF: contract into band 6s → relax → deepen range, 3-4 cycles each side": "d_side_str",
+  "Band-assisted tricep PNF: contract 6s → relax → deepen, 3-4 cycles each side": "d_tri_str",
+  "Band-resisted dorsiflexion PNF: push into band 6s → relax → deepen, 3-4 cycles": "d_ankle_kneel",
   "Banded hip flexor PNF: band-resisted hold 6s → relax → deepen stretch ×3-4/side": "d_halfkneel",
   "Banded hip flexor PNF: band-resisted hold 6s → relax → deepen stretch, 3-4 cycles each side": "d_halfkneel",
   "Barbell Row": "barbell_row",
@@ -12198,7 +13428,7 @@
   "Bounding": "bounding",
   "Box Jump": "box_jump",
   "Box Squat": "box_squat",
-  "Brief static hold circuit through major muscle groups, 30s each": null,
+  "Brief static hold circuit through major muscle groups, 30s each": "d_ham_stand",
   "Broad Jump": "broad_jump",
   "Bulgarian Split Squat": "bulgarian_split_squat",
   "Cable Crunch": "cable_crunch",
@@ -12210,7 +13440,7 @@
   "Cable Pullover": "cable_pullover",
   "Cable Woodchop": "cable_woodchop",
   "Cable adduction": "ref_cable_adduction",
-  "Cable ankle eversion": null,
+  "Cable ankle eversion": "d_ankle_seat",
   "Cable external rotation": "ref_cable_external_rotation",
   "Cable hip external rotation": "ref_cable_hip_external_rotation",
   "Cable hip flexion": "ref_cable_hip_flexion",
@@ -12220,10 +13450,10 @@
   "Calf Raise": "calf_raise",
   "Cat-cow and open book rotations, 8-10 each side": "d_cat_cow",
   "Cat-cow, bird dog, 8-10 reps each": "d_cat_cow",
-  "Change-of-Direction Sprint": null,
+  "Change-of-Direction Sprint": "d_cut",
   "Chest-Supported Row": "chest_supported_row",
   "Child's pose hold, 45-60s": "d_child",
-  "Chin tuck": null,
+  "Chin tuck": "d_chin_tuck",
   "Chin-Up": "chin_up",
   "Clamshell": "ref_clamshell",
   "Clean Pull": "clean_pull",
@@ -12231,8 +13461,8 @@
   "Concentration Curl": "concentration_curl",
   "Copenhagen Plank": "ref_copenhagen_adduction",
   "Copenhagen adduction": "ref_copenhagen_adduction",
-  "Copenhagen plank, short lever 15s each side": null,
-  "Copenhagen plank, slow lower — 3 sets x 6-8 each side, short lever to start": null,
+  "Copenhagen plank, short lever 15s each side": "d_copen_s",
+  "Copenhagen plank, slow lower — 3 sets x 6-8 each side, short lever to start": "d_copen_s",
   "Cossack Squat": "cossack_squat",
   "Cossack squat, 8-10 each side": "cossack_squat",
   "Couch stretch 45-60s/side": "d_couch",
@@ -12260,20 +13490,20 @@
   "Dumbbell Snatch": "dumbbell_snatch",
   "Dumbbell shrug": "ref_dumbbell_shrug",
   "Dumbbell side bend": "ref_dumbbell_side_bend",
-  "Easy cardio + dynamic stretch circuit": null,
+  "Easy cardio + dynamic stretch circuit": "d_jog",
   "Eccentric Wrist Extension": "reverse_wrist_curl",
   "Elevated push-up": "d_pushup",
   "Explosive Inverted Row": "explosive_inverted_row",
   "Explosive Pull-up": "explosive_pull_up",
-  "Extended-arm wall bicep stretch, 30-45s each side": null,
-  "FIFA 11+ running series — forward, hip out, hip in, circling partner": null,
+  "Extended-arm wall bicep stretch, 30-45s each side": "d_bicep_wall",
+  "FIFA 11+ running series — forward, hip out, hip in, circling partner": "d_jog",
   "FIFA 11+ walking lunge, 10 each side": "d_lunge_bw",
   "Face Pull": "face_pull",
   "Farmer's Carry": "farmers_carry",
   "Fast resisted march": "ref_fast_resisted_march",
   "Fingertip Hang": "fingertip_hang",
   "Flying Sprint": "flying_sprint",
-  "Foam roll adductors, 60-90s each side, slow passes from groin to knee": null,
+  "Foam roll adductors, 60-90s each side, slow passes from groin to knee": "d_roll_quad",
   "Foam roll calves, 60-90s each leg": "d_roll_leg",
   "Foam roll glutes/hip flexors, 60-90s each side, pause on tender spots": "d_roll_glute",
   "Foam roll hamstrings, 60-90s each leg": "d_roll_leg",
@@ -12281,13 +13511,13 @@
   "Foam roll thoracic spine + chest opener over roller, 60-90s": "d_roll_back",
   "Foam roll thoracic spine extensions, 10-12 slow passes": "d_roll_back",
   "Foam roll upper back/lats, 60-90s": "d_roll_back",
-  "Forearm massage/roll, 45-60s each side": null,
-  "Frog stretch or straddle hold, 45-60s": null,
+  "Forearm massage/roll, 45-60s each side": "d_roll_arm",
+  "Frog stretch or straddle hold, 45-60s": "d_pancake_lift",
   "Front Lever": "front_lever",
   "Front Squat": "front_squat",
-  "Full-body roll: calves, quads, hamstrings, upper back, 30-45s each": null,
-  "Gentle lateral neck isometric": null,
-  "Gentle neck extension isometric": null,
+  "Full-body roll: calves, quads, hamstrings, upper back, 30-45s each": "d_roll_leg",
+  "Gentle lateral neck isometric": "d_neck_iso_l",
+  "Gentle neck extension isometric": "d_neck_iso_b",
   "Gentle neck flexion isometric": "ref_gentle_neck_flexion_isometric",
   "Gentle neck isometric": "ref_gentle_neck_isometric",
   "Glute Bridge": "d_bridge",
@@ -12316,13 +13546,13 @@
   "Incline Dumbbell Press": "incline_dumbbell_press",
   "Incline Plyometric Push-up": "incline_plyo_push_up",
   "Inverted Row": "inverted_row",
-  "Isometric Towel Curl": null,
+  "Isometric Towel Curl": "d_iso_curl",
   "JM Press": "jm_press",
   "Jump Squat": "jump_squat",
   "Kettlebell High Pull": "kettlebell_high_pull",
   "Kettlebell Snatch": "kettlebell_snatch",
   "Kettlebell Swing": "kettlebell_swing",
-  "Kneeling ankle dorsiflexion stretch, 45s each side": null,
+  "Kneeling ankle dorsiflexion stretch, 45s each side": "d_ankle_kneel",
   "L-sit": "l_sit",
   "Landmine Rotation": "landmine_rotation",
   "Lat Pulldown": "lat_pulldown",
@@ -12336,12 +13566,12 @@
   "Leg Extension": "leg_extension",
   "Leg Press": "leg_press",
   "Leg swings front-to-back, 10-12 each side": "d_leg_swing",
-  "Light band eversion": null,
-  "Light band inversion": null,
+  "Light band eversion": "d_ankle_seat",
+  "Light band inversion": "d_ankle_seat",
   "Loaded Ankle Rocker": "d_kneewall",
   "Loaded ankle rocker, slow — 3 sets x 10 each side": "d_kneewall",
-  "Loaded dorsiflexion raise": null,
-  "Loaded pullover, slow lower — 3 sets x 8-10": null,
+  "Loaded dorsiflexion raise": "tibialis_raise",
+  "Loaded pullover, slow lower — 3 sets x 8-10": "d_db_pullover",
   "Lying Neck Extension": "neck_harness_extension",
   "Lying Neck Flexion": "neck_flexion",
   "Machine Chest Press": "machine_chest_press",
@@ -12372,11 +13602,11 @@
   "Pogos": "d_pogo",
   "Power Clean": "power_clean",
   "Power Snatch": "power_snatch",
-  "Prayer stretch and reverse prayer, 30-45s each": null,
+  "Prayer stretch and reverse prayer, 30-45s each": "d_prayer",
   "Preacher Curl": "preacher_curl",
-  "Pro-Agility Shuttle (5-10-5)": null,
+  "Pro-Agility Shuttle (5-10-5)": "d_cut",
   "Prone Y-T-W Raise": "d_prone_y",
-  "Prone active hip internal rotation": null,
+  "Prone active hip internal rotation": "d_prone_ir",
   "Pull-up": "pull_up",
   "Push Jerk": "push_jerk",
   "Push Press": "push_press",
@@ -12384,10 +13614,10 @@
   "Push-up Plus": "d_scap_push",
   "Rear-delt row": "ref_rear_delt_row",
   "Resisted Sprint": "resisted_sprint",
-  "Resisted ankle inversion": null,
+  "Resisted ankle inversion": "d_ankle_seat",
   "Resisted pronation": "ref_resisted_pronation",
   "Resisted push-up plus": "d_scap_push",
-  "Resisted short-foot exercise": null,
+  "Resisted short-foot exercise": "d_foot_seat",
   "Resisted supination": "ref_resisted_supination",
   "Reverse Curl": "reverse_curl",
   "Reverse Fly": "reverse_fly",
@@ -12395,9 +13625,9 @@
   "Reverse Nordic, slow lower — 3 sets x 6-8": "d_rnordic",
   "Reverse Wrist Curl": "reverse_wrist_curl",
   "Reverse crunch": "ref_reverse_crunch",
-  "Roll the back of the upper arm, 45-60s each side": null,
-  "Roll the front of the upper arm gently, 30-45s each side (light pressure — this area bruises easily)": null,
-  "Roll the underside of the foot with a ball, 60s each side": null,
+  "Roll the back of the upper arm, 45-60s each side": "d_roll_arm",
+  "Roll the front of the upper arm gently, 30-45s each side (light pressure — this area bruises easily)": "d_roll_arm",
+  "Roll the underside of the foot with a ball, 60s each side": "d_foot_roll",
   "Romanian Deadlift": "rdl",
   "Safety Bar Squat": "safety_bar_squat",
   "Scaption raise": "ref_scaption_raise",
@@ -12406,16 +13636,16 @@
   "Seated Calf Raise": "seated_calf_raise",
   "Seated Calf Raise (machine)": "seated_calf_raise",
   "Seated Leg Curl": "seated_leg_curl",
-  "Seated band dorsiflexion": null,
+  "Seated band dorsiflexion": "d_ankle_seat",
   "Seated band hip internal rotation": "ref_seated_band_hip_internal_rotation",
   "Seated knee lift": "ref_seated_knee_lift",
   "Seated resisted hip external rotation": "ref_seated_resisted_hip_external_rotation",
-  "Segmental rolls ×3/side": null,
+  "Segmental rolls ×3/side": "d_seg_roll",
   "Self-resisted curl": "ref_self_resisted_curl",
-  "Short-foot exercise": null,
+  "Short-foot exercise": "d_foot_seat",
   "Short-lever side plank": "ref_short_lever_side_plank",
   "Side Plank": "side_plank",
-  "Side-lying adduction": null,
+  "Side-lying adduction": "d_sl_add",
   "Side-lying clamshell": "ref_side_lying_clamshell",
   "Side-lying external rotation": "ref_side_lying_external_rotation",
   "Single-Leg Balance with Perturbation": "single_leg_balance",
@@ -12432,7 +13662,7 @@
   "Skull Crusher": "skull_crusher",
   "Sled Push": "sled_push",
   "Sliding Leg Curl": "sliding_leg_curl",
-  "Slow eccentric circuit — pick one loaded stretch per restricted area, 3s lowers": null,
+  "Slow eccentric circuit — pick one loaded stretch per restricted area, 3s lowers": "d_lunge_bw",
   "Slow-lower incline curl at full stretch — 3 sets x 8": "bicep_curl",
   "Slow-lower scapular pull-up — 3 sets x 6-8": "dead_hang",
   "Slow-tempo wrist curl and reverse curl — 3 sets x 8-10": "wrist_curl",
@@ -12448,7 +13678,7 @@
   "Standing or seated hamstring stretch, 45-60s each side": "d_ham_stand",
   "Standing quad stretch, 45-60s each side": "d_quad_stand",
   "Standing resisted hip flexion": "ref_standing_resisted_hip_flexion",
-  "Step-Behind Rotational Throw": null,
+  "Step-Behind Rotational Throw": "med_ball_rotational_throw",
   "Step-Up": "step_up",
   "Suitcase Carry": "suitcase_carry",
   "Sumo Goblet Squat": "sumo_goblet_squat",
@@ -12457,8 +13687,8 @@
   "Supported 90/90 hip transitions": "ref_supported_90_90_hip_transitions",
   "Thread the needle hold, 30-45s each side": "d_thread",
   "Tibialis Raise": "tibialis_raise",
-  "Toe spread and independent toe lifts": null,
-  "Towel toe curl": null,
+  "Toe spread and independent toe lifts": "d_foot_seat",
+  "Towel toe curl": "d_foot_seat",
   "Trap Bar Deadlift": "trap_bar_deadlift",
   "Trap Bar Jump": "trap_bar_jump",
   "Tricep Kickback": "dumbbell_kickback",
@@ -12478,7 +13708,7 @@
   "Weighted crunch": "ref_weighted_crunch",
   "Weighted pull-up": "ref_weighted_pull_up",
   "Wrist Curl": "wrist_curl",
-  "Wrist Roller": null,
+  "Wrist Roller": "d_wrist_roll",
   "Wrist circles and tabletop rocks, 10 each direction": "d_wrist_rock",
   "Wrist extensor PNF: press into the floor 6s → relax → deepen the rock, 3-4 cycles": "d_wrist_rock",
   "a skip": "a_skip",
@@ -12492,7 +13722,7 @@
   "adductor rock-back, 10 each side": "d_child",
   "ankle bounces": "d_pogo",
   "ankle hop": "d_pogo",
-  "ankle mobility circles": null,
+  "ankle mobility circles": "d_ankle_circ",
   "ankle rocker": "d_kneewall",
   "anti-rotation press": "pallof_press",
   "arm circles": "d_oh_reach",
@@ -12507,9 +13737,9 @@
   "ballistic bench press": "bench_press",
   "band adduction": "band_adduction",
   "band ankle dorsiflexion drives": "d_kneewall",
-  "band ankle eversion": null,
-  "band ankle inversion": null,
-  "band chest opener": null,
+  "band ankle eversion": "d_ankle_seat",
+  "band ankle inversion": "d_ankle_seat",
+  "band chest opener": "ref_band_pull_apart",
   "band circuit — pull-aparts, monster walks, good mornings": "good_morning",
   "band curl": "ref_band_curl",
   "band dislocates": "d_dislocate",
@@ -12524,19 +13754,19 @@
   "band pull-apart": "ref_band_pull_apart",
   "band pull-aparts": "ref_band_pull_apart",
   "band pull-aparts, overhead variation x12": "ref_band_pull_apart",
-  "band pull-throughs, light": null,
+  "band pull-throughs, light": "d_hinge_bw",
   "band pushdown": "ref_band_pushdown",
   "band pushdowns, light": "ref_band_pushdown",
   "band resisted sprint": "resisted_sprint",
   "band woodchop": "cable_woodchop",
-  "banded ankle eversion/inversion x12 each": null,
-  "banded ankle plantarflexion x15": null,
+  "banded ankle eversion/inversion x12 each": "d_ankle_seat",
+  "banded ankle plantarflexion x15": "d_ankle_seat",
   "banded calf raise, light x15": "calf_raise",
   "banded dead bugs, 8 each side": "d_deadbug",
   "banded external rotation, 12 each side": "d_er_side",
   "banded good mornings, light x12": "good_morning",
   "banded hamstring floss, 10 each side": "d_ham_sup",
-  "banded hip distraction": null,
+  "banded hip distraction": "d_child",
   "banded lateral walks": "ref_lateral_band_walk",
   "banded push-up plus x10": "d_scap_push",
   "banded squat to stand, 8 reps": "d_sq_bw",
@@ -12550,11 +13780,11 @@
   "barbell hip thrust": "hip_thrust",
   "barbell row": "barbell_row",
   "barbell squat": "back_squat",
-  "bear crawl shoulder taps, 10 each side": null,
+  "bear crawl shoulder taps, 10 each side": "d_bear_tap",
   "bench dip": "bench_dip",
   "bench plyo push up": "incline_plyo_push_up",
   "bench press": "bench_press",
-  "bench t-spine extension": null,
+  "bench t-spine extension": "d_bench_tsp",
   "bench throw": "bench_press",
   "bent over row": "barbell_row",
   "bent-knee calf raise": "d_calf_bent",
@@ -12573,7 +13803,7 @@
   "bulgarian split squat": "bulgarian_split_squat",
   "cable abduction": "hip_abduction",
   "cable adduction": "ref_cable_adduction",
-  "cable ankle eversion": null,
+  "cable ankle eversion": "d_ankle_seat",
   "cable chop": "cable_woodchop",
   "cable crunch": "cable_crunch",
   "cable curl": "cable_curl",
@@ -12596,14 +13826,14 @@
   "calf raise": "calf_raise",
   "calf raises, bodyweight x15": "calf_raise",
   "cat-cow": "d_cat_cow",
-  "change of direction": null,
-  "change of direction sprint": null,
+  "change of direction": "d_cut",
+  "change of direction sprint": "d_cut",
   "chest fly": "cable_fly",
   "chest pass": "med_ball_chest_pass",
   "chest press": "machine_chest_press",
   "chest supported row": "chest_supported_row",
   "chest-supported row": "chest_supported_row",
-  "chin tuck": null,
+  "chin tuck": "d_chin_tuck",
   "chin up": "chin_up",
   "chinup": "chin_up",
   "clamshell": "ref_clamshell",
@@ -12614,7 +13844,7 @@
   "close grip push up": "d_pushup",
   "close-grip bench press": "close_grip_bench_press",
   "cmj": "countermovement_jump",
-  "cod drill": null,
+  "cod drill": "d_cut",
   "concentration curl": "concentration_curl",
   "concentric jump": "squat_jump",
   "conventional deadlift": "deadlift",
@@ -12626,8 +13856,8 @@
   "countermovement jump": "countermovement_jump",
   "cuff rotation": "band_external_rotation",
   "curl": "bicep_curl",
-  "cuts": null,
-  "cutting drill": null,
+  "cuts": "d_cut",
+  "cutting drill": "d_cut",
   "db bench": "dumbbell_bench_press",
   "db row": "dumbbell_row",
   "db shoulder press": "dumbbell_shoulder_press",
@@ -12637,7 +13867,7 @@
   "dead hang": "dead_hang",
   "dead stop row": "pendlay_row",
   "deadlift": "deadlift",
-  "deceleration drill": null,
+  "deceleration drill": "d_cut",
   "decline board squat": "single_leg_decline_squat",
   "decline sit-up": "weighted_decline_situp",
   "decline squat": "single_leg_decline_squat",
@@ -12659,7 +13889,7 @@
   "dumbbell side bend": "ref_dumbbell_side_bend",
   "dumbbell snatch": "dumbbell_snatch",
   "dumbbell supination": "forearm_pronation_supination",
-  "easy row or bike, 3-5min": null,
+  "easy row or bike, 3-5min": "d_rower",
   "eccentric decline squat": "single_leg_decline_squat",
   "eccentric external rotation": "ninety_ninety_external_rotation",
   "eccentric heel drop, 10 each side": "d_calf",
@@ -12679,8 +13909,8 @@
   "fingerboard": "hangboard_max_hang",
   "fingerboard max hang": "hangboard_max_hang",
   "fingertip hang": "fingertip_hang",
-  "fingertip push-back, 8-10": null,
-  "fire hydrants, 10 each side": null,
+  "fingertip push-back, 8-10": "d_wrist_pull",
+  "fire hydrants, 10 each side": "d_hydrant",
   "flat bench": "bench_press",
   "flexbar twist": "eccentric_wrist_extension",
   "float sprint": "flying_sprint",
@@ -12702,8 +13932,8 @@
   "frog rocks 20-30s": "d_child",
   "front lever": "front_lever",
   "front squat": "front_squat",
-  "gentle lateral neck isometric": null,
-  "gentle neck extension isometric": null,
+  "gentle lateral neck isometric": "d_neck_iso_l",
+  "gentle neck extension isometric": "d_neck_iso_b",
   "gentle neck flexion isometric": "ref_gentle_neck_flexion_isometric",
   "gentle neck isometric": "ref_gentle_neck_isometric",
   "glute bridge": "d_bridge",
@@ -12761,10 +13991,10 @@
   "incline plyometric push up": "incline_plyo_push_up",
   "incline press": "incline_press",
   "incline sprint": "hill_sprint",
-  "incline ytw": null,
+  "incline ytw": "d_incl_y",
   "inverted row": "inverted_row",
-  "isometric curl": null,
-  "isometric leg extension": null,
+  "isometric curl": "d_iso_curl",
+  "isometric leg extension": "d_iso_legext",
   "isometric spanish squat": "d_spanish",
   "isometric squat hold": "d_sq_bw",
   "isometric wrist extension": "reverse_wrist_curl",
@@ -12777,7 +14007,7 @@
   "kettlebell snatch": "kettlebell_snatch",
   "kettlebell swing": "kettlebell_swing",
   "kickback": "dumbbell_kickback",
-  "knee CARs, 5 each side": null,
+  "knee CARs, 5 each side": "d_knee_car",
   "knee-to-wall ankle rock, 10 each side": "d_kneewall",
   "kneeling cable crunch": "cable_crunch",
   "kneeling wrist rock, 8-10 each side": "d_wrist_rock",
@@ -12804,12 +14034,12 @@
   "leg swings (front-to-back)": "d_leg_swing",
   "light RDL pattern, bodyweight": "d_hinge_bw",
   "light band curls, high reps": "ref_band_curl",
-  "light band eversion": null,
-  "light band inversion": null,
+  "light band eversion": "d_ankle_seat",
+  "light band inversion": "d_ankle_seat",
   "light bodyweight dips, partial range": "dip",
-  "light general activation — easy cardio + dynamic stretch circuit": null,
+  "light general activation — easy cardio + dynamic stretch circuit": "d_jog",
   "loaded carry": "farmers_carry",
-  "loaded dorsiflexion raise": null,
+  "loaded dorsiflexion raise": "tibialis_raise",
   "loaded jump squat": "jump_squat",
   "low bar squat": "back_squat",
   "low to high chop": "d_chop_up",
@@ -12854,8 +14084,8 @@
   "one leg box jump": "single_leg_box_jump",
   "one leg calf raise": "single_leg_calf_raise",
   "one leg squat": "pistol_squat",
-  "open book": null,
-  "overhead band reach, 20s each side": null,
+  "open book": "d_open_book",
+  "overhead band reach, 20s each side": "d_side_str",
   "overhead cable extension": "overhead_tricep_extension",
   "overhead db extension": "overhead_dumbbell_extension",
   "overhead dumbbell extension": "overhead_dumbbell_extension",
@@ -12867,7 +14097,7 @@
   "overhead tricep extension": "overhead_tricep_extension",
   "overhead wall throw": "med_ball_overhead_throw",
   "pallof press": "pallof_press",
-  "patellar tendon isometric": null,
+  "patellar tendon isometric": "d_iso_legext",
   "pendlay row": "pendlay_row",
   "pike push up": "d_pike_push",
   "pinch grip": "plate_pinch",
@@ -12883,16 +14113,16 @@
   "pogos": "d_pogo",
   "power clean": "power_clean",
   "power snatch": "power_snatch",
-  "prayer stretch, 20-30s": null,
+  "prayer stretch, 20-30s": "d_prayer",
   "preacher curl": "preacher_curl",
-  "pro agility": null,
-  "pro agility shuttle": null,
-  "pro-agility shuttle": null,
+  "pro agility": "d_cut",
+  "pro agility shuttle": "d_cut",
+  "pro-agility shuttle": "d_cut",
   "pronated wrist curl": "reverse_wrist_curl",
   "pronation and supination": "forearm_pronation_supination",
   "pronation supination": "forearm_pronation_supination",
   "prone Y-T-W raises, 6 each": "d_prone_y",
-  "prone active hip internal rotation": null,
+  "prone active hip internal rotation": "d_prone_ir",
   "prone leg curl": "d_prone_curl",
   "prone neck extension": "neck_harness_extension",
   "prone press-up, 8": "d_prone_ext",
@@ -12926,10 +14156,10 @@
   "rear foot elevated split squat": "bulgarian_split_squat",
   "rear-delt row": "ref_rear_delt_row",
   "repeated knee flexion-extension, 15 each side": "d_knee_flex",
-  "resisted ankle inversion": null,
+  "resisted ankle inversion": "d_ankle_seat",
   "resisted pronation": "ref_resisted_pronation",
   "resisted push-up plus": "d_scap_push",
-  "resisted short-foot exercise": null,
+  "resisted short-foot exercise": "d_foot_seat",
   "resisted sprint": "resisted_sprint",
   "resisted supination": "ref_resisted_supination",
   "reverse Nordic, partial range": "d_rnordic",
@@ -12939,7 +14169,7 @@
   "reverse hyper": "reverse_hyper",
   "reverse hyperextension": "reverse_hyper",
   "reverse pec deck": "d_pec_rev",
-  "reverse prayer stretch, 20-30s": null,
+  "reverse prayer stretch, 20-30s": "d_rev_prayer",
   "reverse wrist curl": "reverse_wrist_curl",
   "rfess": "bulgarian_split_squat",
   "ring dip": "dip",
@@ -12953,7 +14183,7 @@
   "scaption raise": "ref_scaption_raise",
   "scapular push up": "d_scap_push",
   "scoop toss": "med_ball_scoop_toss",
-  "seated band dorsiflexion": null,
+  "seated band dorsiflexion": "d_ankle_seat",
   "seated band hip internal rotation": "ref_seated_band_hip_internal_rotation",
   "seated box jump": "seated_box_jump",
   "seated calf raise": "seated_calf_raise",
@@ -12963,25 +14193,25 @@
   "seated knee lift": "ref_seated_knee_lift",
   "seated leg curl": "seated_leg_curl",
   "seated resisted hip external rotation": "ref_seated_resisted_hip_external_rotation",
-  "seated rotations, 8 each side": null,
+  "seated rotations, 8 each side": "d_seat_rot",
   "seated row": "seated_cable_row",
   "self-resisted curl": "ref_self_resisted_curl",
   "serratus push up": "d_scap_push",
-  "short-foot exercise": null,
+  "short-foot exercise": "d_foot_seat",
   "short-lever side plank": "ref_short_lever_side_plank",
   "shot put throw": "med_ball_rotational_throw",
   "shoulder CARs, 3 each side": "d_oh_reach",
   "shoulder press": "overhead_press",
-  "shuttle cut": null,
-  "shuttle sprint": null,
+  "shuttle cut": "d_cut",
+  "shuttle sprint": "d_cut",
   "side lunge": "lateral_lunge",
   "side plank": "side_plank",
   "side plank, 20s each side": "side_plank",
   "side raise": "lateral_raise",
-  "side-lying adduction": null,
+  "side-lying adduction": "d_sl_add",
   "side-lying clamshell": "ref_side_lying_clamshell",
   "side-lying external rotation": "ref_side_lying_external_rotation",
-  "side-lying windmill, 8 each side": null,
+  "side-lying windmill, 8 each side": "d_open_book",
   "single arm carry": "suitcase_carry",
   "single arm row": "dumbbell_row",
   "single arm snatch": "dumbbell_snatch",
@@ -13013,7 +14243,7 @@
   "sissy squat": "sissy_squat",
   "skater bound": "lateral_bound",
   "skater jump": "lateral_bound",
-  "skipping with arm circles, 60s": null,
+  "skipping with arm circles, 60s": "d_skip_arm",
   "skull crusher": "skull_crusher",
   "slant board squat": "single_leg_decline_squat",
   "sled push": "sled_push",
@@ -13040,7 +14270,7 @@
   "standing triple jump": "triple_broad_jump",
   "static jump": "squat_jump",
   "step behind med ball throw": "d_rot_throw",
-  "step behind rotational throw": null,
+  "step behind rotational throw": "med_ball_rotational_throw",
   "step up": "step_up",
   "step-behind throw": "d_rot_throw",
   "stick landing": "single_leg_drop_landing",
@@ -13051,7 +14281,7 @@
   "sumo goblet squat": "sumo_goblet_squat",
   "sumo squat": "sumo_goblet_squat",
   "superman": "d_superman",
-  "supinated wall stretch, 20s each side": null,
+  "supinated wall stretch, 20s each side": "d_bicep_wall",
   "supine resisted march": "ref_supine_resisted_march",
   "supported 90/90 hip transitions": "ref_supported_90_90_hip_transitions",
   "tabletop wrist rock, 8-10": "d_wrist_rock",
@@ -13059,12 +14289,12 @@
   "thread the needle": "d_thread",
   "tib raise": "tibialis_raise",
   "tibialis raise": "tibialis_raise",
-  "toe spread and independent toe lifts": null,
-  "toe yoga, 10 each side": null,
-  "towel curl": null,
+  "toe spread and independent toe lifts": "d_foot_seat",
+  "toe yoga, 10 each side": "d_foot_seat",
+  "towel curl": "d_iso_curl",
   "towel hang": "fingertip_hang",
   "towel leg curl": "sliding_leg_curl",
-  "towel toe curl": null,
+  "towel toe curl": "d_foot_seat",
   "toy-soldier walks": "d_toy_soldier",
   "trap bar deadlift": "trap_bar_deadlift",
   "trap bar jump": "trap_bar_jump",
@@ -13099,12 +14329,12 @@
   "wood chop": "cable_woodchop",
   "woodchop": "cable_woodchop",
   "world's greatest stretch, 5 each side": "d_wgs",
-  "wrist circles, 10 each direction": null,
+  "wrist circles, 10 each direction": "d_prayer",
   "wrist curl": "wrist_curl",
   "wrist extension": "reverse_wrist_curl",
   "wrist extension curl": "reverse_wrist_curl",
   "wrist extensor curl": "reverse_wrist_curl",
-  "wrist roller": null,
+  "wrist roller": "d_wrist_roll",
   "wrist/forearm rotations": "forearm_pronation_supination",
   "wrist/forearm rotations 8-10/side": "forearm_pronation_supination",
   "y t w raise": "d_prone_y",
@@ -16383,6 +17613,254 @@
    "9902c69475d1fe65",
    "695ccbdf27918040",
    "ec91452d432c2d86"
+  ],
+  "d_cut": [
+   "4af58f14c9efd640",
+   "bb7b1b8e365898a1",
+   "6727baa30749fe9c",
+   "f38f56f1e3e05c13",
+   "59fc52c951d96a66",
+   "335aa9030a02f7de"
+  ],
+  "d_jog": [
+   "423ff5775451ff48",
+   "a9cda9fc1afe2d00",
+   "0ffb0c4513c41990",
+   "0945b6d528a77d7b",
+   "025e87c72622069f",
+   "58efac718f32965a"
+  ],
+  "d_skip_arm": [
+   "5cd016c3efa26420",
+   "094d3f72750f2dc3",
+   "c2a4387f8e3e0cb8",
+   "7938d91233d4f2a3",
+   "17a0dbea3f1120a0",
+   "631907649020cb8c"
+  ],
+  "d_knee_car": [
+   "508da6456ed969ff",
+   "84292600a995fb24",
+   "869cfcbbc1913063",
+   "4facf0fb9d83115a",
+   "c06d32a1113be835",
+   "04735720b6f1319f"
+  ],
+  "d_hydrant": [
+   "eccdd6ffee7050ad",
+   "606fc8aabe806c5e",
+   "05d6f1c2e334147d",
+   "acf86cf7a6d82554",
+   "7b9eab7713c5d68f",
+   "e9983edbcbf52b8d"
+  ],
+  "d_prone_ir": [
+   "d802c688861aa317",
+   "c51ff047eaa1cfd2",
+   "a322cda406461973",
+   "02b30b264fbb992a",
+   "7c22bccd49868093",
+   "59a5f14a5b2a753d"
+  ],
+  "d_sl_add": [
+   "491fd54b8a30c5f9",
+   "bc598fd2e7f9a3cf",
+   "680b8cf28a846573",
+   "35bc599ca44c548e",
+   "66942054845dfe88",
+   "29f870d1f160c9ab"
+  ],
+  "d_seat_rot": [
+   "dfba93c43519072d",
+   "249237c398f6e06b",
+   "40c8f348493ad0dd",
+   "b1383b97a2e0cda4",
+   "0b1b8eaf20b02b10",
+   "8a4c6356511e4c0f"
+  ],
+  "d_open_book": [
+   "1b556ae329bfdb89",
+   "0d750cfaf0f9b571",
+   "70ef3b11b2600c25",
+   "fd1edc826bd8caee",
+   "dc5c4200b4ea08dc",
+   "d85e76f68f9dbd9f"
+  ],
+  "d_seg_roll": [
+   "0ae1a44dd9ac7eca",
+   "73baf20fffcbc178",
+   "d66c682c3a49fefe",
+   "ec304873677be98d",
+   "c4c3b3e49124ad7f",
+   "1f2e07bd4fc2a27a"
+  ],
+  "d_ankle_seat": [
+   "a4d9308665d158d4",
+   "ce0fe86cc849b6e3",
+   "998e965b9fd617f2",
+   "8b8ab6e11be73d05",
+   "b84304893711f7fe",
+   "f3fc21510119c0e2"
+  ],
+  "d_ankle_kneel": [
+   "a873c749c2746320",
+   "f7690ff2adc0279b",
+   "ded7fa4dfc6a6cb4",
+   "70791522c51fbe0f",
+   "290e818306bc2d08",
+   "448e37a0b1f9e2b6"
+  ],
+  "d_foot_seat": [
+   "7ebedf9a99a1ead6",
+   "e8a89d8420d5f53c",
+   "d0e184fd30fbb7fd",
+   "310bf5fc5b55743f",
+   "b1e31e08cc2d650d",
+   "168723e916f761d7"
+  ],
+  "d_ankle_circ": [
+   "c96cff6572218ad7",
+   "0487dd5e344c08d0",
+   "bd04ff19a4e927cb",
+   "02d8cc0cd1ad8432",
+   "a74eef226f678ab5",
+   "e7e8be528d78fae1"
+  ],
+  "d_foot_roll": [
+   "8f9a298910a7eac5",
+   "cbb387a4a17c87a5",
+   "8b96668c6ce25436",
+   "2af8520c70920a40",
+   "45308283fbc23d38",
+   "813e04b568adfb12"
+  ],
+  "d_neck_iso_b": [
+   "c7ebf2e5a7873634",
+   "9333b243f0d6264f",
+   "fdfd04db9a782639",
+   "6b5e77723517b4d1",
+   "c392576aaf86606e",
+   "8c159e68e109024f"
+  ],
+  "d_neck_iso_l": [
+   "fdb0e497576702b7",
+   "85c0486e66f7f511",
+   "3ee9f05eed915c44",
+   "a83933b53a3200bc",
+   "90545b4eb45e1fbe",
+   "f9f2e45b98ff233c"
+  ],
+  "d_chin_tuck": [
+   "52b554dfece80561",
+   "0f2ddd8b24fd50f1",
+   "1cb7de9f38cec024",
+   "c228ec567a62f772",
+   "c55e8fb459bd2d6e",
+   "f7075e0b9e599f16"
+  ],
+  "d_bicep_wall": [
+   "97434dd98f6d5c31",
+   "d753f138ac583958",
+   "36bf309cc464343a",
+   "cf28945be7a5f05c",
+   "58101e8d6916cc05",
+   "c55d3c8019de17b2"
+  ],
+  "d_prayer": [
+   "463781022b6f6935",
+   "949617251ffc12c2",
+   "bfed7f9fafeed0de",
+   "fb516dca3ddf1338",
+   "2e155490a30599cf",
+   "5e67c024209899f0"
+  ],
+  "d_rev_prayer": [
+   "c38bef43c1ae811d",
+   "77963804331b2ae6",
+   "eb6f0dc0f8554ed3",
+   "3f3d25b314742a4e",
+   "d8ad31217ac2a8fd",
+   "28dbb9e047c42037"
+  ],
+  "d_wrist_pull": [
+   "e8f59db2b6a062da",
+   "2f0be208a3c7002c",
+   "31de06f18b5a2af2",
+   "81d479e407237e55",
+   "98f0c82abea975fb",
+   "f6dda044b929dea4"
+  ],
+  "d_wrist_roll": [
+   "39d3d87401d5bc07",
+   "3484f79d7aaed966",
+   "695573aa944722b2",
+   "dd408d836f491efc",
+   "bb38dc3d54219f4d",
+   "efdedd4a9ef02db0"
+  ],
+  "d_iso_curl": [
+   "4c3f714586c4b925",
+   "3a50fdf2d3002d18",
+   "77811c386e11c95a",
+   "0fbe7940b5575e9e",
+   "bebe3eb9fc813c51",
+   "9638e67f44ef3532"
+  ],
+  "d_iso_legext": [
+   "1f9cb3d38ba5cdf0",
+   "ca2278a14f47eae3",
+   "7c15819ea9eea77a",
+   "00d4491a0ec349a1",
+   "9d6dd3eedeb0b972",
+   "3e9530073ca54d60"
+  ],
+  "d_roll_arm": [
+   "8f42b6713b1ef4d9",
+   "f4b0b0f71b98d1cf",
+   "da8e3fe35dbf8eec",
+   "4b7412e46b47cb51",
+   "9d1bf21648ce1cf1",
+   "6a3d7a4e8187e27b"
+  ],
+  "d_incl_y": [
+   "d80ba4858912b53b",
+   "d5120e4a0275f914",
+   "a4a6d67aaa0d07f8",
+   "cd03e7d504cdfa55",
+   "e5933ba4ed2e12c6",
+   "0c549d362b0d423f"
+  ],
+  "d_bench_tsp": [
+   "de27f6bf40b0d141",
+   "bb66e7945b743608",
+   "b7f7e24a5663fbf8",
+   "b14b3a0ad1fa9568",
+   "b2af60c6383f3abd",
+   "bc476fee56b8603c"
+  ],
+  "d_bear_tap": [
+   "e2e6019dfdeb8cb9",
+   "19d17e32cb7661c3",
+   "d54becc502f8df5f",
+   "0cdd7c71ff616c9c",
+   "2fd15fa0c451d126",
+   "35a1afe8073202bd"
+  ],
+  "d_copen_s": [
+   "61bb198f28d8c8e1",
+   "43126f88a373bc7a",
+   "91f4535990265e23",
+   "9189257cb80442eb",
+   "4d5f3dad9ce0c6c2",
+   "56d5de85dcb9dfc8"
+  ],
+  "d_db_pullover": [
+   "1a08ffc8a90af6b1",
+   "d44a7b4aa834f181",
+   "fe171ccb6872464a",
+   "ab7e3c28790bf9c1",
+   "f9534890bb944f45",
+   "9761beab1bf28f09"
   ]
  },
  "viewBox": {
@@ -16794,7 +18272,38 @@
   "d_tri_str": "-20 26 246 246",
   "d_quad_stand": "-25 29 243 243",
   "d_ham_stand": "30 29 243 243",
-  "d_punch": "15 31 241 241"
+  "d_punch": "15 31 241 241",
+  "d_cut": "9 49 223 223",
+  "d_jog": "-7 28 244 244",
+  "d_skip_arm": "-12 -9 281 281",
+  "d_knee_car": "-9 29 243 243",
+  "d_hydrant": "68 138 159 159",
+  "d_prone_ir": "63 169 117 117",
+  "d_sl_add": "-10 94 240 240",
+  "d_seat_rot": "50 87 185 185",
+  "d_open_book": "8 105 219 219",
+  "d_seg_roll": "-16 87 268 268",
+  "d_ankle_seat": "82 120 184 184",
+  "d_ankle_kneel": "40 94 184 184",
+  "d_foot_seat": "88 103 171 171",
+  "d_ankle_circ": "107 103 169 169",
+  "d_foot_roll": "32 29 243 243",
+  "d_neck_iso_b": "3 28 244 244",
+  "d_neck_iso_l": "10 29 243 243",
+  "d_chin_tuck": "11 29 243 243",
+  "d_bicep_wall": "-13 29 243 243",
+  "d_prayer": "15 29 243 243",
+  "d_rev_prayer": "-0 29 243 243",
+  "d_wrist_pull": "29 29 243 243",
+  "d_wrist_roll": "29 29 243 243",
+  "d_iso_curl": "15 29 243 243",
+  "d_iso_legext": "86 99 173 173",
+  "d_roll_arm": "-34 104 268 268",
+  "d_incl_y": "42 62 210 210",
+  "d_bench_tsp": "46 130 166 166",
+  "d_bear_tap": "34 122 200 200",
+  "d_copen_s": "78 62 294 294",
+  "d_db_pullover": "-18 89 242 242"
  },
  "ks": [
   0,

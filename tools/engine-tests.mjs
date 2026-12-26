@@ -896,8 +896,8 @@ const results = await p.evaluate(async () => {
       'Back Squat':'sq_back', 'Glute bridge':'bridge', 'Cat-cow':'cat_cow', 'Bench Press':'bench_bar', 'Lateral Lunge':'lat_lunge' };
     const bad = Object.keys(want).filter(n => arc(n) !== want[n]).map(n => n + '=' + arc(n));
     t('figures.mapping_tricky_names', !bad.length, bad.join(', '));
-    const none = ['Crab bridge reach', 'Upper-trap side-bend stretch', 'Copenhagen plank, short lever 15s each side', 'Step-Behind Rotational Throw', 'Foam roll adductors, 60-90s each side',
-      'Supported bridge', 'Bridge preparation', 'Wall push-up', 'Bicycle crunch', 'Towel toe curl'];
+    const none = ['Crab bridge reach', 'Upper-trap side-bend stretch', 
+      'Supported bridge', 'Bridge preparation', 'Wall push-up', 'Bicycle crunch'];
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
     const at = (id, k) => PM.joints(id, k), same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5;
@@ -1296,7 +1296,12 @@ const results = await p.evaluate(async () => {
       'Sprint Acceleration':'sprint', 'Front Lever':'flever', 'Planche':'planche', 'Landmine Rotation':'landmine', '90/90 External Rotation':'er_9090', 'Cable external rotation':'er_side' };
     const badn = Object.keys(want).filter(n => PM.arcOf(PM.idFor(n)) !== want[n]).map(n => n + '=' + PM.arcOf(PM.idFor(n)));
     t('figures.v340_names_map_to_their_pose', !badn.length, badn.join(', '));
-    const none = ['Change-of-Direction Sprint', 'Pro-Agility Shuttle (5-10-5)', 'Chin tuck', 'Gentle neck extension isometric', 'Side-lying adduction', 'Step-Behind Rotational Throw', 'Bike', 'Towel toe curl', 'Band ankle eversion'];
+    /* 2026-12-26: every move gets a figure now, each with its own true pose; only plain 'Bike' is left out here */
+    const none = ['Bike'];
+    const now = { 'Change-of-Direction Sprint':'d_cut', 'Pro-Agility Shuttle (5-10-5)':'d_cut', 'Chin tuck':'d_chin_tuck', 'Gentle neck extension isometric':'d_neck_iso_b', 'Side-lying adduction':'d_sl_add',
+      'Step-Behind Rotational Throw':'med_ball_rotational_throw', 'Towel toe curl':'d_foot_seat', 'Band ankle eversion':'d_ankle_seat', 'Copenhagen plank, short lever 15s each side':'d_copen_s', 'Open book':'d_open_book', 'Fire hydrants':'d_hydrant', 'Knee CARs':'d_knee_car' };
+    const off = Object.keys(now).filter(n => PM.idFor(n) !== now[n] || !PM.svg(now[n], .5, {}));
+    t('figures.every_move_has_a_figure', !off.length, off.map(n => n + '=' + PM.idFor(n)).join(', '));
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.v340_still_no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
   } else t('figures.v340_new_figures_draw', false, 'PM figures not loaded');
