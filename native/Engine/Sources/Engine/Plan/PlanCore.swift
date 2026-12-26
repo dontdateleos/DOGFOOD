@@ -307,6 +307,16 @@ extension Plan.Planner {
         let all = s["bodyweightAll"].truthy
         return (all, all || (webRules && s["bodyweightMobility"].truthy))   // the mobility-only box was cut (2026-12-21)
     }
+    /// The same for one day: a day marked "at home" in Program (homeDays, by weekday) is planned
+    /// with no equipment, whatever the rest of the week uses. The old app has no such days.
+    func equipmentPrefs(on date: String) -> (bodyweightAll: Bool, bodyweightMobility: Bool) {
+        let all = equipmentPrefs()
+        guard !webRules, !all.bodyweightAll, let s = setup(), Day.number(date) != nil,
+              s["homeDays"].strs.contains(Plan.Planner.weekDayShort[Day.weekdayMon0(date)]) else { return all }
+        return (true, true)
+    }
+    /// Whether any day is at home while the week as a whole is not.
+    var someDaysAtHome: Bool { !webRules && !equipmentPrefs().bodyweightAll && !(setup()?["homeDays"].strs.isEmpty ?? true) }
     func timeEfficiencyPrefs() -> (supersets: Bool, dropSets: Bool) {
         guard let s = setup() else { return (false, false) }
         // Both boxes were cut (2026-12-21): a day over its time pairs accessories by itself, and

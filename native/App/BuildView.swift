@@ -834,6 +834,9 @@ struct ProgramView: View {
     @Environment(AppModel.self) private var app
     @State private var p: ProgramSetup? = nil
     @State private var more = false
+    /// "Some days at home" ticked (nil: as the saved setup has it), and the Sport row open.
+    @State private var homeOpen: Bool? = nil
+    @State private var sportOpen = false
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
@@ -842,7 +845,7 @@ struct ProgramView: View {
         let theme = app.theme
         let setup = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
         SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil },
-                  scrollTo: app.programMore ? "more-end" : nil) {
+                  scrollTo: app.programMore ? "more-end" : app.programSport ? "sport-end" : nil) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text("YOUR WEEK").studio(11, 500, tracking: 1.32)
@@ -879,11 +882,24 @@ struct ProgramView: View {
                     }
                 }
                 .padding(.top, 36)
+                HomeDayRows(setup: setup, theme: theme, open: Binding(get: { homeOpen ?? !setup.homeDays.isEmpty }, set: { homeOpen = $0 }), edit: { f in edit(f) })
+                    .padding(.top, 16)
                 VStack(spacing: 0) {
                     pillRow("Goals", setup.goalsSummary, theme) { app.goalsFromProgram = true; app.buildPage = .goals }
-                    plainRow("Sport", setup.sportSummary, theme)
+                    Rule(theme: theme)
                 }
                 .padding(.top, 31)
+                // The sport: its row says what is set, and opens in place to change it.
+                let sport = SportSetup(day: app.day, records: app.records, content: app.content)
+                DisclosureRow(theme: theme, title: sport.key == nil ? "Sport" : "Sport \u{00B7} \(sport.summary)", open: sportOpen) { withAnimation(Motion.collapse.animation) { sportOpen.toggle() } }
+                if sportOpen {
+                    SportRows(sport: sport, theme: theme) { f in
+                        var s = sport; f(&s)
+                        let w = s.saveWrites(app.records)
+                        if !w.isEmpty { undo = nil; app.write(w) }
+                    }
+                    .padding(.top, 16).padding(.bottom, 8).id("sport-end")
+                }
                 // One More: the planner's options and Weeks, then Rebalance, Top up, Clear.
                 DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                     .padding(.top, 24)
@@ -971,6 +987,7 @@ struct ProgramView: View {
                 p = s
             }
             if app.programMore { more = true }
+            if app.programSport { sportOpen = true }
         }
     }
 

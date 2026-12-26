@@ -384,4 +384,14 @@ public enum PlanDemo {
         for (i, d) in ProgramSetup.weekdays.filter({ s.days.contains($0) }).enumerated() { s.dayLengths[d] = ["60", "30", "60", "90"][i % 4] }
         return s.saveWrites(day: day, records: records)
     }
+    /// A sport in season with its days, and two of the training days at home.
+    public static func sport(day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        var s = ProgramSetup(day: day, records: records, content: content)
+        if s.days.count < 3 { s.days = ["Mon", "Wed", "Fri", "Sun"] }
+        s.homeDays = Array(ProgramSetup.weekdays.filter { s.days.contains($0) }.suffix(2))
+        var sp = SportSetup(day: day, records: records, content: content)
+        sp.pick("soccer", records: records); sp.inSeason = true
+        sp.kinds = ["Tue": "train", "Thu": "train", "Sat": "play"]
+        return s.saveWrites(day: day, records: records) + sp.saveWrites(records)
+    }
 }

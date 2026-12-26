@@ -34,7 +34,6 @@ extension Plan.Planner {
         let goalType: String? = { let g = goals?["list"][0] ?? .undef; return g.truthy ? g["type"].str : nil }()
         let loggedDates = Set(allSessions().filter { $0["type"] == "strength" }.map { $0["date"].text })
         let personalSets = personalSetsByCategory()
-        let equipment = equipmentPrefs()
         let flags = injuryMovementFlags()
         let priorities = priorityMuscles()
         let TTA = c("TAG_TO_AREAS")
@@ -92,7 +91,7 @@ extension Plan.Planner {
                     var placed = false
                     for i in open {
                         let args = GapArgs(tag: "full_body", onlyArea: area, weekSetsByArea: [area: 0], daysRemaining: 1, goalType: goalType,
-                                           maxPicks: 1, emphasisAreas: [area], blockPhase: "accumulation", bodyweightOnly: equipment.bodyweightAll,
+                                           maxPicks: 1, emphasisAreas: [area], blockPhase: "accumulation", bodyweightOnly: equipmentPrefs(on: days[i].date).bodyweightAll,
                                            weekRotationIndex: weekRotationIndex, blockProgressionFactor: 0, growthBlock: false, flags: flags)
                         let picks = selectVolumeGapAccessories(args, usedNames: &usedNames, directPicksByArea: &directPicksByArea)
                         guard var pk = picks.first else { break }

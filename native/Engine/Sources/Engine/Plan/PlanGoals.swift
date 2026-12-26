@@ -262,7 +262,7 @@ extension Plan.Planner {
             while Double(k) < metconDays && !free.isEmpty {
                 let date = free.removeLast()
                 let bm = k == 0 ? benchmarkDueOn(date) : nil
-                let block = buildMetconBlock(weekIdx + k, bw, blockType, mflags, bm?.key, CondOpts(skill: condSwingKnown()))
+                let block = buildMetconBlock(weekIdx + k, bw || equipmentPrefs(on: date).bodyweightAll, blockType, mflags, bm?.key, CondOpts(skill: condSwingKnown()))
                 if block["details"]["metcon"]["benchmark"].truthy { markBenchmarkPlanned(date, block["details"]["metcon"]["key"].text) }
                 sset("weekplan:\(date):am", block)
                 sset("planned_session:\(date)", ["date": .str(date), "exercises": block["details"]["exercises"], "workoutTag": "metcon"])
@@ -274,7 +274,7 @@ extension Plan.Planner {
             if freeB.count >= 1 && blockPhase != "deload" {
                 let date = freeB.last!
                 if let bm = benchmarkDueOn(date), freeB.count >= 2 || bm.overdue {
-                    let block = buildMetconBlock(0, equipmentPrefs().bodyweightAll, nil, injuryMovementFlags(), bm.key)
+                    let block = buildMetconBlock(0, equipmentPrefs(on: date).bodyweightAll, nil, injuryMovementFlags(), bm.key)
                     if block["details"]["metcon"]["key"] == .str(bm.key) {
                         markBenchmarkPlanned(date, bm.key)
                         sset("weekplan:\(date):am", block)

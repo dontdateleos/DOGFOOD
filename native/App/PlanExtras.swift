@@ -159,6 +159,131 @@ struct SessionLengthRows<One: View>: View {
     }
 }
 
+/// Program's "Some days at home": a tick, and with it on a Gym or Home choice for each day you
+/// train. A home day is planned with no equipment. Unticking puts every day back at the gym.
+struct HomeDayRows: View {
+    let setup: ProgramSetup
+    let theme: Theme
+    @Binding var open: Bool
+    let edit: ((inout ProgramSetup) -> Void) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { Haptics.play(.tick); open.toggle(); if !open { edit { $0.homeDays = [] } } } label: {
+                HStack(spacing: 14) {
+                    TickCircle(on: open, theme: theme)
+                    Text("Some days at home").studio(13, 500).foregroundStyle(theme.ink)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 28).tapArea(8)
+            }
+            .buttonStyle(.studio)
+            .accessibilityLabel("Some days at home")
+            .accessibilityAddTraits(open ? [.isSelected] : [])
+            if open {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(ProgramSetup.weekdays.filter { setup.days.contains($0) }, id: \.self) { d in
+                        Rule(theme: theme)
+                        HStack(spacing: 8) {
+                            Text(d).studio(16, 500).foregroundStyle(theme.ink)
+                            Spacer(minLength: 8)
+                            chip(d, "Gym", home: false)
+                            chip(d, "Home", home: true)
+                        }
+                        .frame(minHeight: 60)
+                    }
+                    Rule(theme: theme)
+                    Text(setup.days.isEmpty ? "Pick the days you train above, then where each one is." : "A home day uses no equipment.")
+                        .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+                }
+                .padding(.top, 14)
+            }
+        }
+    }
+
+    private func chip(_ day: String, _ label: String, home: Bool) -> some View {
+        let on = setup.homeDays.contains(day) == home
+        return Button { Haptics.play(.tick); edit { s in s.homeDays.removeAll { $0 == day }; if home { s.homeDays.append(day) } } } label: {
+            ChipLabel(label: label, on: on, theme: theme, fill: true, pad: 0).frame(width: 76)
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("\(day), \(home ? "at home" : "at the gym")")
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+}
+
+/// Program's Sport, opened in place: the sport, whether it is in season, and for each day of the
+/// week whether you train or play. Each tap saves; Generate then plans around those days.
+struct SportRows: View {
+    let sport: SportSetup
+    let theme: Theme
+    let edit: ((inout SportSetup) -> Void) -> Void
+    private var game: String { sport.choices.first { $0.id == sport.key }?.game ?? "Game" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 18) {
+                Text("SPORT").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                Menu {
+                    Button("None") { edit { $0.pick(nil, records: app.records) } }
+                    ForEach(sport.choices) { c in Button(c.label) { edit { $0.pick(c.id, records: app.records) } } }
+                } label: {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text(sport.label).studio(16, 400).foregroundStyle(theme.ink)
+                            Spacer()
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink).accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 12).frame(height: 40)
+                        Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
+                    }
+                    .frame(width: 190).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Sport, \(sport.label)")
+            }
+            if sport.key != nil {
+                HStack(spacing: 8) {
+                    season("Off season", on: !sport.inSeason) { $0.inSeason = false }
+                    season("In season", on: sport.inSeason) { $0.inSeason = true }
+                }
+                .padding(.top, 18)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(ProgramSetup.weekdays, id: \.self) { d in
+                        Rule(theme: theme)
+                        HStack(spacing: 8) {
+                            Text(d).studio(16, 500).foregroundStyle(theme.ink)
+                            Spacer(minLength: 8)
+                            chip(d, "Train", "train")
+                            chip(d, game, "play")
+                        }
+                        .frame(minHeight: 60)
+                    }
+                    Rule(theme: theme)
+                    Text("Tap the days you train and the days you play. Tap again to clear one. Heavy leg work is kept off the day before you play.")
+                        .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+                }
+                .padding(.top, 18)
+            }
+        }
+    }
+    @Environment(AppModel.self) private var app
+
+    private func season(_ label: String, on: Bool, _ f: @escaping (inout SportSetup) -> Void) -> some View {
+        Button { Haptics.play(.tick); edit(f) } label: { ChipLabel(label: label, on: on, theme: theme, fill: true, pad: 0).frame(width: 128) }
+            .buttonStyle(.studio)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+    private func chip(_ day: String, _ label: String, _ kind: String) -> some View {
+        let on = sport.kinds[day] == kind
+        return Button { Haptics.play(.tick); edit { $0.tap(day, kind) } } label: {
+            ChipLabel(label: label, on: on, theme: theme, fill: true, pad: 0).frame(width: 76)
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("\(day), \(kind == "train" ? "train" : label.lowercased())")
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+}
+
 /// The small filled tag on a locked day.
 struct LockedTag: View {
     let theme: Theme

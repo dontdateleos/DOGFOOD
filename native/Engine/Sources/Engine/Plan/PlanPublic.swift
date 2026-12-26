@@ -62,6 +62,17 @@ extension Plan.Planner {
         return "\(main.def["label"].text) · \(main.season == "in" ? "in-season" : "off-season")"
     }
 
+    /// The sports the planner knows, in its order, each with its word for a game ("Match").
+    public func sportChoices() -> [(key: String, label: String, game: String)] {
+        let S = c("SPORTS")
+        return c("SPORT_ORDER").strs.filter { S[$0].truthy }.map { ($0, S[$0]["label"].text, S[$0]["gameWord"].text) }
+    }
+    /// The sport that is on (the main one when there are several): its season and its days.
+    public func sportNow() -> (key: String, inSeason: Bool, train: [String], play: [String])? {
+        guard let m = mainSportOf(activeSports()) else { return nil }
+        return (m.key, m.season == "in", m.days, m.gameDays)
+    }
+
     /// romSecondsFor: the seconds a logged stretch counts toward range of motion.
     public func romSeconds(_ st: Plan.V) -> Double { romSecondsFor(st) }
 

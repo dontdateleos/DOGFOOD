@@ -232,6 +232,8 @@ public struct ProgramSetup: Equatable {
     /// length (`dayLengths`, by weekday); a day without one takes `sessionLength`.
     public var perDay = false
     public var dayLengths: [String: String] = [:]
+    /// The chosen days planned with no equipment ("Some days at home"), by weekday.
+    public var homeDays: [String] = []
     public var multiSessionOk: Bool
     public var flags: [String: Bool]
     public var split = "auto"
@@ -248,6 +250,7 @@ public struct ProgramSetup: Equatable {
         sessionLength = s?.string("sessionLength") ?? "60"
         perDay = s?.bool("perDayLength") ?? false
         for d in Self.weekdays { if let v = s?.object("dayLengths")?.string(d), !v.isEmpty { dayLengths[d] = v } }
+        homeDays = s?.strings("homeDays") ?? []
         multiSessionOk = s?.bool("multiSessionOk") ?? false
         var f: [String: Bool] = [:]
         for o in Self.options {
@@ -270,8 +273,10 @@ public struct ProgramSetup: Equatable {
     public var summary: String {
         let n = days.count
         return ([n > 0 ? "\(n) day\(n == 1 ? "" : "s")" : "no days set", lengthSummary,
-                 flags["bodyweightAll"] == true ? "bodyweight" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
+                 flags["bodyweightAll"] == true ? "bodyweight" : homeCount > 0 ? "\(homeCount) at home" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
+    /// How many of the chosen days are at home.
+    public var homeCount: Int { days.filter { homeDays.contains($0) }.count }
     /// The length a day's session is planned to: its own when each day has one.
     public func length(for weekday: String) -> String { perDay ? (dayLengths[weekday] ?? sessionLength) : sessionLength }
     /// "~60 min", or "30 to 90 min" when the chosen days differ.
@@ -316,6 +321,8 @@ public struct ProgramSetup: Equatable {
             for d in Self.weekdays { if let v = dayLengths[d] ?? (days.contains(d) ? sessionLength : nil) { m.setString(d, v) } }
             o["dayLengths"] = .object(m)
         }
+        // Written once a day has been marked, and kept (empty) after, so the record says none.
+        if !homeDays.isEmpty || o["homeDays"] != nil { o.setStrings("homeDays", Self.weekdays.filter { homeDays.contains($0) }) }
         o.setBool("multiSessionOk", multiSessionOk)
         for k in ["bodyweightAll", "finishers"] { o.setBool(k, flags[k] ?? false) }
         // Kept with the setup since 2026-12-22, so every replan uses them; not written while they

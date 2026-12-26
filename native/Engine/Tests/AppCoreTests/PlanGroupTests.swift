@@ -52,6 +52,70 @@ final class PlanGroupTests: XCTestCase {
         XCTAssertEqual(s.summary, "4 days \u{00B7} ~60 min")
     }
 
+    // MARK: P. Some days at home, and a sport
+
+    /// The gym equipment a planned day's lifts cannot do without (a lift that can be done with
+    /// bodyweight or a band does not count), for one weekday of the two weeks planned.
+    static func gymKit(_ b: RecordBag, weekday: Int) -> [String] {
+        b.keys(prefix: "weekplan:").filter { Day.weekdayMon0(String($0.split(separator: ":")[1])) == weekday }
+            .compactMap { b.object($0) }.filter { $0.string("type") == "strength" }
+            .flatMap { $0.object("details")?.objects("exercises") ?? [] }.compactMap { $0.string("name") }
+            .compactMap { content.about($0)?.equipment }.filter { !$0.contains("bodyweight") && !$0.contains("band") }
+            .flatMap { $0 }.filter { ["barbell", "dumbbell", "machine", "cable", "kettlebell"].contains($0) }
+    }
+
+    func testADayAtHomeIsPlannedWithNoEquipment() {
+        let plain = PlanTabTests.planned(goal: Self.squat)
+        // No day marked: the plan as it was, and nothing new written.
+        let none = PlanTabTests.planned(goal: Self.squat, setup: #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60","homeDays":[]}"#)
+        XCTAssertEqual(Self.plan(plain), Self.plan(none))
+        XCTAssertNil(ProgramSetup(day: Self.day, records: plain, content: Self.content).setupRecord(plain).object?["homeDays"])
+        XCTAssertFalse(Self.gymKit(plain, weekday: 4).isEmpty)
+        // Friday at home: Friday's lifts need nothing, Monday's still use the gym.
+        let home = PlanTabTests.planned(goal: Self.squat, setup: #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60","homeDays":["Fri"]}"#)
+        XCTAssertEqual(Self.gymKit(home, weekday: 4), [])
+        XCTAssertFalse(Self.gymKit(home, weekday: 0).isEmpty)
+        XCTAssertFalse(home.keys(prefix: "weekplan:").filter { Day.weekdayMon0(String($0.split(separator: ":")[1])) == 4 }.isEmpty)
+        var s = ProgramSetup(day: Self.day, records: home, content: Self.content)
+        XCTAssertEqual(s.summary, "4 days \u{00B7} ~60 min \u{00B7} 1 at home")
+        s.homeDays = ["Fri", "Tue"]   // a day you do not train does not count
+        XCTAssertEqual(s.homeCount, 1)
+    }
+
+    func testASportIsSetAndItsDaysArePlanned() {
+        var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
+                          "settings:trainingSetup": #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60"}"#])
+        var sp = SportSetup(day: Self.day, records: b, content: Self.content)
+        XCTAssertNil(sp.key); XCTAssertEqual(sp.summary, "None"); XCTAssertTrue(sp.saveWrites(b).isEmpty)
+        XCTAssertEqual(sp.choices.first?.label, "Golf"); XCTAssertEqual(sp.choices.count, 12)
+        sp.pick("soccer", records: b); sp.inSeason = true
+        sp.tap("Tue", "train"); sp.tap("Thu", "train"); sp.tap("Sat", "play"); sp.tap("Thu", "train")   // the second tap clears Thursday
+        XCTAssertEqual(sp.summary, "Soccer \u{00B7} train Tue \u{00B7} play Sat")
+        PlanTabTests.apply(sp.saveWrites(b), &b)
+        XCTAssertEqual(b["settings:sports"], try! JSONParser.parse(#"{"soccer":{"on":true,"season":"in","days":["Tue"],"gameDays":["Sat"]}}"#))
+        // Read back as saved, and Program says it.
+        let again = SportSetup(day: Self.day, records: b, content: Self.content)
+        XCTAssertEqual(again, sp); XCTAssertTrue(again.saveWrites(b).isEmpty)
+        var s = ProgramSetup(day: Self.day, records: b, content: Self.content); s.weeks = 2
+        XCTAssertEqual(s.sportSummary, "Soccer \u{00B7} in-season")
+        // Generate puts the match on Saturday and training on Tuesday.
+        PlanTabTests.apply(s.generate(day: Self.day, records: b, content: Self.content).writes, &b)
+        func sport(_ weekday: Int) -> [String] {
+            b.keys(prefix: "weekplan:").filter { Day.weekdayMon0(String($0.split(separator: ":")[1])) == weekday }
+                .compactMap { b.object($0)?.object("details")?.string("sport") }
+        }
+        XCTAssertEqual(Set(sport(5)), ["soccer"]); XCTAssertEqual(Set(sport(1)), ["soccer"]); XCTAssertEqual(sport(0), [])
+        // Another sport: soccer goes off and keeps its days; none switches all off.
+        var other = again; other.pick("tennis", records: b); other.tap("Sun", "play")
+        PlanTabTests.apply(other.saveWrites(b), &b)
+        XCTAssertEqual(b.object("settings:sports")?.object("soccer")?.bool("on"), false)
+        XCTAssertEqual(SportSetup(day: Self.day, records: b, content: Self.content).label, "Tennis")
+        var back = SportSetup(day: Self.day, records: b, content: Self.content); back.pick("soccer", records: b)
+        XCTAssertEqual(back.kinds, ["Tue": "train", "Sat": "play"]); XCTAssertTrue(back.inSeason)
+        back.pick(nil, records: b); PlanTabTests.apply(back.saveWrites(b), &b)
+        XCTAssertEqual(SportSetup(day: Self.day, records: b, content: Self.content).summary, "None")
+    }
+
     func testEachDayFitsItsOwnLength() throws {
         var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
                           "settings:trainingSetup": #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60"}"#])
@@ -385,6 +449,9 @@ final class PlanGroupTests: XCTestCase {
         let rp = PlanDemo.replan(day: Self.day, records: base, content: Self.content)
         let pv = ReplanPreview(day: Self.day, records: with(rp.now), writes: rp.held)
         XCTAssertGreaterThan(pv.changed, 0); XCTAssertTrue(pv.kept.contains { $0.hasPrefix("Locked:") }, "\(pv.kept)")
+        let spb = with(PlanDemo.sport(day: Self.day, records: base, content: Self.content))
+        XCTAssertEqual(ProgramSetup(day: Self.day, records: spb, content: Self.content).homeCount, 2)
+        XCTAssertEqual(SportSetup(day: Self.day, records: spb, content: Self.content).summary, "Soccer \u{00B7} train Tue, Thu \u{00B7} play Sat")
         let len = ProgramSetup(day: Self.day, records: with(PlanDemo.lengths(day: Self.day, records: base, content: Self.content)), content: Self.content)
         XCTAssertTrue(len.perDay); XCTAssertEqual(len.dayRows.map(\.length), ["60", "30", "60", "90"])
         XCTAssertFalse(PlanRace(day: Self.day, records: base, content: Self.content).leads, "a lifter's Plan is as it was")

@@ -682,7 +682,8 @@ extension Plan.Planner {
         for k in companionGoals.indices { companionGoals[k]["_testReady"] = .bool(isTestReady(companionGoals[k])) }
         let companionNeeded = includeBulletproofing ? getMobilityDomainsNeedingWork(companionGoals.map { $0["skill"].text }) : []
         let companionLoadedROM: PV = includeBulletproofing ? recentLoadedROMCoverage() : [:]
-        let equipment = equipmentPrefs()
+        // The whole week's choice; each stage below sets it to the day it is working on.
+        var equipment = equipmentPrefs()
         let te = timeEfficiencyPrefs()
 
         var weekSetsByArea: [String: Double] = [:]
@@ -774,6 +775,7 @@ extension Plan.Planner {
 
         for i in placedDates.indices {
             let date = placedDates[i], tag = dayTags[i]
+            equipment = equipmentPrefs(on: date)
             let sessionLength = lenOn(date)
             let bulletproofingCap = sessionLength <= 30 ? 1 : sessionLength <= 45 ? 2 : 99
             var exercises: [PV] = []
@@ -1015,6 +1017,7 @@ extension Plan.Planner {
             for d in dayStates.indices {
                 if picksSoFar[d] >= picksFor[d] { continue }
                 let st = dayStates[d]
+                equipment = equipmentPrefs(on: st.date)
                 var ga = gapArgs(tag: st.tag, onlyArea: nil, weekSets: weekSetsByArea, daysRemaining: dayStates.count - d,
                                  goalType: goalTypeFor(st), emphasis: emphasisAreas, phase: effectiveBlockPhase)
                 if !webRules { for e in st.exercises where e["area"].truthy && !e["skippedForInjury"].truthy { ga.dayAreaCounts[e["area"].text, default: 0] += 1 } }
@@ -1056,6 +1059,7 @@ extension Plan.Planner {
                 let eligible = dayStates.filter { c("TAG_TO_AREAS")[$0.tag].strs.contains(area) }
                     .planSorted { a, b in Double(inArea(a) - inArea(b)) != 0 ? Double(inArea(a) - inArea(b)) : slack(b) - slack(a) }
                 guard let st = eligible.first else { break }
+                equipment = equipmentPrefs(on: st.date)
                 let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: floorPhase),
                                                        usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
                 guard var pk = picks.first else { break }
@@ -1145,6 +1149,7 @@ extension Plan.Planner {
         for st in dayStates {
             var exercises = st.exercises
             let tag = st.tag, date = st.date, i = st.i, plannedFocus = st.plannedFocus
+            equipment = equipmentPrefs(on: date)
             let sessionLength = lenOn(date)
             // Two lifts a muscle a day at most, on every split (2026-12-21): a third gives its place
             // to another muscle.
@@ -1367,6 +1372,11 @@ extension Plan.Planner {
         // Weekly coverage top-ups.
         if !placedDates.isEmpty {
             let lastDate = placedDates.last!
+            func noKit(_ g: PV) -> PV {
+                if g["area"] == "shoulders" { return g.with(["name": "Pike Push-Up"]) }
+                if g["area"] == "hamstrings" { return g.with(["name": "Single-Leg Glute Bridge", "secondaryArea": "glutes", "exerciseId": .null]) }
+                return g
+            }
             var fillers: [PV] = []
             if !weekAreaCoverage.contains("hamstrings") { fillers.append(["name": "Romanian Deadlift", "area": "hamstrings", "secondaryArea": "lower_back", "movement": "hinge", "exerciseId": "rdl"]) }
             if !weekAreaCoverage.contains("calves") { fillers.append(["name": "Calf Raise", "area": "calves", "secondaryArea": "", "movement": "isolation", "exerciseId": "calf_raise"]) }
@@ -1374,10 +1384,7 @@ extension Plan.Planner {
             var gi = fillers.count - 1
             while gi >= 0 {
                 var g = fillers[gi]
-                if equipment.bodyweightAll {
-                    if g["area"] == "shoulders" { g = g.with(["name": "Pike Push-Up"]) }
-                    else if g["area"] == "hamstrings" { g = g.with(["name": "Single-Leg Glute Bridge", "secondaryArea": "glutes", "exerciseId": .null]) }
-                }
+                if equipmentPrefs().bodyweightAll { g = noKit(g) }
                 let safe = applyInjurySafety(g, flags)
                 let areaStem = g["area"].text.hasSuffix("s") ? String(g["area"].text.dropLast()) : g["area"].text
                 let areaHit = flags.keys.contains { m in
@@ -1396,6 +1403,9 @@ extension Plan.Planner {
                 if weekHas(g["area"]) { continue }
                 let want = fillTags[g["area"].text]
                 let d = blocks.keys.sorted().reversed().first { dd in want == nil || want!.contains(blocks[dd]!["details"]["workoutTag"].text) } ?? lastDate
+                // A day at home in a gym week takes the no-equipment version, if it is safe.
+                var g = g
+                if someDaysAtHome && equipmentPrefs(on: d).bodyweightAll { guard let h = applyInjurySafety(noKit(g), flags) else { continue }; g = h }
                 if byDate[d] == nil { byOrder.append(d) }
                 byDate[d, default: []].append(g)
             }

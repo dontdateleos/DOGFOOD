@@ -180,7 +180,7 @@ public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
                                 "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals", "workout": "Workout"]
     static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
-                                              "availableDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
+                                              "availableDays": "days", "homeDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
     public struct Change {
@@ -282,8 +282,8 @@ public enum CoachChange {
                     nv = .string(s)
                 } else {
                     let days = v.array?.compactMap(\.string) ?? []
-                    guard let a = v.array, !a.isEmpty, days.count == a.count, days.allSatisfy({ weekdays.contains($0) }) else {
-                        bad = "availableDays must be a list like [\"Mon\",\"Wed\"]"; continue
+                    guard let a = v.array, k == "homeDays" || !a.isEmpty, days.count == a.count, days.allSatisfy({ weekdays.contains($0) }) else {
+                        bad = "\(k) must be a list like [\"Mon\",\"Wed\"]"; continue
                     }
                 }
                 ns[k] = nv

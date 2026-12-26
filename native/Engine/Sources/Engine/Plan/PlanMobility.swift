@@ -646,7 +646,6 @@ extension Plan.Planner {
         if let s = setup() { let v = parseIntJS(s["sessionLength"]); sessionLength = v.isNaN || v == 0 ? 45 : v }
         var placed = 0, cursor = 0
         refreshMobilityQualityTally()
-        let eq = equipmentPrefs()
         var covered: [String: Bool] = [:]
         var ledger = loadWeekStretchLedger(weekDatesFrom(placedDates[0]), includePlanned: true)
         for dayIdx in placedDates.indices {
@@ -669,7 +668,7 @@ extension Plan.Planner {
             var args = MobilityArgs()
             args.priorityAreas = priorityAreas; args.focus = focus; args.neededDomains = needed; args.loadedROMCoverage = cover
             args.sessionType = sessionType; args.dayIdx = dayIdx; args.budget = budget; args.integrateIndex = cursor
-            args.coveredSoFar = covered; args.bodyweightOnly = eq.bodyweightMobility; args.blocksThisWeek = placedDates.count
+            args.coveredSoFar = covered; args.bodyweightOnly = equipmentPrefs(on: date).bodyweightMobility; args.blocksThisWeek = placedDates.count
             var built = buildMobilitySession(args, ledger: &ledger, goals: &goals)
             cursor += 1
             for s in built.stretches where s["domain"].truthy { covered[s["domain"].text] = true }

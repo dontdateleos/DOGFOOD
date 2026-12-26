@@ -352,7 +352,6 @@ extension Plan.Planner {
     func generateRunPlan(_ tierKey: String, _ maxSessions: Int, _ forcedDates: [String], _ runSlotByDate: PV, _ runSlotOverride: PV, _ blockType: String?) -> (placed: Int, goalNote: String?) {
         refreshMobilityQualityTally()
         let multi = setup()?["multiSessionOk"].truthy ?? false
-        let eq = equipmentPrefs()
         var companionGoals = getOrCreateAutoMobilityGoal()
         for k in companionGoals.indices { companionGoals[k]["_testReady"] = .bool(isTestReady(companionGoals[k])) }
         let needed = getMobilityDomainsNeedingWork(companionGoals.map { $0["skill"].text })
@@ -412,7 +411,7 @@ extension Plan.Planner {
             var a = MobilityArgs()
             a.neededDomains = needed.filter { runDomains.contains($0["domain"].text) }; a.loadedROMCoverage = loadedROM
             a.sessionType = "normal"; a.dayIdx = seq; a.budget = min(sessionLength, cn("MOBILITY_SESSION_TIME_CAP")); a.integrateIndex = seq
-            a.domainFilter = runDomains; a.coveredSoFar = covered; a.bodyweightOnly = eq.bodyweightMobility
+            a.domainFilter = runDomains; a.coveredSoFar = covered; a.bodyweightOnly = equipmentPrefs(on: item.date).bodyweightMobility
             a.blocksThisWeek = toPlace.indices.filter(due).count; a.noEccentric = hard; a.oneSkill = !webRules
             let built = buildMobilitySession(a, ledger: &ledger, goals: &goals)
             for g in goals { if let j = companionGoals.firstIndex(where: { $0["skill"] == g["skill"] }) { companionGoals[j]["_testReady"] = g["_testReady"] } }
@@ -889,7 +888,7 @@ extension Plan.Planner {
         let weekIdx = JS.int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
         var k = 0
         for c in pick.sorted(by: { $0.d < $1.d }) {
-            var block = buildRunnerLiftBlock(weekIdx + k, bw)
+            var block = buildRunnerLiftBlock(weekIdx + k, bw || equipmentPrefs(on: c.d).bodyweightAll)
             if block["details"]["exercises"].count == 0 { continue }
             if c.slot == "pm" && runOn[c.d] != nil { block["details"]["notes"] = .str(block["details"]["notes"].text + " Run first, lift after.") }
             sset("weekplan:\(c.d):\(c.slot)", block)

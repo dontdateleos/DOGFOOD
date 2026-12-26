@@ -167,14 +167,14 @@ extension Plan.Planner {
                 let seed = JS.int((localMs(date) / 864e5).rounded(.down))
                 let R = c("COND_COST_RANK")
                 if d["finisher"].truthy && R[d["finisher"]["recovery"].text].number > R[cap].number {
-                    var f = pickFinisher(d["workoutTag"].text, seed, ctx!.bw, ctx!.flags, d["finisher"]["minutes"].number, CondOpts(maxCost: cap, skill: ctx!.skill))
+                    var f = pickFinisher(d["workoutTag"].text, seed, ctx!.bw || equipmentPrefs(on: date).bodyweightAll, ctx!.flags, d["finisher"]["minutes"].number, CondOpts(maxCost: cap, skill: ctx!.skill))
                     if f != nil { f!["note"] = "Optional. Kept light: hard day next." }
                     d["finisher"] = f ?? .null
                     b["details"] = d
                     changed += 1
                     sset("weekplan:\(date):\(sl)", b)
                 } else if d["metcon"].truthy && !d["metcon"]["benchmark"].truthy && d["metcon"]["recovery"] == "h" {
-                    let nb = buildMetconBlock(seed, ctx!.bw, d["blockType"].str, ctx!.flags, nil, CondOpts(maxCost: "m", skill: ctx!.skill))
+                    let nb = buildMetconBlock(seed, ctx!.bw || equipmentPrefs(on: date).bodyweightAll, d["blockType"].str, ctx!.flags, nil, CondOpts(maxCost: "m", skill: ctx!.skill))
                     if nb["details"]["metcon"]["recovery"] != "h" {
                         changed += 1
                         sset("weekplan:\(date):\(sl)", nb)
