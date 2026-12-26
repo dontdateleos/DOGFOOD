@@ -243,6 +243,12 @@ public struct ProgramSetup: Equatable {
     public var recommended: String
     public var goalsSummary: String
     public var sportSummary: String
+    /// "Lifts a week" and "Runs a week" set by hand (nil: the planner's own count), and what a full
+    /// week gets as the setup stands (a count set by hand, fitted to the days).
+    public var lifts: Int? = nil
+    public var runs: Int? = nil
+    public var planLifts = 0
+    public var planRuns = 0
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let s = records.object("settings:trainingSetup")
@@ -260,14 +266,42 @@ public struct ProgramSetup: Equatable {
         split = s?.string("split") ?? "auto"
         let p = PlanBridge.planner(records, content: content, today: day.today)
         recommended = Words.sentence(p.recommendedSplitLabel())
-        let named = p.goalList().filter { !$0["stayFitSecond"].truthy }.map { $0["stayFit"].truthy ? Goals.short("general_fitness") : Goals.short($0["type"].text) }.filter { !$0.isEmpty }
+        let named = p.goalList().filter { !$0["stayFitSecond"].truthy && !$0["implied"].truthy }.map { $0["stayFit"].truthy ? Goals.short("general_fitness") : Goals.short($0["type"].text) }.filter { !$0.isEmpty }
         goalsSummary = named.isEmpty ? "none set" : named.joined(separator: " \u{00B7} ")
         sportSummary = p.sportSummary()
+        lifts = s?.number("liftsPerWeek").map { Int($0) }
+        runs = s?.number("runsPerWeek").map { Int($0) }
+        if let c = p.weekCounts() { planLifts = c.lifts; planRuns = c.runs }
         deload = records.object("weekmeta:\(Day.weekStart(day.today))")?.bool("deload") ?? false
     }
 
     /// This week's deload box, as the records have it.
     public static func deload(_ records: RecordBag, today: String) -> Bool { records.object("weekmeta:\(Day.weekStart(today))")?.bool("deload") ?? false }
+
+    /// The counts and the goal words read again, after a change to the setup has been saved.
+    public mutating func refresh(day: AppDay, records: RecordBag, content: EngineContent) {
+        let n = ProgramSetup(day: day, records: records, content: content)
+        planLifts = n.planLifts; planRuns = n.planRuns; recommended = n.recommended; goalsSummary = n.goalsSummary; sportSummary = n.sportSummary
+    }
+    /// One more or one fewer lift (or run) a week, from what the week has now: 0 to the days chosen.
+    public mutating func step(lifts by: Int) { lifts = max(0, min(days.count, planLifts + by)) }
+    public mutating func step(runs by: Int) { runs = max(0, min(days.count, planRuns + by)) }
+
+    /// When: "Mon, Wed, Fri, Sat" over "About 60 min · 2 at home".
+    public var whenTitle: String { days.isEmpty ? "No days yet" : Self.weekdays.filter { days.contains($0) }.joined(separator: ", ") }
+    public var whenSub: String {
+        ([lengthSummary.map { $0.hasPrefix("~") ? "About " + $0.dropFirst() : $0 },
+          flags["bodyweightAll"] == true ? "bodyweight only" : homeCount > 0 ? "\(homeCount) at home" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+    /// What: "3 lifts and 1 run" over "Strength · Running · mobility on top".
+    public var whatTitle: String {
+        let l = planLifts == 0 ? nil : "\(planLifts) lift\(planLifts == 1 ? "" : "s")", r = planRuns == 0 ? nil : "\(planRuns) run\(planRuns == 1 ? "" : "s")"
+        let both = [l, r].compactMap { $0 }.joined(separator: " and ")
+        return both.isEmpty ? (goalsSummary == "none set" ? "Set a goal first" : "Nothing yet") : both
+    }
+    public var whatSub: String {
+        ([goalsSummary == "none set" ? nil : goalsSummary, flags["includeMobility"] ?? true ? "mobility on top" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
 
     /// "4 days · ~60 min" (renderSettingsSummaries).
     public var summary: String {
@@ -329,6 +363,9 @@ public struct ProgramSetup: Equatable {
         // are the planner's own choice.
         if split != "auto" || o["split"] != nil { o.setString("split", split) }
         if flags["includeMobility"] == false || o["includeMobility"] != nil { o.setBool("includeMobility", flags["includeMobility"] ?? true) }
+        // Only there while set by hand: without them the planner shares the days out itself.
+        o["liftsPerWeek"] = lifts.map { .number(Double($0)) }
+        o["runsPerWeek"] = runs.map { .number(Double($0)) }
         return .object(o)
     }
 

@@ -91,19 +91,20 @@ extension Plan.Planner {
         if daysLeft == 0 { return ["weekPassed": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
         let athlete = getAthleteState(goalList)
         currentExperience = athlete.experience
-        var plan = determineHybridPlan(goalList, daysLeft, weekLength(setup), athlete.capacityExperience)
+        var plan = weekSessions(goalList, daysLeft, setup, athlete.capacityExperience)
+        let handLifts = plan?["handLifts"].truthy ?? false, handRuns = plan?["handRuns"].truthy ?? false
         if webRules, plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
         let BT = c("BLOCK_TYPES")
         let liftCap: Double? = blockType.flatMap { BT[$0]["maxLiftDays"].truthy ? BT[$0]["maxLiftDays"].number : nil }
-        if plan != nil, let cap = liftCap, plan!["strengthSessions"].number > cap { plan = plan!.with(["strengthSessions": PV(cap)]) }
+        if plan != nil, !handLifts, let cap = liftCap, plan!["strengthSessions"].number > cap { plan = plan!.with(["strengthSessions": PV(cap)]) }
         // The week's sport already carries cardio: past the threshold one run comes off (never the only one).
         let sportLoad = sportWeekLoad(sportDays)
-        if plan != nil, plan!["runningSessions"].number > 1, sportLoad.cardio >= cn("SPORT_CARDIO_TRIM_AT") {
+        if plan != nil, !handRuns, plan!["runningSessions"].number > 1, sportLoad.cardio >= cn("SPORT_CARDIO_TRIM_AT") {
             plan = plan!.with(["runningSessions": PV(plan!["runningSessions"].number - 1), "sportTrimmedRun": true])
         }
         let metconWanted = blockType.map { BT[$0]["metconDays"].n0 } ?? 0
         var metconDays = 0.0
-        if plan != nil, metconWanted > 0, plan!["strengthSessions"].number >= 3 {
+        if plan != nil, !handLifts, metconWanted > 0, plan!["strengthSessions"].number >= 3 {
             metconDays = min(metconWanted, plan!["strengthSessions"].number - 2)
             plan = plan!.with(["strengthSessions": PV(plan!["strengthSessions"].number - metconDays)])
         }
@@ -130,6 +131,8 @@ extension Plan.Planner {
                 mobilityDayWanted = 1
             } else if !webRules && splitOverride == "ppl" && p["strengthSessions"].number >= 6 {
                 // Push, pull, legs twice round needs its sixth day: legs would drop to once a week.
+            } else if handLifts || handRuns {
+                // Counts set by hand are kept: mobility goes beside a session, not in place of one.
             } else if training >= 4 {
                 mobilityDayWanted = 1
                 plan = p["strengthSessions"].number >= p["runningSessions"].number
@@ -165,7 +168,7 @@ extension Plan.Planner {
             var basis = p["strengthSessions"].number
             let fullDays = setup["availableDays"].count
             if fullDays > 0 && p["runningSessions"].number == 0,
-               let full = determineHybridPlan(goalList, fullDays, weekLength(setup), athlete.capacityExperience),
+               let full = weekSessions(goalList, fullDays, setup, athlete.capacityExperience),
                full["strengthSessions"].number > basis {
                 basis = min(full["strengthSessions"].number, liftCap ?? full["strengthSessions"].number)
             }
@@ -340,6 +343,25 @@ extension Plan.Planner {
         let runExp = [experienceFromWeeks(runWeeks), fromTier].planSorted { Double(rank[$1]! - rank[$0]!) }[0]
         let cap = rank[runExp]! > rank[experience]! ? runExp : experience
         return Athlete(experience: experience, capacityExperience: cap)
+    }
+
+    /// The week's lifts and runs: the planner's own share of the days, or the counts set by hand on
+    /// Plan the week (`liftsPerWeek`, `runsPerWeek` in the setup; the Swift app's own, 2026-12-26).
+    /// A count set by hand is kept as far as the days allow; the other side gives way first.
+    func weekSessions(_ goalList: [PV], _ days: Int, _ setup: PV, _ experience: String?) -> PV? {
+        guard let p = determineHybridPlan(goalList, days, weekLength(setup), experience) else { return nil }
+        if webRules { return p }
+        let L = setup["liftsPerWeek"].num, R = setup["runsPerWeek"].num
+        if L == nil && R == nil { return p }
+        let onTop = L == nil && p["runnerLift"].truthy   // a runner's short lifts ride on run days
+        var s = L ?? p["strengthSessions"].number, r = R ?? p["runningSessions"].number
+        if R != nil, p["runGoal"].isNullish { r = 0 }
+        if L != nil, p["liftGoal"].isNullish { s = 0 }
+        while (onTop ? 0 : s) + r > Double(days) {
+            if L == nil, !onTop, s > 0 { s -= 1 } else if R == nil, r > 0 { r -= 1 } else if r >= s { r -= 1 } else { s -= 1 }
+        }
+        let o = p.with(["strengthSessions": PV(s), "runningSessions": PV(r), "handLifts": .bool(L != nil), "handRuns": .bool(R != nil)])
+        return L != nil ? o.with(["runnerLift": false]) : o
     }
 
     func determineHybridPlan(_ goalList: [PV], _ totalDaysRawIn: Int, _ sessionLength: PV, _ experience: String?) -> PV? {

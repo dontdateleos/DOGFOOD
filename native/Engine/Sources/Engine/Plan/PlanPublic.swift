@@ -41,6 +41,15 @@ extension Plan.Planner {
         blockTimeline(date).spans.map { ($0.start, $0.weeks, $0.type) }
     }
 
+    /// How many lifts and runs a full week gets as the setup stands (what Plan the week says), and
+    /// whether each was set by hand.
+    public func weekCounts() -> (lifts: Int, runs: Int, handLifts: Bool, handRuns: Bool)? {
+        guard let setup = setup() else { return nil }
+        let gl = goalList()
+        guard !gl.isEmpty, let p = weekSessions(gl, setup["availableDays"].count, setup, getAthleteState(gl).capacityExperience) else { return nil }
+        return (JS.int(p["strengthSessions"].number), JS.int(p["runningSessions"].number), p["handLifts"].truthy, p["handRuns"].truthy)
+    }
+
     /// paintSplitRecommendation: "Full Body" (shown as "Full Body (auto)"), or "" when nothing
     /// can be recommended (no setup, no goals, a runner's short lift).
     public func recommendedSplitLabel() -> String {
@@ -48,7 +57,7 @@ extension Plan.Planner {
         let gl = goalList()
         guard !gl.isEmpty else { return "" }
         let st = getAthleteState(gl)
-        guard let plan = determineHybridPlan(gl, setup["availableDays"].count, weekLength(setup), st.capacityExperience),
+        guard let plan = weekSessions(gl, setup["availableDays"].count, setup, st.capacityExperience),
               plan["strengthSessions"].number > 0, !plan["runnerLift"].truthy else { return "" }
         var n = plan["strengthSessions"].number
         if let bt = getBlockTypeFor(today, gl), let cap = c("BLOCK_TYPES")[bt]["maxLiftDays"].num, cap > 0, n > cap { n = cap }

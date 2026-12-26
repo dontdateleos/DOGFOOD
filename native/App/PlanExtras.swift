@@ -471,3 +471,77 @@ struct LongRunSection: View {
         .accessibilityLabel(app.units.text(lr.spoken))
     }
 }
+
+/// A row that says what is set in one sentence and opens in place (Plan the week: When, What, Sport).
+struct SummaryRow: View {
+    let theme: Theme
+    let label: String
+    let title: String
+    let sub: String
+    let open: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(label.uppercased()).studio(11, 500, tracking: 1.32)
+                    Text(title).studio(20, 500).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    if !sub.isEmpty {
+                        Text(sub).studio(14, 500).opacity(0.62).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .frame(width: 18, height: 18).rotationEffect(.degrees(open ? 270 : 90)).padding(.top, 8)
+            }
+            .foregroundStyle(theme.ink).padding(.vertical, 16).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel([label, title, sub].filter { !$0.isEmpty }.joined(separator: ". "))
+        .accessibilityValue(open ? "Open" : "Closed")
+    }
+}
+
+/// "Lifts a week  − 3 +": a count stepped by one. Once stepped it is yours, and a small line
+/// hands it back to the planner.
+struct CountRow: View {
+    let theme: Theme
+    let label: String
+    let value: Int
+    let byHand: Bool
+    let most: Int
+    let step: (Int) -> Void
+    let auto: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).studio(16, 500).foregroundStyle(theme.ink)
+                if byHand {
+                    Button { Haptics.play(.tick); auto() } label: {
+                        Text("Let the app choose").studio(12, 500).underline().foregroundStyle(theme.ink)
+                            .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
+                    }
+                    .buttonStyle(.studio)
+                }
+            }
+            Spacer(minLength: 8)
+            round("\u{2212}", "One fewer", on: value > 0) { step(-1) }
+            Text("\(value)").studio(18, 500).foregroundStyle(theme.ink).frame(width: 34)
+                .accessibilityLabel("\(label): \(value)")
+            round("+", "One more", on: value < most) { step(1) }
+        }
+        .frame(minHeight: 64)
+    }
+
+    private func round(_ mark: String, _ says: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button { Haptics.play(.tick); action() } label: {
+            Text(mark).studio(20, 500).foregroundStyle(theme.ink)
+                .frame(width: 44, height: 44).overlay(Circle().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio).disabled(!on).opacity(on ? 1 : 0.35)
+        .accessibilityLabel("\(says): \(label)")
+    }
+}

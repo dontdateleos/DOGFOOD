@@ -47,6 +47,9 @@ final class AppModel {
     var programMore = false
     /// Program opened with its Sport rows open (the screenshot of them).
     var programSport = false
+    /// Plan the week opened with When, or What, already open (the screenshot routes).
+    var programWhen = false
+    var programWhat = false
     /// The sheet over the tab, if any (Add water, Log a meal, See why, the check-in).
     var sheet: AppSheet? = nil
     /// Fuel: the card opened in place ("protein", "carbs", "water"); nil shows all three.
@@ -291,7 +294,8 @@ final class AppModel {
             case "longrun": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .goal
             case "afterrace": write(PlanDemo.runner(raceIn: -1, day: day, records: records, content: content), quiet: true); tab = .build
             case "programmore": tab = .build; buildPage = .program; programMore = true
-            case "homedays": write(PlanDemo.sport(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program
+            case "homedays": write(PlanDemo.sport(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program; programWhen = true
+            case "programwhat": tab = .build; buildPage = .program; programWhat = true
             case "sportdays": write(PlanDemo.sport(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program; programSport = true
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
             // Settings › About › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).

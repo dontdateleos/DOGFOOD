@@ -40,6 +40,22 @@ public enum PlanBridge {
     public static func stored(_ records: RecordBag) -> [String: Plan.V] {
         var s: [String: Plan.V] = [:]
         for k in records.keys { s[k] = planValue(k, records[k]!) }
+        // Lifts or runs asked for by count on Plan the week, with no goal of that kind: the planner
+        // reads one kept-up goal for them, last in the list. The record is never rewritten.
+        let setup = records.object("settings:trainingSetup")
+        let lifts = setup?.number("liftsPerWeek") ?? 0, runs = setup?.number("runsPerWeek") ?? 0
+        if lifts > 0 || runs > 0 {
+            for k in records.keys where k.hasPrefix("goals:") {
+                guard case .obj(var o) = s[k]!, case .arr(var list) = o["list"], !list.isEmpty else { continue }
+                if runs > 0, !list.contains(where: { $0["type"] == "running" }) {
+                    list.append(["type": "running", "role": "maintenance", "isMaintenance": true, "implied": true])
+                }
+                if lifts > 0, !list.contains(where: { ["strength", "hypertrophy"].contains($0["type"].text) }) {
+                    list.append(["type": "hypertrophy", "role": "maintenance", "isMaintenance": true, "implied": true])
+                }
+                o["list"] = .arr(list); s[k] = .obj(o)
+            }
+        }
         return s
     }
 
@@ -65,8 +81,8 @@ public enum PlanBridge {
 
     /// A goals record the planner hands back, with "Just stay fit" as it was saved.
     static func stayFitBack(_ v: Plan.V) -> Plan.V {
-        guard case .obj(var o) = v, case .arr(let list) = o["list"], list.contains(where: { $0["stayFit"].truthy }) else { return v }
-        o["list"] = .arr(list.filter { !$0["stayFitSecond"].truthy }.map { g in
+        guard case .obj(var o) = v, case .arr(let list) = o["list"], list.contains(where: { $0["stayFit"].truthy || $0["implied"].truthy }) else { return v }
+        o["list"] = .arr(list.filter { !$0["stayFitSecond"].truthy && !$0["implied"].truthy }.map { g in
             guard g["stayFit"].truthy, case .obj(var x) = g else { return g }
             x["type"] = "general_fitness"; x["stayFit"] = .undef
             return .obj(x)

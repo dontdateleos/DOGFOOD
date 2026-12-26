@@ -837,6 +837,9 @@ struct ProgramView: View {
     /// "Some days at home" ticked (nil: as the saved setup has it), and the Sport row open.
     @State private var homeOpen: Bool? = nil
     @State private var sportOpen = false
+    /// When and What, each open or shut. When starts open while no day is chosen.
+    @State private var whenOpen = false
+    @State private var whatOpen = false
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
@@ -849,125 +852,164 @@ struct ProgramView: View {
         SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil },
                   scrollTo: app.programMore ? "more-end" : app.programSport ? "sport-end" : nil) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("YOUR WEEK").studio(11, 500, tracking: 1.32)
-                    Spacer()
-                    Text(setup.summary.uppercased()).kicker()
+                // Three rows, each one sentence that opens in place (2026-12-26): when, what, sport.
+                Rule(theme: theme).padding(.top, 16)
+                SummaryRow(theme: theme, label: "When", title: setup.whenTitle, sub: setup.whenSub, open: whenOpen) {
+                    withAnimation(Motion.collapse.animation) { whenOpen.toggle() }
                 }
-                .foregroundStyle(theme.ink).padding(.top, 16)
-                Rule(theme: theme).padding(.top, 12)
-                Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 6)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
-                    ForEach(ProgramSetup.weekdays, id: \.self) { d in
-                        Button { edit { s in if s.days.contains(d) { s.days.removeAll { $0 == d } } else { s.days = ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == d } } } } label: {
-                            HStack(spacing: 14) {
-                                TickCircle(on: setup.days.contains(d), theme: theme)
-                                Text(d.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
+                if whenOpen {
+                    VStack(alignment: .leading, spacing: 0) {
+                    Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 2)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
+                        ForEach(ProgramSetup.weekdays, id: \.self) { d in
+                            Button { edit { s in if s.days.contains(d) { s.days.removeAll { $0 == d } } else { s.days = ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == d } } } } label: {
+                                HStack(spacing: 14) {
+                                    TickCircle(on: setup.days.contains(d), theme: theme)
+                                    Text(d.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
+                                }
+                                .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                             }
-                            .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
+                            .buttonStyle(.studio)
+                            .accessibilityLabel(d)
+                            .accessibilityAddTraits(setup.days.contains(d) ? [.isSelected] : [])
+                        }
+                    }
+                    .padding(.top, 30)
+                    // One length for every day, or (ticked) a length for each day you train.
+                    SessionLengthRows(setup: setup, theme: theme, edit: { f in edit(f) }) {
+                        HStack(spacing: 18) {
+                            Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                            Menu {
+                                ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
+                            } label: {
+                                selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                            }
+                        }
+                    }
+                    .padding(.top, 36)
+                    HomeDayRows(setup: setup, theme: theme, open: Binding(get: { homeOpen ?? !setup.homeDays.isEmpty }, set: { homeOpen = $0 }), edit: { f in edit(f) })
+                        .padding(.top, 16)
+                    }
+                    .padding(.bottom, 24)
+                }
+                Rule(theme: theme)
+                SummaryRow(theme: theme, label: "What", title: setup.whatTitle, sub: setup.whatSub, open: whatOpen) {
+                    withAnimation(Motion.collapse.animation) { whatOpen.toggle() }
+                }
+                if whatOpen {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // The planner's own counts until one is stepped; then that count is planned.
+                        Rule(theme: theme)
+                        CountRow(theme: theme, label: "Lifts a week", value: setup.planLifts, byHand: setup.lifts != nil, most: setup.days.count,
+                                 step: { n in edit { $0.step(lifts: n) } }, auto: { edit { $0.lifts = nil } })
+                        Rule(theme: theme)
+                        CountRow(theme: theme, label: "Runs a week", value: setup.planRuns, byHand: setup.runs != nil, most: setup.days.count,
+                                 step: { n in edit { $0.step(runs: n) } }, auto: { edit { $0.runs = nil } })
+                    VStack(spacing: 0) {
+                        pillRow("Goals", setup.goalsSummary, theme) { app.goalsFromProgram = true; app.buildPage = .goals }
+                        Rule(theme: theme)
+                    }
+                        VStack(alignment: .leading, spacing: 16) {
+                            ForEach(ProgramSetup.options.filter { $0.key != "bodyweightAll" }, id: \.key) { o in
+                                Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
+                                    HStack(spacing: 14) {
+                                        TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
+                                        Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .frame(minHeight: 28).tapArea(8)
+                                }
+                                .buttonStyle(.studio)
+                                .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
+                            }
+                        }
+                        .padding(.top, 20)
+                    // One More: bodyweight only, two a day, the split, deload and Weeks, then Rebalance and Top up.
+                    DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
+                        .padding(.top, 8)
+                    if more {
+                        VStack(alignment: .leading, spacing: 16) {
+                            ForEach(ProgramSetup.options.filter { $0.key == "bodyweightAll" }, id: \.key) { o in
+                                Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
+                                    HStack(spacing: 14) {
+                                        TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
+                                        Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .frame(minHeight: 28).tapArea(8)
+                                }
+                                .buttonStyle(.studio)
+                                .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
+                            }
+                        }
+                        .padding(.top, 20)
+                    }
+                    if more {
+                        // Two a day, the split and the deload box sit here since 2026-12-21: the
+                        // planner's own choice is right for most weeks.
+                        Button { edit { $0.multiSessionOk.toggle() } } label: {
+                            HStack(spacing: 14) {
+                                TickCircle(on: setup.multiSessionOk, theme: theme)
+                                Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(minHeight: 28).tapArea(8)
                         }
                         .buttonStyle(.studio)
-                        .accessibilityLabel(d)
-                        .accessibilityAddTraits(setup.days.contains(d) ? [.isSelected] : [])
-                    }
-                }
-                .padding(.top, 30)
-                // One length for every day, or (ticked) a length for each day you train.
-                SessionLengthRows(setup: setup, theme: theme, edit: { f in edit(f) }) {
-                    HStack(spacing: 18) {
-                        Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
-                        Menu {
-                            ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
-                        } label: {
-                            selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                        .accessibilityLabel("Two sessions on one day is fine")
+                        .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
+                        .padding(.top, 16)
+                        VStack(spacing: 0) {
+                            Rule(theme: theme)
+                            HStack {
+                                Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
+                                Menu {
+                                    Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
+                                    ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
+                                } label: { selectBox(setup.splitLabel, width: 164, theme) }
+                                Spacer()
+                            }
+                            .foregroundStyle(theme.ink).frame(height: 43)
+                            Rule(theme: theme)
+                            Button { edit { $0.deload.toggle() } } label: {
+                                HStack {
+                                    Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
+                                    Text("~50% VOLUME").studio(11.5, 500)
+                                    Spacer()
+                                    TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
+                                }
+                                .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.studio)
+                            .accessibilityLabel("Deload, about 50% volume")
+                            .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                         }
+                        .padding(.top, 22)
                     }
+                    if more {
+                        weeksAndDaysOff(setup, theme).padding(.top, 28)
+                        moreActions(theme).padding(.top, 10).id("more-end")
+                    }
+                    }
+                    .padding(.bottom, 24)
                 }
-                .padding(.top, 36)
-                HomeDayRows(setup: setup, theme: theme, open: Binding(get: { homeOpen ?? !setup.homeDays.isEmpty }, set: { homeOpen = $0 }), edit: { f in edit(f) })
-                    .padding(.top, 16)
-                VStack(spacing: 0) {
-                    pillRow("Goals", setup.goalsSummary, theme) { app.goalsFromProgram = true; app.buildPage = .goals }
-                    Rule(theme: theme)
-                }
-                .padding(.top, 31)
+                Rule(theme: theme)
                 // The sport: its row says what is set, and opens in place to change it.
                 let sport = SportSetup(day: app.day, records: app.records, content: app.content)
-                DisclosureRow(theme: theme, title: sport.key == nil ? "Sport" : "Sport \u{00B7} \(sport.summary)", open: sportOpen) { withAnimation(Motion.collapse.animation) { sportOpen.toggle() } }
+                let sportWords = sport.summary.components(separatedBy: " \u{00B7} ")
+                SummaryRow(theme: theme, label: "Sport", title: sport.key == nil ? "None" : sportWords[0],
+                           sub: sport.key == nil ? "Add one if you play" : sportWords.dropFirst().joined(separator: " \u{00B7} "), open: sportOpen) {
+                    withAnimation(Motion.collapse.animation) { sportOpen.toggle() }
+                }
                 if sportOpen {
                     SportRows(sport: sport, theme: theme) { f in
                         var s = sport; f(&s)
                         let w = s.saveWrites(app.records)
                         if !w.isEmpty { undo = nil; app.write(w) }
                     }
-                    .padding(.top, 16).padding(.bottom, 8).id("sport-end")
+                    .padding(.bottom, 20).id("sport-end")
                 }
-                // One More: the planner's options and Weeks, then Rebalance, Top up, Clear.
-                DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
-                    .padding(.top, 24)
-                if more {
-                    VStack(alignment: .leading, spacing: 16) {
-                        ForEach(ProgramSetup.options, id: \.key) { o in
-                            Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
-                                HStack(spacing: 14) {
-                                    TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
-                                    Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
-                                    Spacer(minLength: 0)
-                                }
-                                .frame(minHeight: 28).tapArea(8)
-                            }
-                            .buttonStyle(.studio)
-                            .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
-                        }
-                    }
-                    .padding(.top, 20)
-                }
-                if more {
-                    // Two a day, the split and the deload box sit here since 2026-12-21: the
-                    // planner's own choice is right for most weeks.
-                    Button { edit { $0.multiSessionOk.toggle() } } label: {
-                        HStack(spacing: 14) {
-                            TickCircle(on: setup.multiSessionOk, theme: theme)
-                            Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
-                            Spacer(minLength: 0)
-                        }
-                        .frame(minHeight: 28).tapArea(8)
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("Two sessions on one day is fine")
-                    .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
-                    .padding(.top, 16)
-                    VStack(spacing: 0) {
-                        Rule(theme: theme)
-                        HStack {
-                            Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
-                            Menu {
-                                Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
-                                ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
-                            } label: { selectBox(setup.splitLabel, width: 164, theme) }
-                            Spacer()
-                        }
-                        .foregroundStyle(theme.ink).frame(height: 43)
-                        Rule(theme: theme)
-                        Button { edit { $0.deload.toggle() } } label: {
-                            HStack {
-                                Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
-                                Text("~50% VOLUME").studio(11.5, 500)
-                                Spacer()
-                                TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
-                            }
-                            .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.studio)
-                        .accessibilityLabel("Deload, about 50% volume")
-                        .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
-                    }
-                    .padding(.top, 22)
-                }
-                if more {
-                    weeksAndDaysOff(setup, theme).padding(.top, 28)
-                    moreActions(theme).padding(.top, 10).id("more-end")
-                }
+                Rule(theme: theme)
                 PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
                     .padding(.top, 35)
                 // Clear plan sits under Generate (back here 2026-12-26: it was hard to find in Settings).
@@ -1001,8 +1043,10 @@ struct ProgramView: View {
                 if wk > 0 { s.weeks = wk }
                 p = s
             }
-            if app.programMore { more = true }
+            if app.programMore { more = true; whatOpen = true }
             if app.programSport { sportOpen = true }
+            if app.programWhen || (p?.days.isEmpty ?? false) { whenOpen = true }
+            if app.programWhat { whatOpen = true }
         }
     }
 
@@ -1104,7 +1148,11 @@ struct ProgramView: View {
         f(&s); p = s
         let w = s.saveWrites(day: app.day, records: app.records, content: app.content)
         // An Undo from before this change would write the plan it was made from.
-        if !w.isEmpty { undo = nil; app.write(w) }
+        if !w.isEmpty {
+            undo = nil; app.write(w)
+            // The counts and the words on the rows, as the saved setup now plans.
+            s.refresh(day: app.day, records: app.records, content: app.content); p = s
+        }
         UserDefaults.standard.set(s.weeks, forKey: "program:weeks")
     }
 

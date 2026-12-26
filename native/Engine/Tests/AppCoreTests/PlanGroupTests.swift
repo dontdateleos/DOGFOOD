@@ -138,6 +138,34 @@ final class PlanGroupTests: XCTestCase {
         XCTAssertEqual(Set(on(1)), ["Touch training"]); XCTAssertEqual(Set(on(5)), ["Touch game"])
     }
 
+    /// Lifts a week and Runs a week on Plan the week: the planner's own counts until one is
+    /// stepped, then that count is planned, with runs even when no goal is for running.
+    func testLiftsAndRunsAWeekAreSetByCount() {
+        var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
+                          "settings:trainingSetup": #"{"availableDays":["Mon","Tue","Thu","Sat"],"sessionLength":"60"}"#])
+        var s = ProgramSetup(day: Self.day, records: b, content: Self.content); s.weeks = 2
+        XCTAssertEqual([s.planLifts, s.planRuns], [3, 0]); XCTAssertNil(s.runs)
+        XCTAssertEqual(s.whenTitle, "Mon, Tue, Thu, Sat"); XCTAssertEqual(s.whenSub, "About 60 min")
+        XCTAssertEqual(s.whatTitle, "3 lifts"); XCTAssertEqual(s.whatSub, "Muscle \u{00B7} mobility on top")
+        s.step(runs: 1)
+        PlanTabTests.apply(s.saveWrites(day: Self.day, records: b, content: Self.content), &b)
+        XCTAssertEqual(b.object("settings:trainingSetup")?.number("runsPerWeek"), 1)
+        s.refresh(day: Self.day, records: b, content: Self.content)
+        XCTAssertEqual([s.planLifts, s.planRuns], [2, 1]); XCTAssertEqual(s.whatTitle, "2 lifts and 1 run")
+        XCTAssertEqual(s.goalsSummary, "Muscle")   // the goal list is as it was saved
+        PlanTabTests.apply(s.generate(day: Self.day, records: b, content: Self.content).writes, &b)
+        let week = b.keys(prefix: "weekplan:2026-06-2").filter { $0 >= "weekplan:2026-06-22" && $0 < "weekplan:2026-06-29" }.compactMap { b.object($0)?.string("type") }
+        XCTAssertEqual(week.filter { $0 == "run" }.count, 1, "\(week)"); XCTAssertEqual(week.filter { $0 == "strength" }.count, 2, "\(week)")
+        XCTAssertEqual(b.object("goals:2026-06-01")?.objects("list")?.count, 1)
+        // Both by hand, and back to the planner's own.
+        s.step(lifts: -1); s.step(runs: 1)
+        PlanTabTests.apply(s.saveWrites(day: Self.day, records: b, content: Self.content), &b); s.refresh(day: Self.day, records: b, content: Self.content)
+        XCTAssertEqual([s.planLifts, s.planRuns], [1, 2])
+        s.lifts = nil; s.runs = nil
+        PlanTabTests.apply(s.saveWrites(day: Self.day, records: b, content: Self.content), &b); s.refresh(day: Self.day, records: b, content: Self.content)
+        XCTAssertEqual([s.planLifts, s.planRuns], [3, 0]); XCTAssertNil(b.object("settings:trainingSetup")?["runsPerWeek"])
+    }
+
     /// A planned week's sets by muscle, as the Muscles page will count them once logged.
     static func credit(_ b: RecordBag) -> [String: Double] {
         var sets: [String: Double] = [:]
