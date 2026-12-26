@@ -1,0 +1,266 @@
+# The flow library: one move a line.
+# id | name | base | areas | dose | method | family | sides | needs | flags | level | cue
+# base: stand wall hang squat lunge kneel fours dog prone sit back side ("up" = stand, sit or kneel; "a>b" starts in a, ends in b)
+# areas: ankles calves knees hips hams adds spine shoulders chest scap wrists neck, each with a share
+# dose: h45 = hold 45 s (h60:30-120 gives the range), r8 = 8 reps at 4 s, r6/5 = 6 reps of 5 s, t40 = keep moving 40 s, b60 = breathe 60 s
+# method: P passive hold, X contract-relax, M moving, A active hold or lift, L loaded end range, C control or linking, R rest or breath
+# sides: 1 both together, 2 each side, alt = alternating reps counted once
+# flags: w weight on hands, k knee pressure, f deep spine flexion, e deep extension, t twist, q quiet (evening), n needs a neutral move after,
+#        pk can be the session's deepest hold, c neutral or counter, hub linking position, bal balance, am fine first thing
+# A blank cue on a move the app already has is filled from its own cue list.
+
+## ---- what the app already has (names unchanged) ----
+knee-to-wall-hold | Knee-to-wall hold | wall | ankles:1,calves:.5 | h30 | P | kneewall | 2 | wall | am | 1 |
+ankle-circles | Ankle circles | sit,back,stand | ankles:1 | r8 | M | anklecircle | 2 | - | am,q | 1 |
+knee-to-wall | Knee-to-wall | wall | ankles:1,calves:.5 | r10 | M | kneewall | 2 | wall | am | 1 |
+heel-elevated-squat-rock | Heel-elevated squat rock | squat | ankles:1,hips:.5,knees:.5 | r10 | M | squat | 1 | - | am | 1 |
+banded-ankle-distraction | Banded ankle distraction | lunge | ankles:1 | r10 | M | kneewall | 2 | band | k | 1 |
+bent-knee-wall-calf-stretch | Bent-knee wall calf stretch | wall | calves:1,ankles:.5 | h30 | P | calfwall | 2 | wall | am | 1 |
+straight-leg-heel-walk | Straight-leg heel walk | stand | calves:1,ankles:.5 | t30 | M | heelwalk | 1 | - | am | 1 | walk on your heels, legs straight, toes pulled up
+wall-calf-stretch-knee-locked | Wall calf stretch, knee locked | wall | calves:1 | h30 | P | calfwall | 2 | wall | am | 1 | hands on a wall, back leg straight, heel down
+downward-dog-heel-walk | Downward dog heel walk | dog | calves:1,hams:.5,shoulders:.25 | t40 | M | dog | 1 | - | w,am | 1 | hips high, press one heel down then the other
+foam-roll-calves | Foam roll calves | sit | calves:1 | t60 | P | roll | 2 | roller | q | 1 | calf on the roller, slow passes from ankle to knee
+terminal-knee-extension-hold | Terminal knee extension hold | sit,stand | knees:1 | h20 | A | kneeext | 2 | - | am | 1 |
+supported-knee-flexion-rock | Supported knee flexion rock | kneel | knees:1,ankles:.25 | r10 | M | kneeflex | 1 | - | k | 1 |
+seated-knee-extension-hold | Seated knee extension hold | sit | knees:1 | h20 | A | kneeext | 2 | - | am | 1 |
+supported-deep-squat | Supported deep squat | squat | hips:1,ankles:.5,knees:.5 | h45:20-90 | P | squat | 1 | - | pk | 1 |
+90-90-switches | 90/90 switches | sit | hips:1 | r10 | M | 9090 | 1 | - | am | 1 |
+half-kneeling-hip-flexor-stretch | Half-kneeling hip-flexor stretch | lunge | hips:1,knees:.25 | h40:20-90 | P | lunge | 2 | - | k,pk | 1 |
+frog-rock | Frog rock | fours | adds:1,hips:.5 | r10 | M | frog | 1 | - | w,k | 1 |
+figure-4-stretch | Figure-4 stretch | back | hips:1 | h45:20-120 | P | fig4 | 2 | - | q,pk | 1 |
+supine-hamstring-stretch | Supine hamstring stretch | back | hams:1,calves:.25 | h40:20-90 | P | hamsup | 2 | - | q,pk | 1 |
+seated-forward-fold | Seated forward fold | sit | hams:1,spine:.25 | h45:20-120 | P | fold | 1 | - | f,q,pk | 1 |
+standing-hamstring-sweep | Standing hamstring sweep | stand | hams:1,calves:.25 | r10 | M | hamsweep | alt | - | am | 1 |
+supine-band-hamstring-hold | Supine band hamstring hold | back | hams:1,calves:.5 | h45:20-120 | P | hamsup | 2 | band | q,pk | 1 |
+adductor-rockbacks | Adductor rockbacks | fours | adds:1,hips:.25 | r10 | M | addrock | 2 | - | w,k | 1 |
+butterfly-stretch | Butterfly stretch | sit | adds:1,hips:.5 | h45:20-120 | P | butterfly | 1 | - | q,pk | 1 |
+wide-stance-lateral-rock | Wide-stance lateral rock | stand | adds:1,hips:.25 | r10 | M | cossack | alt | - | am | 1 |
+cat-cow | Cat-cow | fours | spine:1 | r8 | M | catcow | 1 | - | w,am,c | 1 |
+thoracic-rotations | Thoracic rotations | fours | spine:1,shoulders:.25 | r8 | M | trot | 2 | - | w,t,am | 1 | on all fours, one hand behind the head, turn the elbow to the ceiling
+open-book | Open book | side | spine:1,chest:.5 | r8 | M | trot | 2 | - | t,q,am | 1 |
+thread-the-needle | Thread the needle | fours | spine:1,shoulders:.5 | r8 | M | trot | 2 | - | w,t,am | 1 |
+childs-pose-reach | Child’s pose reach | kneel | spine:.5,shoulders:.75 | h40:20-90 | P | child | 1 | - | k,q,c | 1 |
+shoulder-cars | Shoulder CARs | stand,kneel | shoulders:1,scap:.25 | r3/12 | C | cars | 2 | - | am | 1 |
+wall-slides | Wall slides | wall | shoulders:1,scap:.5 | r10 | M | overhead | 1 | wall | am | 1 |
+doorway-pec-stretch | Doorway pec stretch | wall | chest:1,shoulders:.25 | h30:20-60 | P | pec | 2 | wall | pk | 1 |
+band-dislocates | Band dislocates | stand | shoulders:1,chest:.5 | r10 | M | dislocate | 1 | band | am | 1 |
+corner-pec-stretch | Corner pec stretch | wall | chest:1,shoulders:.25 | h30:20-60 | P | pec | 1 | wall | pk | 1 | forearms on the two walls of a corner, lean the chest in
+floor-angels | Floor angels | back | chest:.75,shoulders:.75,scap:.25 | r10 | M | angels | 1 | - | q,am | 1 | on your back, arms slide overhead along the floor and back
+foam-roll-chest-and-front-shoulder | Foam roll chest and front shoulder | prone | chest:1 | t60 | P | roll | 2 | roller | q | 1 | roller under the front of the shoulder, small slow passes
+supine-chest-opener-hold | Supine chest opener hold | back | chest:1,shoulders:.25 | h45:20-120 | P | pecsup | 1 | - | q,pk | 1 | on your back, arms out in a goalpost, let them sink
+scapular-cars | Scapular CARs | stand,kneel | scap:1 | r5/8 | C | scapcar | 1 | - | am | 1 |
+scapular-push-up | Scapular push-up | dog | scap:1,shoulders:.25 | r10 | A | scappush | 1 | - | w | 1 |
+prone-scapular-retraction | Prone scapular retraction | prone | scap:1,chest:.25 | r10 | A | scapprone | 1 | - | am | 1 |
+wrist-circles | Wrist circles | up | wrists:1 | r8 | M | wristcircle | 1 | - | am,q | 1 |
+kneeling-wrist-rock | Kneeling wrist rock | fours | wrists:1 | r10 | M | wristrock | 1 | - | w,k,am,q | 1 |
+prayer-stretch | Prayer stretch | up | wrists:1 | h30:15-45 | P | prayer | 1 | - | q | 1 |
+active-loaded-knee-to-wall | Active/loaded knee-to-wall | wall | ankles:1,calves:.5 | h20 | A | kneewall | 2 | wall | - | 2 |
+tibialis-raise-hold | Tibialis raise hold | wall | ankles:1 | h20 | A | tib | 1 | wall | am | 2 |
+single-leg-balance-reach | Single-leg balance reach | stand | ankles:1,hips:.25 | r6 | C | balance | 2 | - | bal | 2 |
+straight-leg-heel-drop-hold | Straight-leg heel drop hold | stand | calves:1,ankles:.5 | h30 | A | heeldrop | 2 | step | - | 2 | heel off a step, leg straight, let it sink and hold
+single-leg-balance-with-the-heel-down | Single-leg balance with the heel down | stand | calves:.5,ankles:1 | h30 | A | balance | 2 | - | bal | 2 | stand on one leg, heel heavy, knee soft
+slow-tempo-heel-raise | Slow tempo heel raise | stand | calves:1,ankles:.5 | r8/6 | A | heelraise | 1 | - | - | 2 | rise for three, lower for three
+active-knee-flexion-extension-through-range | Active knee flexion-extension through range | sit | knees:1 | r8 | A | kneeext | 2 | - | am | 2 |
+slow-tempo-split-squat-descent | Slow tempo split-squat descent | stand | knees:1,hips:.5 | r6/6 | A | splitsquat | 2 | - | - | 2 |
+wall-sit-isometric | Wall-sit isometric | wall | knees:1 | h30 | A | wallsit | 1 | wall | - | 2 |
+90-90-transitions | 90/90 transitions | sit | hips:1 | r8/5 | A | 9090 | 1 | - | - | 2 |
+90-90-lift-offs | 90/90 lift-offs | sit | hips:1 | r6/5 | A | 9090 | 2 | - | - | 2 |
+active-hip-flexion | Active hip flexion | stand | hips:1 | r6/5 | A | hipflexact | 2 | - | bal | 2 |
+standing-hip-cars | Standing hip CARs | stand | hips:1 | r3/12 | C | cars | 2 | - | bal,am | 2 |
+seated-pancake-lift-off | Seated pancake lift-off | sit | adds:.75,hips:.5,hams:.5 | r6/5 | A | straddle | 1 | - | - | 2 |
+active-straight-leg-raise | Active straight-leg raise | back | hams:1,hips:.25 | r8 | A | hamsup | 2 | - | am | 2 |
+seated-pike-compression | Seated pike compression | sit | hams:1,hips:.25 | r8/5 | A | pike | 1 | - | - | 2 |
+hollow-body-leg-lower | Hollow-body leg lower | back | hams:.75,hips:.5 | r6/6 | A | leglower | 1 | - | - | 2 |
+cossack-progression | Cossack progression | stand | adds:1,hips:.5,ankles:.25 | r6/5 | A | cossack | alt | - | - | 2 |
+adductor-lift-off | Adductor lift-off | sit | adds:1 | r6/5 | A | straddle | 2 | - | - | 2 |
+side-lying-adduction-hold | Side-lying adduction hold | side | adds:1 | h20 | A | sideadd | 2 | - | q | 2 |
+controlled-spinal-extension | Controlled spinal extension | prone | spine:1 | r6/6 | A | ext | 1 | - | e | 2 |
+segmental-cat-cow | Segmental cat-cow | fours | spine:1 | r4/15 | C | catcow | 1 | - | w | 2 |
+prone-press-up-hold | Prone press-up hold | prone | spine:1,hips:.25 | h20 | A | ext | 1 | - | e,w | 2 |
+shoulder-lift-offs | Shoulder lift-offs | prone | shoulders:1,scap:.5 | r6/5 | A | overheadact | 1 | - | - | 2 | face down, arms long overhead, lift the hands off the floor
+prone-y-t-w-raises | Prone Y-T-W raises | prone | shoulders:.75,scap:1 | r6/6 | A | scapprone | 1 | - | - | 2 |
+active-overhead-reach-hold | Active overhead reach hold | stand,kneel | shoulders:1 | h20 | A | overheadact | 1 | - | am | 2 |
+prone-y-raise-hold | Prone Y-raise hold | prone | chest:.5,shoulders:.75,scap:.5 | h20 | A | scapprone | 1 | - | - | 2 | face down, arms in a Y, lift and hold
+wall-angels-with-the-ribs-down | Wall angels with the ribs down | wall | chest:.75,shoulders:.75,scap:.5 | r8 | A | angels | 1 | wall | am | 2 | back and arms on the wall, slide up and down, ribs stay down
+scapular-wall-slides-with-control | Scapular wall slides with control | wall | scap:1,shoulders:.5 | r8/5 | A | overhead | 1 | wall | am | 2 |
+scapular-pull-up | Scapular pull-up | hang | scap:1,shoulders:.5 | r6/5 | A | hang | 1 | bar | - | 2 |
+serratus-wall-press | Serratus wall press | wall | scap:1 | r8/5 | A | serratus | 1 | wall | am | 2 |
+active-wrist-flexion-extension-hold | Active wrist flexion-extension hold | up | wrists:1 | h15 | A | wristact | 1 | - | am | 2 |
+wrist-lift-offs | Wrist lift-offs | fours | wrists:1 | r6/5 | A | wristact | 1 | - | w,k | 2 |
+tabletop-wrist-rock | Tabletop wrist rock | fours | wrists:1 | r10 | A | wristrock | 1 | - | w,k | 2 |
+slow-eccentric-calf-raise | Slow eccentric calf raise | stand | ankles:.75,calves:1 | r8/6 | L | heelraise | 1 | - | - | 3 |
+deep-split-squat | Deep split squat | stand | hips:1,knees:.75 | h30 | L | splitsquat | 2 | - | - | 3 |
+slow-tempo-sissy-squat | Slow-tempo sissy squat | stand | knees:1 | r6/6 | L | sissy | 1 | - | k | 3 |
+reverse-nordic-eccentric | Reverse Nordic eccentric | kneel | knees:1,hips:.5 | r5/6 | L | revnordic | 1 | - | k | 3 |
+bridge-preparation | Bridge preparation | back | hips:.75,spine:.75 | r8/5 | L | bridge | 1 | - | - | 3 |
+single-leg-glute-bridge | Single-leg glute bridge | back | hips:1 | r8/5 | L | bridge | 2 | - | - | 3 |
+bodyweight-cossack-squat | Bodyweight Cossack squat | stand | adds:1,hips:.75,ankles:.25 | r6/5 | L | cossack | alt | - | - | 3 |
+single-leg-rdl-bodyweight | Single-leg RDL, bodyweight | stand | hams:1,hips:.25 | r6/5 | L | hinge | 2 | - | bal | 3 |
+wide-stance-sit-into-a-lunge | Wide-stance sit into a lunge | stand | adds:1,hips:.5 | r6/5 | L | cossack | alt | - | - | 3 |
+bodyweight-jefferson-curl | Bodyweight Jefferson curl | stand | spine:1,hams:.75 | r5/10 | L | jcurl | 1 | - | f | 3 |
+prone-extension-hold | Prone extension hold | prone | spine:1 | h20 | L | ext | 1 | - | e | 3 |
+wall-supported-overhead-hold | Wall-supported overhead hold | wall | shoulders:1 | h30 | L | overheadact | 1 | wall | - | 3 |
+pike-push-up-slow-lower | Pike push-up, slow lower | dog | shoulders:1,scap:.25 | r5/6 | L | pikepush | 1 | - | w | 3 |
+bodyweight-overhead-reach-hold | Bodyweight overhead reach hold | wall | shoulders:1 | h30 | L | overheadact | 1 | wall | - | 3 |
+push-up-plus | Push-up plus | dog | chest:.75,scap:.75 | r8 | L | scappush | 1 | - | w | 3 | push-up, then push the floor away at the top
+scapular-push-up-slow | Scapular push-up, slow | dog | scap:1 | r6/6 | L | scappush | 1 | - | w | 3 |
+bodyweight-serratus-press | Bodyweight serratus press | dog | scap:1 | r8/5 | L | serratus | 1 | - | w | 3 |
+knuckle-push-up-hold | Knuckle push-up hold | dog | wrists:1 | h20 | L | wriststrong | 1 | - | - | 3 |
+tabletop-wrist-rock-loaded | Tabletop wrist rock, loaded | fours | wrists:1 | r8/5 | L | wristrock | 1 | - | w,k | 3 |
+bodyweight-wrist-extension-hold | Bodyweight wrist extension hold | fours | wrists:1 | h20 | L | wristext | 1 | - | w,k | 3 |
+deep-squat-to-overhead-reach | Deep squat to overhead reach | squat | hips:.5,spine:.5,shoulders:.5,ankles:.25 | r6/6 | C | squatreach | alt | - | t,am | 2 |
+cossack-squat-to-standing-reach | Cossack squat to standing reach | stand | adds:.75,hips:.5,shoulders:.25 | r6/6 | C | cossack | alt | - | am | 2 |
+bear-crawl-to-downward-dog-flow | Bear crawl to downward dog flow | fours>dog | shoulders:.5,hams:.5,calves:.25 | t40 | C | crawl | 1 | - | w,am | 2 |
+crab-walk-to-bridge | Crab walk to bridge | sit | shoulders:.5,hips:.5,chest:.5 | t40 | C | crab | 1 | - | w,am | 2 |
+
+## ---- new: breath, rest and the neutral moves that link everything ----
+slow-breathing-on-your-back | Slow breathing on your back | back | spine:.1 | b60:40-120 | R | breath | 1 | - | q,am,c | 1 | knees bent, one hand on the belly, in for four, out for six
+crocodile-breathing | Crocodile breathing | prone | spine:.25 | b60:40-90 | R | breath | 1 | - | q,am,c | 1 | face down, forehead on your hands, breathe into your lower back
+seated-slow-breathing | Seated slow breathing | sit,kneel | spine:.1 | b60:40-120 | R | breath | 1 | - | q,am,c | 1 | sit tall, in for four, out for six
+standing-tall-breath | Standing tall breath | stand | spine:.1 | b30:20-45 | R | breath | 1 | - | am,c | 1 | feet under hips, arms rise as you breathe in, float down as you breathe out
+lie-still | Lie still | back | spine:.1 | b90:45-240 | R | rest | 1 | - | q,c | 1 | legs long, arms loose, let the floor take your weight
+legs-up-the-wall | Legs up the wall | back | hams:.5,calves:.25 | h120:60-300 | R | restwall | 1 | wall | q,c | 1 | hips near the wall, legs resting straight up it
+knees-to-chest | Knees to chest | back | spine:.5,hips:.25 | h25:15-45 | P | kneeschest | 1 | - | q,c,hub,am | 1 | hug both knees in, rock a little side to side
+windshield-wipers | Windshield wipers | back | hips:.75,spine:.25 | r8 | M | wipers | 1 | - | q,c,am | 1 | feet wide, knees drop together to one side then the other
+happy-baby | Happy baby | back | hips:.75,adds:.75 | h40:20-90 | P | happybaby | 1 | - | q,c | 1 | hold the outsides of your feet, knees wide toward your armpits
+childs-pose | Child’s pose | kneel | spine:.5,hips:.25 | h30:15-90 | P | child | 1 | - | k,q,c,hub | 1 | sit back to your heels, forehead down, arms wherever they rest
+tabletop-hip-circles | Tabletop hip circles | fours | hips:.75,spine:.25 | r6/5 | M | hipcircle | 1 | - | w,k,c,am | 1 | on all fours, draw slow circles with your hips, both ways
+down-dog | Down dog | dog | hams:.75,calves:.5,shoulders:.5 | h30:15-60 | P | dog | 1 | - | w,hub | 1 | hips high and back, knees as bent as they need to be
+dog-pedal | Pedal the dog | dog | calves:1,hams:.5 | r10 | M | dog | 1 | - | w,c,am | 1 | hips high, bend one knee then the other
+ragdoll | Ragdoll fold | stand | hams:.75,spine:.5 | h35:20-60 | P | foldstand | 1 | - | f,hub | 1 | knees soft, fold over your legs, hold your elbows and hang
+half-salutation | Half salutation | stand | hams:.5,spine:.5,shoulders:.5 | r4/12 | M | salute | 1 | - | - | 1 | reach up, fold, lift halfway with a flat back, fold, rise
+mountain-reach | Reach tall | stand | shoulders:.5,spine:.5 | r5/6 | M | reach | 1 | - | am,c | 1 | arms overhead, grow tall, lower slowly
+
+## ---- new: spine ----
+standing-side-bend | Standing side bend | stand | spine:1,shoulders:.25 | h20:10-40 | P | sidebend | 2 | - | am | 1 | one arm overhead, lean away, hips stay over your feet
+wall-spine-wave | Spine wave at the wall | wall | spine:1 | r8/6 | C | wave | 1 | wall | - | 2 | face the wall, touch it with nose, chest, belly, hips, one at a time
+sphinx | Sphinx | prone | spine:1,hips:.25 | h40:20-120 | P | ext | 1 | - | q,am | 1 | on your forearms, elbows under shoulders, chest soft and forward
+cobra-pulses | Cobra pulses | prone | spine:1,chest:.25 | r6/6 | M | ext | 1 | - | e,w,am | 1 | hands by your ribs, peel the chest up as you breathe in, lower as you breathe out
+puppy-pose | Puppy pose | kneel | shoulders:1,spine:.75,chest:.25 | h40:20-90 | P | overhead | 1 | - | k,pk | 1 | hips over knees, walk the hands forward, chest melts to the floor
+supine-twist | Supine twist | back | spine:1,chest:.5,hips:.25 | h40:20-120 | P | twist | 2 | - | t,q,pk | 1 | knees fall to one side, opposite arm long, look away from the knees
+seated-twist | Seated twist | sit | spine:1,hips:.25 | h30:15-60 | P | twist | 2 | - | t,q | 1 | one foot across the other leg, hug the knee, turn toward it
+seated-side-bend | Seated side bend | sit | spine:1,shoulders:.25 | h25:15-45 | P | sidebend | 2 | - | q,am | 1 | cross-legged, one hand down, the other arm up and over
+seated-cat-cow | Seated cat-cow | sit,kneel | spine:1 | r8 | M | catcow | 1 | - | am,q,c | 1 | hands on knees, round back, then lift the chest
+lunge-twist | Lunge twist | lunge | spine:1,hips:.5 | h20:10-40 | A | twist | 2 | - | t,k | 2 | back knee down, turn the chest over the front leg, arm to the ceiling
+supine-side-bend | Banana | back | spine:1 | h40:20-90 | P | sidebend | 2 | - | q | 1 | lying down, walk feet and arms to one side so your body makes a curve
+prone-scorpion | Prone scorpion | prone | spine:.75,hips:.5,chest:.25 | r6/6 | M | twistprone | alt | - | t | 2 | face down, arms wide, reach one foot across behind you toward the other hand
+thoracic-bridge | Thoracic bridge | sit | spine:1,shoulders:.75,hips:.5 | r5/8 | C | tbridge | 2 | - | w,t | 3 | from a crab, lift the hips and reach one arm over to the floor
+rolling-bridge | Rolling bridge | back | spine:1,hips:.5 | r6/8 | M | bridge | 1 | - | am,q | 1 | feet planted, peel the spine up one bone at a time, roll back down
+bridge-hold | Bridge hold | back | hips:.75,spine:.5,chest:.25 | h25:15-45 | A | bridge | 1 | - | - | 2 | hips up, knees over ankles, squeeze gently and breathe
+pelvic-tilts | Pelvic tilts | back | spine:1 | r8 | M | tilt | 1 | - | q,am,c | 1 | knees bent, flatten your lower back to the floor, then arch a little
+reverse-tabletop | Reverse tabletop | sit | chest:.75,shoulders:.75,hips:.25 | h20:10-30 | A | shext | 1 | - | w,c | 2 | hands behind you, press the hips up level with your knees
+wave-unload | Loaded beast to wave | kneel>fours | spine:1,shoulders:.5 | r6/6 | M | wave | 1 | - | w,k | 2 | sit back to your heels, then roll forward through a rounded back into an arch
+segmental-roll | Segmental roll | back>prone | spine:1 | r4/8 | C | roll-over | alt | - | t | 2 | reach one arm across and let it pull you over onto your front, then back
+
+## ---- new: front of the hip and thigh ----
+low-lunge | Low lunge | lunge | hips:1,knees:.25 | h40:20-90 | P | lunge | 2 | - | k,pk | 1 | back knee down, sink the hips forward, chest tall
+low-lunge-side-reach | Low lunge with a side reach | lunge | hips:1,spine:.5 | h25:15-45 | P | lunge | 2 | - | k | 1 | in the lunge, reach the back-leg arm up and over
+couch-stretch | Couch stretch | lunge | knees:1,hips:1 | h60:30-120 | P | couch | 2 | wall | k,pk,n | 2 | back shin up a wall or sofa, tuck the pelvis, rise as tall as you can
+lunge-foot-catch | Lunge with a foot catch | lunge | knees:1,hips:.75 | h30:15-60 | P | couch | 2 | - | k,pk | 2 | in a low lunge, bend the back knee and hold the foot
+runners-rock | Runner’s rock | lunge | hips:.75,hams:.75,calves:.25 | r6/6 | M | lungerock | 2 | - | k,am | 1 | lunge forward, then sit the hips back and straighten the front leg
+half-split | Half split | lunge | hams:1,calves:.5 | h40:20-90 | P | hamsup | 2 | - | k,pk | 1 | back knee down, hips over it, front leg straight, fold with a long back
+lizard | Lizard | lunge | hips:1,adds:.5 | h45:20-120 | P | lizard | 2 | - | k,w,pk,n | 2 | both hands inside the front foot, let the hips sink
+lizard-twist | Lizard with a reach | lunge | spine:.75,hips:.75 | h20:10-40 | A | lizard | 2 | - | k,w,t | 2 | inside hand down, turn and reach the other arm to the ceiling
+worlds-greatest | World’s greatest stretch | lunge | hips:.75,spine:.5,hams:.5 | r4/12 | M | wgs | 2 | - | w,t,am | 2 | lunge, elbow to the instep, turn and reach up, then sit back to straighten the leg
+side-lying-quad-stretch | Side-lying quad stretch | side | knees:1,hips:.5 | h40:20-90 | P | quad | 2 | - | q,pk | 1 | on your side, hold the top foot and draw the heel back
+prone-quad-stretch | Prone quad stretch | prone | knees:1,hips:.25 | h40:20-90 | P | quad | 2 | - | q | 1 | face down, reach back for one foot, heel toward your seat
+standing-quad-stretch | Standing quad stretch | stand | knees:1,hips:.25 | h30:15-45 | P | quad | 2 | - | bal | 1 | hold one foot behind you, knees together, pelvis tucked
+hero-sit | Hero sit | kneel | knees:1,ankles:.5 | h40:20-90 | P | hero | 1 | - | k | 2 | kneel and sit between or on your heels, tall spine
+crab-reach | Crab reach | sit | hips:.75,chest:.5,shoulders:.5,spine:.5 | r5/8 | M | crab | 2 | - | w,t | 2 | from a crab, lift the hips and reach one arm over past your ear
+contract-relax-lunge | Low lunge, press and release | lunge | hips:1 | t60 | X | lunge | 2 | - | k | 2 | in the lunge, press the back knee into the floor for six, let go and sink, three times
+
+## ---- new: outer hip and rotation ----
+sleeping-pigeon | Sleeping pigeon | fours>prone | hips:1 | h75:40-180 | P | pigeon | 2 | - | k,q,pk,n | 2 | one shin across in front, back leg long, fold forward over the shin
+ninety-ninety-fold | 90/90 fold | sit | hips:1 | h40:20-90 | P | 9090 | 2 | - | q,pk | 1 | both knees at right angles, fold over the front shin with a long back
+ninety-ninety-hovers | 90/90 hovers | sit | hips:1 | r5/6 | L | 9090 | 2 | - | - | 3 | in 90/90, lift the back foot and knee together, hold, lower
+ninety-ninety-press | 90/90, press and release | sit | hips:1 | t60 | X | 9090 | 2 | - | - | 2 | folded over the front shin, press it down for six, release and fold deeper, three times
+shin-box-get-up | Shin box get-up | sit>kneel | hips:1,knees:.25 | r5/6 | C | getup | 2 | - | k | 3 | from 90/90, drive the hips forward and rise to tall kneeling, no hands
+figure-4-twist | Figure-4 twist | back | hips:.75,spine:.5 | h30:15-60 | P | fig4 | 2 | - | t,q | 1 | ankle on the knee, drop both legs toward the foot side
+seated-figure-4 | Seated figure-4 | sit | hips:1 | h40:20-90 | P | fig4 | 2 | - | q | 1 | one ankle on the other knee, hands behind, bring your chest toward the shin
+standing-figure-4 | Standing figure-4 | stand | hips:1,ankles:.25 | h30:15-45 | P | fig4 | 2 | - | bal | 2 | ankle on the knee, sit back as if into a chair
+fire-log | Fire log | sit | hips:1 | h45:20-120 | P | firelog | 2 | - | q,pk | 2 | stack one shin on the other, ankle over knee, fold forward
+cow-face-legs | Cow-face legs | sit | hips:1 | h45:20-120 | P | cowface | 2 | - | q,pk | 2 | knees stacked in front of you, feet beside your hips, fold forward
+squat-internal-rotations | Squat knee drops | squat | hips:1,ankles:.25 | r8 | M | squatrot | alt | - | - | 2 | in a deep squat, lower one knee in to the floor, then the other
+prone-wipers | Prone wipers | prone | hips:1 | r8 | M | wipers | 1 | - | q,c,am | 1 | face down, knees bent, let both feet sway side to side
+supine-leg-across | Supine leg across | back | hips:.75,hams:.5 | h30:15-60 | P | itband | 2 | - | t,q | 1 | one straight leg up, draw it across your body, shoulders stay down
+
+## ---- new: squat ----
+resting-squat | Resting squat | squat | hips:.75,ankles:.75,knees:.5,spine:.25 | h60:20-180 | P | squat | 1 | - | pk | 2 | heels down if they go, let the spine hang, breathe
+squat-pry | Squat prayer | squat | hips:1,adds:.5,spine:.25 | h30:15-60 | A | squat | 1 | - | - | 2 | palms together, elbows press the knees apart, chest lifts
+knee-push-aways | Squat push-aways | squat | hips:1,adds:.5,spine:.25 | r8/5 | M | squatpush | alt | - | t | 2 | elbow inside the knee, straighten that arm to push the knee out
+squat-bows | Squat bows | squat | spine:1,hips:.5 | r8/5 | M | squatbow | 1 | - | f | 2 | fold forward between your knees, then grow as tall as you can
+squat-to-fold | Squat to fold | squat | hams:.75,ankles:.5,hips:.5 | r6/6 | M | squatfold | 1 | - | am | 1 | sink into a squat, then lift the hips and hang over your legs
+ape-reach | Ape reach | squat | hips:.75,spine:.75,chest:.25 | r6/6 | M | ape | 1 | - | - | 2 | round and tuck in the squat, then open the chest and sweep the arms back
+ankle-squat-shifts | Squat ankle shifts | squat | ankles:1,calves:.5 | r8/5 | M | squatankle | alt | - | - | 1 | in the squat, lean your weight over one foot and drive that knee past the toes
+duck-walk | Duck walk | squat | knees:.75,ankles:.75,hips:.5 | t30 | L | walk | 1 | - | - | 3 | stay low, small steps, heels as heavy as you can
+toe-sit | Toe sit | kneel | ankles:.75,calves:.25 | h30:15-60 | P | toesit | 1 | - | k | 2 | toes tucked under, sit back on your heels
+ankle-sit | Ankle sit | kneel | ankles:1,knees:.25 | h30:15-60 | P | anklesit | 1 | - | k | 1 | tops of the feet down, sit on your heels, lean back a little
+
+## ---- new: inner thigh ----
+frog-hold | Frog hold | fours | adds:1,hips:.5 | h60:30-150 | P | frog | 1 | - | k,q,pk,n | 2 | knees wide, shins parallel, forearms down, ease the hips back
+wide-knee-child | Wide-knee child | kneel | adds:.5,hips:.5,spine:.5 | h40:20-90 | P | child | 1 | - | k,q,c | 1 | knees wide, big toes together, sink back and forward
+wide-leg-fold | Wide-leg fold | stand | adds:.75,hams:.75 | h40:20-60 | P | straddle | 1 | - | f | 1 | feet wide and parallel, hinge and fold, hands to the floor
+wide-fold-twist | Wide fold with a twist | stand | spine:.75,adds:.5,hams:.5 | h20:10-30 | A | twist | 2 | - | t | 2 | in the wide fold, one hand down under your face, the other arm up
+horse-stance | Horse stance | stand | adds:1,hips:.5,knees:.25 | h30:15-60 | L | horse | 1 | - | - | 3 | feet wide, toes forward, sit low with a tall back
+seated-straddle-fold | Seated straddle fold | sit | adds:1,hams:.75 | h60:30-150 | P | straddle | 1 | - | f,q,pk | 2 | legs wide, walk the hands forward with a long back
+reclined-butterfly | Reclined butterfly | back | adds:1,hips:.25 | h60:30-180 | P | butterfly | 1 | - | q,pk | 1 | on your back, soles together, knees fall open
+straddle-up-the-wall | Straddle up the wall | back | adds:1,hams:.5 | h90:45-240 | P | straddle | 1 | wall | q,pk | 1 | legs up the wall, let them slide apart
+travelling-butterfly | Travelling butterfly | sit | adds:.75,hips:.5,spine:.25 | r6/6 | M | butterfly | 1 | - | - | 1 | soles together, walk your chest in a slow circle from knee to knee
+side-lunge-hold | Side lunge hold | stand | adds:1,ankles:.25 | h25:15-40 | P | cossack | 2 | - | - | 2 | sink over one heel, other leg long with the toes up
+
+## ---- new: back of the leg ----
+pyramid | Pyramid | stand | hams:1,calves:.5 | h30:15-60 | P | hamsup | 2 | - | f | 1 | one foot a step ahead, both legs straight, fold over the front leg
+fold-knee-bends | Fold with knee bends | stand | hams:1,calves:.25 | r8 | M | foldstand | alt | - | - | 1 | hanging in a fold, bend one knee then the other
+down-dog-single-heel | Down dog, one heel | dog | calves:1,hams:.5 | h20:10-40 | P | dog | 2 | - | w | 1 | one heel heavy, the other knee bent
+bear-walk | Bear walk | dog | hams:.75,shoulders:.5,calves:.25 | t30 | M | crawl | 1 | - | w | 2 | hips high, legs nearly straight, four steps forward, four back
+walk-out | Walk-out | stand>dog | hams:.75,shoulders:.5,calves:.25 | r5/8 | M | walkout | 1 | - | w,am | 2 | fold, walk the hands out to a plank, walk them back, roll up
+head-to-knee | Head-to-knee fold | sit | hams:1,spine:.25 | h40:20-90 | P | hamsup | 2 | - | f,q,pk | 1 | one leg long, the other foot to the thigh, fold over the long leg
+supine-leg-out | Supine leg out to the side | back | adds:1,hams:.5 | h30:15-60 | P | straddle | 2 | - | q | 1 | one straight leg up, let it open out to the side, other hip stays down
+nerve-glide | Hamstring nerve glide | back | hams:.75,calves:.25 | r10 | M | nerve | 2 | - | q,am | 1 | hold behind one thigh, straighten the knee as you pull the toes back, keep it easy
+supine-hamstring-press | Supine hamstring, press and release | back | hams:1 | t60 | X | hamsup | 2 | - | q | 2 | hold the raised leg, press it into your hands for six, release and draw it closer, three times
+good-morning | Bodyweight good morning | stand | hams:1,spine:.25 | r8/5 | M | hinge | 1 | - | am | 1 | hands on hips, soft knees, hinge forward with a flat back
+leg-swings | Leg swings | stand | hams:.75,hips:.75 | r10 | M | swing | 2 | - | bal,am | 1 | hold something, swing one leg forward and back, a little higher each time
+
+## ---- new: ankles ----
+kneeling-ankle-rock | Kneeling ankle rock | lunge | ankles:1,calves:.5 | r10 | M | kneewall | 2 | - | k,am | 1 | half kneeling, drive the front knee past the toes, heel down
+ankle-cars | Ankle CARs | sit,back | ankles:1 | r5/8 | C | anklecircle | 2 | - | q,am | 2 | the biggest slow circle the ankle can draw, nothing else moves
+heel-toe-walks | Heel and toe walks | stand | ankles:1,calves:.5 | t40 | M | heelwalk | 1 | - | am | 1 | ten steps on your heels, ten on your toes
+
+## ---- new: shoulders, chest, shoulder blades ----
+thread-the-needle-hold | Thread the needle, held | fours | shoulders:.75,spine:.75 | h30:15-60 | P | crossbody | 2 | - | w,k,t,q | 1 | one arm threaded under, shoulder and ear resting on the floor
+eagle-arms | Eagle arms | up | shoulders:1,scap:.5 | h30:15-45 | P | crossbody | 2 | - | q | 1 | cross the elbows, wrap the forearms, lift the elbows
+cow-face-arms | Cow-face arms | up | shoulders:1,chest:.25 | h30:15-45 | P | cowarms | 2 | - | q | 2 | one hand down your back from above, the other up from below
+clasp-chest-lift | Clasped-hands chest lift | up | chest:1,shoulders:.5 | h20:10-40 | P | shext | 1 | - | - | 1 | hands clasped behind you, draw them back and down, chest lifts
+prone-chest-stretch | Prone chest stretch | prone | chest:1,shoulders:.5 | h40:20-90 | P | pec | 2 | - | t,q,pk | 2 | face down, one arm out in a T, roll gently onto that shoulder
+cross-body-shoulder | Cross-body shoulder stretch | up | shoulders:1 | h30:15-45 | P | crossbody | 2 | - | q | 1 | draw one straight arm across your chest
+overhead-lat-stretch | Overhead side stretch | up | shoulders:1,spine:.25 | h30:15-45 | P | lat | 2 | - | q | 1 | hold one elbow overhead and lean away from it
+wall-lat-hinge | Wall hinge | wall | shoulders:1,chest:.5,hams:.25 | h40:20-60 | P | overhead | 1 | wall | pk | 1 | hands on the wall at hip height, walk back, sink the chest between your arms
+sleeper-stretch | Sleeper stretch | side | shoulders:1 | h30:15-45 | P | sleeper | 2 | - | q | 2 | on your side, elbow at shoulder height, ease the forearm toward the floor
+child-side-reach | Child’s pose, walked to the side | kneel | shoulders:.75,spine:.75 | h30:15-60 | P | lat | 2 | - | k,q | 1 | in child’s pose, walk both hands to one side
+passive-hang | Passive hang | hang | shoulders:1,spine:.5,wrists:.25 | h30:15-60 | P | hang | 1 | bar | pk | 2 | hang with straight arms, let the shoulders rise to your ears
+a-frame-shrugs | A-frame shrugs | dog | shoulders:.75,scap:.75 | r8/5 | A | aframe | 1 | - | w | 2 | hips high, push the floor away, then let the shoulders sink
+static-beast | Beast hold | fours | scap:.75,shoulders:.5 | h20:10-40 | L | beast | 1 | - | w | 2 | on all fours, lift the knees an inch, back flat
+beast-limb-lifts | Beast limb lifts | fours | scap:.75,shoulders:.5,hips:.25 | r6/5 | C | beast | 1 | - | w | 3 | knees hovering, lift one hand, then one foot, hips stay still
+arm-circles | Arm circles | stand | shoulders:1 | r10 | M | armcircle | 1 | - | am | 1 | slow big circles, forward then back
+shoulder-rolls | Shoulder rolls | up | shoulders:.5,scap:.5,neck:.25 | r8 | M | shrug | 1 | - | am,q | 1 | up, back and down, then the other way
+dolphin | Dolphin | dog | shoulders:1,hams:.5 | h20:10-40 | L | dolphin | 1 | - | - | 3 | forearms down, hips high, press the chest toward your feet
+
+## ---- new: neck and wrists ----
+ear-to-shoulder | Ear to shoulder | up | neck:1 | h20:10-30 | P | neckside | 2 | - | q,am | 1 | let one ear fall toward the shoulder, the other shoulder heavy
+chin-to-armpit | Chin to armpit | up | neck:1 | h20:10-30 | P | neckdiag | 2 | - | q | 1 | turn halfway, then drop the chin toward the armpit
+chin-tucks | Chin tucks | up,back | neck:1 | r8/5 | A | necktuck | 1 | - | q,am | 1 | draw the chin straight back, long neck, release
+neck-half-circles | Neck half circles | up | neck:1 | r4/10 | C | neckcircle | 1 | - | q,am | 1 | chin to chest, roll slowly ear to ear along the front only
+wrist-flexor-stretch | Wrist stretch, fingers back | fours | wrists:1 | h20:10-40 | P | wristext | 1 | - | w,k,q | 1 | on all fours, turn the fingers toward your knees, sit back a little
+backs-of-hands | Backs of the hands | fours | wrists:1 | h15:10-30 | P | wristflex | 1 | - | k,q | 1 | backs of the hands on the floor, fingers pointing at each other, lean gently
+fist-rolls | Fist rolls and shake | up | wrists:1 | r8 | M | wristcircle | 1 | - | c,am,q | 1 | loose fists, roll them both ways, then shake the hands out
+
+## ---- new: linking and whole-body ----
+low-lunge-salutation | Low-lunge salutation | stand | hips:.5,hams:.5,spine:.5,shoulders:.5 | r3/40 | C | salute | 1 | - | w,k | 2 | fold, step back to a lunge, plank, lower, cobra, down dog, step the other foot forward, rise
+beast-crawl | Beast crawl | fours | shoulders:.5,scap:.5,hips:.25 | t30 | C | crawl | 1 | - | w | 3 | knees an inch up, opposite hand and foot, four steps forward, four back
+underswitch | Underswitch | fours>sit | shoulders:.5,spine:.5,hips:.25 | r6/6 | C | switch | alt | - | w,t | 3 | from beast, lift one hand and the opposite foot and turn under into a crab
+squat-get-up | Squat get-up | squat>stand | hips:.5,ankles:.5,knees:.5 | r5/8 | C | getup | 1 | - | - | 2 | from a deep squat, sit back, roll down, rock forward and stand
+tripod-get-up | Tripod get-up | sit>stand | hips:.75,shoulders:.25 | r4/10 | C | getup | 2 | - | w | 3 | from sitting, one hand down, lift the hips, sweep the leg under and stand
+frogger | Frogger | dog>squat | hips:.75,wrists:.25,ankles:.5 | r6/6 | C | frogger | 1 | - | w | 2 | from a plank, hop or step both feet outside your hands into a squat, and back
+hip-circles-standing | Standing hip circles | stand | hips:.75,spine:.25 | r8 | M | hipcircle | 1 | - | am,c | 1 | hands on hips, slow big circles both ways
+torso-circles | Torso circles | stand | spine:1 | r4/10 | C | wave | 1 | - | am | 1 | hips still, ribs draw a slow circle, both ways
+knee-hug | Standing knee hug | stand | hips:.75 | h15:10-30 | P | kneehug | 2 | - | bal,am | 1 | stand tall, hug one knee to your chest

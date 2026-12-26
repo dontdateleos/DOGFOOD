@@ -1,0 +1,87 @@
+# Chains: runs of moves that hand over to each other without getting up.
+# id | name | phase | styles | sides | moves (id, or id=dose to change the dose) | from
+# phase: open (moving warm-up), work, close. styles: flow hold control move (which kinds of session may use it)
+# sides: 1 = run once; 2 = run the whole chain on one side, then the other (its one-sided moves follow the chain's side)
+
+## open
+spine-wake | Spine wake | open | flow,hold,control,move | 1 | cat-cow, tabletop-hip-circles, thread-the-needle=r5, childs-pose=h20 | yoga
+floor-wake | Floor wake | open | flow,hold,control | 1 | pelvic-tilts, windshield-wipers, knees-to-chest, rolling-bridge | yoga, Original Strength
+standing-wake | Standing wake | open | flow,hold,move,control | 1 | mountain-reach, standing-side-bend=h15, torso-circles, hip-circles-standing, half-salutation=r3/12 | yoga, qigong
+wrist-prep | Wrist prep | open | flow,control,move | 1 | kneeling-wrist-rock, wrist-flexor-stretch=h15, backs-of-hands, fist-rolls | Animal Flow, yoga
+wrist-prep-up | Wrist prep | open | flow,control,move | 1 | wrist-circles, prayer-stretch=h15, fist-rolls | yoga
+joint-circles | Joint circles | open | control,move | 1 | neck-half-circles=r2/10, shoulder-cars=r2/12, scapular-cars=r4/8, torso-circles=r3/10, standing-hip-cars=r2/12 | Kinstretch, qigong
+squat-open | Squat opener | open | move,flow,control,hold | 1 | ankle-squat-shifts, squat-to-fold, squat-internal-rotations=r6, squat-pry=h20 | Ido Portal squat clinic
+roll-and-rock | Roll and rock | open | move,flow | 1 | pelvic-tilts=r6, segmental-roll, crocodile-breathing=b30, cat-cow=r6, tabletop-hip-circles | Original Strength
+salute | Salutations | open | flow,move | 1 | half-salutation=r3/12, low-lunge-salutation=r2/40, down-dog=h20 | yoga
+neck-and-shoulders-open | Neck and shoulders | open | flow,hold,control | 1 | shoulder-rolls, neck-half-circles, ear-to-shoulder=h15, chin-tucks=r6/5 | yoga
+
+## work: front of hip, hamstrings
+runners-chain | Runner’s chain | work | flow,hold | 2 | runners-rock, low-lunge, half-split | yoga
+lizard-chain | Lizard chain | work | flow,hold | 2 | low-lunge=h25, lizard, lizard-twist, half-split=h30 | yoga
+quad-chain | Quad chain | work | flow,hold | 2 | low-lunge=h25, low-lunge-side-reach, lunge-foot-catch, half-split=h20 | yoga
+greatest-chain | World’s greatest | work | flow,move | 2 | worlds-greatest, lunge-twist | general
+lunge-press-chain | Lunge, press and lift | work | control | 2 | low-lunge=h40, contract-relax-lunge, lunge-twist=h15 | Kinstretch, Kit Laughlin
+dog-calf-chain | Dog calf set | work | flow,move | 1 | down-dog=h20, dog-pedal, down-dog-single-heel, downward-dog-heel-walk=t20 | yoga
+fold-ladder | Standing fold ladder | work | flow,hold,move | 1 | ragdoll, fold-knee-bends, good-morning=r6/5, pyramid | yoga
+supine-ham-chain | Supine leg series | work | hold,flow,control | 2 | nerve-glide=r8, supine-hamstring-stretch, supine-leg-out, supine-leg-across | yoga
+ham-press-chain | Hamstring, press and lift | work | control | 2 | supine-hamstring-stretch=h40, supine-hamstring-press, active-straight-leg-raise=r6 | Kinstretch, contract-relax
+seated-fold-chain | Seated fold set | work | hold,flow | 1 | head-to-knee, seated-forward-fold, reverse-tabletop=h15 | yoga
+
+## work: outer hip, rotation, squat, inner thigh
+pigeon-chain | Pigeon chain | work | flow,hold | 2 | tabletop-hip-circles=r4/5, sleeping-pigeon, thread-the-needle-hold=h20 | yoga
+ninety-chain | 90/90 chain | work | flow,hold,control | 1 | 90-90-switches=r8, ninety-ninety-fold, seated-twist=h20 | yoga, Kinstretch
+ninety-ladder | 90/90, press and lift | work | control | 2 | ninety-ninety-fold=h40, ninety-ninety-press, 90-90-lift-offs=r5/5 | Kinstretch
+ninety-get-up | 90/90 to standing | work | move,control | 1 | 90-90-switches=r8, 90-90-transitions=r6/5, shin-box-get-up=r4/6 | Kinstretch, MovNat
+figure-4-chain | Figure-4 chain | work | hold,flow | 2 | figure-4-stretch, figure-4-twist | yoga
+fire-log-chain | Fire-log sit | work | hold | 2 | seated-figure-4=h30, fire-log, cow-face-legs | yoga
+squat-routine | Squat routine | work | move,flow,control | 1 | knee-push-aways, deep-squat-to-overhead-reach, squat-bows, resting-squat=h45 | Ido Portal squat routine
+squat-chain | Squat and fold | work | flow,hold | 1 | squat-to-fold, squat-pry, deep-squat-to-overhead-reach=r4/6, ragdoll=h20 | yoga
+frog-chain | Frog set | work | hold,flow,control | 1 | wide-knee-child=h25, frog-rock, frog-hold, childs-pose=h20 | yoga, Kinstretch
+butterfly-chain | Butterfly set | work | hold,flow | 1 | travelling-butterfly, butterfly-stretch, seated-straddle-fold, windshield-wipers=r6 | yoga, GMB
+wide-leg-chain | Wide-leg set | work | flow,move | 1 | wide-stance-lateral-rock, wide-leg-fold, wide-fold-twist, cossack-progression=r6/5 | yoga
+cossack-chain | Cossack set | work | move,control | 1 | wide-stance-lateral-rock=r8, side-lunge-hold, bodyweight-cossack-squat, horse-stance=h20 | Ido Portal
+adductor-rock-chain | Adductor rock | work | flow,control | 2 | adductor-rockbacks, thoracic-rotations=r5 | Kinstretch
+
+## work: spine, shoulders, chest, ankles
+sphinx-chain | Sphinx series | work | hold,flow | 1 | crocodile-breathing=b30, sphinx, cobra-pulses, prone-wipers, childs-pose=h25 | yoga
+rotation-chain | Rotation set | work | flow,hold,control | 2 | thoracic-rotations=r6, thread-the-needle=r5, thread-the-needle-hold | yoga
+open-book-chain | Open book | work | hold,flow | 2 | open-book, sleeper-stretch=h20 | yoga
+shoulder-floor-chain | Kneeling shoulder set | work | hold,flow | 1 | puppy-pose, child-side-reach=h20, childs-pose-reach=h25 | yoga
+arm-shapes | Arm shapes | work | hold,flow | 1 | eagle-arms, cow-face-arms, clasp-chest-lift | yoga
+prone-chest-chain | Prone chest set | work | hold | 1 | prone-chest-stretch, sphinx=h25, prone-scapular-retraction=r8 | yoga
+prone-control-chain | Prone lifts | work | control,move | 1 | prone-scapular-retraction=r8, prone-y-t-w-raises, shoulder-lift-offs, childs-pose=h20 | Kinstretch
+wall-shoulder-chain | Wall shoulder set | work | flow,hold,control | 1 | wall-slides, wall-lat-hinge, doorway-pec-stretch | general
+dog-shoulder-chain | A-frame set | work | move,control | 1 | a-frame-shrugs, scapular-push-up=r8, static-beast, childs-pose=h20 | GMB, Animal Flow
+ankle-wall-chain | Ankle wall set | work | flow,hold,control | 2 | knee-to-wall, knee-to-wall-hold, wall-calf-stretch-knee-locked | general
+kneel-ankle-chain | Kneeling ankle set | work | flow,hold | 1 | toe-sit, ankle-sit, supported-knee-flexion-rock=r8 | yoga, Ido Portal
+bridge-chain | Bridge set | work | flow,control | 1 | pelvic-tilts=r6, rolling-bridge, bridge-hold, knees-to-chest=h20 | yoga
+
+## work: more for the upper body, control and strength at the end of range
+shoulder-control | Shoulder control | work | control,move,flow | 1 | shoulder-cars, scapular-cars, active-overhead-reach-hold, clasp-chest-lift | Kinstretch
+floor-angel-chain | Floor angels | work | flow,hold,control | 1 | floor-angels, supine-chest-opener-hold, chin-tucks=r6/5 | general
+crab-chain | Crab set | work | move | 1 | crab-walk-to-bridge=t30, crab-reach, reverse-tabletop | Animal Flow, GMB
+extension-chain | Extension set | work | control,flow | 1 | controlled-spinal-extension, prone-press-up-hold, childs-pose=h25 | general
+wave-chain | Wave set | work | move,flow | 1 | wave-unload, segmental-cat-cow=r3/15, puppy-pose=h25 | Animal Flow, Kinstretch
+neck-moving | Neck, moving | work | flow,control,move | 1 | shoulder-rolls, neck-half-circles, chin-tucks | Kinstretch, yoga
+neck-chain | Neck set | work | hold,flow,control | 1 | ear-to-shoulder, chin-to-armpit, chin-tucks | yoga
+wrist-chain | Wrist set | work | hold,flow,control,move | 1 | wrist-circles, prayer-stretch, active-wrist-flexion-extension-hold | general
+hip-control | Standing hip control | work | control,move | 1 | standing-hip-cars, active-hip-flexion, leg-swings | Kinstretch
+heel-chain | Heel set | work | control,move,flow | 1 | heel-toe-walks, slow-tempo-heel-raise, standing-hamstring-sweep | general
+seated-lifts | Seated lifts | work | control | 1 | seated-pike-compression, seated-pancake-lift-off, adductor-lift-off | Kinstretch
+side-lying-chain | Side-lying set | work | hold,control | 2 | side-lying-quad-stretch, side-lying-adduction-hold | general
+prone-quad-chain | Prone quad set | work | hold,flow | 1 | prone-quad-stretch, prone-wipers, sphinx=h25 | yoga
+balance-chain | Standing balance | work | flow,move | 2 | knee-hug, standing-figure-4, standing-quad-stretch | yoga
+split-squat-chain | Split-squat set | work | control,move | 2 | slow-tempo-split-squat-descent, deep-split-squat | loaded stretching
+
+## work: whole-body linking
+beast-flow | Beast flow | work | move | 1 | static-beast=h15, beast-crawl=t20, underswitch=r4/6, crab-reach=r3/8 | Animal Flow
+crawl-chain | Crawl set | work | move | 1 | bear-walk, frogger=r5/6, ape-reach, squat-get-up=r3/8 | GMB, Animal Flow
+ground-up | Floor to standing | work | move | 1 | 90-90-switches=r6, shin-box-get-up=r3/6, tripod-get-up=r3/10 | MovNat
+walk-out-chain | Walk-out set | work | move,flow | 1 | walk-out, bodyweight-jefferson-curl=r3/10, squat-to-fold=r5/6 | general
+
+## close
+closing | Closing | close | flow,hold,control,move | 1 | knees-to-chest, supine-twist=h30, happy-baby=h30 | yoga
+closing-long | Long close | close | hold | 1 | reclined-butterfly, supine-twist=h45, supine-side-bend=h30, knees-to-chest=h20 | yoga
+closing-short | Short close | close | flow,control,move | 1 | windshield-wipers=r6, knees-to-chest=h20 | yoga
+closing-up | Standing close | close | flow,move,control | 1 | ragdoll=h20, mountain-reach=r3/6 | yoga
+closing-ready | Ready | close | flow,control,move | 1 | hip-circles-standing=r6, mountain-reach=r3/6, standing-tall-breath=b20 | general
