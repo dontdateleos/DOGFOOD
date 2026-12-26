@@ -4,14 +4,14 @@ import Engine
 
 /* Fuel, one page: calories on the band with Log meal and a glass of water; Protein, Carbs and Water
    as three cards that fill, each opening in place to what is left and what would cover it (Water to
-   glasses to tap); then today's meals, the tips for before and after the session, and two rows.
-   Week is one sentence and the bars it is about. The numbers come from AppCore's FuelScreen. */
+   glasses to tap); then today's meals, the week as a card (its sentence; a tap opens its days), the
+   tips for before and after the session, and two rows. The numbers come from AppCore's FuelScreen. */
 struct FuelView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
-    /// -PMScreen fuelweek: the week.
-    @State private var week = MotionShots.screen == "fuelweek"
+    /// The week's card is open (-PMScreen fuelweek).
+    @State private var weekOpen = MotionShots.screen == "fuelweek"
     // Food search is new: the row at the foot opens what it is and the switch that helps it grow.
     @State private var beta = false
     @AppStorage(FoodWanted.key) private var foodNames = false
@@ -20,6 +20,7 @@ struct FuelView: View {
     var body: some View {
         let theme = app.theme, on = theme.on(.fuel)
         let s = app.fuelModel(peek: peek)
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -36,7 +37,7 @@ struct FuelView: View {
                     hero(s, on).rise(1)
                 }
                 .tabTop(theme, .fuel, inset: topInset)
-                if week { weekPage(s, theme) } else { dayPage(s, theme) }
+                dayPage(s, theme)
                 Spacer(minLength: 140)
             }
             .padding(.top, topInset)
@@ -44,6 +45,12 @@ struct FuelView: View {
         .scrollIndicators(.hidden).contourScroll()
         // Pull down to read Apple Health now; the models follow the records it writes.
         .refreshable { await NativeBridge.pullRefresh(app) }
+        .task {
+            guard MotionShots.screen == "fuelweek" else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            proxy.scrollTo("week-card", anchor: UnitPoint(x: 0.5, y: 0.2))
+        }
+        }
         .background(theme.paper)
     }
 
@@ -62,6 +69,7 @@ struct FuelView: View {
         .frame(height: Self.cardHeight)
         .padding(.horizontal, gutter).padding(.top, s.floorNote != nil ? 18 : BandMetrics.gap - 16).rise(2)
         mealsCard(theme).padding(.horizontal, gutter).padding(.top, 11).rise(3)
+        weekCard(s, theme).padding(.horizontal, gutter).padding(.top, 11).rise(3)
         if !s.tips.isEmpty {
             HStack(alignment: .top, spacing: 11) {
                 ForEach(Array(s.tips.enumerated()), id: \.offset) { _, t in
@@ -286,70 +294,39 @@ struct FuelView: View {
 
     // MARK: week
 
-    /// The week in one sentence, on a lit card, then the bars it is about and the others.
-    @ViewBuilder private func weekPage(_ s: FuelScreen, _ theme: Theme) -> some View {
-        let say = s.weekSay, ink = theme.lit.words
-        VStack(alignment: .leading, spacing: 0) {
-            Text("THIS WEEK").studio(11, 500, tracking: 0.99)
-            Text(say.title).studio(34, 300, tracking: -1.4).lineSpacing(-2).fixedSize(horizontal: false, vertical: true).padding(.top, 12).padding(.leading, -1)
-            Text(say.line).studio(13.5, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
-        }
-        .foregroundStyle(ink)
-        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground).aboveLines(corner: 22))
-        .accessibilityElement(children: .combine)
-        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16).rise(2)
-        let all = s.weekBars
-        let first = all.filter { $0.title.lowercased() == say.measure }, rest = all.filter { $0.title.lowercased() != say.measure }
-        VStack(spacing: 11) {
-            ForEach(first + rest, id: \.title) { b in weekCard(b, s, theme) }
-        }
-        .padding(.horizontal, gutter).padding(.top, 11).rise(3)
-    }
-
-    /// A measure's seven days in a card: a bar a day (the accent where the day reached its target),
-    /// today last; a tap on a day opens it.
-    private func weekCard(_ b: FuelScreen.Bars, _ s: FuelScreen, _ theme: Theme) -> some View {
-        let top = max(b.values.max() ?? 0, b.target, 1), water = b.title == "Water"
-        let aim: String = water ? toFixed(b.target, 1) + " L" : groupedNumber(b.target) + (b.title == "Protein" ? " g" : " cal")
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(b.title.uppercased()).studio(11, 500, tracking: 0.99)
-                Spacer(minLength: 8)
-                Text((aim + " a day").uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim)
-            }
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(Array(b.values.enumerated()), id: \.offset) { i, v in
-                    let today = i == b.values.count - 1
-                    Button { if let d = s.weekDate(i) { app.sheet = water ? .waterOn(d) : .mealOn(d) } } label: {
-                        VStack(spacing: 7) {
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(v <= 0 ? theme.ink.opacity(0.14) : s.weekHit(b, i) ? Tab.fuel.pop : theme.ink)
-                                .frame(height: v <= 0 ? 3 : max(6, 64 * v / top))
-                                .frame(height: 64, alignment: .bottom)
-                            Text(String(b.labels[i].prefix(1))).studio(11, 500).foregroundStyle(today ? theme.ink : theme.dim)
-                        }
-                        .frame(maxWidth: .infinity).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel(voice(b.labels[i], b.text[i].isEmpty ? "nothing logged" : b.text[i]))
+    /// The last seven days: the sentence, and opened a bar a day for each measure, the one the
+    /// sentence is about first. A tap on a day opens it.
+    private func weekCard(_ s: FuelScreen, _ theme: Theme) -> some View {
+        let say = s.weekSay
+        return WeekCard(theme: theme, title: say.title, line: say.line, open: $weekOpen) {
+            let all = s.weekBars
+            let first = all.filter { $0.title.lowercased() == say.measure }, rest = all.filter { $0.title.lowercased() != say.measure }
+            ForEach(first + rest, id: \.title) { b in
+                weekDays(b, s, theme)
+                if b.title == "Calories", let avg = s.weekAverage {
+                    Text(avg).studio(12.5, 500).foregroundStyle(theme.lit.words).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
                 }
             }
-            .padding(.top, 16)
         }
-        .foregroundStyle(theme.ink)
-        .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 14)
-        .modifier(TileGround(theme: theme))
+    }
+
+    private func weekDays(_ b: FuelScreen.Bars, _ s: FuelScreen, _ theme: Theme) -> some View {
+        let water = b.title == "Water"
+        let aim: String = water ? toFixed(b.target, 1) + " L" : groupedNumber(b.target) + (b.title == "Protein" ? " g" : "")
+        let bars: [DayBars.Bar] = b.values.indices.map { i in
+            DayBars.Bar(label: b.labels[i], value: b.values[i], text: b.text[i], hit: s.weekHit(b, i), today: i == b.values.count - 1,
+                        open: { if let d = s.weekDate(i) { app.sheet = water ? .waterOn(d) : .mealOn(d) } })
+        }
+        return DayBars(theme: theme, tab: .fuel, title: b.title, note: aim + " a day", bars: bars, full: b.target)
     }
 
     // MARK: the band
 
     /// Calories on the band: the figure over the day's target, what is left, then Log meal and a glass
-    /// of water. Week: the days' average, the same way.
+    /// of water.
     private func hero(_ s: FuelScreen, _ theme: Theme) -> some View {
-        let h = week ? s.weekHero(hydration: false) : s.dayHero(hydration: false)
-        return BandHero(theme: theme, label: h.label, figure: h.figure, beside: h.beside, week: $week, line: h.line,
+        let h = s.dayHero(hydration: false)
+        return BandHero(theme: theme, label: h.label, figure: h.figure, beside: h.beside, line: h.line,
                         spoken: Self.figureSpoken(label: h.label, big: h.figure, of: h.beside, sub: nil)) {
             PillButton(title: "Log meal", theme: theme) { app.sheet = .meal }.fixedSize().layoutPriority(1)
             QuickChip(label: "+250 ml", theme: theme) { addWater(250) }

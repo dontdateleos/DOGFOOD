@@ -66,8 +66,6 @@ struct BandHero<Actions: View>: View {
     var mark: Band.Mark? = nil
     /// No row of buttons: what follows sits right under the line (Train's days).
     var bare = false
-    /// Today / Week, at the right of the label.
-    var week: Binding<Bool>? = nil
     let line: String
     /// What VoiceOver reads for the label and the figure.
     var spoken: String? = nil
@@ -78,7 +76,7 @@ struct BandHero<Actions: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             // Over the logo the label is only spoken: the card names the session.
             Text(logo ? " " : label.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(height: 11).padding(.trailing, week == nil ? 0 : 122).padding(.top, 31).heroIntro(0)
+                .frame(height: 11).padding(.top, 31).heroIntro(0)
                 .accessibilityLabel(spoken ?? voice(label, [figure, beside].compactMap { $0 }.joined(separator: " ")))
                 .accessibilityAddTraits(.isHeader)
             number.frame(height: 78, alignment: .bottomLeading).offset(y: words ? 6 : 8).padding(.top, 7).heroIntro(1)
@@ -97,7 +95,6 @@ struct BandHero<Actions: View>: View {
             }
         }
         .foregroundStyle(theme.ink)
-        .overlay(alignment: .topTrailing) { if let week { DaySeg(theme: theme, week: week).padding(.top, 25.5) } }
         .padding(.horizontal, gutter)
     }
 

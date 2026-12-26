@@ -18,6 +18,8 @@ public struct BlockWeek: Equatable {
         public var tone: Tone?
         /// nil: done; "missed" or "ahead".
         public var state: String?
+        /// The logged session it is, for its page and its score.
+        public var timestamp: String? = nil
     }
     public struct Row: Equatable {
         public var name: String
@@ -60,7 +62,7 @@ public struct BlockWeek: Equatable {
                 var p: Performance.Score? = nil
                 if ty == "run" || ty == "strength", let j = sc.firstIndex(where: { $0.kind == (ty == "run" ? "run" : "lift") }) { p = sc.remove(at: j) }
                 if let p { scores.append(p.score) }
-                bits.append(Bit(kind: k.0, text: k.1, score: p?.score, tone: p.map { Self.tone($0.score) }, state: nil))
+                bits.append(Bit(kind: k.0, text: k.1, score: p?.score, tone: p.map { Self.tone($0.score) }, state: nil, timestamp: TrackHistory.row(sn).timestamp))
             }
             for w in count.watched(on: d) { bits.append(Bit(kind: "sport", text: SessionPlan.title(w.block), score: nil, tone: nil, state: nil)) }
             for w in count.left(on: d) {

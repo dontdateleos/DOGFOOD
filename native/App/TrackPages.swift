@@ -30,6 +30,8 @@ struct TrackListPage: View {
                 TrackPageBody(seg: path[i], topInset: topInset)
                     .transition(UIAccessibility.isReduceMotionEnabled ? .identity : .move(edge: .trailing))
                     .zIndex(Double(i))
+                    // VoiceOver stays on the page in front.
+                    .accessibilityHidden(i < ids.count - 1)
             }
         }
     }

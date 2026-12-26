@@ -295,7 +295,7 @@ final class AppModel {
             case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
             case "block": tab = .build; buildPage = .block
             case "weight": tab = .build; trackPage = "metric:weight"
-            // Block with its first week opened (BlockPageView reads PMScreen for the sheet).
+            // Block with its first week open (BlockPageView reads PMScreen).
             case "blockweek": tab = .build; buildPage = .block
             case "goaledit": tab = .build; buildPage = .goals
             case "runstart": tab = .build; buildPage = .goals

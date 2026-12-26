@@ -137,6 +137,8 @@ public struct BlockPage: Equatable {
         public var small: String?
     }
     public var heading: String
+    /// The block's name: "Strength", or what the coach called it.
+    public var name: String
     public var weeks: [Week]
     public var focus: String
     /// The block's sessions in order, for the ring.
@@ -152,6 +154,7 @@ public struct BlockPage: Equatable {
         let T = type.map { p.blockTypeDef($0) } ?? .undef
         let label = T.truthy ? T["label"].text : (type ?? "Block")
         if let c = PersonalSync.block(records, on: day.today) {
+            name = c.title
             heading = "\(c.title) \u{00B7} \(c.weeks) week\(c.weeks == 1 ? "" : "s")"
             focus = c.focus.isEmpty ? "Follows your coach\u{2019}s plan." : c.focus
             weeks = Self.weeks(c, day)
@@ -159,6 +162,7 @@ public struct BlockPage: Equatable {
             next = PersonalSync.block(records, on: day.today, after: true).map { Self.next($0, day) }
             return
         }
+        name = label
         heading = "\(label) \u{00B7} \(pos.length) weeks"
         var note = T.truthy ? T["note"].text : ""
         if let r = note.range(of: "^[^\u{2014}-]*[\u{2014}-]\\s*", options: .regularExpression) { note.removeSubrange(r) }

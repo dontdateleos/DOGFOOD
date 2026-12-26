@@ -314,6 +314,28 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(all.isHittable, "All sessions opened nothing")
     }
 
+    /// The week's card on Fuel and Recover, and a week of the block: each opens where it is.
+    func testWeekCards() throws {
+        for page in ["fuel", "recover"] {
+            let app = launch(["-PMScreen", page])
+            let card = button(app, "This week")
+            XCTAssertTrue(card.waitForExistence(timeout: 8), "no week card on \(page)")
+            for _ in 0..<4 where !card.isHittable || card.frame.maxY > app.frame.height - 110 { app.swipeUp(velocity: .slow); sleep(1) }
+            press(card)
+            sleep(1)
+            shot(app, "week-open-\(page)")
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", page == "fuel" ? "a day" : "a night")).firstMatch.exists, "\(page)'s week did not open")
+            app.terminate()
+        }
+        let app = launch(["-PMScreen", "block"])
+        let one = button(app, "Week 1")
+        XCTAssertTrue(one.waitForExistence(timeout: 8), "no Week 1 on Block")
+        press(one)
+        sleep(1)
+        shot(app, "block-week-1")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Score 41'")).firstMatch.exists, "Week 1 did not open")
+    }
+
     /// Muscles: a muscle at no sets says why on a tap.
     func testMuscleWhy() throws {
         let app = launch(["-PMScreen", "muscles"])
@@ -348,7 +370,7 @@ final class TapCheckTests: XCTestCase {
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
         let pages = ["train", "trainback", "trainday", "trainswap", "trainrest", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
-                     "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "track", "muscles", "metric",
+                     "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "blockweek", "track", "muscles", "metric",
                      "lift", "settings", "sections", "coach", "paywall"]
         for theme in ["black", "white"] {
             for page in pages {

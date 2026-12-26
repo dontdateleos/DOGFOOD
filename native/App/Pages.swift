@@ -26,10 +26,9 @@ struct BigPage<Content: View>: View {
     var scrollTo: String? = nil
     /// A swipe to the right goes back, as the round button does.
     var swipeBack = true
-    /// The band all the way down, with no fade (the block's ring).
-    var solid = false
+    /// A sentence under the title (the block's week and what it trains).
+    var line: String? = nil
     @ViewBuilder let content: () -> Content
-    private var ground: Color { solid ? theme.bandOf(band) : theme.paper }
 
     var body: some View {
         GeometryReader { geo in
@@ -39,8 +38,12 @@ struct BigPage<Content: View>: View {
                     VStack(alignment: .leading, spacing: 0) {
                         BigPageTop(theme: theme.on(band), back: back)
                         BigPageTitle(theme: theme.on(band), title: title, subtitle: subtitle)
+                        if let l = line {
+                            Text(l).studio(14, 500).foregroundStyle(theme.on(band).ink).fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, gutter).padding(.top, 8)
+                        }
                     }
-                    .bandTop(theme.bandOf(band), paper: ground, inset: topInset)
+                    .bandTop(theme.bandOf(band), paper: theme.paper, inset: topInset)
                     content()
                     Spacer(minLength: 28)
                     // No tab bar on a pushed page (RootView.showsTabBar), so the line sits near the foot.
@@ -58,7 +61,7 @@ struct BigPage<Content: View>: View {
             }
           }
         }
-        .background(ground)
+        .background(theme.paper)
         .swipeBack(swipeBack ? back : nil)
     }
 }

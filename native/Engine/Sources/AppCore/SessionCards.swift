@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* The week as sessions (Train › Week) and the block as a ring of numbered sessions (Plan › Block):
+/* The week as sessions (Train › Week) and the block's sessions in order (Plan's tiles, Plan › Block):
    one entry a session, logged ones first on their day, then what the plan still holds. */
 extension TrainWeek {
     public struct Session: Equatable {

@@ -66,6 +66,11 @@ extension FuelScreen {
         return [(n.t, n.p)]
     }
 
+    /// "About 1,850 a day. Close to target on 5 of the last 6 days."; nil with nothing logged.
+    public var weekAverage: String? {
+        let h = weekHero(hydration: false)
+        return week.contains { $0.cal > 0 } ? "About \(h.figure) a day. \(h.line)" : nil
+    }
     /// The week in one sentence, and the measure it is about ("protein" or "calories").
     public struct WeekSay: Equatable { public var title: String, line: String, measure: String }
     public var weekSay: WeekSay {

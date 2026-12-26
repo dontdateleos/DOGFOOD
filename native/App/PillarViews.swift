@@ -158,86 +158,6 @@ struct PillarRow: View {
     }
 }
 
-/// The week as bars: a title and note, a bar a day with its value over it, a target line.
-struct WeekBars: View {
-    let theme: Theme
-    let tab: Tab
-    let title: String
-    let note: String
-    let values: [Double?]
-    let labels: [String]
-    let line: Double?
-    let text: [String]
-    var today: Int? = nil
-    /// A tap on a day opens it (Fuel); without one, a tap says the number.
-    var open: ((Int) -> Void)? = nil
-    var openHint = "Opens the day"
-    /// A soft band behind the bars (Charge: your normal range).
-    var band: (lo: Double, hi: Double)? = nil
-    /// Bars drawn as outlines (Sleep: the short nights).
-    var hollow: [Bool] = []
-    /// The chart in a sentence, for VoiceOver.
-    var spoken: String? = nil
-    @State private var barTip: Int? = nil
-    var body: some View {
-        let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, band?.hi ?? 0, 1) * 1.15
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title.uppercased()).studio(11, 500, tracking: 1.32)
-                Spacer()
-                Text(note).studio(12, 400).opacity(0.55)
-            }
-            .foregroundStyle(theme.ink)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken ?? voice(title, note))
-            ZStack(alignment: .bottom) {
-                if let b = band, b.hi > b.lo {
-                    Rectangle().fill(theme.ink.opacity(0.1)).frame(height: CGFloat((b.hi - b.lo) / top) * 120)
-                        .padding(.bottom, CGFloat(b.lo / top) * 120).accessibilityHidden(true)
-                }
-                HStack(alignment: .bottom, spacing: 10) {
-                    ForEach(values.indices, id: \.self) { i in
-                        let v = values[i] ?? 0, h = max(v > 0 ? 2 : 0, CGFloat(v / top) * 120)
-                        VStack(spacing: 4) {
-                            Spacer(minLength: 0)
-                            Text(text[i]).studio(9.5, 500).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                            WeekBar(color: theme.bar(tab), hollow: i < hollow.count && hollow[i]).opacity(i == today ? 1 : 0.6)
-                                .frame(height: h)
-                                .growBar(i, of: values.count)
-                        }
-                        .frame(maxWidth: .infinity)
-                        // Tap a bar: "Mon · 2,140 kcal", or "Mon · nothing logged".
-                        .modifier(DayBar(open: i > (today ?? 6) ? nil : open.map { o in { o(i) } }, hint: openHint, tip: (i < labels.count ? labels[i] : "") + " \u{00B7} " + (text[i].isEmpty ? "nothing logged" : text[i]), index: i, selected: $barTip,
-                                dip: 150 - h + min(h, 40) - 4))
-                    }
-                }
-                .barTipSpace()
-                if let l = line, l > 0 {
-                    Rectangle().fill(theme.line).frame(height: 1).padding(.bottom, CGFloat(l / top) * 120)
-                }
-            }
-            .frame(height: 150).padding(.top, 14)
-            Rule(theme: theme)
-            HStack(spacing: 10) {
-                ForEach(labels.indices, id: \.self) { i in
-                    Text(labels[i].uppercased()).studio(9.5, 500).foregroundStyle(theme.ink).opacity(i == today ? 1 : 0.62).frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.top, 6)
-            .accessibilityHidden(true)
-        }
-    }
-}
-
-/// One bar of the week: solid, or an outline (a short night).
-private struct WeekBar: View {
-    let color: Color
-    let hollow: Bool
-    var body: some View {
-        if hollow { Rectangle().strokeBorder(color, lineWidth: 1.5) } else { Rectangle().fill(color) }
-    }
-}
-
 /// Last night as one bar (RecoverScreen.NightBar): asleep to woke on a time axis, the times awake
 /// cut out, your usual bed and wake times as two marks. A tap opens the night to change it.
 struct NightBarView: View {
@@ -280,26 +200,6 @@ struct NightBarView: View {
             }
         }
         .frame(width: w, height: 40, alignment: .topLeading)
-    }
-}
-
-/// A day's bar: opens the day, or says its number.
-private struct DayBar: ViewModifier {
-    let open: (() -> Void)?
-    let hint: String
-    let tip: String
-    let index: Int
-    @Binding var selected: Int?
-    let dip: CGFloat
-    func body(content: Content) -> some View {
-        if let open {
-            Button { Haptics.play(.tick); open() } label: { content.contentShape(Rectangle()) }
-                .buttonStyle(.studio)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(tip).accessibilityHint(hint).accessibilityAddTraits(.isButton)
-        } else {
-            content.barTip(tip, index: index, selected: $selected, dip: dip)
-        }
     }
 }
 

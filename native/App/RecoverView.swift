@@ -3,7 +3,7 @@ import AppCore
 
 /* Recover: one page. Charge on the band with what took most of it as three bars (a tap shows why);
    last night as a lit card with its score; Tonight, Heart and Tomorrow as small cards that open in
-   place; then injuries, what would help, and the rows. Week: the week in a sentence and its bars.
+   place; the week as a card (its sentence; a tap opens its days); then injuries, what would help and the rows.
    The numbers and words come from AppCore's RecoverScreen (RecoverFront.swift). */
 struct RecoverView: View {
     @Environment(AppModel.self) private var app
@@ -18,7 +18,8 @@ struct RecoverView: View {
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0
     private var bedSet: String? { bedTick >= 0 ? Reminders.tonightSet(app.day.today) : nil }
-    @State private var week = RecoverView.shot == "recoverweek" || RecoverView.shot == "sleepweek"
+    /// The week's card is open.
+    @State private var weekOpen = RecoverView.shot == "recoverweek" || RecoverView.shot == "sleepweek"
     static let cardHeight: CGFloat = 196
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -35,7 +36,7 @@ struct RecoverView: View {
                     }
                     .tabTop(theme, .recover, inset: topInset)
                     // Split out: one long body is slow for the compiler to check.
-                    if week { weekPart(s, theme) } else { todayPart(s, theme) }
+                    todayPart(s, theme)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
@@ -47,14 +48,15 @@ struct RecoverView: View {
             // Pull down to read Apple Health now; the models follow the records it writes.
             .refreshable { await NativeBridge.pullRefresh(app) }
             .task {
-                guard Self.shot == "recovermore" else { return }
+                let toWeek = Self.shot == "recoverweek" || Self.shot == "sleepweek"
+                guard Self.shot == "recovermore" || toWeek else { return }
                 try? await Task.sleep(for: .milliseconds(600))
-                proxy.scrollTo("rec-help", anchor: .top)
+                if toWeek { proxy.scrollTo("week-card", anchor: UnitPoint(x: 0.5, y: 0.25)) } else { proxy.scrollTo("rec-help", anchor: .top) }
             }
             }
         }
         .background(theme.paper)
-        .onChange(of: app.recoverOpens) { open = nil; week = false; app.markFresh() }
+        .onChange(of: app.recoverOpens) { open = nil; weekOpen = false; app.markFresh() }
         // A new day has its own bedtime: last night's drag does not carry over.
         .onChange(of: app.day.today) { bedBy = 0 }
         .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
@@ -69,20 +71,18 @@ struct RecoverView: View {
         }
     }
 
-    /// Charge on the band, and under its line what took most of it; Week: the average.
+    /// Charge on the band, and under its line what took most of it.
     private func hero(_ s: RecoverScreen, _ theme: Theme) -> some View {
         let health = HealthReader.shared.connected
-        let h = s.hero(.charge, health: health), avg = week ? s.weekHero(.charge) : nil
+        let h = s.hero(.charge, health: health)
         let day = splitFigure(h.figure)
-        let shown: (String, String?) = (avg?.figure ?? day.figure, avg != nil ? avg?.beside : day.beside)
-        let isWords = !shown.0.contains { $0.isNumber }
-        let bars = week ? [] : RecoverScreen.whyBars(ChargeWhy(app.readings))
-        return BandHero(theme: theme, label: avg?.label ?? h.title, figure: shown.0, beside: shown.1, words: isWords,
-                        week: $week, line: avg?.line ?? s.insight(.charge, health: health),
-                        spoken: avg == nil ? voice(h.title, h.figure, h.band?.label) : nil) {
+        let isWords = !day.figure.contains { $0.isNumber }
+        let bars = RecoverScreen.whyBars(ChargeWhy(app.readings))
+        return BandHero(theme: theme, label: h.title, figure: day.figure, beside: day.beside, words: isWords,
+                        line: s.insight(.charge, health: health), spoken: voice(h.title, h.figure, h.band?.label)) {
             if !bars.isEmpty && h.button == "See why" {
                 whyBars(bars, theme)
-            } else if !week && h.button != "See why" {
+            } else if h.button != "See why" {
                 PillButton(title: h.button, theme: theme) {
                     switch h.button {
                     case "Check in", "Done today": app.sheet = .checkin(editNight: false)
@@ -128,52 +128,47 @@ struct RecoverView: View {
 
     // MARK: under the band
 
-    /// Week: the week in a sentence, then Charge's bars and Sleep's.
-    @ViewBuilder private func weekPart(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let say = s.weekSay, l = theme.lit
-        VStack(alignment: .leading, spacing: 0) {
-            Text("THIS WEEK").studio(11, 500, tracking: 0.99)
-            Text(say.title).studio(34, 300, tracking: -1.4).lineSpacing(-2).fixedSize(horizontal: false, vertical: true).padding(.top, 12).padding(.leading, -1)
-            Text(say.line).studio(13.5, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
-        }
-        .foregroundStyle(l.words)
-        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
-        .accessibilityElement(children: .combine)
-        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16).rise(1)
-        ForEach(RecoverScreen.Chip.allCases, id: \.self) { c in
-            if let b = s.week(c) { weekBars(c, b, theme) }
-        }
-        if let r = s.recap(.charge) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(r.rows, id: \.key) { row in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(row.key).studio(14, 400).foregroundStyle(theme.dim)
-                        Spacer()
-                        Text(row.value).studio(14, 500).foregroundStyle(theme.ink).multilineTextAlignment(.trailing)
-                    }
-                    .padding(.vertical, 10)
-                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-                    .accessibilityElement(children: .combine)
-                }
-                if let t = r.tip { Text(t).studio(14, 400).foregroundStyle(theme.ink).padding(.top, 10).fixedSize(horizontal: false, vertical: true) }
+    /// The week: its sentence, and opened Charge's days, Sleep's (a tap fixes a night), what helped
+    /// and cost most, and one thing to do.
+    private func weekCard(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        let say = s.weekSay
+        return WeekCard(theme: theme, title: say.title, line: say.line, open: $weekOpen) {
+            ForEach(RecoverScreen.Chip.allCases, id: \.self) { c in
+                if let b = s.week(c) { weekDays(c, b, theme) }
             }
-            .padding(.horizontal, gutter).padding(.top, 22).rise(3)
+            if let r = s.recap(.charge) { recap(r, theme.lit.words) }
         }
     }
 
-    private func weekBars(_ c: RecoverScreen.Chip, _ b: RecoverScreen.Bars, _ theme: Theme) -> some View {
-        // Charge: your normal as a soft band (in place of the one line). Sleep: short nights as outlines.
-        let range: (lo: Double, hi: Double)? = weekBand(b)
-        return WeekBars(theme: theme, tab: .recover, title: b.title, note: b.note, values: b.values, labels: b.labels, line: range == nil ? b.line : nil, text: b.text, today: b.today,
-                 // Tap a night to fix it.
-                 open: c == .sleep ? { i in let d = app.day.weekDates; if i < d.count { app.sheet = .night(d[i]) } } : nil, openHint: "Changes this night",
-                 band: range, hollow: b.hollow, spoken: b.spoken.isEmpty ? nil : b.spoken)
-            .padding(.horizontal, gutter).padding(.top, 30).rise(2)
+    private func weekDays(_ c: RecoverScreen.Chip, _ b: RecoverScreen.Bars, _ theme: Theme) -> some View {
+        let dates = app.day.weekDates, today = b.today ?? 6
+        let bars: [DayBars.Bar] = b.values.indices.map { i in
+            // Tap a night to fix it; a morning's Charge says its number.
+            let fix: (() -> Void)? = c == .sleep && i <= today && i < dates.count ? { app.sheet = .night(dates[i]) } : nil
+            return DayBars.Bar(label: b.labels[i], value: b.values[i] ?? 0, text: b.text[i], hollow: i < b.hollow.count && b.hollow[i], today: i == today, open: fix)
+        }
+        return DayBars(theme: theme, tab: .recover, title: b.title, note: c == .sleep ? b.lineLabel + " a night" : b.note, bars: bars,
+                       full: c == .sleep ? (b.line ?? 8) : max(b.bandHi ?? 0, b.line ?? 0), hint: "Changes this night")
     }
 
-    /// Today: last night, the three small cards, then injuries, what would help and the rows.
+    private func recap(_ r: RecoverScreen.Recap, _ ink: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle().fill(ink.opacity(0.22)).frame(height: 1).padding(.bottom, 8)
+            ForEach(r.rows, id: \.key) { row in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(row.key).studio(13.5, 500).opacity(0.7)
+                    Spacer(minLength: 8)
+                    Text(row.value).studio(13.5, 500).multilineTextAlignment(.trailing)
+                }
+                .padding(.top, 8)
+                .accessibilityElement(children: .combine)
+            }
+            if let t = r.tip { Text(t).studio(13.5, 500).opacity(0.85).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
+        }
+        .foregroundStyle(ink).padding(.top, 18)
+    }
+
+    /// Under the band: last night, the three small cards, the week, then injuries, what would help and the rows.
     @ViewBuilder private func todayPart(_ s: RecoverScreen, _ theme: Theme) -> some View {
         sleepCard(s, theme).padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16).rise(2)
         if let f = s.flight {
@@ -186,6 +181,7 @@ struct RecoverView: View {
             }
         }
         .padding(.horizontal, gutter).padding(.top, 8).rise(2)
+        weekCard(s, theme).padding(.horizontal, gutter).padding(.top, 8).rise(3)
         more(s, theme).rise(3)
     }
 
@@ -432,18 +428,12 @@ struct RecoverView: View {
 
     private func go(_ l: RecoverScreen.Link) {
         switch l {
-        case .sleep: withAnimation(Motion.collapse.animation) { open = "tonight"; week = false }
+        case .sleep: withAnimation(Motion.collapse.animation) { open = "tonight"; weekOpen = false }
         case .water: app.sheet = .water
         case .train: app.switchTab(.train)
         case .mobility: app.trainType = "mobility"; app.switchTab(.train)
         case .injuryCheck: app.trainSheet = .injuryCheck
         case .injuryLog: app.trainSheet = .injuryLog
         }
-    }
-
-    /// The week's soft band: your normal range, when it is known.
-    private func weekBand(_ b: RecoverScreen.Bars) -> (lo: Double, hi: Double)? {
-        guard let lo = b.bandLo, let hi = b.bandHi, hi > lo else { return nil }
-        return (lo, hi)
     }
 }

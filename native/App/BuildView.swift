@@ -607,150 +607,121 @@ enum BuildPage: Equatable { case block, program, goals, guide, goal, skills(Stri
 
 // MARK: - Block
 
+/// The block week by week: a card a week with its sessions as tiles, this week open to what each
+/// session is. A tap on another week opens it where it is.
 struct BlockPageView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
-    /// The week chip opened (openBlockWeek), by its place in the block.
-    @State private var openWeek: Int? = nil
+    /// The week open, by its place in the block; nil until one is tapped (this week), -1 with all closed.
+    @State private var picked: Int? = MotionShots.screen == "blockweek" ? 0 : nil
+
     var body: some View {
         let theme = app.theme
-        let b = BlockPage(day: app.day, records: app.records, content: app.content)
-        page(b, app.theme.mode == .white ? theme.on(.build) : app.theme)
-            // The week sheet covers the tab bar, as the old app's openBlockWeek does.
-            .fullScreenCover(isPresented: Binding(get: { openWeek.map { $0 < b.weeks.count } ?? false }, set: { if !$0 { openWeek = nil } })) {
-                if let i = openWeek, i < b.weeks.count {
-                    let w = b.weeks[i]
-                    BlockWeekSheet(week: BlockWeek(day: app.day, records: app.records, content: app.content, start: w.start, week: i + 1, deload: w.easy)) {
-                        openWeek = nil
+        let b = app.model("blockpage") { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
+        let cards = b.cards, open = picked ?? cards.firstIndex(where: \.now) ?? -1
+        BigPage(theme: theme, band: Tab.build.band, title: b.name, topInset: topInset, back: { app.buildPage = nil }, line: b.line) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
+                    Group {
+                        if i == open, i < b.weeks.count { opened(i, c, b.weeks[i], theme) } else { closed(i, c, theme) }
                     }
-                    .environment(app)
+                    .rise(min(i + 1, 4))
                 }
-            }
-        .onAppear {
-            #if DEBUG
-            if UserDefaults.standard.string(forKey: "PMScreen") == "blockweek" { openWeek = 0 }
-            #endif
-        }
-    }
-
-    private func page(_ b: BlockPage, _ theme: Theme) -> some View {
-        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }, solid: theme.ground != nil) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(b.heading).studio(16, 500, tracking: -0.3)
-                    Spacer()
-                    Button { app.pushTrack("blocks") } label: { LinkLabel("All blocks") }
-                        .buttonStyle(.studio)
+                VStack(spacing: 0) {
+                    ChevronRow(theme: theme, title: "All blocks", sub: "", subOpacity: 0) { app.pushTrack("blocks") }
+                    Rule(theme: theme)
                 }
-                .foregroundStyle(theme.ink)
-                if !b.ring.marks.isEmpty {
-                    BlockRingView(ring: b.ring, theme: theme, ground: theme.ground ?? theme.paper).padding(.top, 26)
-                }
-                if let n = b.ring.next {
-                    Text("Next: \(String(format: "%02d", n.number)), \(n.title)").studio(17, 500, tracking: -0.17).foregroundStyle(theme.ink).padding(.top, 26)
-                    Text(n.day).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 5)
-                }
-                HStack(spacing: 6) {
-                    ForEach(Array(b.weeks.enumerated()), id: \.offset) { i, w in
-                        // A chip opens its week (openBlockWeek).
-                        Button {
-                            Haptics.play(.tap)
-                            if UIAccessibility.isReduceMotionEnabled { openWeek = i } else { withAnimation(.sheetIn) { openWeek = i } }
-                        } label: {
-                            VStack(spacing: 1) {
-                                Text(w.label).studio(15, 500)
-                                if let sm = w.small { Text(sm.uppercased()).micro() }
-                            }
-                            .foregroundStyle(w.now ? theme.paper : theme.ink)
-                            .frame(maxWidth: .infinity).frame(height: 40)
-                            .background {
-                                // This week filled, an easy week dashed, the rest a hairline; all capsules.
-                                if w.now { Capsule().fill(theme.ink) }
-                                else if w.easy { Capsule().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
-                                else { Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
-                            }
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.studio)
-                        .accessibilityLabel("Week \(i + 1)" + (w.done ? ", done" : "") + (w.easy ? ", easy week" : "") + ". Open the week")
-                    }
-                }
-                .padding(.top, 24)
-                HStack(alignment: .top, spacing: 22) {
-                    ZStack {
-                        Circle().strokeBorder(theme.ink, lineWidth: 3.5).frame(width: 25, height: 25)
-                        Circle().fill(theme.ink).frame(width: 9, height: 9)
-                    }
-                    .padding(.leading, 4).padding(.top, 15)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Focus").studio(16, 500)
-                        Text(b.focus).studio(15, 500).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .foregroundStyle(theme.ink)
-                }
-                .padding(.top, 24)
-                Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 1).padding(.top, 16)
+                .padding(.top, 14)
             }
             .padding(.horizontal, gutter).padding(.top, 34)
         }
     }
-}
 
-/// A week of the block, opened: the week's average and how much of the plan happened, then the
-/// seven days with what was done (and its score), missed, or still to come.
-struct BlockWeekSheet: View {
-    @Environment(AppModel.self) private var app
-    let week: BlockWeek
-    let close: () -> Void
-
-    var body: some View {
-        let theme = app.theme
-        SheetPage(theme: theme, band: Tab.build.band, title: week.title, back: close) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
-                    if let a = week.average { score(a, 13, theme).frame(height: 23) }
-                    Text(week.summary).studio(11, 500)
-                    Spacer(minLength: 8)
-                    if let k = week.kept { Text(k).studio(11, 500) }
-                }
-                .foregroundStyle(theme.ink).padding(.top, 16).padding(.bottom, 12)
-                ForEach(Array(week.rows.enumerated()), id: \.offset) { _, r in
-                    HStack(alignment: .center, spacing: 12) {
-                        Text(r.name).studio(13, 500).frame(width: 64, alignment: .leading)
-                        if r.bits.isEmpty {
-                            Text("Rest").studio(13, 500)
-                        } else {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(Array(r.bits.enumerated()), id: \.offset) { _, bt in
-                                    HStack(spacing: 8) {
-                                        // The Studio kettlebell for a lift, as the old app draws it here.
-                                        TypeIcon(type: bt.kind == "strength" ? "kettlebell" : bt.kind).frame(width: 16, height: 16)
-                                        Text(bt.text).studio(13, 500)
-                                        Spacer(minLength: 6)
-                                        if let sc = bt.score { score(sc, 11, theme, label: true).frame(height: 19) }
-                                    }
-                                    .opacity(bt.state == "missed" ? 0.55 : 1)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(theme.ink)
-                    .padding(.vertical, 10).frame(minHeight: 37)
-                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-                }
-            }
-            .padding(.horizontal, gutter).padding(.top, 2)
-        }
-        .ignoresSafeArea(edges: .bottom)
+    private func pick(_ i: Int) {
+        Haptics.play(.tap)
+        withAnimation(Motion.collapse.animation) { picked = i }
     }
 
-    /// A session's score in a pill; on a day's row it says what it is ("Score 41").
-    private func score(_ v: Int, _ size: CGFloat, _ theme: Theme, label: Bool = false) -> some View {
-        Text(label ? "Score \(v)" : "\(v)").studio(size, 500).foregroundStyle(theme.ink).padding(.horizontal, size > 12 ? 10 : 7)
-            .frame(maxHeight: .infinity)
-            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+    private func closed(_ i: Int, _ c: BlockPage.WeekCard, _ theme: Theme) -> some View {
+        Button { pick(i) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(c.title + (c.now ? ", now" : "")).studio(16, 500)
+                    Text(c.sub).studio(13, 500).foregroundStyle(theme.dim)
+                }
+                Spacer(minLength: 8)
+                HStack(spacing: 3) {
+                    ForEach(Array(c.marks.enumerated()), id: \.offset) { k, m in SessionTile(mark: m, place: k, theme: theme).frame(width: 17, height: 17) }
+                }
+            }
+            .foregroundStyle(theme.ink)
+            .padding(.horizontal, 18).padding(.vertical, 17)
+            .modifier(TileGround(theme: theme))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(c.spoken)
+        .accessibilityHint("Shows its sessions")
+    }
+
+    /// A week open: its sessions by day, then the average score and how much of the plan happened.
+    private func opened(_ i: Int, _ c: BlockPage.WeekCard, _ w: BlockPage.Week, _ theme: Theme) -> some View {
+        let l = theme.lit, easy = w.easy, start = w.start, next = c.marks.contains(.next)
+        let o = app.model("blockweek:\(i)") {
+            BlockPage.WeekOpen(day: $0.day, records: $0.records, content: $0.content, start: start, week: i + 1, easy: easy, next: next)
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { pick(-1) } label: {
+                HStack {
+                    Text((c.title + (c.now ? " \u{00B7} now" : "")).uppercased()).studio(11, 500, tracking: 0.99)
+                    Spacer(minLength: 8)
+                    Text(c.count.uppercased()).studio(11, 500, tracking: 0.99)
+                }
+                .padding(.bottom, 14).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(c.spoken)
+            .accessibilityHint("Closes the week")
+            ForEach(Array(o.rows.enumerated()), id: \.offset) { _, r in
+                Rectangle().fill(l.words.opacity(0.22)).frame(height: 1)
+                if let ts = r.timestamp {
+                    Button { app.pushTrack("workout:\(r.date):\(ts)") } label: { row(r, l) }
+                        .buttonStyle(.studio)
+                        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(r.spoken).accessibilityHint("Opens the session")
+                } else {
+                    row(r, l).accessibilityElement(children: .ignore).accessibilityLabel(r.spoken)
+                }
+            }
+            if !o.foot.isEmpty {
+                Rectangle().fill(l.words.opacity(0.22)).frame(height: 1)
+                Text(o.foot).studio(13, 500).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 14).padding(.bottom, 4)
+            }
+        }
+        .foregroundStyle(l.words)
+        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
+    }
+
+    private func row(_ r: BlockPage.WeekOpen.Row, _ l: (ground: Color, words: Color, button: Color, onButton: Color)) -> some View {
+        HStack(spacing: 10) {
+            Text(r.day).studio(15, 500).opacity(0.7).lineLimit(1).fixedSize().frame(minWidth: 36, alignment: .leading)
+            Text(r.name).studio(15, 500).multilineTextAlignment(.leading).opacity(r.end == .missed ? 0.7 : 1)
+            Spacer(minLength: 8)
+            if !r.right.isEmpty {
+                Text(r.right.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(r.end == .next ? l.button : l.words)
+                    .opacity(r.end == .next ? 1 : 0.7).lineLimit(1).fixedSize()
+            }
+            if r.end == .done {
+                TickMark().stroke(l.words, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 13, height: 13)
+            }
+        }
+        .padding(.vertical, 8).frame(minHeight: 44).contentShape(Rectangle())
     }
 }
 
