@@ -19,7 +19,8 @@ extension LogSheet {
     /// true drawing (a bear hover, a bear crawl) stays bare.
     static let rowWords: [(String, String)] = [
         ("squat rest on a low box|squat to a box", "d_deepsq"),
-        ("quad stretch|\\bquads? \\d|band-assisted quad", "d_quad"),
+        // The standing stretch (2026-12-26). Before, these showed the all-fours figure, which is not a quad stretch.
+        ("quad stretch|\\bquads? \\d", "d_quad_stand"),
         ("wrist prep", "d_wrist_rock"),
         ("walk-out to plank", "d_inchworm"),
         ("hollow hold", "d_hollow"),

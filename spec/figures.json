@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.30.341",
+ "generatedFrom": "2026.11.30.342",
  "generatedBy": "tools/figures-dump.mjs",
  "description": "The exercise figures: pose tables, name rules, and hashes of the SVG each figure draws (see the tool)",
  "arc": {
@@ -8156,6 +8156,107 @@
     "shoulders",
     "core"
    ]
+  },
+  "tri_str": {
+   "a": {
+    "v": 90,
+    "aRa": 150,
+    "aRe": 60,
+    "aRr": -90,
+    "aLa": 8,
+    "r3": 1
+   },
+   "b": {
+    "v": 90,
+    "aRa": 172,
+    "aRe": 150,
+    "aRr": -90,
+    "aLa": 8,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "triceps"
+   ]
+  },
+  "quad_stand": {
+   "a": {
+    "lRf": 0,
+    "lRk": 24,
+    "aRf": -8,
+    "aRe": 8,
+    "aLf": 8,
+    "r3": 1
+   },
+   "b": {
+    "lRf": -14,
+    "lRk": 150,
+    "aRf": -28,
+    "aRe": 8,
+    "aLf": 8,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "quads_knees"
+   ]
+  },
+  "ham_stand": {
+   "a": {
+    "tl": 2,
+    "lRf": 22,
+    "lRk": 0,
+    "pR": -50,
+    "lLf": 0,
+    "lLk": 4,
+    "aRf": 6,
+    "aLf": 6,
+    "r3": 1
+   },
+   "b": {
+    "tl": 62,
+    "lRf": 22,
+    "lRk": 0,
+    "pR": -50,
+    "lLf": 0,
+    "lLk": 26,
+    "aRf": 80,
+    "aLf": 80,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "hamstrings"
+   ]
+  },
+  "punch": {
+   "a": {
+    "lRf": 14,
+    "lRk": 10,
+    "lLf": -14,
+    "lLk": 6,
+    "aRf": 70,
+    "aRe": 120,
+    "aLf": 10,
+    "aLe": 20,
+    "r3": 1
+   },
+   "b": {
+    "lRf": 14,
+    "lRk": 10,
+    "lLf": -14,
+    "lLk": 6,
+    "tw": -14,
+    "aRf": 92,
+    "aRe": 0,
+    "aLf": 10,
+    "aLe": 20,
+    "r3": 1
+   },
+   "eq": null,
+   "z": [
+    "chest"
+   ]
   }
  },
  "map": {
@@ -9203,6 +9304,98 @@
   [
    "walking lunges? with|fifa 11\\+ walking lunge|lunge stretch|sit into a lunge|lunge stance",
    "d_lunge_bw"
+  ],
+  [
+   "^(close[- ]grip |diamond |clap |plyo(metric)? )?push up$|deep push-up eccentric",
+   "d_pushup"
+  ],
+  [
+   "serratus push[- ]?up|^push up plus$",
+   "d_scap_push"
+  ],
+  [
+   "copenhagen plank,? (short lever|slow lower)",
+   "d_copen"
+  ],
+  [
+   "nordic hamstring curl eccentric",
+   "d_nordic"
+  ],
+  [
+   "^reverse nordic, slow lower",
+   "d_rnordic"
+  ],
+  [
+   "deep split squat, slow",
+   "d_lunge_bw"
+  ],
+  [
+   "deficit eccentric heel drop",
+   "calf_raise"
+  ],
+  [
+   "loaded ankle rocker",
+   "d_kneewall"
+  ],
+  [
+   "wall calf stretch \\(both bent and straight",
+   "d_wall_calf"
+  ],
+  [
+   "band-assisted pnf hamstring stretch",
+   "d_ham_sup"
+  ],
+  [
+   "90\\/90 hip switches",
+   "d_hip_switch"
+  ],
+  [
+   "band(ed)? (monster|lateral) walks?",
+   "ref_lateral_band_walk"
+  ],
+  [
+   "wrist circles and tabletop rocks|wrist extensor pnf",
+   "d_wrist_rock"
+  ],
+  [
+   "^y t w raise$|^prone t raise$",
+   "d_prone_y"
+  ],
+  [
+   "^banded external rotation",
+   "d_er_side"
+  ],
+  [
+   "^ankle (hop|bounces)$",
+   "d_pogo"
+  ],
+  [
+   "^single leg hop$",
+   "d_hop_stick"
+  ],
+  [
+   "step[- ]behind (rotational |med ball )?throw",
+   "d_rot_throw"
+  ],
+  [
+   "^(ballistic bench press|smith bench throw|bench throw)$",
+   "bench_press"
+  ],
+  [
+   "overhead tricep stretch",
+   "d_tri_str"
+  ],
+  [
+   "standing quad stretch",
+   "d_quad_stand"
+  ],
+  [
+   "standing or seated hamstring stretch",
+   "d_ham_stand"
+  ],
+  [
+   "cable serratus punch",
+   "d_punch"
   ]
  ],
  "lib": {
@@ -11932,7 +12125,11 @@
   "d_curl_b",
   "d_curl_free",
   "d_pron_sup",
-  "d_box_shadow"
+  "d_box_shadow",
+  "d_tri_str",
+  "d_quad_stand",
+  "d_ham_stand",
+  "d_punch"
  ],
  "names": {
   "505": null,
@@ -11951,8 +12148,8 @@
   "90/90 External Rotation": "ninety_ninety_external_rotation",
   "90/90 er": "ninety_ninety_external_rotation",
   "90/90 external rotation": "ninety_ninety_external_rotation",
-  "90/90 hip switches ×8-10/side": null,
-  "90/90 hip switches, 8-10 reps each side": null,
+  "90/90 hip switches ×8-10/side": "d_hip_switch",
+  "90/90 hip switches, 8-10 reps each side": "d_hip_switch",
   "90/90 switches": "ref_supported_90_90_hip_transitions",
   "<span class=\"flow-flag injury\">FIFA 11+ walking lunge 10/side</span>": "d_lunge_bw",
   "<span class=\"flow-flag injury\">Spanish squat hold 20-30s</span>": "d_spanish",
@@ -11977,7 +12174,7 @@
   "Band pull-aparts and dislocates, 12-15 reps": "ref_band_pull_apart",
   "Band pushdown": "ref_band_pushdown",
   "Band pushdowns + arm circles, 10-12 reps": "ref_band_pushdown",
-  "Band-assisted PNF hamstring stretch: contract into band 6s → relax → pull deeper, 3-4 cycles each side": null,
+  "Band-assisted PNF hamstring stretch: contract into band 6s → relax → pull deeper, 3-4 cycles each side": "d_ham_sup",
   "Band-assisted bicep PNF: contract into band 6s → relax → deepen, 3-4 cycles each side": null,
   "Band-assisted calf PNF against a step or band, 3-4 cycles each side": null,
   "Band-assisted hip flexor/hamstring PNF (addresses lower back indirectly), 3-4 cycles": "d_halfkneel",
@@ -11991,7 +12188,7 @@
   "Barbell Row": "barbell_row",
   "Bench Dip": "bench_dip",
   "Bench Press": "bench_press",
-  "Bench Throw": null,
+  "Bench Throw": "bench_press",
   "Bent-knee calf raise": "d_calf_bent",
   "Bicep Curl": "bicep_curl",
   "Bird Dog": "d_bird_dog",
@@ -12019,7 +12216,7 @@
   "Cable hip flexion": "ref_cable_hip_flexion",
   "Cable hip internal rotation": "ref_cable_hip_internal_rotation",
   "Cable reverse fly": "ref_cable_reverse_fly",
-  "Cable serratus punch": null,
+  "Cable serratus punch": "d_punch",
   "Calf Raise": "calf_raise",
   "Cat-cow and open book rotations, 8-10 each side": "d_cat_cow",
   "Cat-cow, bird dog, 8-10 reps each": "d_cat_cow",
@@ -12045,10 +12242,10 @@
   "Dead Hang": "dead_hang",
   "Dead bug": "d_deadbug",
   "Deadlift": "deadlift",
-  "Deep push-up eccentric on handles, 3s lower — 3 sets x 6-8": null,
-  "Deep split squat, slow 3s lower — 3 sets x 8 each side": null,
+  "Deep push-up eccentric on handles, 3s lower — 3 sets x 6-8": "d_pushup",
+  "Deep split squat, slow 3s lower — 3 sets x 8 each side": "d_lunge_bw",
   "Deep squat to overhead reach 1×8": "d_deepsq",
-  "Deficit eccentric heel drop — 3 sets x 10-12 each side": null,
+  "Deficit eccentric heel drop — 3 sets x 10-12 each side": "calf_raise",
   "Depth Drop": "depth_drop",
   "Depth Jump": "depth_jump",
   "Diamond Push-up": "d_pushup",
@@ -12142,7 +12339,7 @@
   "Light band eversion": null,
   "Light band inversion": null,
   "Loaded Ankle Rocker": "d_kneewall",
-  "Loaded ankle rocker, slow — 3 sets x 10 each side": null,
+  "Loaded ankle rocker, slow — 3 sets x 10 each side": "d_kneewall",
   "Loaded dorsiflexion raise": null,
   "Loaded pullover, slow lower — 3 sets x 8-10": null,
   "Lying Neck Extension": "neck_harness_extension",
@@ -12157,13 +12354,13 @@
   "Medicine Ball Throw": "medicine_ball_throw",
   "Muscle-up": "muscle_up",
   "Nordic Hamstring Curl": "d_nordic",
-  "Nordic hamstring curl eccentric — 3 sets x 5-6 (Henderson 2025: flexibility gains match static stretching)": null,
+  "Nordic hamstring curl eccentric — 3 sets x 5-6 (Henderson 2025: flexibility gains match static stretching)": "d_nordic",
   "One-Arm Pull-up": "one_arm_pull_up",
   "Overhead Cable Extension": "overhead_tricep_extension",
   "Overhead Dumbbell Extension": "overhead_dumbbell_extension",
   "Overhead Press": "overhead_press",
   "Overhead extension, slow lower at full stretch — 3 sets x 8-10": "overhead_dumbbell_extension",
-  "Overhead tricep stretch, 30-45s each side": null,
+  "Overhead tricep stretch, 30-45s each side": "d_tri_str",
   "Pallof Press": "pallof_press",
   "Pendlay Row": "pendlay_row",
   "Pike Push-up": "d_pike_push",
@@ -12195,7 +12392,7 @@
   "Reverse Curl": "reverse_curl",
   "Reverse Fly": "reverse_fly",
   "Reverse Hyperextension": "reverse_hyper",
-  "Reverse Nordic, slow lower — 3 sets x 6-8": null,
+  "Reverse Nordic, slow lower — 3 sets x 6-8": "d_rnordic",
   "Reverse Wrist Curl": "reverse_wrist_curl",
   "Reverse crunch": "ref_reverse_crunch",
   "Roll the back of the upper arm, 45-60s each side": null,
@@ -12248,8 +12445,8 @@
   "Sprint Acceleration": "sprint_acceleration",
   "Squat Jump": "squat_jump",
   "Standing Band Adduction": "band_adduction",
-  "Standing or seated hamstring stretch, 45-60s each side": null,
-  "Standing quad stretch, 45-60s each side": null,
+  "Standing or seated hamstring stretch, 45-60s each side": "d_ham_stand",
+  "Standing quad stretch, 45-60s each side": "d_quad_stand",
   "Standing resisted hip flexion": "ref_standing_resisted_hip_flexion",
   "Step-Behind Rotational Throw": null,
   "Step-Up": "step_up",
@@ -12271,7 +12468,7 @@
   "Unassisted deep squat 4×45s": "d_deepsq",
   "Walking Lunge": "walking_lunge",
   "Walking lunges with a twist, 8-10 each side": "d_lunge_bw",
-  "Wall calf stretch (both bent and straight knee), 45s each position, each side": null,
+  "Wall calf stretch (both bent and straight knee), 45s each position, each side": "d_wall_calf",
   "Wall slide": "d_wall_slide",
   "Wall slide with reach": "d_wall_slide",
   "Wall-Supported Calf Raise": "wall_calf_raise_bw",
@@ -12282,8 +12479,8 @@
   "Weighted pull-up": "ref_weighted_pull_up",
   "Wrist Curl": "wrist_curl",
   "Wrist Roller": null,
-  "Wrist circles and tabletop rocks, 10 each direction": null,
-  "Wrist extensor PNF: press into the floor 6s → relax → deepen the rock, 3-4 cycles": null,
+  "Wrist circles and tabletop rocks, 10 each direction": "d_wrist_rock",
+  "Wrist extensor PNF: press into the floor 6s → relax → deepen the rock, 3-4 cycles": "d_wrist_rock",
   "a skip": "a_skip",
   "a-skip": "a_skip",
   "ab wheel": "ab_wheel_rollout",
@@ -12293,8 +12490,8 @@
   "active straight-leg raise, 8 each side": "d_ham_sup",
   "adductor machine": "hip_adduction_machine",
   "adductor rock-back, 10 each side": "d_child",
-  "ankle bounces": null,
-  "ankle hop": null,
+  "ankle bounces": "d_pogo",
+  "ankle hop": "d_pogo",
   "ankle mobility circles": null,
   "ankle rocker": "d_kneewall",
   "anti-rotation press": "pallof_press",
@@ -12307,7 +12504,7 @@
   "back squat": "back_squat",
   "balance training": "single_leg_balance",
   "ball slam": "med_ball_overhead_slam",
-  "ballistic bench press": null,
+  "ballistic bench press": "bench_press",
   "band adduction": "band_adduction",
   "band ankle dorsiflexion drives": "d_kneewall",
   "band ankle eversion": null,
@@ -12321,8 +12518,8 @@
   "band external rotations light 8-10/side": "band_external_rotation",
   "band external rotations, light": "band_external_rotation",
   "band internal rotation": "ref_band_internal_rotation",
-  "band monster walks": null,
-  "band monster walks 8-10/side": null,
+  "band monster walks": "ref_lateral_band_walk",
+  "band monster walks 8-10/side": "ref_lateral_band_walk",
   "band neck isometric": "neck_isometric_4way",
   "band pull-apart": "ref_band_pull_apart",
   "band pull-aparts": "ref_band_pull_apart",
@@ -12336,11 +12533,11 @@
   "banded ankle plantarflexion x15": null,
   "banded calf raise, light x15": "calf_raise",
   "banded dead bugs, 8 each side": "d_deadbug",
-  "banded external rotation, 12 each side": null,
+  "banded external rotation, 12 each side": "d_er_side",
   "banded good mornings, light x12": "good_morning",
   "banded hamstring floss, 10 each side": "d_ham_sup",
   "banded hip distraction": null,
-  "banded lateral walks": null,
+  "banded lateral walks": "ref_lateral_band_walk",
   "banded push-up plus x10": "d_scap_push",
   "banded squat to stand, 8 reps": "d_sq_bw",
   "banded terminal knee extensions x15": "d_tke",
@@ -12358,7 +12555,7 @@
   "bench plyo push up": "incline_plyo_push_up",
   "bench press": "bench_press",
   "bench t-spine extension": null,
-  "bench throw": null,
+  "bench throw": "bench_press",
   "bent over row": "barbell_row",
   "bent-knee calf raise": "d_calf_bent",
   "bicep curl": "bicep_curl",
@@ -12394,7 +12591,7 @@
   "cable pullover": "cable_pullover",
   "cable reverse fly": "ref_cable_reverse_fly",
   "cable row": "seated_cable_row",
-  "cable serratus punch": null,
+  "cable serratus punch": "d_punch",
   "cable woodchop": "cable_woodchop",
   "calf raise": "calf_raise",
   "calf raises, bodyweight x15": "calf_raise",
@@ -12410,11 +12607,11 @@
   "chin up": "chin_up",
   "chinup": "chin_up",
   "clamshell": "ref_clamshell",
-  "clap push up": null,
+  "clap push up": "d_pushup",
   "clean high pull": "clean_pull",
   "clean pull": "clean_pull",
   "close grip bench": "close_grip_bench_press",
-  "close grip push up": null,
+  "close grip push up": "d_pushup",
   "close-grip bench press": "close_grip_bench_press",
   "cmj": "countermovement_jump",
   "cod drill": null,
@@ -12447,7 +12644,7 @@
   "deep squat rocking": "d_deepsq",
   "depth drop": "depth_drop",
   "depth jump": "depth_jump",
-  "diamond push up": null,
+  "diamond push up": "d_pushup",
   "dip": "dip",
   "donkey calf raise": "donkey_calf_raise",
   "doorway pec stretch, 30s each side": "d_pec_door",
@@ -12678,8 +12875,8 @@
   "planche": "planche",
   "plank": "d_plank",
   "plate pinch": "plate_pinch",
-  "plyo push up": null,
-  "plyometric push up": null,
+  "plyo push up": "d_pushup",
+  "plyometric push up": "d_pushup",
   "pogo hops, 15": "d_pogo",
   "pogo hops, 20": "d_pogo",
   "pogo jumps": "d_pogo",
@@ -12701,7 +12898,7 @@
   "prone press-up, 8": "d_prone_ext",
   "prone press-ups, 8": "d_prone_ext",
   "prone swimmers, 8": "d_prone_y",
-  "prone t raise": null,
+  "prone t raise": "d_prone_y",
   "prone y raise": "d_prone_y",
   "prone y-t-w raise": "d_prone_y",
   "prone ytw": "d_prone_y",
@@ -12713,8 +12910,8 @@
   "pullup": "pull_up",
   "push jerk": "push_jerk",
   "push press": "push_press",
-  "push up": null,
-  "push up plus": null,
+  "push up": "d_pushup",
+  "push up plus": "d_scap_push",
   "push-up plus": "d_scap_push",
   "push-up plus, 10": "d_scap_push",
   "push-up variations, light": "d_pushup",
@@ -12769,7 +12966,7 @@
   "seated rotations, 8 each side": null,
   "seated row": "seated_cable_row",
   "self-resisted curl": "ref_self_resisted_curl",
-  "serratus push up": null,
+  "serratus push up": "d_scap_push",
   "short-foot exercise": null,
   "short-lever side plank": "ref_short_lever_side_plank",
   "shot put throw": "med_ball_rotational_throw",
@@ -12798,7 +12995,7 @@
   "single leg drop landing": "single_leg_drop_landing",
   "single leg glute bridge": "d_bridge1",
   "single leg hip airplane": "hip_airplane",
-  "single leg hop": null,
+  "single leg hop": "d_hop_stick",
   "single leg landing": "single_leg_drop_landing",
   "single leg pogo": "d_pogo1",
   "single leg rdl": "single_leg_rdl",
@@ -12822,7 +13019,7 @@
   "sled push": "sled_push",
   "sled sprint": "resisted_sprint",
   "sliding leg curl": "sliding_leg_curl",
-  "smith bench throw": null,
+  "smith bench throw": "bench_press",
   "snatch pull": "snatch_pull",
   "soccer throw": "med_ball_overhead_throw",
   "sorensen hold": "ref_sorensen_hold",
@@ -12842,10 +13039,10 @@
   "standing resisted hip flexion": "ref_standing_resisted_hip_flexion",
   "standing triple jump": "triple_broad_jump",
   "static jump": "squat_jump",
-  "step behind med ball throw": null,
+  "step behind med ball throw": "d_rot_throw",
   "step behind rotational throw": null,
   "step up": "step_up",
-  "step-behind throw": null,
+  "step-behind throw": "d_rot_throw",
   "stick landing": "single_leg_drop_landing",
   "stiff leg deadlift": "rdl",
   "straight arm pulldown": "cable_pullover",
@@ -12910,7 +13107,7 @@
   "wrist roller": null,
   "wrist/forearm rotations": "forearm_pronation_supination",
   "wrist/forearm rotations 8-10/side": "forearm_pronation_supination",
-  "y t w raise": null,
+  "y t w raise": "d_prone_y",
   "ytw": "d_prone_y",
   "ytw raise": "d_prone_y"
  },
@@ -16154,6 +16351,38 @@
    "cf97da93c43520c8",
    "0f68f3a5864937c4",
    "e147465b0a856f5d"
+  ],
+  "d_tri_str": [
+   "bf87cf601c85a921",
+   "487c213727b2efcd",
+   "72800fb10fe37584",
+   "f0f7f28f83466126",
+   "e37c378fb69d4f2e",
+   "fbd31f122c8ee74c"
+  ],
+  "d_quad_stand": [
+   "ee4639d9b7362067",
+   "d5239db21bd7a48c",
+   "afafe38bfa45956b",
+   "539e5276ffa8c320",
+   "21f2d2c59e3d8743",
+   "3fca6eaee0236a15"
+  ],
+  "d_ham_stand": [
+   "8ea65ff9c6ff66b4",
+   "77624698b205815d",
+   "f7d90893f8665471",
+   "9eb6dec94079bb59",
+   "9285b6f28a6debfe",
+   "ef238d3107e1e74f"
+  ],
+  "d_punch": [
+   "4f80c8a2348a0230",
+   "4c9589d89c0f48e1",
+   "be3438aeb5626330",
+   "9902c69475d1fe65",
+   "695ccbdf27918040",
+   "ec91452d432c2d86"
   ]
  },
  "viewBox": {
@@ -16561,7 +16790,11 @@
   "d_curl_b": "16 29 243 243",
   "d_curl_free": "16 29 243 243",
   "d_pron_sup": "2 29 243 243",
-  "d_box_shadow": "21 38 234 234"
+  "d_box_shadow": "21 38 234 234",
+  "d_tri_str": "-20 26 246 246",
+  "d_quad_stand": "-25 29 243 243",
+  "d_ham_stand": "30 29 243 243",
+  "d_punch": "15 31 241 241"
  },
  "ks": [
   0,

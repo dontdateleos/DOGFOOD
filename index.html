@@ -37873,7 +37873,12 @@ var ARC={
  curl_b:{a:P(0,0,0,6,58),b:P(0,0,0,32,10),eq:'band',z:['biceps']},
  curl_free:{a:P(0,0,0,6,58),b:P(0,0,0,32,10),eq:null,z:['biceps']},
  pron_sup:{a:R3({v:90,aRf:6,aRa:4,aRe:90,aLf:2,aLa:6,aLe:10,hand:'R',dr:-70}),b:R3({v:90,aRf:6,aRa:4,aRe:90,aLf:2,aLa:6,aLe:10,hand:'R',dr:70}),eq:'dbr',z:['forearms']},
- box_shadow:{a:R3({v:55,Y:112,tl:6,tw:18,fLx:144,fLy:0,fLz:-12,fRx:98,fRy:0,fRz:14,aLf:88,aLa:4,aLe:4,aRf:38,aRa:12,aRe:135}),b:R3({v:55,Y:108,X:124,tl:8,tw:-28,fLx:144,fLy:0,fLz:-12,fRx:98,fRy:0,fRz:14,aRf:88,aRa:2,aRe:4,aLf:40,aLa:12,aLe:135}),eq:null,z:['shoulders','core']}
+ box_shadow:{a:R3({v:55,Y:112,tl:6,tw:18,fLx:144,fLy:0,fLz:-12,fRx:98,fRy:0,fRz:14,aLf:88,aLa:4,aLe:4,aRf:38,aRa:12,aRe:135}),b:R3({v:55,Y:108,X:124,tl:8,tw:-28,fLx:144,fLy:0,fLz:-12,fRx:98,fRy:0,fRz:14,aRf:88,aRa:2,aRe:4,aLf:40,aLa:12,aLe:135}),eq:null,z:['shoulders','core']},
+ /* 2026-12-26: stretches and a punch that had no figure. */
+ tri_str:{a:R3({v:90,aRa:150,aRe:60,aRr:-90,aLa:8}),b:R3({v:90,aRa:172,aRe:150,aRr:-90,aLa:8}),eq:null,z:['triceps']},
+ quad_stand:{a:R3({lRf:0,lRk:24,aRf:-8,aRe:8,aLf:8}),b:R3({lRf:-14,lRk:150,aRf:-28,aRe:8,aLf:8}),eq:null,z:['quads_knees']},
+ ham_stand:{a:R3({tl:2,lRf:22,lRk:0,pR:-50,lLf:0,lLk:4,aRf:6,aLf:6}),b:R3({tl:62,lRf:22,lRk:0,pR:-50,lLf:0,lLk:26,aRf:80,aLf:80}),eq:null,z:['hamstrings']},
+ punch:{a:R3({lRf:14,lRk:10,lLf:-14,lLk:6,aRf:70,aRe:120,aLf:10,aLe:20}),b:R3({lRf:14,lRk:10,lLf:-14,lLk:6,tw:-14,aRf:92,aRe:0,aLf:10,aLe:20}),eq:null,z:['chest']}
 };
 /* library id -> [archetype, equipment override] */
 var MAP={
@@ -38067,7 +38072,31 @@ var NAME_FIX=[
  [/(overhead|shoulder|military) press.*dumbbell|dumbbell (overhead|shoulder) press/,'dumbbell_shoulder_press'],
  [/single[- ]leg (rdl|romanian).*(bodyweight|pattern)/,'d_sl_rdl_bw'],
  [/(rdl|romanian).*(bodyweight|pattern)|(bodyweight|pattern).*\brdl/,'d_hinge_bw'],
- [/walking lunges? with|fifa 11\+ walking lunge|lunge stretch|sit into a lunge|lunge stance/,'d_lunge_bw']
+ [/walking lunges? with|fifa 11\+ walking lunge|lunge stretch|sit into a lunge|lunge stance/,'d_lunge_bw'],
+ /* 2026-12-26: names that had no figure and are truly one the rig already draws (checked by eye). */
+ [/^(close[- ]grip |diamond |clap |plyo(metric)? )?push up$|deep push-up eccentric/,'d_pushup'],
+ [/serratus push[- ]?up|^push up plus$/,'d_scap_push'],
+ [/copenhagen plank,? (short lever|slow lower)/,'d_copen'],
+ [/nordic hamstring curl eccentric/,'d_nordic'],
+ [/^reverse nordic, slow lower/,'d_rnordic'],
+ [/deep split squat, slow/,'d_lunge_bw'],
+ [/deficit eccentric heel drop/,'calf_raise'],
+ [/loaded ankle rocker/,'d_kneewall'],
+ [/wall calf stretch \(both bent and straight/,'d_wall_calf'],
+ [/band-assisted pnf hamstring stretch/,'d_ham_sup'],
+ [/90\/90 hip switches/,'d_hip_switch'],
+ [/band(ed)? (monster|lateral) walks?/,'ref_lateral_band_walk'],
+ [/wrist circles and tabletop rocks|wrist extensor pnf/,'d_wrist_rock'],
+ [/^y t w raise$|^prone t raise$/,'d_prone_y'],
+ [/^banded external rotation/,'d_er_side'],
+ [/^ankle (hop|bounces)$/,'d_pogo'],
+ [/^single leg hop$/,'d_hop_stick'],
+ [/step[- ]behind (rotational |med ball )?throw/,'d_rot_throw'],
+ [/^(ballistic bench press|smith bench throw|bench throw)$/,'bench_press'],
+ [/overhead tricep stretch/,'d_tri_str'],
+ [/standing quad stretch/,'d_quad_stand'],
+ [/standing or seated hamstring stretch/,'d_ham_stand'],
+ [/cable serratus punch/,'d_punch']
 ];
 function fixId(name){var n=name.toLowerCase();for(var i=0;i<NAME_FIX.length;i++)if(NAME_FIX[i][0].test(n)){var t=NAME_FIX[i][1];
   return {id:t&&has(t)&&(t.indexOf('d_')===0||(LIB()&&LIB()[t]))?t:null}}return null}

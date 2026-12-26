@@ -12,7 +12,7 @@ final class FiguresTests: XCTestCase {
 
     func testEveryFigureDrawsAsTheWebDoes() {
         let t = Self.tables
-        XCTAssertEqual(t.ids.count, 405)
+        XCTAssertEqual(t.ids.count, 409)
         XCTAssertEqual(t.ks, [0, 0.5, 1])
         var bad: [String] = [], n = 0
         for id in t.ids {
@@ -78,7 +78,7 @@ final class FiguresTests: XCTestCase {
         let t = Self.tables
         for (line, id) in [("Ramp up on Back Squat: bar × 8, 60 × 5 — 3 min", "back_squat"),
                            ("Ramp up on Deadlift, to your working weight — 3 min", "deadlift"),
-                           ("Standing quad stretch", "d_quad"), ("quads 60-90s each leg", "d_quad"),
+                           ("Standing quad stretch", "d_quad_stand"), ("quads 60-90s each leg", "d_quad_stand"),
                            ("Squat to a box, hold", "d_deepsq"), ("Wrist prep: rocks, palm lifts, fist rolls", "d_wrist_rock"),
                            ("Walk-out to plank", "d_inchworm"), ("Hollow hold", "d_hollow")] {
             XCTAssertEqual(LogSheet.rowFigure(line, t), id, line)
