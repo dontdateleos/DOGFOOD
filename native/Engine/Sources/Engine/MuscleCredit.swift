@@ -1,5 +1,4 @@
 import Foundation
-import Engine
 
 /* How much of a set each muscle gets from a lift (2026-12-25, the owner's rule). A full set for a
    muscle the lift is for, half for a strong helper, a quarter for a small one; several muscles can
@@ -9,8 +8,9 @@ import Engine
    and thighs little (Plotkin 2023); pressing grows triceps less than direct work (Brandao 2020).
    The quarter level, both deadlift rows, lunges, dips, rear delts and forearms are judgement.
    A lift is known by its name first (so a typed one counts too), then by the list's own main and
-   second muscle. Only what is shown reads this (Muscles, Plan's weekly aim, the coach's summary):
-   the planner still picks lifts on the list's main and second muscle. */
+   second muscle. What is shown reads this (Muscles, Plan's weekly aim, the coach's summary), and
+   since 2026-12-26 so do the planner's weekly minimums, so a muscle the page shows as short is one
+   the planner tops up. The planner still chooses which lift on the list's main and second muscle. */
 public enum MuscleCredit {
     public typealias Share = (area: String, part: Double)
 
@@ -81,6 +81,17 @@ public enum MuscleCredit {
     /// The shares of one set of a lift, biggest first. `area` and `second` are the list's main and
     /// second muscle (what the session saved, or what its name found), used when no rule names it.
     public static func shares(name: String, area: String, second: String) -> [Share] {
+        // The planner asks thousands of times a plan: a name's rule is found once and kept.
+        let key = name + "|" + area + "|" + second
+        lock.lock(); let hit = cache[key]; lock.unlock()
+        if let hit { return hit }
+        let out = find(name: name, area: area, second: second)
+        lock.lock(); cache[key] = out; lock.unlock()
+        return out
+    }
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cache: [String: [Share]] = [:]
+    private static func find(name: String, area: String, second: String) -> [Share] {
         let n = name.lowercased().replacingOccurrences(of: "[\u{2010}-\u{2015}-]", with: " ", options: .regularExpression)
         for (re, s) in rules where n.range(of: re, options: .regularExpression) != nil {
             if s.isEmpty { break }

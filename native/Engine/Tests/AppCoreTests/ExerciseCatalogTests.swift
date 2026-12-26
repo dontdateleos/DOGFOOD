@@ -69,8 +69,8 @@ final class ExerciseCatalogTests: XCTestCase {
         XCTAssertEqual(rows.first?.name, "Back Squat")
         XCTAssertEqual(rows.count, Set(rows.map(\.key)).count)
         let t = try XCTUnwrap(LiftSwap.upcoming(day: TrainTests.day, records: r).first { $0.name == "Barbell Row" })
-        XCTAssertFalse(LiftSwap.choices(rows, for: t, query: "", content: c).contains { $0.more })
-        XCTAssertEqual(LiftSwap.choices(rows, for: t, query: "tbar", content: c).map(\.name), ["T-Bar Row"])
+        XCTAssertFalse(LiftSwap.choices(rows, for: t, query: "", records: r, content: c).contains { $0.more })
+        XCTAssertEqual(LiftSwap.choices(rows, for: t, query: "tbar", records: r, content: c).map(\.name), ["T-Bar Row"])
     }
 
     func testWhichTypedNamesAreWorthAskingFor() {

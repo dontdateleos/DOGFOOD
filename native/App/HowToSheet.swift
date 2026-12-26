@@ -44,7 +44,7 @@ struct HowToSheet: View {
 
     private func swapList(_ it: LiftSwap.Item) -> some View {
         let idx = app.model("liftIndex") { LiftSwap.index(records: $0.records, content: $0.content) }
-        let rows: [LiftSwap.Row] = LiftSwap.choices(idx, for: it, query: "", content: app.content)
+        let rows: [LiftSwap.Row] = LiftSwap.choices(idx, for: it, query: "", records: app.records, content: app.content)
         let items: [PickListSheet.Item] = rows.map { PickListSheet.Item(id: $0.key, title: $0.name, sub: $0.sub) }
         return PickListSheet(title: "Swap " + it.name, lead: nil, items: items, search: true,
                              pick: { p in doSwap(it, to: p.title) }, close: { choosing = false })

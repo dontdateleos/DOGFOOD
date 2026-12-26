@@ -162,7 +162,8 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(keys(o), ["dayoff:2026-06-18": "{date,at}"])
         o = TrainMore.dayAction(.best, date: "2026-06-18", day: d, records: r, content: c, charge: 12)!
         XCTAssertEqual(o.message, "The day swapped for upper body and mobility")
-        XCTAssertEqual(keys(o)["weekplan:2026-06-18:am"], "strength|upper|Bench Press;Medicine Ball Rotational Throw;Seated Cable Row")
+        // The two after the row are the week's short muscles, added where the day has the time (2026-12-26).
+        XCTAssertEqual(keys(o)["weekplan:2026-06-18:am"], "strength|upper|Bench Press;Medicine Ball Rotational Throw;Seated Cable Row;Tricep Pushdown;Hanging Leg Raise")
         XCTAssertEqual(keys(o)["weekplan:2026-06-18:pm"], "mobility||")
         o = TrainMore.dayAction(.best, date: "2026-06-19", day: d, records: r, content: c, charge: 12)!
         XCTAssertEqual(o.message, "Easy run swapped for upper body and mobility (no heavy legs before your game)")

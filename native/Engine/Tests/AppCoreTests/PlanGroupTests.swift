@@ -120,6 +120,36 @@ final class PlanGroupTests: XCTestCase {
         for w in DrillWords.words.values { XCTAssertFalse(w.contains("\u{2014}")); XCTAssertTrue(w.hasSuffix(".")) }
     }
 
+    /// A planned week's sets by muscle, as the Muscles page will count them once logged.
+    static func credit(_ b: RecordBag) -> [String: Double] {
+        var sets: [String: Double] = [:]
+        for k in b.keys(prefix: "weekplan:2026-06-2") where k >= "weekplan:2026-06-22" {
+            guard let o = b.object(k), o.string("type") == "strength" else { continue }
+            for ex in o.object("details")?.objects("exercises") ?? [] {
+                guard let nm = ex.string("name"), let s = ex.number("sets"), s > 0 else { continue }
+                for (a, f) in MuscleCredit.shares(name: nm, area: ex.string("area") ?? "", second: ex.string("secondaryArea") ?? "") { sets[a, default: 0] += s * f }
+            }
+        }
+        return sets
+    }
+
+    /// The plan is balanced on the sets the Muscles page shows: with an hour or more a session,
+    /// few muscles are left under their weekly minimum (24 times over these weeks before 2026-12-26, 10 after),
+    /// and the ones the old count hid (hamstrings, calves) are trained.
+    func testAWeekIsBalancedOnTheSetsTheMusclesPageCounts() {
+        let lm = Self.content.planConstants["VOLUME_LANDMARKS"]
+        let muscles = ["chest", "thoracic", "shoulders", "side_delts", "rear_delts", "biceps", "triceps", "quads_knees", "hamstrings", "glutes", "calves", "core"]
+        let days = [2: #"["Mon","Thu"]"#, 3: #"["Mon","Wed","Fri"]"#, 4: #"["Mon","Tue","Thu","Fri"]"#]
+        var under = 0, hamstrings: [Double] = []
+        for goal in [Self.squat, #"{"type":"hypertrophy","role":"main"}"#] { for n in [2, 3, 4] { for len in ["60", "90"] {
+            let c = Self.credit(PlanTabTests.planned(goal: goal, setup: "{\"availableDays\":\(days[n]!),\"sessionLength\":\"\(len)\"}"))
+            under += muscles.filter { (c[$0] ?? 0) < lm[$0]["mev"].n0 }.count
+            hamstrings.append(c["hamstrings"] ?? 0)
+        } } }
+        XCTAssertLessThanOrEqual(under, 12)
+        XCTAssertGreaterThanOrEqual(hamstrings.min() ?? 0, 5, "\(hamstrings)")
+    }
+
     func testASportIsSetAndItsDaysArePlanned() {
         var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
                           "settings:trainingSetup": #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60"}"#])

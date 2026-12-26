@@ -629,34 +629,8 @@ public struct LogSheet {
     public struct Alternative: Equatable { public var id: String, name: String, sub: String }
     public func alternatives(lift li: Int, limit: Int = 8) -> (lead: String, list: [Alternative]) {
         guard lifts.indices.contains(li) else { return ("", []) }
-        let C = today.content
-        let lib = C.planLibraries["EXERCISE_LIBRARY"]
-        let name = lifts[li].name
-        let cur = C.guess(name)?.exerciseId
-        let ce = cur.map { lib[$0] }
-        let area = lifts[li].exercise.string("area") ?? ce?["area"].str ?? ""
-        let excl = ["main_strength", "power", "running_drill"]
-        let mainLike = ce.map { excl.contains($0["category"].text) } ?? false
-        let pinned = Set(today.records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [])
-        let rank = ["S": 4, "A": 3, "B": 2, "C": 1]
-        func score(_ id: String) -> Int {
-            let e = lib[id]
-            return (ce != nil && e["movement"].text == ce!["movement"].text ? 2 : 0) + (rank[e["hypertrophyTier"].text] ?? 0) + (pinned.contains(id) ? 5 : 0)
-        }
-        var ids = C.libraryOrder.filter { id in
-            let e = lib[id]
-            if id == cur || e["area"].text != area { return false }
-            return mainLike ? e["category"].text == ce!["category"].text : (!excl.contains(e["category"].text) && e["category"].text != "calisthenics_progression")
-        }
-        ids = stableSortDesc(ids, score)
-        let areaName = C.planConstants["BODY_AREAS"][area].str ?? C.planLibraries["BODY_AREAS"][area].str ?? area
-        let lead = ce != nil ? "Instead of \(ce!["name"].text) (\(areaName))." : "Pick another exercise for this slot."
-        return (lead, ids.prefix(limit).map { id in
-            let e = lib[id]
-            let eq = e["equipment"].arr.map { $0.text }.joined(separator: ", ").replacingOccurrences(of: "_", with: " ")
-            let sg = e["subGroups"].arr.map { $0.text }
-            return Alternative(id: id, name: e["name"].text, sub: eq + (sg.isEmpty ? "" : " \u{00B7} " + sg.joined(separator: ", ")))
-        })
+        let r = LiftSwap.recommended(for: lifts[li].name, area: lifts[li].exercise.string("area"), date: today.day.today, records: today.records, content: today.content)
+        return (r.lead, Array(r.list.prefix(limit)))
     }
     func stableSortDesc(_ a: [String], _ f: (String) -> Int) -> [String] {
         a.enumerated().sorted { let x = f($0.element), y = f($1.element); return x != y ? x > y : $0.offset < $1.offset }.map(\.element)

@@ -15,8 +15,15 @@ final class LiftSwapTests: XCTestCase {
         let idx = LiftSwap.index(records: r, content: c)
         XCTAssertEqual(idx.prefix(8).map { $0.name + "|" + $0.sub }, ["Back Squat|8 sessions", "Bench Press|7 sessions", "Overhead Press|7 sessions", "Romanian Deadlift|7 sessions", "Farmer Carry|1 session", "Front Squat|Quads/Knees", "Goblet Squat|Quads/Knees", "Box Squat|Quads/Knees"])
         let target = items.first { $0.date == "2026-06-22" && $0.name == "Barbell Row" }!
-        XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "", content: c).map(\.name), ["Pull-up", "One-Arm Pull-up", "Lat Pulldown", "Dumbbell Row", "Seated Cable Row", "Front Lever", "Back Lever", "Muscle-up", "Chest-Supported Row", "High Pull", "Explosive Pull-up", "Explosive Inverted Row", "Pendlay Row", "Cable Pullover", "Cable Face Pull", "Inverted Row", "Cable serratus punch", "Dumbbell shrug", "Resisted push-up plus", "Wall slide with reach", "Weighted pull-up"])
-        XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "Row", content: c).map(\.name), ["Barbell Row", "Dumbbell Row", "Seated Cable Row", "Medicine Ball Throw", "Chest-Supported Row", "Medicine Ball Rotational Throw", "Step-Behind Rotational Throw", "Explosive Inverted Row", "Pendlay Row", "Bench Throw", "Sled Push", "Inverted Row", "Medicine Ball Overhead Throw", "Rear-delt row"])
+        // No search: the recommended lifts lead (a row for a row), marked so, then the rest for the muscle.
+        let offered = LiftSwap.choices(idx, for: target, query: "", records: r, content: c)
+        XCTAssertEqual(offered.prefix(5).map(\.name), ["Dumbbell Row", "Seated Cable Row", "Chest-Supported Row", "Inverted Row", "Pull-up"])
+        XCTAssertEqual(offered.map { $0.sub.hasPrefix("Recommended") }.prefix(4), [true, true, true, false])
+        XCTAssertTrue(offered.contains { $0.name == "Pendlay Row" }); XCTAssertFalse(offered.contains { $0.name == "Barbell Row" })
+        // On a day at home the lifts that need no equipment come first.
+        var atHome = r; atHome.set("settings:trainingSetup", try JSONParser.parse(#"{"availableDays":["Mon","Wed","Fri"],"sessionLength":"60","homeDays":["Mon"]}"#))
+        XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "", records: atHome, content: c).first?.name, "Inverted Row")
+        XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "Row", records: r, content: c).map(\.name), ["Barbell Row", "Dumbbell Row", "Seated Cable Row", "Medicine Ball Throw", "Chest-Supported Row", "Medicine Ball Rotational Throw", "Step-Behind Rotational Throw", "Explosive Inverted Row", "Pendlay Row", "Bench Throw", "Sled Push", "Inverted Row", "Medicine Ball Overhead Throw", "Rear-delt row"])
         let s = try XCTUnwrap(LiftSwap.swap(target, to: "Pendlay Row", records: r, content: c))
         XCTAssertEqual(s.say, "Barbell Row \u{2192} Pendlay Row")
         var bag = r

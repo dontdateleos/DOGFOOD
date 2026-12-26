@@ -1039,10 +1039,16 @@ extension Plan.Planner {
         let liftMinutes = lengthsByDay ? dayStates.reduce(0.0) { $0 + lenOn($1.date) } : Double(dayStates.count) * (sessionLength == 0 ? 60 : sessionLength)
         let majorFloor = majorWeeklyFloor(topGoalType, effectiveBlockPhase == "deload", liftMinutes)
         let majorFloorDict = Dictionary(uniqueKeysWithValues: majorFloor)
+        // The week's sets for a muscle as the Muscles page counts them (MuscleCredit: a squat gives
+        // the hamstrings nothing, a row gives the biceps half). The old app counts the list's main
+        // muscle whole and its second at half.
         func weekSetsOf(_ area: String) -> Double {
             dayStates.reduce(0) { acc, st in acc + st.exercises.reduce(0) { a, ex in
                 if !ex.truthy || ex["skippedForInjury"].truthy { return a }
                 let n = ex["sets"].n0
+                if !webRules {
+                    return a + n * (MuscleCredit.shares(name: ex["name"].text, area: ex["area"].text, second: ex["secondaryArea"].text).first { $0.area == area }?.part ?? 0)
+                }
                 return a + (ex["area"] == .str(area) ? n : 0) + (ex["secondaryArea"] == .str(area) ? n * VS["secondary"].number : 0)
             } }
         }
@@ -1480,6 +1486,77 @@ extension Plan.Planner {
             let stretches = adds.flatMap { buildMobilitySkillStretches($0, 0, cover, "maintenance") }
             if !stretches.isEmpty { sset("weekplan:\(mobDate):pm", ["type": "mobility", "details": ["stretches": .arr(existing + stretches), "notes": "Includes skill goal progressions"]]) }
         }
+        // The week balanced on the sets the Muscles page counts (the Swift app's own, 2026-12-26).
+        // A muscle under its weekly minimum gets a lift: added where a day has the time, else in
+        // place of an accessory for a muscle that stays in its range without it. When more are
+        // short than the week can take, the first claim turns week by week, so each rotates in.
+        if !webRules, effectiveBlockPhase != "deload", !placedDates.isEmpty {
+            let VL = c("VOLUME_LANDMARKS"), TTA = c("TAG_TO_AREAS")
+            let expCap = c("EXPERIENCE_WEEKLY_SETS_MAX")[currentExperience ?? ""]
+            func floorOf(_ a: String) -> Double { var n = VL[a]["mev"].n0; if expCap.truthy { n = min(n, expCap.number) }; return n }
+            var bal: [String: PV] = [:]
+            for d in placedDates { if let b = sget("weekplan:\(d):am"), b["type"] == "strength", !b["details"]["planSessionId"].truthy { bal[d] = b } }
+            func shares(_ ex: PV) -> [MuscleCredit.Share] {
+                (!ex.truthy || ex["skippedForInjury"].truthy) ? [] : MuscleCredit.shares(name: ex["name"].text, area: ex["area"].text, second: ex["secondaryArea"].text)
+            }
+            func credit(_ a: String) -> Double {
+                bal.values.reduce(0) { acc, b in acc + b["details"]["exercises"].arr.reduce(0) { x, ex in x + ex["sets"].n0 * (shares(ex).first { $0.area == a }?.part ?? 0) } }
+            }
+            var short = Plan.balanceAreas.filter { floorOf($0) > 0 && credit($0) < floorOf($0) }
+            if short.count > 1 { let r = ((weekRotationIndex % short.count) + short.count) % short.count; short = Array(short[r...] + short[..<r]) }
+            var moves = 0
+            for area in short {
+                var tries = 0
+                while tries < 2 && moves < Plan.balanceMoves && credit(area) < floorOf(area) {
+                    tries += 1
+                    func has(_ st: DayState) -> Double { bal[st.date]!["details"]["exercises"].arr.reduce(0) { $0 + ($1["sets"].n0 * (shares($1).first { $0.area == area }?.part ?? 0)) } }
+                    let days = dayStates.filter { st in bal[st.date] != nil && (TTA[st.tag].truthy ? TTA[st.tag] : TTA["full_body"]).strs.contains(area) }
+                        .planSorted { a, b in has(a) - has(b) }
+                    var done = false
+                    for st in days {
+                        var block = bal[st.date]!
+                        var details = block["details"]
+                        var exs = details["exercises"].arr
+                        equipment = equipmentPrefs(on: st.date)
+                        guard var pk = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: topGoalType, emphasis: [area], phase: floorPhase),
+                                                                  usedNames: &weekUsed, directPicksByArea: &directPicksByArea).first else { break }
+                        if exs.contains(where: { $0["name"] == pk["name"] }) || (shares(pk).first { $0.area == area }?.part ?? 0) < 1 { continue }
+                        assignPrescription(&pk, details["plannedFocus"].str, personalSets)
+                        pk["balance"] = true
+                        let len = lenOn(st.date)
+                        if let e = strengthMinutes(exs + [pk], details["plannedFocus"].str, personalSets, len), e <= len {
+                            exs.append(pk)
+                        } else {
+                            // In place of the accessory whose own muscle has the most to spare.
+                            func spare(_ ex: PV) -> Double? {
+                                if ex["isMainLift"].truthy || ex["isPowerLead"].truthy || ex["isSkillWork"].truthy || ex["goalNamed"].truthy || ex["armFloor"].truthy
+                                    || ex["majorFloor"].truthy || ex["balance"].truthy || ex["supersetGroup"].truthy || ex["skill"].truthy || ex["skippedForInjury"].truthy { return nil }
+                                guard let lead = shares(ex).first(where: { $0.part >= 1 })?.area, lead != area, VL[lead]["mavLow"].truthy else { return nil }
+                                let left = credit(lead) - ex["sets"].n0
+                                // Nothing it helps by half a set or more may fall under its own minimum for the swap.
+                                for sh in shares(ex) where sh.area != lead && sh.area != area && sh.part >= 0.5 && Plan.balanceAreas.contains(sh.area) {
+                                    if credit(sh.area) - ex["sets"].n0 * sh.part < min(floorOf(sh.area), credit(sh.area)) { return nil }
+                                }
+                                // Its own muscle keeps its minimum, and still has more than the short one will.
+                                let keep = max(floorOf(lead), VL[lead]["mev"].n0)
+                                return left >= keep && left >= credit(area) + ex["sets"].n0 ? left - keep : nil
+                            }
+                            guard let i = exs.indices.filter({ spare(exs[$0]) != nil }).max(by: { spare(exs[$0])! < spare(exs[$1])! }) else { continue }
+                            if !exs[i]["sets"].isNullish { pk["sets"] = exs[i]["sets"] }
+                            exs[i] = pk
+                        }
+                        details["exercises"] = .arr(orderSessionExercises(exs))
+                        block["details"] = details
+                        bal[st.date] = block
+                        sset("weekplan:\(st.date):am", block)
+                        sset("planned_session:\(st.date)", ["date": .str(st.date), "exercises": details["exercises"], "workoutTag": details["workoutTag"]])
+                        moves += 1; done = true
+                        break
+                    }
+                    if !done { break }
+                }
+            }
+        }
         return (placedDates.count, splitLabel(splitType))
     }
 
@@ -1656,4 +1733,9 @@ extension Plan {
     /// OPTIONAL_VOLUME_AREAS and TRIM_MAJOR_AREAS are Sets in the app, which the spec dump writes as {}.
     static let optionalVolumeAreas: Set<String> = ["neck", "forearms", "ankles"]
     static let trimMajorAreas: Set<String> = ["chest", "thoracic", "quads_knees", "hamstrings", "glutes"]
+    /// The muscles the week is balanced on, in the order they are looked at: the ones the plan
+    /// most often left short first (measured over thirty kinds of week, 2026-12-26).
+    static let balanceAreas = ["hamstrings", "calves", "core", "side_delts", "biceps", "rear_delts", "triceps", "chest", "thoracic", "quads_knees", "glutes"]
+    /// At most this many lifts are added or swapped in a week to balance it.
+    static let balanceMoves = 6
 }

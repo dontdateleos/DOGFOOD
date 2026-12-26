@@ -85,9 +85,56 @@ public enum LiftSwap {
         return rows
     }
 
+    /// How many of the list's first rows are marked Recommended.
+    public static let recommendedCount = 3
+
+    /// The lifts to offer in place of one, best first (the first three say Recommended): library
+    /// lifts for the same muscle, main lifts for a main lift, otherwise anything but the main,
+    /// power, drill and progression kinds. A pinned lift leads, then the same kind of lift and the
+    /// same movement, then the library's ranking for building muscle; on a day marked at home, lifts that need no
+    /// equipment come before the rest.
+    public static func recommended(for name: String, area given: String?, date: String, records: RecordBag, content C: EngineContent)
+        -> (lead: String, list: [LogSheet.Alternative]) {
+        let lib = C.planLibraries["EXERCISE_LIBRARY"]
+        let cur = C.guess(name)?.exerciseId
+        let ce = cur.map { lib[$0] }
+        let area = given ?? ce?["area"].str ?? ""
+        let excl = ["main_strength", "power", "running_drill"]
+        let mainLike = ce.map { excl.contains($0["category"].text) } ?? false
+        let pinned = Set(records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [])
+        let rank = ["S": 4, "A": 3, "B": 2, "C": 1]
+        let setup = records.object("settings:trainingSetup")
+        let home = setup?.bool("bodyweightAll") == true
+            || (Day.number(date) != nil && (setup?.strings("homeDays") ?? []).contains(ProgramSetup.weekdays[Day.weekdayMon0(date)]))
+        func last(_ n: String) -> String { n.lowercased().split(whereSeparator: { !$0.isLetter }).last.map(String.init) ?? "" }
+        func noKit(_ e: Plan.V) -> Bool { let q = e["equipment"].strs; return q.isEmpty || q.contains("bodyweight") || q.contains("band") }
+        func score(_ id: String) -> Int {
+            let e = lib[id]
+            // The same kind of lift (a row for a row, a press for a press) and the same part of the muscle.
+            let kind = ce != nil && last(e["name"].text) == last(ce!["name"].text) ? 3 : 0
+            let part = ce.map { c in e["subGroups"].strs.filter { c["subGroups"].strs.contains($0) }.count } ?? 0
+            return (ce != nil && e["movement"].text == ce!["movement"].text ? 2 : 0) + (rank[e["hypertrophyTier"].text] ?? 0)
+                + kind + min(part, 2) + (pinned.contains(id) ? 5 : 0) + (home && noKit(e) ? 10 : 0)
+        }
+        let ids = C.libraryOrder.filter { id in
+            let e = lib[id]
+            if id == cur || e["area"].text != area { return false }
+            return mainLike ? e["category"].text == ce!["category"].text : (!excl.contains(e["category"].text) && e["category"].text != "calisthenics_progression")
+        }.enumerated().sorted { let x = score($0.element), y = score($1.element); return x != y ? x > y : $0.offset < $1.offset }.map(\.element)
+        let areaName = C.planConstants["BODY_AREAS"][area].str ?? C.planLibraries["BODY_AREAS"][area].str ?? area
+        let lead = ce != nil ? "Instead of \(ce!["name"].text) (\(areaName))." : "Pick another exercise for this slot."
+        return (lead, ids.enumerated().map { n, id in
+            let e = lib[id]
+            let eq = e["equipment"].arr.map { $0.text }.joined(separator: ", ").replacingOccurrences(of: "_", with: " ")
+            let sg = e["subGroups"].arr.map { $0.text }
+            let words = eq + (sg.isEmpty ? "" : " \u{00B7} " + sg.joined(separator: ", "))
+            return LogSheet.Alternative(id: id, name: e["name"].text, sub: n < recommendedCount ? (words.isEmpty ? "Recommended" : "Recommended \u{00B7} " + words) : words)
+        })
+    }
+
     /// The library's list for a lift being swapped: the search, or with none the lifts for the
     /// same muscle (not the lift itself). At most 40.
-    public static func choices(_ rows: [Row], for target: Item, query: String, content: EngineContent) -> [Row] {
+    public static func choices(_ rows: [Row], for target: Item, query: String, records: RecordBag, content: EngineContent) -> [Row] {
         let t = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         func libArea(_ name: String) -> String? { content.about(name)?.area }
         let ta = libArea(target.name) ?? target.area
@@ -95,6 +142,14 @@ public enum LiftSwap {
         if !t.isEmpty { out = out.filter { $0.haystack.contains(t) || ExerciseCatalog.matches($0.haystack, t) } }
         else if let ta, !ta.isEmpty {
             out = out.filter { r in !r.more && libArea(r.name) == ta && histKey(r.name) != histKey(target.name) }
+            // The recommended lifts lead (2026-12-26; before: the lifts you had logged most).
+            let rec = recommended(for: target.name, area: target.area, date: target.date, records: records, content: content).list
+            let at = Dictionary(rec.enumerated().map { (histKey($0.element.name), $0.offset) }, uniquingKeysWith: { a, _ in a })
+            out = out.enumerated().sorted { a, b in
+                let x = at[a.element.key] ?? Int.max, y = at[b.element.key] ?? Int.max
+                return x != y ? x < y : a.offset < b.offset
+            }.map(\.element)
+            for i in out.indices where (at[out[i].key] ?? Int.max) < recommendedCount { out[i].sub = out[i].sub.isEmpty ? "Recommended" : "Recommended \u{00B7} " + out[i].sub }
         }
         return Array(out.prefix(40))
     }
