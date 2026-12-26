@@ -137,6 +137,9 @@ final class AppModel {
     var cardioMachine: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
+    /// The flow player, open over Train (FlowPlayerView). `flowDemo` is a screenshot's page: "", "play", "night", "nightplay".
+    var flowOpen = false
+    var flowDemo: String? = nil
     /// Quick log's note, kept while the app is open so closing the sheet loses nothing.
     var quickNote: String = UserDefaults.standard.string(forKey: "train:quickNote") ?? "" {
         didSet { UserDefaults.standard.set(quickNote.isEmpty ? nil : quickNote, forKey: "train:quickNote") }
@@ -264,6 +267,7 @@ final class AppModel {
                 write([(key: "weekplan:\(day.today):am", value: .object(block)), (key: "logdraft:\(day.today):am", value: nil)], quiet: true)
                 logWheelDemo = s != "loglong"; logOpen = true; logStage = .lifts
             case "quicklog": quickNote = QuickLog.demo; trainSheet = .quickLog
+            case "flow", "flowplay", "flownight", "flownightplay": tab = .train; flowDemo = String(s.dropFirst(4)); flowOpen = true
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true

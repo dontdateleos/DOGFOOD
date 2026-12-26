@@ -61,6 +61,9 @@ targets:
       # The constants Charge reads (conditioning costs by key).
       - path: ../spec/constants.json
         buildPhase: resources
+      # The flow library: moves and chains for guided mobility sessions (tools/flow-dump.mjs).
+      - path: ../spec/flow.json
+        buildPhase: resources
       # The exercise figures' poses and name rules (tools/figures-dump.mjs).
       - path: ../spec/figures.json
         buildPhase: resources

@@ -168,6 +168,7 @@ struct DayPlan: View {
                     CardPill(title: begun?.action ?? "Start", spoken: voice(begun?.action ?? "Start", c.title), theme: theme, filled: true) { start(c) }
                         .background(buttonFoot)
                     if c.kind == "strength" { CardPill(title: "Quick log", theme: theme) { app.trainSheet = .quickLog } }
+                    if c.kind == "mobility" { CardPill(title: "Flow", spoken: "Guided flow", theme: theme) { Haptics.play(.tap); app.flowOpen = true } }
                     // Under way, the session stays where it is.
                     if begun == nil { swap(c.date); remove(c) }
                     change(c.date)
@@ -306,6 +307,7 @@ struct DayPlan: View {
                         chip("Run") { app.trainType = "run"; app.openLog() }
                         ForEach(CardioKind.all, id: \.key) { k in chip(k.label) { app.openCardio(k.key) } }
                         chip("Mobility") { begin("mobility") }
+                        chip("Flow") { Haptics.play(.tap); app.flowOpen = true }
                     }
                     .padding(.bottom, 16)
                 }

@@ -2,7 +2,7 @@
 
 A mobility session should run as one piece: start once, and the app carries you from move to move with as
 little getting up and down as it can. This is the system for that. The data and a working reference are in
-`tools/flow/` (`node tools/flow/flow.mjs focus lower 20`, `node tools/flow/flow-test.mjs`). **Not in the app yet.**
+`tools/flow/` (`node tools/flow/flow.mjs focus lower 20`, `node tools/flow/flow-test.mjs`). In the app since 2026-12-26 as the flow player (morning and night); the rest of "To build" below is still open.
 
 ## What the research says (and how sure it is)
 
@@ -80,6 +80,14 @@ one step in four, nearly all of them one natural step; feet to floor once in a s
 never in a floor one. Twelve lower-body sessions use 59 different moves.
 
 ## To build in the app
+
+Built (2026-12-26): the composer in Swift (`AppCore/Flow/Flow.swift`), checked against `spec/flow-answers.json`
+(`node tools/flow-dump.mjs` writes it and `spec/flow.json`, the library the app bundles); the player
+(`App/FlowPlayerView.swift`, facts in `AppCore/Flow/FlowPlayer.swift`) with a morning session (wake) and a night
+session (wind-down), full body, a wall as the only kit; figures for every move. Opened from Flow on today's
+mobility card and from Train's add row. It logs itself as a mobility session. Not built yet: the planner choosing
+areas and rungs for it, the other five purposes, a focus picker, coach plans, spoken cues, running with the
+screen locked.
 
 - **Engine.** Port the composer to Swift (`AppCore`), with answer files made by `flow.mjs` as the other
   engines have. The planner keeps deciding areas, rungs and minutes; the composer chooses the moves and order.
