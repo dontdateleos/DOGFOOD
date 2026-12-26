@@ -46746,6 +46746,45 @@ const SPORTS = {
       { name:"Side-lying open book", area:"thoracic", sets:1, reps:8, doseText:"8 each side" }
     ]
   },
+  /* TOUCH (touch football).
+     Added 2026-12-26 for a tester who plays it. There is little research on touch itself, so
+     this is built from what holds for the running field sports above and makes no claim of
+     its own: repeated short sprints, hard stops and side-steps, and no tackle, so no neck or
+     contact work. Programmes including Nordics roughly halve hamstring injuries (van Dyk et
+     al. 2019), Copenhagen work cuts groin problems (Harøy et al. 2019), balance work reduces
+     ankle sprains (Schiftan et al. 2015), and squat strength carries over to sprinting
+     (Seitz et al. 2014). Heavy squats leave 48–72 h of fatigue (Thomas et al. 2018), so
+     heavy legs stay two days clear of a game. */
+  touch: {
+    label: "Touch",
+    gameWord: "Game",
+    gameTitle: "Touch game",
+    sessionTitle: "Touch training",
+    heavyLegsClearDays: 2,
+    heavyUpperClearDays: 0,
+    sequences: { off: ["strength", "engine", "power"], in: ["inseason"] },
+    power: ["sprint_acceleration", "change_of_direction_sprint", "lateral_bound", "flying_sprint", "single_leg_bound", "trap_bar_jump", "single_leg_box_jump", "resisted_sprint"],
+    prehab: ["nordic_curl", "copenhagen_plank", "single_leg_balance", "single_leg_drop_landing", "single_leg_calf_raise", "single_leg_rdl", "seated_calf_raise"],
+    seasonNote: "Off-season builds strength and a running engine, then sharpens into speed and side-steps; in-season keeps two short heavy lifts a week plus the Nordic, Copenhagen and calf work, with heavy legs at least two days clear of a game.",
+    beforeSession: [
+      { name:"Easy jog, building to three-quarter pace", area:"", sets:1, reps:1, doseText:"2–3 min" },
+      { name:"Jogging hip out and hip in (open and close the gate)", area:"hips", sets:1, reps:10, doseText:"10 each side" },
+      { name:"Leg swings, front-to-back and side-to-side", area:"hamstrings", sets:1, reps:10, doseText:"10 each way, each leg" },
+      { name:"Walking lunge with a twist over the front leg", area:"thoracic", sets:1, reps:8, doseText:"8 each leg" },
+      { name:"Lateral shuffle and carioca", area:"adductors", sets:2, reps:1, doseText:"15 m each direction" },
+      { name:"Skips for height, then single-leg hop and stick", area:"calves", sets:1, reps:6, doseText:"20 m skips, then 6 hops each leg" },
+      { name:"Shuffle, backpedal and plant", area:"adductors", sets:2, reps:1, doseText:"10 m each direction" },
+      { name:"Build-up runs to near full speed, with a side-step", area:"", sets:1, reps:4, doseText:"4 × 30 m, 60% → 90% pace" }
+    ],
+    afterSession: [
+      { name:"Supine hamstring stretch with a strap", area:"hamstrings", sets:2, holdSeconds:40, doseText:"each leg" },
+      { name:"Half-kneeling hip flexor stretch", area:"hips", sets:2, holdSeconds:40, doseText:"each side" },
+      { name:"Wide-stance side lunge hold", area:"adductors", sets:2, holdSeconds:30, doseText:"each side" },
+      { name:"Figure-4 glute stretch", area:"glutes", sets:1, holdSeconds:40, doseText:"each side" },
+      { name:"Wall calf stretch, straight then bent knee", area:"calves", sets:1, holdSeconds:30, doseText:"30 s each position, each leg" },
+      { name:"Side-lying open book", area:"thoracic", sets:1, reps:8, doseText:"8 each side" }
+    ]
+  },
   /* VOLLEYBALL.
      Volleyball injuries cluster at the ankle (landing on another player's foot at the net),
      the patellar tendon and the hitting shoulder. Balance-board training reduced ankle
@@ -50514,6 +50553,7 @@ const SPORT_LOAD = {
   cricket:    { cardio:0.3, impact:0.3, lower:0.3, upper:0.3 },
   rugby:      { cardio:0.8, impact:0.9, lower:0.8, upper:0.6 },
   afl:        { cardio:0.9, impact:0.8, lower:0.8, upper:0.4 },
+  touch:      { cardio:0.8, impact:0.6, lower:0.7, upper:0.1 },
   volleyball: { cardio:0.5, impact:0.7, lower:0.6, upper:0.4 },
   combat:     { cardio:0.8, impact:0.3, lower:0.3, upper:0.7 },
   cycling:    { cardio:0.7, impact:0.0, lower:0.5, upper:0.1 },

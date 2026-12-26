@@ -328,7 +328,7 @@ backups via `storage.list('')` unless device-only). **D** = device-only (not clo
 | `settings:strengthStandardSex` | W | *bare string* `male\|female` | `female` |
 | `settings:birthYear` | W | *bare string* year | `1990` |
 | `settings:runStartingPoint` | W | `{longestKm, perWeek, date}` | `{"longestKm":8,"perWeek":2,"date":"2026-01-05"}` |
-| `settings:sports` | W | `{<sport>:{on, season in\|off, gameDays[], days[]}}` sports: golf, soccer, basketball, tennis, cricket, rugby, afl, volleyball, combat, cycling, swimming, climbing | `{"tennis":{"on":true,"season":"in","gameDays":["Sat"],"days":["Wed"]}}` |
+| `settings:sports` | W | `{<sport>:{on, season in\|off, gameDays[], days[]}}` sports: golf, soccer, basketball, tennis, cricket, rugby, afl, touch, volleyball, combat, cycling, swimming, climbing | `{"tennis":{"on":true,"season":"in","gameDays":["Sat"],"days":["Wed"]}}` |
 | `settings:blockTypeOverride` | W | `{type, block n}`; deleted for auto | `{"type":"hypertrophy","block":4}` |
 | `settings:priorityMuscles` | W | area[] (max 4) | `["shoulders","biceps"]` |
 | `settings:rotationWeeks` | W | number 1–4 | `2` |

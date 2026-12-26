@@ -120,6 +120,24 @@ final class PlanGroupTests: XCTestCase {
         for w in DrillWords.words.values { XCTAssertFalse(w.contains("\u{2014}")); XCTAssertTrue(w.hasSuffix(".")) }
     }
 
+    /// Touch (added 2026-12-26): a training day and a game day are planned as its own sessions.
+    func testTouchIsASportWithItsOwnDays() {
+        var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
+                          "settings:trainingSetup": #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60"}"#])
+        var sp = SportSetup(day: Self.day, records: b, content: Self.content)
+        sp.pick("touch", records: b); sp.inSeason = true
+        sp.tap("Tue", "train"); sp.tap("Sat", "play")
+        XCTAssertEqual(sp.summary, "Touch \u{00B7} train Tue \u{00B7} play Sat")
+        PlanTabTests.apply(sp.saveWrites(b), &b)
+        var s = ProgramSetup(day: Self.day, records: b, content: Self.content); s.weeks = 2
+        PlanTabTests.apply(s.generate(day: Self.day, records: b, content: Self.content).writes, &b)
+        func on(_ weekday: Int) -> [String] {
+            b.keys(prefix: "weekplan:").filter { Day.weekdayMon0(String($0.split(separator: ":")[1])) == weekday }
+                .compactMap { k in b.object(k)?.object("details").flatMap { d in d.string("sport").map { _ in d.string("title") ?? "" } } }
+        }
+        XCTAssertEqual(Set(on(1)), ["Touch training"]); XCTAssertEqual(Set(on(5)), ["Touch game"])
+    }
+
     /// A planned week's sets by muscle, as the Muscles page will count them once logged.
     static func credit(_ b: RecordBag) -> [String: Double] {
         var sets: [String: Double] = [:]
@@ -155,7 +173,8 @@ final class PlanGroupTests: XCTestCase {
                           "settings:trainingSetup": #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60"}"#])
         var sp = SportSetup(day: Self.day, records: b, content: Self.content)
         XCTAssertNil(sp.key); XCTAssertEqual(sp.summary, "None"); XCTAssertTrue(sp.saveWrites(b).isEmpty)
-        XCTAssertEqual(sp.choices.first?.label, "Golf"); XCTAssertEqual(sp.choices.count, 12)
+        XCTAssertEqual(sp.choices.first?.label, "Golf"); XCTAssertEqual(sp.choices.count, 13)
+        XCTAssertTrue(sp.choices.contains { $0.label == "Touch" })
         sp.pick("soccer", records: b); sp.inSeason = true
         sp.tap("Tue", "train"); sp.tap("Thu", "train"); sp.tap("Sat", "play"); sp.tap("Thu", "train")   // the second tap clears Thursday
         XCTAssertEqual(sp.summary, "Soccer \u{00B7} train Tue \u{00B7} play Sat")

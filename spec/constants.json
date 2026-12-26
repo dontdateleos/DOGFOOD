@@ -2521,7 +2521,7 @@
   },
   "HEADER_MARK": "medium",
   "TAB_TITLES": {},
-  "WORDMARK_HTML": "<div class=\"logo-line\"><span>U</span><span>p</span><span style=\"margin-right:-0.01em;\">t</span><span>e</span><span>m</span><span>p</span><span>o</span><i class=\"tm tm-up\" aria-hidden=\"true\"><svg viewBox=\"22 22 706 330\"><g fill=\"currentColor\"><g transform=\"translate(127 262) rotate(-19) skewX(-34)\"><rect x=\"-66.1\" y=\"-59.0\" width=\"132.2\" height=\"118\" rx=\"30.7\"></rect></g><g transform=\"translate(337 210) rotate(-19) skewX(-34)\"><rect x=\"-81.8\" y=\"-73.0\" width=\"163.5\" height=\"146\" rx=\"38.0\"></rect></g><g transform=\"translate(585 150) rotate(-19) skewX(-34)\"><rect x=\"-99.7\" y=\"-89.0\" width=\"199.4\" height=\"178\" rx=\"46.3\"></rect></g></g></svg></i></div>",
+  "WORDMARK_HTML": "<div class=\"logo-line\"><span>U</span><span>p</span><span style=\"margin-right:-0.01em;\">t</span><span>e</span><span>m</span><span>p</span><span>o</span><i class=\"tm tm-up\" aria-hidden=\"true\"><svg stroke=\"currentColor\" stroke-width=\"60\"><use href=\"#upt-mark\" width=\"100%\" height=\"100%\"></use></svg></i></div>",
   "SHIFT_MS": 560,
   "CONFIRM_FILL_STEPS": 14,
   "SIG_TAU": 7,
@@ -19962,6 +19962,146 @@
      }
     ]
    },
+   "touch": {
+    "label": "Touch",
+    "gameWord": "Game",
+    "gameTitle": "Touch game",
+    "sessionTitle": "Touch training",
+    "heavyLegsClearDays": 2,
+    "heavyUpperClearDays": 0,
+    "sequences": {
+     "off": [
+      "strength",
+      "engine",
+      "power"
+     ],
+     "in": [
+      "inseason"
+     ]
+    },
+    "power": [
+     "sprint_acceleration",
+     "change_of_direction_sprint",
+     "lateral_bound",
+     "flying_sprint",
+     "single_leg_bound",
+     "trap_bar_jump",
+     "single_leg_box_jump",
+     "resisted_sprint"
+    ],
+    "prehab": [
+     "nordic_curl",
+     "copenhagen_plank",
+     "single_leg_balance",
+     "single_leg_drop_landing",
+     "single_leg_calf_raise",
+     "single_leg_rdl",
+     "seated_calf_raise"
+    ],
+    "seasonNote": "Off-season builds strength and a running engine, then sharpens into speed and side-steps; in-season keeps two short heavy lifts a week plus the Nordic, Copenhagen and calf work, with heavy legs at least two days clear of a game.",
+    "beforeSession": [
+     {
+      "name": "Easy jog, building to three-quarter pace",
+      "area": "",
+      "sets": 1,
+      "reps": 1,
+      "doseText": "2–3 min"
+     },
+     {
+      "name": "Jogging hip out and hip in (open and close the gate)",
+      "area": "hips",
+      "sets": 1,
+      "reps": 10,
+      "doseText": "10 each side"
+     },
+     {
+      "name": "Leg swings, front-to-back and side-to-side",
+      "area": "hamstrings",
+      "sets": 1,
+      "reps": 10,
+      "doseText": "10 each way, each leg"
+     },
+     {
+      "name": "Walking lunge with a twist over the front leg",
+      "area": "thoracic",
+      "sets": 1,
+      "reps": 8,
+      "doseText": "8 each leg"
+     },
+     {
+      "name": "Lateral shuffle and carioca",
+      "area": "adductors",
+      "sets": 2,
+      "reps": 1,
+      "doseText": "15 m each direction"
+     },
+     {
+      "name": "Skips for height, then single-leg hop and stick",
+      "area": "calves",
+      "sets": 1,
+      "reps": 6,
+      "doseText": "20 m skips, then 6 hops each leg"
+     },
+     {
+      "name": "Shuffle, backpedal and plant",
+      "area": "adductors",
+      "sets": 2,
+      "reps": 1,
+      "doseText": "10 m each direction"
+     },
+     {
+      "name": "Build-up runs to near full speed, with a side-step",
+      "area": "",
+      "sets": 1,
+      "reps": 4,
+      "doseText": "4 × 30 m, 60% → 90% pace"
+     }
+    ],
+    "afterSession": [
+     {
+      "name": "Supine hamstring stretch with a strap",
+      "area": "hamstrings",
+      "sets": 2,
+      "holdSeconds": 40,
+      "doseText": "each leg"
+     },
+     {
+      "name": "Half-kneeling hip flexor stretch",
+      "area": "hips",
+      "sets": 2,
+      "holdSeconds": 40,
+      "doseText": "each side"
+     },
+     {
+      "name": "Wide-stance side lunge hold",
+      "area": "adductors",
+      "sets": 2,
+      "holdSeconds": 30,
+      "doseText": "each side"
+     },
+     {
+      "name": "Figure-4 glute stretch",
+      "area": "glutes",
+      "sets": 1,
+      "holdSeconds": 40,
+      "doseText": "each side"
+     },
+     {
+      "name": "Wall calf stretch, straight then bent knee",
+      "area": "calves",
+      "sets": 1,
+      "holdSeconds": 30,
+      "doseText": "30 s each position, each leg"
+     },
+     {
+      "name": "Side-lying open book",
+      "area": "thoracic",
+      "sets": 1,
+      "reps": 8,
+      "doseText": "8 each side"
+     }
+    ]
+   },
    "volleyball": {
     "label": "Volleyball",
     "gameWord": "Match",
@@ -20696,6 +20836,7 @@
    "cricket",
    "rugby",
    "afl",
+   "touch",
    "volleyball",
    "combat",
    "cycling",
@@ -27374,6 +27515,12 @@
     "impact": 0.8,
     "lower": 0.8,
     "upper": 0.4
+   },
+   "touch": {
+    "cardio": 0.8,
+    "impact": 0.6,
+    "lower": 0.7,
+    "upper": 0.1
    },
    "volleyball": {
     "cardio": 0.5,
