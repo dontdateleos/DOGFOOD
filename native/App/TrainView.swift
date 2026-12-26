@@ -52,6 +52,7 @@ struct TrainView: View {
         .coordinateSpace(name: "trainScroll")
         .trainScrollOffset { sc.y = $0 }
         .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
+        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: topInset) }
         .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }

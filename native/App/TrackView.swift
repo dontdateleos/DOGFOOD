@@ -42,6 +42,7 @@ struct TrackView: View {
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
             }
+            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.track), height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
             // -PMScreen trendsmore, historymore: the foot of the page.
             .defaultScrollAnchor(MotionShots.screen == "trendsmore" ? .bottom : .top)

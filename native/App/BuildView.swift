@@ -612,6 +612,7 @@ enum BuildPage: Equatable { case block, program, goals, guide, goal, skills(Stri
 struct BlockPageView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
+    @Environment(\.dynamicTypeSize) private var textSize
     /// The week open, by its place in the block; nil until one is tapped (this week), -1 with all closed.
     @State private var picked: Int? = MotionShots.screen == "blockweek" ? 0 : nil
 
@@ -710,7 +711,7 @@ struct BlockPageView: View {
 
     private func row(_ r: BlockPage.WeekOpen.Row, _ l: (ground: Color, words: Color, button: Color, onButton: Color)) -> some View {
         HStack(spacing: 10) {
-            Text(r.day).studio(15, 500).opacity(0.7).lineLimit(1).fixedSize().frame(minWidth: 36, alignment: .leading)
+            Text(r.day).studio(15, 500).opacity(0.7).lineLimit(1).fixedSize().frame(minWidth: textSize > .large ? 54 : 36, alignment: .leading)
             Text(r.name).studio(15, 500).multilineTextAlignment(.leading).opacity(r.end == .missed ? 0.7 : 1)
             Spacer(minLength: 8)
             if !r.right.isEmpty {
