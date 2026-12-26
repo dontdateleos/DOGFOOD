@@ -86,6 +86,8 @@ public struct LogSheet {
         public var asBeforeBreak = false
         /// Where today's weight came from, as the rule that chose it said (WhyLine).
         public var why: String? = nil
+        /// What the coach asked for beside sets, reps and weight.
+        public var coach: String? = nil
         /// The line under the lift: the rule's, or that the weight is now your own.
         public var whyNow: String? {
             guard why != nil, resultUnit == nil else { return why }
@@ -248,6 +250,7 @@ public struct LogSheet {
             lift.asBeforeBreak = s.pg.why == .asBefore
             // A session already saved is a record, not a plan: no reason to give.
             lift.why = e.bool("isSkillWork") == true || t.loggedKey != nil ? nil : s.pg.why?.line(units)
+            lift.coach = t.loggedKey != nil ? nil : PersonalSync.says(e)
             lift.savedMarks = marks
             lift.openSets = marks == nil && draftBoxes != nil ? open : sets
             lift.openRir = rir; lift.openExercise = e
@@ -314,6 +317,7 @@ public struct LogSheet {
         if kind.resultUnit != nil { kg = nil }
         // A test the plan added (TestDue) aims at its own weight, not last time's.
         else if e.bool("isTest") == true, let c = coach { kg = c }
+        else if s.pg.why == .coach, let c = s.pg.weight { kg = c }
         else if s.history.isEmpty { kg = lw.max() ?? coach ?? startingLoad(e.string("name") ?? "", content: content) }
         else { kg = s.pg.weight ?? lw.first ?? coach }
         if let k = kg, k <= 0 { kg = nil }

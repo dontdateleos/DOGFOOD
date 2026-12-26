@@ -114,7 +114,7 @@ struct BuildView: View {
     /// The week of the block as the figure, and what is next (no race ahead).
     @ViewBuilder private func blockHero(_ s: BuildScreen, _ theme: Theme) -> some View {
         let b = s.board, p = blockPage
-        let name = s.block.map { $0.name.isEmpty ? "Block" : $0.name + " block" }
+        let name = s.block.map { $0.name.isEmpty ? "Block" : $0.type == "coach" || $0.name.lowercased().hasSuffix("block") ? $0.name : $0.name + " block" }
         Group {
             if let bl = s.block, let name {
                 BandHero(theme: theme, label: name + " \u{00B7} week", figure: "\(bl.week)", beside: "/ \(bl.length)",

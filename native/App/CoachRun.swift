@@ -162,7 +162,7 @@ extension AppModel {
         st.markAccepted(plan)
         saveCoach(st)
         let n = a.applied
-        showToast("Plan accepted \u{00B7} \(n) session\(n == 1 ? "" : "s") set", undo: { [weak self] in
+        showToast("Plan accepted \u{00B7} \(n) session\(n == 1 ? "" : "s") set" + (a.kept > 0 ? ", \(a.kept) kept" : ""), undo: { [weak self] in
             self?.write(undo)
             self?.saveCoach(before)
         })
@@ -206,6 +206,14 @@ extension AppModel {
             } else {
                 let undo: [RecordWrite] = c.writes.map { (key: $0.key, value: records[$0.key]) }
                 write(c.writes)
+                // One workout changed: the plan you are on has it too, so the coach's next one is read against that.
+                if c.type == "workout", let pl = before.pendingChanges.first(where: { $0.string("id") == c.id })?.object("payload"),
+                   let p = PersonalSync.patched(before.acceptedPlan, with: pl) {
+                    var s = coach
+                    s.acceptedPrint = s.acceptedPrint ?? before.acceptedPlan.map(PersonalSync.mark)
+                    s.accepted = JSONWriter.compact(.object(p))
+                    saveCoach(s)
+                }
                 showToast(c.title + " applied", undo: { [weak self] in self?.write(undo); self?.answeredChanges.removeAll { $0 == c.id }; self?.saveCoach(before) })
             }
         }

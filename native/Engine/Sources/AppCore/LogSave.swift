@@ -390,6 +390,9 @@ extension LogSheet {
                             ("timestamp", .number(logged?.number("timestamp") ?? nowMs)),
                             ("morningScore", morningScore.map { .number($0) } ?? .null), ("workoutTag", .string(d.string("workoutTag") ?? "")), ("focus", .string(d.string("plannedFocus") ?? ""))])
         if d.bool("deloadApplied") == true { s["deload"] = .bool(true) }
+        // A coach's session keeps the coach's name, and answers that session in the summary.
+        if let n = PersonalSync.name(d) { s["planName"] = .string(n) }
+        if let id = d.string("planSessionId") { s["planSessionId"] = .string(id) }
         // applyLoggedSession puts a logged session's note back in the form, so a correction keeps it.
         s["notes"] = .string(logged?.string("notes") ?? "")
         s["exercises"] = .array(Self.keepSavedFields(ex.exercises, saved: logged?.objects("exercises") ?? []))

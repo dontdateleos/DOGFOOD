@@ -208,7 +208,7 @@ struct CoachPage: View {
     private var checkTitle: String { app.coachBusy ? "Checking\u{2026}" : "Check now" }
 
     private func planLines(_ plan: JSONObject) -> [String] {
-        Array(PersonalSync.summary(plan, today: app.day.today).prefix(16))
+        Array(PersonalSync.preview(plan, previous: app.coach.acceptedPlan, day: app.day, records: app.records, content: app.content).prefix(16))
     }
     private func note(_ plan: JSONObject) -> String? {
         guard let n = plan.string("change_note"), !n.isEmpty else { return nil }
@@ -234,13 +234,13 @@ struct CoachPage: View {
                 LinkLabel("Turn it down")
             }
             .buttonStyle(.studio).padding(.top, 12)
-            Text("Accept changes today and the days ahead. Past days and today\u{2019}s finished session are never touched.")
+            Text("Accept changes today and the days ahead. Past days and today\u{2019}s finished session are never touched. Matches and days you locked stay.")
                 .studio(12, 400).opacity(0.7).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
         }
     }
 
     private func built(_ row: JSONObject) -> CoachChange.Change {
-        CoachChange.build(row, records: app.records, today: app.day.today, nowMs: (Date().timeIntervalSince1970 * 1000).rounded())
+        CoachChange.build(row, records: app.records, today: app.day.today, nowMs: (Date().timeIntervalSince1970 * 1000).rounded(), content: app.content)
     }
 
     private func changeBlock(_ row: JSONObject, _ theme: Theme) -> some View {

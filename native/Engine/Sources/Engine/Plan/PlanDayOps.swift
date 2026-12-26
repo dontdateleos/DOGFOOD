@@ -27,6 +27,8 @@ extension Plan.Planner {
     public func sessionTitle(_ b: Plan.V?) -> String {
         guard let b, b.truthy else { return "Today\u{2019}s plan" }
         let d = b["details"]
+        // A coach's session goes by the coach's name for it.
+        if d["planSessionId"].truthy, let n = d["planName"].str, !n.isEmpty { return String(n.prefix(60)) }
         switch b["type"].text {
         case "strength": return c("WORKOUT_TAG_LABELS")[d["workoutTag"].text].str ?? "Strength"
         case "run":

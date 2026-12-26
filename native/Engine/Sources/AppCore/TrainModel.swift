@@ -89,7 +89,7 @@ public struct TrainScreen: Equatable {
                 } else if s.pg.bodyweight { sub = "Bodyweight" }
                 else if let l = lastW { sub = u.text("last \(JS.str(l)) kg") }
                 // A skill row has no weight to explain.
-                let why = e.bool("isSkillWork") == true ? nil : s.pg.why?.line(u)
+                let why = PersonalSync.why(e.bool("isSkillWork") == true ? nil : s.pg.why?.line(u), e)
                 rows.append(Row(name: e.string("name") ?? "", dose: dose, sub: sub, weight: weight, why: why))
             }
             welcome = WelcomeBack(t)
@@ -119,6 +119,8 @@ public struct TrainScreen: Equatable {
     static func runRows(_ d: JSONObject, _ u: Units) -> [Row] {
         var out: [Row] = []
         if let km = d.number("distanceKm"), km > 0 { out.append(Row(name: "Distance", dose: u.text("\(JS.str(km)) km"), sub: nil)) }
+        // A coach's run may come with a time (the planner's own never does).
+        if let m = d.number("durationMin"), m > 0 { out.append(Row(name: "Time", dose: "\(JS.str(m)) min", sub: nil)) }
         if let r = d.object("reps"), let n = r.number("n"), n > 0 {
             let on = r.number("onSec") ?? 0
             let each = on > 0 ? " \u{00D7} " + (on.truncatingRemainder(dividingBy: 60) == 0 ? "\(JS.str(on / 60)) min" : "\(JS.str(on)) s") : ""

@@ -16,6 +16,8 @@ struct DayFace: Equatable {
     var edits = false
     /// Under the list, when it is the plan and not what was logged ("As planned").
     var note = ""
+    /// The coach's words for the session, over the list.
+    var said = ""
     var spoken: String, hint: String
 }
 
@@ -60,9 +62,9 @@ struct DayCard<Actions: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .disabled(face.lines.isEmpty)
+            .disabled(face.lines.isEmpty && face.said.isEmpty)
             .accessibilityLabel(face.spoken)
-            .accessibilityValue(face.lines.isEmpty ? "" : open ? "Open" : "Closed")
+            .accessibilityValue(face.lines.isEmpty && face.said.isEmpty ? "" : open ? "Open" : "Closed")
             .accessibilityHint(open ? "Closes it" : face.hint)
             .accessibilityIdentifier("card-\(face.id)")
         }

@@ -21,6 +21,8 @@ extension TrainWeek {
         public var slot: String?
         /// What is in it, for the card's list: the lifts, the run's figures or the moves.
         public var lines: [TodayCard.Line] = []
+        /// The coach's words for the session.
+        public var note = ""
 
         /// A planned block's lines.
         static func lines(planned b: JSONObject, _ u: Units) -> [TodayCard.Line] {
@@ -85,7 +87,7 @@ extension TrainWeek {
                     else if lifts > 0 { right = "\(lifts) lift\(lifts == 1 ? "" : "s")" }
                     else if moves > 0 { right = "\(moves) move\(moves == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: kind, title: SessionPlan.title(b), left: left, right: right,
-                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u)))
+                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u), note: PersonalSync.note(b)))
                 }
             }
             return out

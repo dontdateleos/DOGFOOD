@@ -680,6 +680,9 @@ struct LogSheetView: View {
             if let w = l.whyNow {
                 Text("Why: " + w).studio(12, 500).foregroundStyle(theme.ink).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
+            if let c = l.coach {
+                Text("Your coach: " + c).studio(12, 500).foregroundStyle(theme.ink).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            }
             // Last time's sets ("Last time 97.5 kg × 5, 5, 5"); the aim line above has today's change.
             if let lt = l.lastTimeLine {
                 Text(lt).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6)

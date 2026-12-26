@@ -371,7 +371,7 @@ struct TrainView: View {
             let change = plan == nil ? app.coach.pendingChanges.first.map(coachBuilt) : nil
             VStack(alignment: .leading, spacing: 0) {
                 if let plan {
-                    promptCard(kicker: "Coach", title: c.title, lines: [c.line] + Array(PersonalSync.summary(plan, today: app.day.today).prefix(3)),
+                    promptCard(kicker: "Coach", title: c.title, lines: [c.line] + Array(PersonalSync.preview(plan, previous: app.coach.acceptedPlan, day: app.day, records: app.records, content: app.content).prefix(4)),
                                primary: "Accept", secondary: "Not now", theme,
                                onPrimary: { app.coachAcceptPlan() }, onSecondary: { app.coachSnooze() })
                 } else if let change, change.bad == nil {
@@ -396,7 +396,7 @@ struct TrainView: View {
         app.settingsOpen = true
     }
     private func coachBuilt(_ row: JSONObject) -> CoachChange.Change {
-        CoachChange.build(row, records: app.records, today: app.day.today, nowMs: (Date().timeIntervalSince1970 * 1000).rounded())
+        CoachChange.build(row, records: app.records, today: app.day.today, nowMs: (Date().timeIntervalSince1970 * 1000).rounded(), content: app.content)
     }
     /// Built again at the tap, so the writes carry the time of the tap.
     private func coachAnswer(accept: Bool) {

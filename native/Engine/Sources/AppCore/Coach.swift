@@ -154,6 +154,7 @@ public enum CoachSync {
     /// Train's card: "Plan from your coach" with what the coach said, or the changes waiting.
     public static func card(_ st: PersonalSync.State) -> (title: String, line: String)? {
         let n = st.pendingChanges.count
+        if let why = st.refused, n == 0, !st.planCardShown { return ("A plan came that can\u{2019}t be used", why) }
         if st.planCardShown, let p = st.pendingPlan {
             let said = p.string("change_note").flatMap { $0.isEmpty ? nil : $0 } ?? p.string("title").flatMap { $0.isEmpty ? nil : $0 } ?? "A new plan is waiting"
             return ("Plan from your coach", n > 0 ? said + " \u{00B7} and \(n) change\(n == 1 ? "" : "s")" : said)
@@ -177,7 +178,7 @@ public enum CoachSync {
    make and lines a person can read; nothing is written until Accept (the old app's buildChange). */
 public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
-                                "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals"]
+                                "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals", "workout": "Workout"]
     static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
                                               "availableDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -215,7 +216,7 @@ public enum CoachChange {
     static func num(_ v: JSONValue?) -> Double? { v?.lenientNumber.flatMap { $0.isFinite ? $0 : nil } }
     static func show(_ v: JSONValue?) -> String { v.map { $0 == .null ? "\u{2014}" : JSONWriter.compact($0) } ?? "\u{2014}" }
 
-    public static func build(_ p: JSONObject, records: RecordBag, today: String, nowMs: Double) -> Change {
+    public static func build(_ p: JSONObject, records: RecordBag, today: String, nowMs: Double, content: EngineContent? = nil) -> Change {
         let pl = p.object("payload") ?? JSONObject()
         let type = p.string("type") ?? ""
         var L: [String] = [], W: [RecordWrite] = [], bad: String? = nil
@@ -305,6 +306,11 @@ public enum CoachChange {
                                   ("resolved", .bool(false))])
             L.append("+ \(part) (\(ty.replacingOccurrences(of: "_", with: " "))), severity \(JS.str(sev)), from \(date)")
             W.append(("injury:\(id)", .object(inj)))
+        case "workout":
+            // One session set, changed or taken out; the rest of the plan stays as it is.
+            guard let content else { bad = "Open the Coach page to read this one"; break }
+            let r = PersonalSync.change(pl, day: today, records: records, content: content)
+            L = r.lines; W = r.writes; bad = r.bad
         case "goals":
             // Up to three, the first the main one unless it says otherwise: what you want, and its numbers.
             let rows = pl.objects("goals") ?? []

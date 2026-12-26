@@ -33,11 +33,18 @@ public enum PersonalSync {
         public var lastExportPrint: String?
         /// The coach's change proposals waiting (the rows as JSON text).
         public var changes: String?
+        /// The plan accepted, and the one turned down, by what they hold (print): a revision whose time was
+        /// written wrong is still seen as new, and the same plan sent again is not.
+        public var acceptedPrint: String?
+        public var rejectedPrint: String?
+        /// Why the coach's newest plan can't be used (nil: it can), for Train's card and the summary.
+        public var refused: String?
         public init() {}
 
         enum K: String, CodingKey {
             case enabled, acceptedId, acceptedUpdatedAt, acceptedRevision, lastSeenUpdatedAt, rejectedUpdatedAt, proposal, lastExportAt
             case pending, accepted, snoozedUpdatedAt, readKey, lastExportPrint, changes
+            case acceptedPrint, rejectedPrint, refused
         }
         /// Every field may be missing (a state saved by an older build reads as far as it goes).
         public init(from d: Decoder) throws {
@@ -56,6 +63,9 @@ public enum PersonalSync {
             readKey = try? c.decodeIfPresent(Bool.self, forKey: .readKey)
             lastExportPrint = try? c.decodeIfPresent(String.self, forKey: .lastExportPrint)
             changes = try? c.decodeIfPresent(String.self, forKey: .changes)
+            acceptedPrint = try? c.decodeIfPresent(String.self, forKey: .acceptedPrint)
+            rejectedPrint = try? c.decodeIfPresent(String.self, forKey: .rejectedPrint)
+            refused = try? c.decodeIfPresent(String.self, forKey: .refused)
         }
 
         /// The plan waiting for Accept.
@@ -67,10 +77,12 @@ public enum PersonalSync {
         /// Accept: the plan becomes the accepted one (its writes come from accept()).
         public mutating func markAccepted(_ plan: JSONObject) {
             accepted = JSONWriter.compact(.object(plan)); pending = nil; proposal = "accepted"; snoozedUpdatedAt = nil
+            acceptedPrint = PersonalSync.print(plan)
             acceptedId = plan.string("id"); acceptedUpdatedAt = plan.string("updated_at"); acceptedRevision = plan.number("revision")
         }
         /// Turn down: this plan (by updated_at) isn't offered again; a newer one from the coach is.
         public mutating func markRejected(_ plan: JSONObject) {
+            rejectedPrint = PersonalSync.print(plan)
             rejectedUpdatedAt = plan.string("updated_at"); pending = nil; proposal = "rejected"; snoozedUpdatedAt = nil
         }
         /// Not now: the card on Train goes until the coach sends something newer; the Coach page keeps it.
@@ -245,6 +257,8 @@ public enum PersonalSync {
                 o.setNumber("sets", e.number("sets") ?? 3)
                 if let lo = r?.number("min") ?? r?.number("target") { o.setNumber("repLow", lo) }
                 if let hi = r?.number("max") ?? r?.number("target") { o.setNumber("repHigh", hi) }
+                // A hold: its seconds where the reps go, as the app's own timed lifts have them.
+                if r == nil, let h = e.number("duration_seconds"), h > 0 { o.setNumber("repLow", h); o.setNumber("repHigh", h); o.setBool("timedHold", true) }
                 o.setString("planExerciseId", e.string("id")); o["planLibraryId"] = e["exercise_id"]
                 if let w = kg(e.object("load")) { o.setNumber("coachKg", w) }
                 if let x = e.number("rpe") { o.setNumber("coachRpe", x) }
@@ -257,7 +271,7 @@ public enum PersonalSync {
                 return o
             }
             for i in ex.indices { if let g = ex[i].string("supersetGroup"), (groups[String(g.dropFirst(5))] ?? 0) < 2 { ex[i]["supersetGroup"] = nil } }
-            let d = JSONObject([("exercises", .array(ex.map { .object($0) })), ("workoutTag", .string(s.string("tag") ?? "")),
+            let d = JSONObject([("exercises", .array(ex.map { .object($0) })), ("workoutTag", .string(tag(s))),
                                 ("plannedFocus", .string(s.string("focus") ?? "")), ("notes", .string(s.string("notes") ?? "")),
                                 ("planSessionId", s["id"] ?? .null), ("planName", s["name"] ?? .null)])
             return .object(JSONObject([("type", .string("strength")), ("details", .object(d))]))
@@ -291,40 +305,6 @@ public enum PersonalSync {
         return out
     }
 
-    public struct Accepted { public var writes: [(key: String, value: JSONValue?)]; public var applied: Int; public var skipped: Int }
-
-    /// accept(plan): clears the plan's days from today on (and the last accepted plan's), keeps
-    /// any day already trained today, and writes a block per session, am then pm.
-    public static func accept(_ plan: JSONObject, previous: JSONObject?, day: AppDay, records: RecordBag, content: EngineContent) -> Accepted {
-        let t = day.today
-        var rows = flatten(plan, today: t)
-        var days = Set(rows.filter { $0.date >= t }.map(\.date))
-        if let prev = previous { for r in flatten(prev, today: t) where r.date >= t { days.insert(r.date) } }
-        let done = Set(days.filter { $0 == t && records.keys(prefix: "training:\($0)").contains { records.object($0).map { !isCardio($0) } ?? true } })
-        let dates = days.subtracting(done).sorted()
-        var writes: [(String, JSONValue?)] = []
-        for d in dates { for s in ["am", "pm"] where records["weekplan:\(d):\(s)"] != nil { writes.append(("weekplan:\(d):\(s)", nil)) } }
-        var seat = Set<String>(), skipped = 0
-        rows.sort { $0.date < $1.date }
-        for r in rows {
-            if r.date < t || done.contains(r.date) { skipped += 1; continue }
-            guard let b = toBlock(r.session, content: content) else { skipped += 1; continue }
-            var slot = r.session.string("slot") == "pm" ? "pm" : "am"
-            if seat.contains(r.date + slot) { slot = slot == "am" ? "pm" : "am" }
-            if seat.contains(r.date + slot) { skipped += 1; continue }
-            seat.insert(r.date + slot)
-            writes.removeAll { $0.0 == "weekplan:\(r.date):\(slot)" }
-            writes.append(("weekplan:\(r.date):\(slot)", b))
-        }
-        // syncPlannedSessionMirror for every date the plan covered, as the web's accept does.
-        let rw: [RecordWrite] = writes.map { ($0.0, $0.1) }
-        for d in dates {
-            let m = LogSheet.mirror(d, records: records, after: rw)
-            if m.value != nil || records[m.key] != nil { writes.append((m.key, m.value)) }
-        }
-        return Accepted(writes: writes, applied: seat.count, skipped: skipped)
-    }
-
     /// buildExport: the summary the coach reads (schema 1): completed sessions of the last 90
     /// days, readiness, sleep, bodyweight, nutrition, the targets and injuries.
     public static func buildExport(state: State, day: AppDay, records: RecordBag, content: EngineContent, nowISO: String) -> JSONValue {
@@ -356,7 +336,7 @@ public enum PersonalSync {
             let kind = type == "run" ? "run" : type == "strength" ? "training" : (type.contains("mob") || type.contains("stretch") ? "mobility" : nil)
             guard let kind else { continue }
             let tag = s.string("workoutTag") ?? ""
-            var o = JSONObject([("id", .string(stableId("session:" + k))), ("plan_session_id", .null), ("date", .string(date)), ("kind", .string(kind)),
+            var o = JSONObject([("id", .string(stableId("session:" + k))), ("plan_session_id", s.string("planSessionId").map { .string($0) } ?? .null), ("date", .string(date)), ("kind", .string(kind)),
                                 ("name", .string(!tag.isEmpty ? tag.prefix(1).uppercased() + tag.dropFirst() : kind == "run" ? "Run" : kind == "mobility" ? "Mobility" : "Session"))])
             if let sl = s.string("slot"), sl == "am" || sl == "pm" { o["slot"] = .string(sl) }
             if !tag.isEmpty { o["tag"] = .string(tag) }
@@ -452,7 +432,7 @@ public enum PersonalSync {
                                               ("accepted_revision", state.acceptedRevision.map { .number($0) } ?? .null),
                                               ("last_seen_plan_updated_at", state.lastSeenUpdatedAt.map { .string($0) } ?? .null),
                                               ("rejected_updated_at", state.rejectedUpdatedAt.map { .string($0) } ?? .null),
-                                              ("proposal_status", .string(ps))]))),
+                                              ("proposal_status", .string(ps)), ("refused_because", state.refused.map { .string($0) } ?? .null)]))),
             ("exercise_library", .array(libOrder.compactMap { lib[$0].map { .object($0) } })),
             ("completed_sessions", .array(sessions)), ("readiness_note", .string(readinessNote)), ("readiness", .array(readiness)), ("sleep", .array(sleep)),
             ("bodyweight", .array(bw)), ("nutrition", .array(nut)), ("fuel_log", .array(fuelLog)), ("targets", .object(targets)), ("injuries", .array(injuries)),
@@ -483,17 +463,40 @@ public enum PersonalSync {
 
     /// A plan check as the old app does it on reading a plan: what to keep as pending, or why not.
     public static func check(_ text: String, state: inout State) -> String? {
-        if text.utf8.count > maxPlanBytes { return "The plan from your coach is too large to read. Nothing changed." }
-        guard let v = try? JSONParser.parse(text), let plan = v.object else { return "The plan from your coach is not valid JSON \u{2014} nothing changed" }
+        if text.utf8.count > maxPlanBytes { return refuse("The plan from your coach is too large to read. Nothing changed.", &state) }
+        guard let v = try? JSONParser.parse(text), let plan = v.object else { return refuse("The plan from your coach is not valid JSON \u{2014} nothing changed", &state) }
         if plan["_example"] != nil { return "The plan from your coach is the example file \u{2014} ignored" }
-        if let bad = validate(v) { return "The plan from your coach was not used: " + bad }
-        let upd = plan.string("updated_at")!
+        if let bad = validate(v) { return refuse("The plan from your coach was not used: " + bad, &state) }
+        state.refused = nil
+        let upd = plan.string("updated_at")!, mark = print(plan)
         state.lastSeenUpdatedAt = upd
         if plan.string("status") == "rejected" { return nil }
-        if state.acceptedId == plan.string("id"), let a = state.acceptedUpdatedAt, let ad = parseISO(a), let ud = parseISO(upd), ud <= ad { return nil }
-        if state.rejectedUpdatedAt == upd { return nil }
+        // What it holds decides, not its time: a coach's clock is often wrong, and a revision
+        // stamped earlier than the plan it changes was dropped without a word (2026-12-26).
+        if state.acceptedId == plan.string("id"), mark == state.acceptedPrint ?? state.acceptedPlan.map(print) {
+            if state.pending != nil { state.pending = nil; state.proposal = "accepted"; state.snoozedUpdatedAt = nil }
+            return nil
+        }
+        if state.rejectedUpdatedAt == upd, state.rejectedPrint == nil || state.rejectedPrint == mark { return nil }
+        if let was = state.pendingPlan, print(was) != mark { state.snoozedUpdatedAt = nil }
         state.pending = text; state.proposal = "proposed"
         return nil
+    }
+    /// The same, for the app: how the accepted plan is known when it is sent again.
+    public static func mark(_ plan: JSONObject) -> String { print(plan) }
+    static func refuse(_ why: String, _ state: inout State) -> String { state.refused = why; return why }
+
+    /// What a plan holds, without when it was written or what was said about it.
+    static func print(_ plan: JSONObject) -> String {
+        var p = plan
+        for k in ["updated_at", "revision", "status", "change_note", "source"] { p[k] = nil }
+        return SHA1.hash(Array(sorted(.object(p)).utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+    /// Text that is the same whatever order the fields came in.
+    static func sorted(_ v: JSONValue) -> String {
+        if let o = v.object { return "{" + o.keys.sorted().map { "\($0):" + sorted(o[$0] ?? .null) }.joined(separator: ",") + "}" }
+        if let a = v.array { return "[" + a.map(sorted).joined(separator: ",") + "]" }
+        return JSONWriter.compact(v)
     }
 }
 

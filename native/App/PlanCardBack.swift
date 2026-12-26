@@ -17,6 +17,9 @@ struct CardLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if !face.said.isEmpty {
+                Text("Your coach: " + face.said).studio(13, 500).fixedSize(horizontal: false, vertical: true).padding(.bottom, 12).allowsHitTesting(false)
+            }
             ForEach(Array(face.lines.enumerated()), id: \.offset) { i, l in
                 Rectangle().fill(words.opacity(0.25)).frame(height: 1).still()
                 if face.lifts { lift(i, l) } else { plain(l) }
@@ -81,7 +84,7 @@ struct CardLines: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Where today's weight came from (AppCore WhyLine).
                 if let w = l.why {
-                    Text("Why: " + w).studio(12, 500).opacity(0.72).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
+                    Text("Why: " + w).studio(12, 500).opacity(0.72).lineLimit(5).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
                 }
                 let row = textSize.isAccessibilitySize ? AnyLayout(ChipFlow(spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
                 row {

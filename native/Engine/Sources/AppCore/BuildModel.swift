@@ -91,6 +91,10 @@ public struct BuildScreen {
     /// when most of this week's planned lifts carry another focus.
     static func blockInfo(_ p: Plan.Planner, records: RecordBag, date: String) -> BlockInfo? {
         let pos = p.position(date)
+        // On a coach's plan, the block is the coach's.
+        if let c = PersonalSync.block(records, on: date) {
+            return BlockInfo(type: "coach", name: c.title, week: c.week(date), length: c.weeks, title: "\(c.title) \u{00B7} Week \(c.week(date)) of \(c.weeks)", focus: c.focus)
+        }
         guard pos.weekInBlock > 0 else { return nil }
         let type = p.blockType(date)
         var key = type ?? ""
@@ -147,6 +151,14 @@ public struct BlockPage: Equatable {
         let type = p.blockType(day.today)
         let T = type.map { p.blockTypeDef($0) } ?? .undef
         let label = T.truthy ? T["label"].text : (type ?? "Block")
+        if let c = PersonalSync.block(records, on: day.today) {
+            heading = "\(c.title) \u{00B7} \(c.weeks) week\(c.weeks == 1 ? "" : "s")"
+            focus = c.focus.isEmpty ? "Follows your coach\u{2019}s plan." : c.focus
+            weeks = Self.weeks(c, day)
+            ring = BlockRing(starts: weeks.map(\.start), day: day, records: records)
+            next = PersonalSync.block(records, on: day.today, after: true).map { Self.next($0, day) }
+            return
+        }
         heading = "\(label) \u{00B7} \(pos.length) weeks"
         var note = T.truthy ? T["note"].text : ""
         if let r = note.range(of: "^[^\u{2014}-]*[\u{2014}-]\\s*", options: .regularExpression) { note.removeSubrange(r) }
@@ -163,7 +175,7 @@ public struct BlockPage: Equatable {
         }
         ring = BlockRing(starts: weeks.map(\.start), day: day, records: records)
         let after = Day.shift(first, max(1, pos.length) * 7)
-        if let nt = p.blockType(after) {
+        if let c = PersonalSync.block(records, on: day.today, after: true) { next = Self.next(c, day) } else if let nt = p.blockType(after) {
             let N = p.blockTypeDef(nt)
             var nn = N.truthy ? N["note"].text : ""
             if let r = nn.range(of: "^[^\u{2014}-]*[\u{2014}-]\\s*", options: .regularExpression) { nn.removeSubrange(r) }
@@ -172,6 +184,19 @@ public struct BlockPage: Equatable {
             next = Next(label: N.truthy ? N["label"].text : nt, focus: nn, start: after,
                         starts: weeksOff <= 1 ? "Starts next week" : "Starts in \(weeksOff) weeks")
         }
+    }
+
+    /// The coach's weeks, with the ones the coach made easy.
+    private static func weeks(_ c: PersonalSync.Block, _ day: AppDay) -> [Week] {
+        let now = c.week(day.today)
+        return (1...c.weeks).map { w in
+            Week(label: (w < now ? "\u{2713} " : "") + "W\(w)", start: Day.shift(c.start, (w - 1) * 7), done: w < now, now: w == now,
+                 easy: c.easy.contains(w), small: c.easy.contains(w) ? "Easy" : nil)
+        }
+    }
+    private static func next(_ c: PersonalSync.Block, _ day: AppDay) -> Next {
+        let off = max(0, Day.between(Day.weekStart(day.today), c.start) / 7)
+        return Next(label: c.title, focus: c.focus, start: c.start, starts: off <= 1 ? "Starts next week" : "Starts in \(off) weeks")
     }
 }
 
@@ -404,6 +429,7 @@ public struct PlannedWeek: Equatable {
     /// sessionTitle for a planned block.
     public static func title(_ b: JSONObject) -> String {
         let d = b.object("details") ?? JSONObject()
+        if let n = PersonalSync.name(d) { return n }
         switch b.string("type") {
         case "strength":
             return ["full_body": "Full body", "upper": "Upper body", "lower": "Lower body", "push": "Push", "pull": "Pull",

@@ -90,6 +90,7 @@ public struct TrackHistory {
         let name: String = {
             if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
             if ty == "cardio" { return CardioKind.of(sn.string("machine")).label }
+            if ty == "strength", let n = PersonalSync.name(sn) { return n }
             return tagName(sn, ty)
         }()
         let p = date.split(separator: "-").compactMap { Int($0) }

@@ -152,6 +152,7 @@ public struct Today {
     public static func title(_ block: JSONObject?, sessionType: String) -> String {
         guard let b = block else { return ["strength": "Strength", "run": "Running", "cardio": "Cardio", "mobility": "Mobility"][sessionType] ?? "Session" }
         let d = b.object("details") ?? JSONObject()
+        if let n = PersonalSync.name(d) { return n }
         switch b.string("type") {
         case "strength":
             return ["full_body": "Full body", "upper": "Upper body", "lower": "Lower body", "push": "Push", "pull": "Pull",
@@ -218,6 +219,11 @@ public struct Today {
         // The plan's own weight where the rule has none (the coach's, or a test's).
         if let c = ex.number("coachKg"), c > 0 {
             if ex.bool("isTest") == true { pg.why = .test } else if pg.weight == nil && !pg.bodyweight { pg.why = .coach }
+        }
+        // In the coach's own session the coach's weight leads: the rule only ever had it for a lift with
+        // no history, so a load the coach changed never showed (2026-12-26).
+        if let c = ex.number("coachKg"), c > 0, ex.string("planExerciseId") != nil, ex.bool("isTest") != true {
+            pg.fromWeight = nil; pg.weight = c; pg.action = "hold"; pg.why = .coach
         }
         var wx = Warmup.Exercise(exerciseId: pe.exerciseId, name: pe.name, area: pe.area, secondaryArea: ex.string("secondaryArea"), movement: ex.string("movement"))
         wx.repLow = pe.repLow; wx.repHigh = pe.repHigh

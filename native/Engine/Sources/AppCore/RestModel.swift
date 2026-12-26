@@ -63,6 +63,8 @@ extension LogSheet {
         if let p = picked { return p }
         let l = lifts[lift]
         let smart = today.records.string("settings:smartRest") != "off"
+        // The coach's own rest for this lift.
+        if !warm, l.exercise.string("planExerciseId") != nil, let r = l.exercise.number("restSec"), r >= 15 { return r }
         let failed = set.map { l.sets.indices.contains($0) && l.sets[$0].type == "f" } ?? false
         return RestTimer.seconds(name: l.name, rir: failed ? 0 : l.rir, warm: warm, focus: today.details.string("plannedFocus"),
                                  main: l.exercise.bool("isMainLift") ?? false, smartRest: smart,

@@ -155,7 +155,7 @@ struct DayPlan: View {
         let lines: [TodayCard.Line] = now?.lines ?? c.lines
         let face = DayFace(id: id, label: label(c), right: right, title: c.title, lines: lines,
                            setsDone: begun?.setsDone ?? 0, setsTotal: begun?.setsTotal ?? 0,
-                           lifts: c.kind == "strength", edits: now?.edits ?? false, note: asPlanned ? "As planned" : "",
+                           lifts: c.kind == "strength", edits: now?.edits ?? false, note: asPlanned ? "As planned" : "", said: c.note,
                            spoken: voice(week.days.first { $0.date == c.date }?.name.capitalized ?? "", c.title, right, begun == nil ? Self.spoken(c.state) : "in progress"),
                            hint: c.state == .done && !asPlanned ? "Shows what you did" : "Shows what is in it")
         return DayCard(face: face, theme: theme, open: open == id, tap: { toggle(id, c) },

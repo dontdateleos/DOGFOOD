@@ -10,6 +10,8 @@ extension TrainWeek.Session {
         if kind == "run" { return "Run" }
         let t = title.lowercased()
         if kind == "mobility", t.contains("mobility") || t.contains("stretch") { return "Mobility" }
+        // A coach's name may start with anything ("Day 1: Lower"): the word that says what it is.
+        for (k, v) in [("full", "Full"), ("upper", "Upper"), ("lower", "Lower"), ("push", "Push"), ("pull", "Pull"), ("leg", "Legs")] where t.contains(k) { return v }
         return title.split(separator: " ").first.map(String.init) ?? title
     }
 }
