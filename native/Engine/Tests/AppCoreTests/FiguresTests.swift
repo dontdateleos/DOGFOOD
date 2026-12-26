@@ -12,7 +12,7 @@ final class FiguresTests: XCTestCase {
 
     func testEveryFigureDrawsAsTheWebDoes() {
         let t = Self.tables
-        XCTAssertEqual(t.ids.count, 440)
+        XCTAssertEqual(t.ids.count, 523)
         XCTAssertEqual(t.ks, [0, 0.5, 1])
         var bad: [String] = [], n = 0
         for id in t.ids {

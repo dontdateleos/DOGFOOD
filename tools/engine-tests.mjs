@@ -897,7 +897,7 @@ const results = await p.evaluate(async () => {
     const bad = Object.keys(want).filter(n => arc(n) !== want[n]).map(n => n + '=' + arc(n));
     t('figures.mapping_tricky_names', !bad.length, bad.join(', '));
     const none = ['Crab bridge reach', 'Upper-trap side-bend stretch', 
-      'Supported bridge', 'Bridge preparation', 'Wall push-up', 'Bicycle crunch'];
+      'Supported bridge', 'Wall push-up', 'Bicycle crunch'];
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
     const at = (id, k) => PM.joints(id, k), same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5;

@@ -227,7 +227,8 @@ extension Figures {
         let T1 = mm3(Pf, mm3(mY3(g("tw", 0)), mm3(mP3(g("tl", 0)), mR3(g("tb", 0)))))
         let T2 = mm3(T1, mm3(mY3(g("tw2", 0)), mm3(mP3(g("tl2", 0)), mR3(g("tb2", 0)))))
         let H = [g("X", 120), g("Y", 120), g("Z", 0)], M = va(H, mv3(T1, [0, 34, 0])), S = va(M, mv3(T2, [0, 34, 0]))
-        let hd = va(S, mv3(mm3(T2, mP3(g("hn", 0))), [3, 27, 0]))
+        let hr = g("hr", 0)   // the head tipped to one side (ear to shoulder)
+        let hd = va(S, mv3(mm3(hr != 0 ? mm3(T2, mR3(hr)) : T2, mP3(g("hn", 0))), [3, 27, 0]))
         var side: [String: [String: V]] = [:]
         for s in ["L", "R"] {
             let sg: Double = s == "L" ? -1 : 1

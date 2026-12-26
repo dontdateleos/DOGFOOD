@@ -75,7 +75,8 @@ const asked = new Set();
 
 /* 2. The tables and the answers, on a fresh page (nothing stored). */
 const { ctx, pg, errs } = await page();
-const out = await pg.evaluate(({ asked, full }) => {
+const flow = readFileSync('tools/flow/moves.txt', 'utf8').split('\n').filter(l => l.includes('|') && !l.startsWith('#')).map(l => l.split('|')[1].trim()).filter(Boolean);
+const out = await pg.evaluate(({ asked, full, flow }) => {
   const strip = o => JSON.parse(JSON.stringify(o, (k, v) => k === 'fit' ? undefined : v));
   const arc = strip(PM.ARC);           // fitOf() caches each figure's box on its entry: not data
   const L = EXERCISE_LIBRARY, lib = {};
@@ -86,6 +87,7 @@ const out = await pg.evaluate(({ asked, full }) => {
   const walk = v => { if (typeof v === 'string') lines.add(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(WARMUP_LIBRARY); walk(MOBILITY_LIBRARY);
   asked.forEach(n => lines.add(n));
+  flow.forEach(n => lines.add(n));       // the flow library's names (tools/flow/moves.txt)
   const names = {};
   [...lines].sort().forEach(n => { names[n] = PM.idFor(n); });
   /* FNV-1a, 64 bits, over the UTF-8 bytes. */
@@ -102,7 +104,7 @@ const out = await pg.evaluate(({ asked, full }) => {
   }
   const rx = list => list.map(([re, t]) => [re.source, t]);
   return { arc, map: PM.MAP, eqOver: null, nameFix: rx(PM.NAME_FIX), lib, ids, names, svg, viewBox, ks: KS, texts };
-}, { asked: [...asked], full: !!FULL });
+}, { asked: [...asked], full: !!FULL, flow });
 
 /* EQ_OVER and RULES are not on window.PM: read from the source text of the figures' script and
    evaluated in the page, so the values are the app's own. */
