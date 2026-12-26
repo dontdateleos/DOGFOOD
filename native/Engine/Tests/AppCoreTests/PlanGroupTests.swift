@@ -82,6 +82,44 @@ final class PlanGroupTests: XCTestCase {
         XCTAssertEqual(s.homeCount, 1)
     }
 
+    /// The lifting days of the week after this one, in date order, each as its session's tag.
+    static func tags(_ b: RecordBag) -> [String] {
+        b.keys(prefix: "weekplan:2026-06-2").sorted().compactMap { b.object($0) }.filter { $0.string("type") == "strength" }
+            .compactMap { $0.object("details")?.string("workoutTag") }
+    }
+
+    func testThreeDaysWithTwoTogetherAreUpperLowerAndFull() {
+        func plan(_ days: String, split: String? = nil) -> RecordBag {
+            PlanTabTests.planned(goal: Self.squat, setup: "{\"availableDays\":\(days),\"sessionLength\":\"60\"\(split.map { ",\"split\":\"\($0)\"" } ?? "")}")
+        }
+        // Spread out: three full-body days, as before.
+        XCTAssertEqual(Self.tags(plan(#"["Mon","Wed","Fri"]"#)), ["full_body", "full_body", "full_body"])
+        // Two together: upper then lower on those, everything on the day alone.
+        XCTAssertEqual(Self.tags(plan(#"["Mon","Tue","Fri"]"#)), ["upper", "lower", "full_body"])
+        XCTAssertEqual(Self.tags(plan(#"["Mon","Thu","Fri"]"#)), ["full_body", "upper", "lower"])
+        XCTAssertEqual(Self.tags(plan(#"["Tue","Wed","Thu"]"#)), ["upper", "lower", "full_body"])
+        // Chosen by hand it holds on spread days too, and full body by hand stays full body.
+        XCTAssertEqual(Self.tags(plan(#"["Mon","Wed","Fri"]"#, split: "upper_lower_full")), ["upper", "lower", "full_body"])
+        XCTAssertEqual(Self.tags(plan(#"["Mon","Tue","Fri"]"#, split: "full_body")), ["full_body", "full_body", "full_body"])
+        // Program names it, as the automatic choice and in the list.
+        let b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
+                          "settings:trainingSetup": #"{"availableDays":["Mon","Tue","Fri"],"sessionLength":"60"}"#])
+        XCTAssertEqual(ProgramSetup(day: Self.day, records: b, content: Self.content).splitLabel, "Upper / lower / full (auto)")
+        XCTAssertTrue(ProgramSetup.splits.contains { $0.value == "upper_lower_full" })
+    }
+
+    func testEveryWarmUpMoveSaysHowToDoIt() {
+        let lib = Self.content.planLibraries["WARMUP_LIBRARY"]
+        var n = 0
+        for area in lib.keys { for name in lib[area].strs { n += 1; XCTAssertNotNil(DrillWords.how(name, content: Self.content), name) } }
+        XCTAssertGreaterThan(n, 100)
+        // The longest name wins, a cool-down stretch takes the stretch library's cue, and a made-up move says nothing.
+        XCTAssertTrue(DrillWords.how("Band pull-aparts, overhead variation x12", content: Self.content)?.contains("overhead") == true)
+        XCTAssertEqual(DrillWords.how("90/90 lift-offs", content: Self.content), "Seated 90/90, lift the front shin off the floor.")
+        XCTAssertNil(DrillWords.how("Moon walk", content: Self.content))
+        for w in DrillWords.words.values { XCTAssertFalse(w.contains("\u{2014}")); XCTAssertTrue(w.hasSuffix(".")) }
+    }
+
     func testASportIsSetAndItsDaysArePlanned() {
         var b = Self.bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[\(Self.squat)],\"skillGoals\":[]}",
                           "settings:trainingSetup": #"{"availableDays":["Mon","Wed","Fri","Sun"],"sessionLength":"60"}"#])

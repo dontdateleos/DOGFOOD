@@ -45,6 +45,8 @@ struct LogSheetView: View {
     @State private var holdFired = false
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var howTo: String? = nil
+    /// The warm-up or cool-down move whose how-to words are open (one at a time).
+    @State private var openDrill: String? = nil
     @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow, name: String)? = nil
     @State private var stretchCount = 0
     /// Counts deleted sets, so each Undo gets its own time.
@@ -563,37 +565,62 @@ struct LogSheetView: View {
 
     private func drillRow(_ d: LogSheet.Drill, _ theme: Theme, list: String, figure: String? = nil, index: Int = 0) -> some View {
         let done = isDrillDone(d, list: list)
-        return Button { toggleDrill(d, list: list) } label: {
+        // How to do it: its picture (or the word "How") opens the words in place, under the row.
+        let how = DrillWords.how(d.text, content: app.content), open = how != nil && openDrill == d.key
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 14) {
-                ZStack {
-                    Circle().strokeBorder(theme.ink, lineWidth: 1.5)
-                    if done { Circle().fill(theme.ink); TickMark().stroke(theme.paper, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
-                }
-                .frame(width: 26, height: 26)
-                // The name, then its dose on its own quieter line (one place for every row).
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(app.units.dose(d.text)).studio(17, 500).lineSpacing(0.65).foregroundStyle(theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let dose = d.dose {
-                        Text(app.units.dose(dose)).studio(13, 500, tracking: 0.52).foregroundStyle(theme.dim)
+                Button { toggleDrill(d, list: list) } label: {
+                    HStack(alignment: .center, spacing: 14) {
+                        ZStack {
+                            Circle().strokeBorder(theme.ink, lineWidth: 1.5)
+                            if done { Circle().fill(theme.ink); TickMark().stroke(theme.paper, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
+                        }
+                        .frame(width: 26, height: 26)
+                        // The name, then its dose on its own quieter line (one place for every row).
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.units.dose(d.text)).studio(17, 500).lineSpacing(0.65).foregroundStyle(theme.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let dose = d.dose {
+                                Text(app.units.dose(dose)).studio(13, 500, tracking: 0.52).foregroundStyle(theme.dim)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .padding(.vertical, 14)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let figure {
-                    FigureView(id: figure, small: true, offset: Double(index % 3) * 0.4, theme: theme)
-                        .frame(width: 52, height: 52)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(figureWell.opacity(0.08)))
-                        .accessibilityHidden(true)
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(app.units.dose(d.text) + (d.dose.map { ", " + app.units.dose($0) } ?? ""))
+                .accessibilityValue(done ? "done" : "not done")
+                .accessibilityAddTraits(done ? [.isButton, .isSelected] : [.isButton])
+                if figure != nil || how != nil {
+                    Button { guard how != nil else { return }; Haptics.play(.tap); withAnimation(Motion.collapse.animation) { openDrill = open ? nil : d.key } } label: {
+                        Group {
+                            if let figure {
+                                FigureView(id: figure, small: true, offset: Double(index % 3) * 0.4, theme: theme)
+                                    .frame(width: 52, height: 52)
+                                    .background(RoundedRectangle(cornerRadius: 12).fill(figureWell.opacity(0.08)))
+                            } else {
+                                Text("How").studio(13, 500).underline().foregroundStyle(theme.ink).frame(width: 52, height: 52)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio)
+                    .disabled(how == nil)
+                    .accessibilityHidden(how == nil)
+                    .accessibilityLabel("How to do \(app.units.dose(d.text))")
+                    .accessibilityValue(open ? "Open" : "Closed")
                 }
             }
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            if open, let how {
+                Text(how).studio(15, 400).lineSpacing(3).foregroundStyle(theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 40).padding(.bottom, 16)
+                    .accessibilityLabel(how)
+            }
         }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(app.units.dose(d.text) + (d.dose.map { ", " + app.units.dose($0) } ?? ""))
-        .accessibilityValue(done ? "done" : "not done")
-        .accessibilityAddTraits(done ? [.isButton, .isSelected] : [.isButton])
         .popWhen(done)
     }
 

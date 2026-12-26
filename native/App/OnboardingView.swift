@@ -37,6 +37,9 @@ struct OnboardingPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Onboarding.questions[o.step] ?? "").studio(27, 300, tracking: -0.4).foregroundStyle(theme.ink)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 23)
+            if let h = Onboarding.hints[o.step] {
+                Text(h).studio(15, 400).foregroundStyle(theme.ink.opacity(0.75)).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            }
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Onboarding.answers[o.step] ?? [], id: \.value) { a in
                     let on = o.picked[o.step] == a.value

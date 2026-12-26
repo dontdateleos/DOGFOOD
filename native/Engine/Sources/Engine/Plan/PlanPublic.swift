@@ -53,6 +53,9 @@ extension Plan.Planner {
         var n = plan["strengthSessions"].number
         if let bt = getBlockTypeFor(today, gl), let cap = c("BLOCK_TYPES")[bt]["maxLiftDays"].num, cap > 0, n > cap { n = cap }
         let rec = recommendedSplit(n, gl.first?["type"].str, habitualSplit())
+        if !webRules, rec.split == "full_body", n == 3, plan["runningSessions"].number == 0, setup["availableDays"].count == 3, twoTogether(setup["availableDays"].strs) {
+            return splitLabel("upper_lower_full")
+        }
         return L["SPLIT_TEMPLATES"][rec.split]["label"].str ?? ""
     }
 

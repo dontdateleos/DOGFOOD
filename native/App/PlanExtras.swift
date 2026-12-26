@@ -115,7 +115,11 @@ struct SessionLengthRows<One: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if setup.perDay { days } else { picker() }
+            if setup.perDay { days } else {
+                picker()
+                Text("One lift with its warm-up, or one run. Mobility is short and comes on top.")
+                    .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            }
             Button { Haptics.play(.tick); edit { $0.setPerDay(!$0.perDay) } } label: {
                 HStack(spacing: 14) {
                     TickCircle(on: setup.perDay, theme: theme)
@@ -144,7 +148,7 @@ struct SessionLengthRows<One: View>: View {
                 .frame(minHeight: 60)
             }
             Rule(theme: theme)
-            Text(setup.dayRows.isEmpty ? "Pick the days you train above, then a length for each." : "About that many minutes. Short days keep the main lifts.")
+            Text(setup.dayRows.isEmpty ? "Pick the days you train above, then a length for each." : "One lift with its warm-up, or one run. Short days keep the main lifts.")
                 .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
         }
     }

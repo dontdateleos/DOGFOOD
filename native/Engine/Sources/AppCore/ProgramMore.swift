@@ -79,6 +79,11 @@ public enum ProgramMore {
         return PlanBridge.changes(from: records, p)
     }
 
+    /// Whether anything is planned from today on (Clear plan shows only then).
+    public static func hasPlan(day: AppDay, records: RecordBag) -> Bool {
+        records.keys(prefix: "weekplan:").contains { $0.split(separator: ":").dropFirst().first.map(String.init) ?? "" >= day.today }
+    }
+
     /// Clear everything: every week Generate could have reached (PROGRAM_WEEKS_MAX from this
     /// Monday), from today on; the days gone by and a coach's sessions stay, its mirrors, and the plan summaries.
     public static func clearAll(day: AppDay, records: RecordBag, content: EngineContent) -> Outcome {

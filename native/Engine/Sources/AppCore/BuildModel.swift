@@ -216,7 +216,7 @@ public struct ProgramSetup: Equatable {
     /// saved before that stays as it is until changed, and shows as "About N min".
     public static let lengths: [(value: String, label: String)] = [("30", "About 30 min"), ("60", "About 60 min"), ("90", "About 90 min")]
     public static func lengthLabel(_ v: String) -> String { lengths.first { $0.value == v }?.label ?? "About \(v) min" }
-    public static let splits: [(value: String, label: String)] = [("full_body", "Full body"), ("upper_lower", "Upper / Lower"), ("ppl", "Push / Pull / Legs")]
+    public static let splits: [(value: String, label: String)] = [("full_body", "Full body"), ("upper_lower", "Upper / Lower"), ("upper_lower_full", "Upper / Lower / Full"), ("ppl", "Push / Pull / Legs")]
     /// More options: three checkboxes (2026-12-21; the old app had nine). Supersets, the runner's
     /// short lift and filling spare time are the planner's own call now; drop sets, morning
     /// mobility and bodyweight-only mobility are gone.

@@ -213,6 +213,18 @@ extension Plan.Planner {
             let n = JS.int(p["strengthSessions"].number)
             strengthDates = Array((emptyDates.filter { !gameEve.contains($0) } + emptyDates.filter { gameEve.contains($0) }).prefix(n)).sorted()
         }
+        // Three lifting days with two back to back: upper, lower and a full-body day, not three
+        // full-body days in a row. By itself only when the week is lifts alone; always when chosen.
+        if !webRules, JS.int(p["strengthSessions"].number) == 3, !p["runnerLift"].truthy,
+           splitType == "upper_lower_full" || (splitAuto && splitType == "full_body" && strengthDatesArePlain),
+           strengthDateTags == nil || splitType == "upper_lower_full" && strengthDatesArePlain,
+           let tags = upperLowerFullTags(Array(strengthDates.prefix(3)), chosen: splitType == "upper_lower_full") {
+            strengthDateTags = tags
+            if splitAuto {
+                splitType = "upper_lower_full"
+                result["splitWhy"] = "two of your three lifting days are back to back, so one is upper body, the next lower, and the third trains everything"
+            }
+        }
         if p["strengthSessions"].number > 0 && !gameEve.isEmpty {
             let tags = strengthDateTags ?? splitTags(splitType, JS.int(p["strengthSessions"].number))
             let moved = keepHeavyOffRoundEve(tags, Array(strengthDates.prefix(tags.count)), gameEve)
@@ -421,10 +433,28 @@ extension Plan.Planner {
         switch split {
         case "upper_lower": return (0..<n).map { $0 % 2 == 0 ? "upper" : "lower" }
         case "ppl": return (0..<n).map { ["push", "pull", "legs"][$0 % 3] }
+        case "upper_lower_full": return (0..<n).map { ["upper", "lower", "full_body"][$0 % 3] }
         default: return Array(repeating: "full_body", count: n)
         }
     }
-    func splitLabel(_ split: String) -> String { L["SPLIT_TEMPLATES"][split]["label"].text }
+    func splitLabel(_ split: String) -> String { split == "upper_lower_full" ? "Upper / Lower / Full" : L["SPLIT_TEMPLATES"][split]["label"].text }
+
+    /// Upper / Lower / Full over three lifting days (the Swift app's own, 2026-12-26): the two
+    /// days that are back to back take upper then lower, so neither repeats what the day before
+    /// trained, and the day on its own is full body. With no two days together: nil, or in the
+    /// order given when the split was chosen by hand.
+    func upperLowerFullTags(_ dates: [String], chosen: Bool) -> [String]? {
+        let d = dates.sorted()
+        guard d.count == 3 else { return chosen ? splitTags("upper_lower_full", dates.count) : nil }
+        if Day.between(d[0], d[1]) == 1 { return ["upper", "lower", "full_body"] }
+        if Day.between(d[1], d[2]) == 1 { return ["full_body", "upper", "lower"] }
+        return chosen ? ["upper", "lower", "full_body"] : nil
+    }
+    /// Whether three weekdays have two together (Sunday and Monday are not: the week starts on Monday).
+    func twoTogether(_ weekdays: [String]) -> Bool {
+        let i = weekdays.compactMap { Plan.Planner.weekDayShort.firstIndex(of: $0) }.sorted()
+        return zip(i, i.dropFirst()).contains { $1 - $0 == 1 }
+    }
 
     func liftGoalToFocus(_ t: String) -> String {
         t == "strength" ? "strength" : t == "hypertrophy" ? "hypertrophy" : "general"

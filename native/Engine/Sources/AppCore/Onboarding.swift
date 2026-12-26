@@ -21,8 +21,10 @@ public struct Onboarding: Equatable {
 
     public static let questions: [Step: String] = [
         .goal: "What is your primary goal?", .runfar: "How far could you run today?", .muscles: "Any muscles you want to bring up?",
-        .often: "How often can you train?", .time: "How much time do you usually have?",
+        .often: "How often can you train?", .time: "How long is one session?",
     ]
+    /// A line under a question that needs one: what the answer covers.
+    public static let hints: [Step: String] = [.time: "That is one lift with its warm-up, or one run. Mobility is short and comes on top."]
     public static let answers: [Step: [Answer]] = [
         .goal: [Answer(label: "Get stronger", value: "strength"), Answer(label: "Build muscle", value: "hypertrophy"), Answer(label: "Run better", value: "running")],
         .runfar: [Answer(label: "Not yet", value: "0"), Answer(label: "About 5 km", value: "5"), Answer(label: "10 km or more", value: "10")],

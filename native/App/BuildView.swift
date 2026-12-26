@@ -840,6 +840,8 @@ struct ProgramView: View {
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
+    /// Clear plan, asked first.
+    @State private var confirmClear = false
 
     var body: some View {
         let theme = app.theme
@@ -968,11 +970,24 @@ struct ProgramView: View {
                 }
                 PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
                     .padding(.top, 35)
+                // Clear plan sits under Generate (back here 2026-12-26: it was hard to find in Settings).
+                if ProgramMore.hasPlan(day: app.day, records: app.records) {
+                    Button { confirmClear = true } label: {
+                        Text("Clear plan").studio(14, 500).underline().foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio).padding(.top, 6)
+                }
                 weekList(theme).padding(.top, 34)
             }
             .padding(.horizontal, gutter)
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
+        .confirmationDialog("Clear the whole plan?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear plan", role: .destructive) {
+                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
+            }
+        } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
         // Generate on a week already planned: the replan is read first, then taken or left.
         .replanCover(app, host: .program)
         // Leaving with an Undo still offered: it goes with you, in the app's toast.
@@ -1033,7 +1048,7 @@ struct ProgramView: View {
         }
     }
 
-    /// More's buttons: Rebalance week and Top up (Clear the plan is in Settings; Export calendar and Plan check are
+    /// More's buttons: Rebalance week and Top up (Clear plan is under Generate, and in Settings; Export calendar and Plan check are
     /// cut, CUTS 12 and 13), and Undo for the last of them.
     private func moreActions(_ theme: Theme) -> some View {
         VStack(spacing: 8) {
