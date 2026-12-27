@@ -16,7 +16,7 @@ One key is one person's app. If you coach two people, each has their own key, ma
 - `change_note`: one or two plain sentences saying what changed and why. It is the first thing I read.
 - `start_date` is a Monday. Give each session `weekday` and `scheduled_date`.
 - Session kinds: `training` (exercises list), `mobility` (phases access, load, integrate, each with exercises), `run` (run_type, distance_km, duration_min).
-- For every exercise that exists in exercise-slugs.txt use that exact `slug` and the same `name`. If a movement is not in the list, give a clear `name` and leave `slug` out. Do not invent a second slug for the same movement.
+- For every exercise that exists in exercise-slugs.txt use that exact `slug` and the same `name`. If a movement is not in the list, give a clear `name` and leave `slug` out. Do not invent a second slug for the same movement. A movement from the list shows me a moving picture and how to do it; one you name yourself may show neither, so use the list whenever a listed movement does the job.
 - `name` is what I see on my calendar: short and plain ("Lower A", "Easy run"). `tag` is upper, lower, push, pull, legs or full_body.
 - `title` names the block in my app ("Winter strength"), and each week's `theme` is its line. Put "Deload" in the theme of an easy week.
 - A hold (plank, carry) uses duration_seconds and no reps.
