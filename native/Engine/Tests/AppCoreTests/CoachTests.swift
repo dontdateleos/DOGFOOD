@@ -138,7 +138,7 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(try change(#"{"id":"p6","type":"training_setup","payload":{"secret":1}}"#).bad, "\"secret\" can not be changed this way")
         let i = try change(#"{"id":"p7","type":"injury_add","payload":{"part":"Knee","severity":4,"injury_type":"tendinopathy"}}"#)
         XCTAssertEqual(i.writes.first?.value?.object?.number("halfLife"), 45)
-        XCTAssertEqual(try change(#"{"id":"p8","type":"wipe","payload":{}}"#).bad, "Unknown change type")
+        XCTAssertEqual(try change(#"{"id":"p8","type":"wipe","payload":{}}"#).bad, "This version of the app does not know this kind of change. Update the app, then open this page again")
         // Goals: the list it would set, saved on Accept as the Goals page saves them (no writes of its own).
         let g = try change(#"{"id":"p9","type":"goals","payload":{"goals":[{"type":"strength","lift":"Back Squat","target_kg":120},{"type":"running","role":"maintenance","distance_km":10,"time_min":55}]}}"#)
         XCTAssertNil(g.bad); XCTAssertTrue(g.writes.isEmpty)

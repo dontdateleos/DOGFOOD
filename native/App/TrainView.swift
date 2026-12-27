@@ -370,7 +370,7 @@ struct TrainView: View {
     @ViewBuilder private func coachCard(_ theme: Theme) -> some View {
         if let c = coachCardWords {
             let plan = app.coach.planCardShown ? app.coach.pendingPlan : nil
-            let change = plan == nil ? app.coach.pendingChanges.first.map(coachBuilt) : nil
+            let change = plan == nil ? coachFirst : nil
             VStack(alignment: .leading, spacing: 0) {
                 if let plan {
                     promptCard(kicker: "Coach", title: c.title, lines: [c.line] + Array(PersonalSync.preview(plan, previous: app.coach.acceptedPlan, day: app.day, records: app.records, content: app.content).prefix(4)),
@@ -400,10 +400,14 @@ struct TrainView: View {
     private func coachBuilt(_ row: JSONObject) -> CoachChange.Change {
         CoachChange.build(row, records: app.records, today: app.day.today, nowMs: (Date().timeIntervalSince1970 * 1000).rounded(), content: app.content)
     }
+    /// The change the card shows: the first that can be applied (one that cannot is answered on the Coach page).
+    private var coachFirst: CoachChange.Change? {
+        let all = app.coach.pendingChanges.map(coachBuilt)
+        return all.first { $0.bad == nil } ?? all.first
+    }
     /// Built again at the tap, so the writes carry the time of the tap.
     private func coachAnswer(accept: Bool) {
-        guard let row = app.coach.pendingChanges.first else { return }
-        let c = coachBuilt(row)
+        guard let c = coachFirst else { return }
         Task { await app.coachAnswer(c, accept: accept) }
     }
     private var coachCardWords: (title: String, line: String)? {

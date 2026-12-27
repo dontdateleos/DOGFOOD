@@ -437,7 +437,7 @@ public enum CoachChange {
                 N = g
             }
         default:
-            bad = "Unknown change type"
+            bad = "This version of the app does not know this kind of change. Update the app, then open this page again"
         }
         var out = Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? String(type.prefix(60)), note: String((p.string("note") ?? "").prefix(PersonalSync.maxText)), lines: L, writes: W, bad: bad)
         out.goals = G
