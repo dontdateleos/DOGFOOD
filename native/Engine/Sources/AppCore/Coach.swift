@@ -232,7 +232,13 @@ public enum CoachChange {
         if let sp = g.split { s.split = sp }
         if let n = g.lifts { s.lifts = max(0, min(s.days.count, n)) }
         if let n = g.runs { s.runs = max(0, min(s.days.count, n)) }
-        return g.action == "rebuild" ? s.replan(day: day, records: records, content: content) : s.generate(day: day, records: records, content: content)
+        if g.action == "rebuild" { return s.replan(day: day, records: records, content: content) }
+        let built = s.generate(day: day, records: records, content: content)
+        // Nothing to fill because every day is planned already: you accepted a new plan, so the days ahead are planned again.
+        guard built.failed, built.full else { return built }
+        var again = s.replan(day: day, records: records, content: content)
+        if !again.failed { again.message = "Your days were already planned, so they were planned again" }
+        return again
     }
 
     /// A real calendar date and nothing else ("2026-99-99" or a date with a line break after it is not one).
@@ -430,7 +436,7 @@ public enum CoachChange {
                 N = g
             } else if bad == nil {
                 L.append(g.action == "rebuild" ? "The app plans the days ahead again, from your goals and setup" : "The app builds \(g.weeks) week\(g.weeks == 1 ? "" : "s") from your goals and setup")
-                L.append(g.action == "rebuild" ? "What you logged, moved or swapped stays" : "Days already planned stay as they are")
+                L.append(g.action == "rebuild" ? "What you logged, moved or swapped stays" : "Empty days are filled. If every day is planned already, they are planned again")
                 if let n = g.lifts { L.append("Lifts a week: \(n)") }
                 if let n = g.runs { L.append("Runs a week: \(n)") }
                 if let sp = g.split, sp != "auto" { L.append("Split: " + (ProgramSetup.splits.first { $0.value == sp }?.label ?? sp)) }
