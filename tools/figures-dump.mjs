@@ -88,6 +88,8 @@ const out = await pg.evaluate(({ asked, full, flow }) => {
   walk(WARMUP_LIBRARY); walk(MOBILITY_LIBRARY);
   asked.forEach(n => lines.add(n));
   flow.forEach(n => lines.add(n));       // the flow library's names (tools/flow/moves.txt)
+  // Each sport's routines for before and after a game or practice.
+  for (const k in SPORTS) for (const part of ['beforeSession', 'afterSession']) (SPORTS[k][part] || []).forEach(m => lines.add(m.name));
   const names = {};
   [...lines].sort().forEach(n => { names[n] = PM.idFor(n); });
   /* FNV-1a, 64 bits, over the UTF-8 bytes. */

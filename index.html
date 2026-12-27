@@ -37995,7 +37995,11 @@ var ARC={
  squat_fold:{a:R3({lRf:118,lRk:142,lLf:118,lLk:142,tl:34,tl2:0,aRf:60,aLf:60}),b:R3({lRf:0,lRk:6,lLf:0,lLk:6,tl:84,tl2:34,aRf:110,aLf:110}),eq:null,z:['hamstrings','hips']},
  knee_drop:{a:R3({v:60,lRf:118,lRk:142,lLf:118,lLk:142,lRa:24,lLa:24,lRr:0,tl:30,aRf:50,aRe:100,aLf:50,aLe:100}),b:R3({v:60,lRf:150,lRk:142,lLf:118,lLk:142,lRa:-6,lLa:24,lRr:-30,tl:30,aRf:50,aRe:100,aLf:50,aLe:100}),eq:null,z:['hips','ankles']},
  crab_reach:{a:F({X:118,Y:240,u:-62,ha:-40,fx:190,fy:258,kx:180,ky:200,tx:62,ty:262,ag:-150,ar:40}),b:F({X:128,Y:198,u:-98,ha:-120,fx:190,fy:258,kx:180,ky:200,tx:62,ty:262,ag:-20,ar:58}),eq:null,ep:'back',z:['thoracic','shoulders','hips']},
- underswitch:{a:F({X:132,Y:214,u:74,ha:66,fx:44,fy:256,kx:104,ky:240,toe:1,tx:206,ty:268}),m:F({X:126,Y:222,u:0,ha:10,fx:60,fy:256,kx:150,ky:206,toe:0,tx:150,ty:268}),b:F({X:118,Y:232,u:-62,ha:-40,fx:190,fy:258,kx:180,ky:200,toe:0,tx:62,ty:262}),eq:null,ep:'back',z:['core','shoulders','hips']}
+ underswitch:{a:F({X:132,Y:214,u:74,ha:66,fx:44,fy:256,kx:104,ky:240,toe:1,tx:206,ty:268}),m:F({X:126,Y:222,u:0,ha:10,fx:60,fy:256,kx:150,ky:206,toe:0,tx:150,ty:268}),b:F({X:118,Y:232,u:-62,ha:-40,fx:190,fy:258,kx:180,ky:200,toe:0,tx:62,ty:262}),eq:null,ep:'back',z:['core','shoulders','hips']},
+ club_turn:{a:R3({v:40,tw:-50,aRf:60,aRa:60,aRe:130,aLf:60,aLa:60,aLe:130,lRk:8,lLk:8}),b:R3({v:40,tw:50,aRf:60,aRa:60,aRe:130,aLf:60,aLa:60,aLe:130,lRk:8,lLk:8}),eq:null,z:['thoracic']},
+ trunk_rot:{a:R3({v:40,tw:-45,aRf:-20,aRa:16,aRe:50,aLf:50,aLa:10,aLe:70,lRk:6,lLk:6}),b:R3({v:40,tw:45,aLf:-20,aLa:16,aLe:50,aRf:50,aRa:10,aRe:70,lRk:6,lLk:6}),eq:null,z:['thoracic','core']},
+ shuffle:{a:R3({v:90,Z:26,tl:16,lRf:24,lRk:34,lRa:22,lLf:24,lLk:34,lLa:22,aRf:30,aRa:10,aRe:70,aLf:30,aLa:10,aLe:70}),b:R3({v:90,Z:-26,tl:16,lRf:24,lRk:34,lRa:4,lLf:24,lLk:34,lLa:4,aRf:30,aRa:10,aRe:70,aLf:30,aLa:10,aLe:70}),eq:null,z:['hips','glutes']},
+ finger_pump:{a:R3({v:40,aRf:80,aRa:8,aRe:6,aLf:80,aLa:8,aLe:6}),b:R3({v:40,aRf:84,aRa:16,aRe:16,aLf:84,aLa:16,aLe:16}),eq:null,z:['forearms']}
 };
 /* library id -> [archetype, equipment override] */
 var MAP={
@@ -38092,6 +38096,33 @@ function ruleId(name){var n=name.toLowerCase();if(/—|skipping|handstand|inclin
 /* Names that the library's loose name match (or a rule below) would give a near-miss figure: checked first.
    A target of null means no figure: the move is not one the rig can draw truly (better none than wrong). */
 var NAME_FIX=[
+/* Sport-day routines (SPORTS beforeSession / afterSession), by exact name. */
+[/^(brisk\ walk\ or\ easy\ jog|easy\ jog,\ building\ to\ three\-quarter\ pace|easy\ jog|easy\ jog\ with\ arm\ swings|easy\ jog\ into\ forward\ and\ backward\ skips|build\-up\ runs\ to\ near\ full\ speed,\ finishing\ with\ a\ cut|build\-up\ sprints\ with\ a\ cut|build\-up\ strides|build\-up\ runs\ to\ near\ full\ speed,\ with\ a\ side\-step|build\-up\ runs\ to\ near\ full\ speed,\ with\ a\ side\-step\ and\ a\ leap\-and\-land|split\-step\ into\ first\-step\ sprint)$/,'d_jog'],
+[/^(club\ across\ the\ shoulders,\ turn\ back\ and\ through)$/,'d_club_turn'],
+[/^(trunk\ rotations,\ arms\ loose,\ building\ speed|standing\ trunk\ rotations\ and\ side\ bends)$/,'d_trunk_rot'],
+[/^(90\/90\ lift\-offs,\ lead\ hip)$/,'d_p9090_lift'],
+[/^(90\/90\ hip\ stretch)$/,'d_p9090'],
+[/^(overhead\ lat\ stretch)$/,'d_side_str'],
+[/^(wrist\ flexor\ and\ extensor\ stretch|wrist\ extensor\ stretch|forearm\ flexor\ stretch\ \(palm\ forward,\ fingers\ straight\)|forearm\ extensor\ stretch\ \(fist\ curled,\ wrist\ flexed\))$/,'d_wrist_pull'],
+[/^(jogging\ hip\ out\ and\ hip\ in\ \(open\ and\ close\ the\ gate\))$/,'d_hip_car'],
+[/^(lateral\ shuffle\ and\ carioca|lateral\ shuffle\ with\ crossover\ step|shuffle,\ backpedal\ and\ plant)$/,'d_shuffle'],
+[/^(figure\-4\ glute\ stretch|figure\-four\ glute\ stretch|pigeon\ or\ figure\-4\ hip\ stretch)$/,'d_fig4'],
+[/^(wall\ calf\ stretch,\ straight\ then\ bent\ knee|wall\ calf\ stretch,\ knee\ straight\ then\ bent|wall\ calf\ stretch)$/,'d_wall_calf'],
+[/^(jump\-and\-stick\ build\-up|skips\ for\ height,\ then\ single\-leg\ hop\ and\ stick)$/,'d_hop_stick'],
+[/^(progressive\ two\-foot\ jumps|squat\ to\ vertical\ jump)$/,'squat_jump'],
+[/^(sleeper\ stretch,\ gentle|sleeper\ stretch,\ throwing\/bowling\ arm|sleeper\ stretch\ \(gentle,\ pain\-free\))$/,'d_sleeper'],
+[/^(doorway\ chest\ stretch)$/,'d_pec_door'],
+[/^(gentle\ side\ neck\ stretch,\ hand\ on\ head,\ no\ pulling|upper\-trap\ side\-bend\ stretch)$/,'d_neck_side'],
+[/^(slow\ neck\ circles\ and\ nods)$/,'d_neck_half'],
+[/^(arm\ swings,\ across\ the\ body\ and\ overhead)$/,'d_oh_reach'],
+[/^(supine\ spinal\ twist)$/,'d_supine_twist'],
+[/^(cross\-body\ posterior\ shoulder\ stretch)$/,'d_cross_body'],
+[/^(kneeling\ lat\ stretch\ on\ a\ bench)$/,'d_bench_tsp'],
+[/^(kneeling\ ankle\ plantarflexion\ stretch\ \(sit\ back\ on\ heels\))$/,'d_ankle_sit'],
+[/^(fist\-to\-wide\-spread\ finger\ pumps)$/,'d_finger_pump'],
+[/^(progressive\ finger\ loading:\ feet\-on\ or\ big\-edge\ hangs\ from\ \~50%\ to\ \~80%\ effort)$/,'dead_hang'],
+[/^(frog\ stretch)$/,'d_frog'],
+
  /* The flow library (tools/flow/moves.txt), by its exact names, ahead of the looser rules below. 2026-12-26. */
  [/^(ankle circles|ankle cars)$/,'d_ankle_circ'],
  [/^(supported knee flexion rock|wide-knee child)$/,'d_child'],

@@ -896,7 +896,7 @@ const results = await p.evaluate(async () => {
       'Back Squat':'sq_back', 'Glute bridge':'bridge', 'Cat-cow':'cat_cow', 'Bench Press':'bench_bar', 'Lateral Lunge':'lat_lunge' };
     const bad = Object.keys(want).filter(n => arc(n) !== want[n]).map(n => n + '=' + arc(n));
     t('figures.mapping_tricky_names', !bad.length, bad.join(', '));
-    const none = ['Crab bridge reach', 'Upper-trap side-bend stretch', 
+    const none = ['Crab bridge reach',   // 2026-12-27: the upper-trap side-bend stretch has its true pose now (ear to shoulder)
       'Supported bridge', 'Wall push-up', 'Bicycle crunch'];
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
@@ -1302,6 +1302,10 @@ const results = await p.evaluate(async () => {
       'Step-Behind Rotational Throw':'med_ball_rotational_throw', 'Towel toe curl':'d_foot_seat', 'Band ankle eversion':'d_ankle_seat', 'Copenhagen plank, short lever 15s each side':'d_copen_s', 'Open book':'d_open_book', 'Fire hydrants':'d_hydrant', 'Knee CARs':'d_knee_car' };
     const off = Object.keys(now).filter(n => PM.idFor(n) !== now[n] || !PM.svg(now[n], .5, {}));
     t('figures.every_move_has_a_figure', !off.length, off.map(n => n + '=' + PM.idFor(n)).join(', '));
+    /* 2026-12-27: the sport-day routines too (golf's club turn and the rest); a spin on the bike and practice swings have no true pose yet */
+    const sportNames = [...new Set(Object.values(SPORTS).flatMap(sp => [...(sp.beforeSession || []), ...(sp.afterSession || [])].map(m => m.name)))];
+    const sportNone = sportNames.filter(n => !PM.idFor(n)).sort();
+    t('figures.sport_routines_have_figures', sportNames.length > 100 && sportNone.join('|') === 'Easy spin, building cadence every minute|Practice swings, wedge up to driver, building speed' && PM.idFor('Club across the shoulders, turn back and through') === 'd_club_turn', sportNone.join(', '));
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.v340_still_no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
   } else t('figures.v340_new_figures_draw', false, 'PM figures not loaded');
