@@ -65,6 +65,26 @@ public enum FlowDay {
     /// Morning until three in the afternoon, night from then (and in the small hours).
     public static func part(hour: Int) -> Part { hour >= 15 || hour < 3 ? .night : .morning }
 
+    /// What a session is for. Full body is the everyday one; the others lean the same morning or night
+    /// session toward one part of the body.
+    public enum Focus: String, CaseIterable, Sendable {
+        case full, upperBack, upper, lower
+        public var title: String { ["full": "Full body", "upperBack": "Upper back", "upper": "Upper body", "lower": "Hips and legs"][rawValue]! }
+        /// As it reads inside the line: "for your upper back".
+        var words: String { ["full": "", "upperBack": "your upper back", "upper": "your upper body", "lower": "your hips and legs"][rawValue]! }
+        /// Upper back is its own mix: the mid-back and shoulder blades first, then the chest, shoulders and neck around them.
+        static let upperBackAreas: [(String, Double)] = [("spine", 1), ("scap", 1), ("chest", 0.6), ("shoulders", 0.5), ("neck", 0.4)]
+    }
+    /// The focus last chosen, or full body.
+    public static func focus(_ records: RecordBag) -> Focus {
+        records.object(settingsKey)?.string("focus").flatMap(Focus.init(rawValue:)) ?? .full
+    }
+    public static func keep(_ f: Focus, _ records: RecordBag) -> RecordWrite {
+        var o = records.object(settingsKey) ?? JSONObject()
+        o["focus"] = .string(f.rawValue)
+        return (settingsKey, .object(o))
+    }
+
     public static func lengths(_ p: Part) -> [Int] { p == .morning ? [8, 10, 12] : [10, 15, 20] }
     static let settingsKey = "settings:flow"
 
@@ -100,8 +120,13 @@ public enum FlowDay {
         return out.sorted { $0.0 > $1.0 }.prefix(12).map(\.1)
     }
 
-    public static func input(_ p: Part, date: String, minutes: Int, records: RecordBag) -> FlowInput {
-        var o = FlowInput(date: date, minutes: minutes, shape: p == .morning ? "wake" : "wind", focus: "full")
+    public static func input(_ p: Part, focus: Focus = .full, date: String, minutes: Int, records: RecordBag) -> FlowInput {
+        var o = FlowInput(date: date, minutes: minutes, shape: p == .morning ? "wake" : "wind", focus: focus == .upper ? "upper" : focus == .lower ? "lower" : "full")
+        if focus == .upperBack {
+            o.focus = nil
+            o.areas = Dictionary(uniqueKeysWithValues: Focus.upperBackAreas)
+            o.areaOrder = Focus.upperBackAreas.map(\.0)
+        }
         o.slot = p == .morning ? "am" : "pm"
         o.gear = ["wall"]
         o.history = history(records)
@@ -109,18 +134,21 @@ public enum FlowDay {
     }
 
     /// The session for this part of the day. If the length asked cannot be built, the shortest one.
-    public static func session(_ p: Part, date: String, minutes: Int, records: RecordBag, library: FlowLibrary) -> FlowSession? {
-        if let s = Flow.compose(input(p, date: date, minutes: minutes, records: records), library) { return s }
+    public static func session(_ p: Part, focus: Focus = .full, date: String, minutes: Int, records: RecordBag, library: FlowLibrary) -> FlowSession? {
+        if let s = Flow.compose(input(p, focus: focus, date: date, minutes: minutes, records: records), library) { return s }
         let short = lengths(p)[0]
-        return short == minutes ? nil : Flow.compose(input(p, date: date, minutes: short, records: records), library)
+        return short == minutes ? nil : Flow.compose(input(p, focus: focus, date: date, minutes: short, records: records), library)
     }
 
     public static func headline(_ p: Part) -> String { p == .morning ? "Morning flow" : "Night flow" }
     static let numbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
                           "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"]
     /// The one line under the headline.
-    public static func line(_ p: Part, minutes: Int) -> String {
+    public static func line(_ p: Part, focus: Focus = .full, minutes: Int) -> String {
         let n = numbers.indices.contains(minutes) ? numbers[minutes] : "\(minutes)"
+        if focus != .full {
+            return p == .morning ? "\(n) minutes for \(focus.words), from the floor up to standing." : "\(n) minutes of slow holds for \(focus.words). It ends lying down."
+        }
         return p == .morning ? "\(n) minutes, from the floor up to standing." : "\(n) minutes of slow holds. It ends lying down."
     }
     /// "17 moves · no equipment" (a wall is said when a move needs one).

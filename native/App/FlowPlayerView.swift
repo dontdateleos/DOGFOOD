@@ -24,6 +24,7 @@ struct FlowPlayerView: View {
     let close: () -> Void
     @State private var part: FlowDay.Part = .morning
     @State private var minutes = 8
+    @State private var focus: FlowDay.Focus = .full
     @State private var session: FlowSession?
     @State private var clock: FlowClock?
     /// Playing: the moment that counts as second 0 (it moves on skip, back and resume).
@@ -61,11 +62,11 @@ struct FlowPlayerView: View {
                 partSwitch(theme)
             }
             .padding(.top, 8)
-            Text("MOBILITY").kicker().foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 44)
+            focusMenu(theme).padding(.top, 34)
             Text(FlowDay.headline(part)).studio(46, 300, tracking: -1).foregroundStyle(theme.ink).padding(.top, 10)
                 .accessibilityAddTraits(.isHeader)
             if let s = session {
-                Text(FlowDay.line(part, minutes: s.minutes)).studio(18, 400).foregroundStyle(theme.dim).padding(.top, 8)
+                Text(FlowDay.line(part, focus: focus, minutes: s.minutes)).studio(18, 400).foregroundStyle(theme.dim).padding(.top, 8)
                     .fixedSize(horizontal: false, vertical: true)
                 Rule(theme: theme).padding(.top, 40)
                 HStack(spacing: 0) {
@@ -120,6 +121,31 @@ struct FlowPlayerView: View {
             }
         }
         .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+    }
+
+    /// What the session is for: the line above the headline, tapped to choose another.
+    private func focusMenu(_ theme: Theme) -> some View {
+        Menu {
+            ForEach(FlowDay.Focus.allCases, id: \.rawValue) { f in
+                Button { pick(f) } label: { if f == focus { Label(f.title, systemImage: "checkmark") } else { Text(f.title) } }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(focus.title.uppercased()).kicker()
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundStyle(theme.ink.opacity(0.75))
+            .frame(height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Focus, \(focus.title)")
+    }
+
+    private func pick(_ f: FlowDay.Focus) {
+        guard f != focus else { return }
+        Haptics.play(.tick)
+        focus = f
+        app.write([FlowDay.keep(f, app.records)], quiet: true)
+        build()
     }
 
     private func lengthLink(_ title: String, longer: Bool, _ theme: Theme) -> some View {
@@ -234,8 +260,9 @@ struct FlowPlayerView: View {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = app.day.timeZone
         part = FlowDay.part(hour: cal.component(.hour, from: app.clock.now))
         let demo = app.flowDemo ?? ""
-        if demo.hasPrefix("night") { part = .night } else if !demo.isEmpty { part = .morning }
+        if demo.hasPrefix("night") || demo == "back" { part = .night } else if !demo.isEmpty { part = .morning }
         minutes = FlowDay.minutes(part, app.records)
+        focus = demo.hasPrefix("back") ? .upperBack : FlowDay.focus(app.records)
         build()
         // -PMScreen flowplay / flownightplay: part-way through a move, held still.
         if demo.hasSuffix("play"), let c = session.map(FlowClock.init), c.session.steps.count > 3 {
@@ -247,7 +274,7 @@ struct FlowPlayerView: View {
     }
 
     private func build() {
-        session = FlowLibrary.bundled.flatMap { FlowDay.session(part, date: app.day.today, minutes: minutes, records: app.records, library: $0) }
+        session = FlowLibrary.bundled.flatMap { FlowDay.session(part, focus: focus, date: app.day.today, minutes: minutes, records: app.records, library: $0) }
         if let s = session, s.minutes != minutes { minutes = s.minutes }
     }
 

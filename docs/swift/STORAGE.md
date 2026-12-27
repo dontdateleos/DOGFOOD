@@ -143,7 +143,7 @@ Run: `runType` (`easy|long|tempo|interval|hills|race|…`), `distanceKm`?, `dura
 `healthSource`?. Mobility: `stretches[{name, sets, holdSeconds, area, skill?, levelIndex?,
 isReadinessTest, reps?, perSide, passed?}]`, `totalHoldSeconds`. A session from the flow player also has `durationMin`, `startedAt` and
 `flow {part: morning|night, shape, focus, style, arc, minutes, moves[]}`: what the composer reads back as its history
-(Swift only; `settings:flow {morning, night}` keeps the length last chosen for each).
+(Swift only; `settings:flow {morning, night, focus}` keeps the length last chosen for each and the focus (full, upperBack, upper, lower)).
 
 ```json
 {"date":"2026-03-04","slot":"am","type":"strength","timestamp":1772600000000,"morningScore":71,

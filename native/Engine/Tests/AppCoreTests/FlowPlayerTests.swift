@@ -75,6 +75,34 @@ extension FlowPlayerTests {
         } }
     }
 
+    /// Every focus, morning and night, every length, a fortnight fed back: always a session, and the upper
+    /// back one spends most of its work on the mid-back, shoulder blades, chest, shoulders and neck.
+    func testEveryFocusHasASession() {
+        let lib = Self.library, near: Set<String> = ["spine", "scap", "chest", "shoulders", "neck"]
+        for f in FlowDay.Focus.allCases where f != .full { for p in [FlowDay.Part.morning, .night] { for m in FlowDay.lengths(p) {
+            var bag = RecordBag(); var on = 0.0, all = 0.0
+            for d in 0..<14 {
+                let date = String(format: "2027-01-%02d", 4 + d)
+                guard let s = FlowDay.session(p, focus: f, date: date, minutes: m, records: bag, library: lib) else { XCTFail("\(f) \(p) \(m) \(date)"); continue }
+                XCTAssertEqual(s.minutes, m)
+                for st in s.steps where st.phase == "work" {
+                    let a = lib.move(st.id)?.areas ?? [:]
+                    all += Double(st.secs); on += Double(st.secs) * a.filter { near.contains($0.key) }.values.reduce(0, +) / max(0.0001, a.values.reduce(0, +))
+                }
+                for w in FlowDay.record(s, part: p, done: s.steps.count, date: date, nowMs: 1_800_000_000_000 + Double(d) * 86_400_000, startedMs: nil, library: lib) { bag.set(w.key, w.value) }
+            }
+            XCTAssertEqual(FlowDay.history(bag).count, 12)
+            if f == .upperBack { XCTAssertGreaterThan(on / all, 0.6, "\(p) \(m): \(on / all)") }
+        } } }
+        var bag = RecordBag()
+        XCTAssertEqual(FlowDay.focus(bag), .full)
+        let w = FlowDay.keep(.upperBack, bag); bag.set(w.key, w.value)
+        let k = FlowDay.keep(.night, minutes: 15, bag); bag.set(k.key, k.value)
+        XCTAssertEqual(FlowDay.focus(bag), .upperBack); XCTAssertEqual(FlowDay.minutes(.night, bag), 15)
+        XCTAssertEqual(FlowDay.line(.night, focus: .upperBack, minutes: 10), "Ten minutes of slow holds for your upper back. It ends lying down.")
+        XCTAssertEqual(FlowDay.line(.morning, focus: .lower, minutes: 8), "Eight minutes for your hips and legs, from the floor up to standing.")
+    }
+
     func testTheRecordIsAMobilitySession() {
         let lib = Self.library, bag = RecordBag()
         let s = FlowDay.session(.night, date: "2027-01-04", minutes: 10, records: bag, library: lib)!

@@ -85,8 +85,8 @@ Built (2026-12-26): the composer in Swift (`AppCore/Flow/Flow.swift`), checked a
 (`node tools/flow-dump.mjs` writes it and `spec/flow.json`, the library the app bundles); the player
 (`App/FlowPlayerView.swift`, facts in `AppCore/Flow/FlowPlayer.swift`) with a morning session (wake) and a night
 session (wind-down), full body, a wall as the only kit; figures for every move. Opened from Flow on today's
-mobility card and from Train's add row. It logs itself as a mobility session. Not built yet: the planner choosing
-areas and rungs for it, the other five purposes, a focus picker, coach plans, spoken cues, running with the
+mobility card and from Train's add row. A focus on its start page (2026-12-27): full body, upper back, upper body, hips and legs. It logs itself as a mobility session. Not built yet: the planner choosing
+areas and rungs for it, the other five purposes, coach plans, spoken cues, running with the
 screen locked.
 
 - **Engine.** Port the composer to Swift (`AppCore`), with answer files made by `flow.mjs` as the other
