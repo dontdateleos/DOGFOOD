@@ -152,6 +152,22 @@ final class PlanGroupTests: XCTestCase {
         XCTAssertEqual(c.generate, CoachChange.Generate(weeks: 4, action: "build", split: "upper_lower", lifts: 2, runs: 1))
         XCTAssertEqual(c.lines, ["The app builds 4 weeks from your goals and setup", "Empty days are filled. If every day is planned already, they are planned again", "Lifts a week: 2", "Runs a week: 1", "Split: Upper / Lower"])
         XCTAssertEqual(try change("{}").generate, CoachChange.Generate())
+        // Bodyweight only: every lift it builds needs no equipment, and the setup keeps the choice.
+        let bw = try change(#"{"action":"rebuild","bodyweight":true,"mobility":true}"#)
+        XCTAssertNil(bw.bad); XCTAssertTrue(bw.lines.contains("Bodyweight only: no gym equipment")); XCTAssertTrue(bw.lines.contains("With mobility sessions"))
+        XCTAssertEqual(try change(#"{"bodyweight":"yes"}"#).bad, "bodyweight must be true or false")
+        do {
+            var h = b
+            let first = CoachChange.run(CoachChange.Generate(weeks: 1, bodyweight: true), day: Self.day, records: h, content: Self.content)
+            XCTAssertFalse(first.failed, first.message)
+            PlanTabTests.apply(first.writes, &h)
+            XCTAssertEqual(h.object("settings:trainingSetup")?.bool("bodyweightAll"), true)
+            let lifts = h.keys(prefix: "weekplan:").compactMap { h.object($0) }.filter { $0.string("type") == "strength" }
+                .flatMap { $0.object("details")?.objects("exercises") ?? [] }.compactMap { $0.string("exerciseId") }
+            XCTAssertFalse(lifts.isEmpty)
+            let gym = lifts.filter { id in (Self.content.library[id]?.equipment ?? []).contains { ["barbell", "dumbbell", "cable", "machine", "kettlebell", "smith"].contains($0) } && !(Self.content.library[id]?.equipment ?? []).contains("bodyweight") }
+            XCTAssertTrue(gym.isEmpty, "\(gym)")
+        }
         XCTAssertEqual(try change(#"{"weeks":3}"#).bad, "weeks is 1, 4 or 8")
         XCTAssertEqual(try change(#"{"action":"wipe"}"#).bad, "action is build, rebuild or clear")
         XCTAssertEqual(try change(#"{"from":"2026-06-23"}"#).bad, "from and to go with action clear")

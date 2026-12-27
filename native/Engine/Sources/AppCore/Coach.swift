@@ -212,6 +212,10 @@ public enum CoachChange {
         public var split: String? = nil
         public var lifts: Int? = nil
         public var runs: Int? = nil
+        /// No gym: every lift needs no equipment (Plan the week's "bodyweight only"; it is kept in the setup).
+        public var bodyweight: Bool? = nil
+        /// With or without mobility sessions.
+        public var mobility: Bool? = nil
     }
 
     /// Generate as Plan the week runs it, with what the coach asked for on top of the setup in the app.
@@ -232,6 +236,8 @@ public enum CoachChange {
         if let sp = g.split { s.split = sp }
         if let n = g.lifts { s.lifts = max(0, min(s.days.count, n)) }
         if let n = g.runs { s.runs = max(0, min(s.days.count, n)) }
+        if let b = g.bodyweight { s.flags["bodyweightAll"] = b }
+        if let b = g.mobility { s.flags["includeMobility"] = b }
         if g.action == "rebuild" { return s.replan(day: day, records: records, content: content) }
         let built = s.generate(day: day, records: records, content: content)
         // Nothing to fill because every day is planned already: you accepted a new plan, so the days ahead are planned again.
@@ -419,6 +425,9 @@ public enum CoachChange {
                         bad = "split is auto, " + ProgramSetup.splits.map(\.value).joined(separator: ", "); continue
                     }
                     g.split = v
+                case "bodyweight", "mobility":
+                    guard case .bool(let b) = m.value else { bad = "\(m.key) must be true or false"; continue }
+                    if m.key == "bodyweight" { g.bodyweight = b } else { g.mobility = b }
                 case "lifts_per_week", "runs_per_week":
                     guard let n = num(m.value), n >= 0, n <= 7, n == n.rounded() else { bad = "\(m.key) is a whole number from 0 to 7"; continue }
                     if m.key == "lifts_per_week" { g.lifts = Int(n) } else { g.runs = Int(n) }
@@ -439,6 +448,8 @@ public enum CoachChange {
                 L.append(g.action == "rebuild" ? "What you logged, moved or swapped stays" : "Empty days are filled. If every day is planned already, they are planned again")
                 if let n = g.lifts { L.append("Lifts a week: \(n)") }
                 if let n = g.runs { L.append("Runs a week: \(n)") }
+                if let b = g.bodyweight { L.append(b ? "Bodyweight only: no gym equipment" : "With gym equipment") }
+                if let b = g.mobility { L.append(b ? "With mobility sessions" : "No mobility sessions") }
                 if let sp = g.split, sp != "auto" { L.append("Split: " + (ProgramSetup.splits.first { $0.value == sp }?.label ?? sp)) }
                 N = g
             }

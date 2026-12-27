@@ -117,6 +117,28 @@ final class CoachPlanTests: XCTestCase {
         CoachChange.build(try! JSONParser.parse("{\"id\":\"c1\",\"type\":\"workout\",\"payload\":\(payload)}").object!, records: x.bag, today: day.today, nowMs: day.nowMs, content: content)
     }
 
+    /// A lift with no weight and a mobility session, written by the coach, are both taken as sent.
+    func testBodyweightAndMobilitySessionsAreTaken() {
+        var x = Self.on(Self.plan([Self.lower(), Self.run]))
+        func ex(_ n: Int, _ name: String, _ more: String) -> String { "{\"id\":\"\(Self.u(n))\",\"exercise_id\":\"\(Self.u(n))\",\"name\":\"\(name)\",\"sets\":3\(more)}" }
+        let home = "{\"id\":\"\(Self.u(40))\",\"kind\":\"training\",\"name\":\"Home strength\",\"exercises\":["
+            + ex(41, "Push-Up", ",\"reps\":{\"min\":8,\"max\":12},\"load\":{\"type\":\"bodyweight\"}") + ","
+            + ex(42, "Bodyweight Squat", ",\"reps\":{\"min\":12,\"max\":15}") + "," + ex(43, "Plank", ",\"duration_seconds\":40,\"load\":{\"type\":\"none\"}") + "]}"
+        let c = Self.change("{\"date\":\"2026-06-20\",\"session\":\(home)}", x)
+        XCTAssertNil(c.bad, c.bad ?? "")
+        for w in c.writes { x.bag.set(w.key, w.value) }
+        let lifts = x.session(Self.u(40))?.block.object("details")?.objects("exercises") ?? []
+        XCTAssertEqual(lifts.count, 3); XCTAssertNil(lifts.first?.number("coachKg"))
+        let mob = "{\"id\":\"\(Self.u(50))\",\"kind\":\"mobility\",\"name\":\"Home mobility\",\"phases\":{"
+            + "\"access\":{\"exercises\":[" + ex(51, "Cat-cow", ",\"reps\":{\"min\":8,\"max\":8}") + "]},"
+            + "\"load\":{\"exercises\":[" + ex(52, "90/90 lift-offs", ",\"reps\":{\"min\":6,\"max\":6}") + "]},"
+            + "\"integrate\":{\"exercises\":[" + ex(53, "Deep squat hold", ",\"duration_seconds\":45") + "]}}}"
+        let m = Self.change("{\"date\":\"2026-06-21\",\"session\":\(mob)}", x)
+        XCTAssertNil(m.bad, m.bad ?? "")
+        for w in m.writes { x.bag.set(w.key, w.value) }
+        XCTAssertEqual(x.session(Self.u(50))?.block.string("type"), "mobility")
+    }
+
     func testOneWorkoutChangedLeavesTheRest() throws {
         var x = Self.on(Self.plan([Self.lower(), Self.run]))
         let before = x.ahead
