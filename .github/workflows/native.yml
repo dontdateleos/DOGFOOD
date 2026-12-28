@@ -79,6 +79,8 @@ jobs:
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$DEV" "$APP"
+          # The barcode screen asks for the camera: answered here, or the system's question sits over every picture after it.
+          xcrun simctl privacy "$DEV" grant camera com.touringgroup.dogfood || true
           # A first launch on a fresh simulator can take longer than the 6 s below: warm it up once.
           xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
