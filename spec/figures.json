@@ -12073,6 +12073,119 @@
     "hips"
    ]
   },
+  "golf_swing": {
+   "a": {
+    "v": 90,
+    "lRk": 16,
+    "lLk": 16,
+    "lRa": 10,
+    "lLa": 10,
+    "hand": "R",
+    "tl": 20,
+    "tw": -60,
+    "aRf": 120,
+    "aRa": 30,
+    "aRe": 70,
+    "aLf": 110,
+    "aLa": -50,
+    "aLe": 10,
+    "rp": 0.94,
+    "r3": 1
+   },
+   "m": {
+    "v": 90,
+    "lRk": 16,
+    "lLk": 16,
+    "lRa": 10,
+    "lLa": 10,
+    "hand": "R",
+    "tl": 28,
+    "aRf": 40,
+    "aRa": -12,
+    "aRe": 5,
+    "aLf": 40,
+    "aLa": -12,
+    "aLe": 5,
+    "rp": 0.25,
+    "r3": 1
+   },
+   "b": {
+    "v": 90,
+    "lRk": 16,
+    "lLk": 16,
+    "lRa": 10,
+    "lLa": 10,
+    "hand": "R",
+    "tl": 4,
+    "tw": 70,
+    "aRf": 110,
+    "aRa": -50,
+    "aRe": 10,
+    "aLf": 120,
+    "aLa": 30,
+    "aLe": 80,
+    "rp": -0.44,
+    "r3": 1
+   },
+   "eq": "club",
+   "z": [
+    "thoracic",
+    "hips"
+   ]
+  },
+  "bike_spin": {
+   "a": {
+    "X": 118,
+    "Y": 150,
+    "u": 36,
+    "ha": 20,
+    "fx": 150,
+    "fy": 246,
+    "kx": 165.3,
+    "ky": 190.1,
+    "tx": 198,
+    "ty": 140,
+    "fl": 1
+   },
+   "m": {
+    "X": 118,
+    "Y": 150,
+    "u": 36,
+    "ha": 20,
+    "fx": 130,
+    "fy": 226,
+    "kx": 169.9,
+    "ky": 183.9,
+    "tx": 198,
+    "ty": 140,
+    "fl": 1
+   },
+   "b": {
+    "X": 118,
+    "Y": 150,
+    "u": 36,
+    "ha": 20,
+    "fx": 150,
+    "fy": 206,
+    "kx": 179.7,
+    "ky": 156.2,
+    "tx": 198,
+    "ty": 140,
+    "fl": 1
+   },
+   "eq": "bike",
+   "cab": {
+    "sx": 118,
+    "sy": 160,
+    "cx": 150,
+    "cy": 226,
+    "hx": 200,
+    "hy": 140
+   },
+   "z": [
+    "quads_knees"
+   ]
+  },
   "club_turn": {
    "a": {
     "v": 40,
@@ -12877,6 +12990,14 @@
   [
    "^(club\\ across\\ the\\ shoulders,\\ turn\\ back\\ and\\ through)$",
    "d_club_turn"
+  ],
+  [
+   "^(practice\\ swings,\\ wedge\\ up\\ to\\ driver,\\ building\\ speed)$",
+   "d_golf_swing"
+  ],
+  [
+   "^(easy\\ spin,\\ building\\ cadence\\ every\\ minute)$",
+   "d_bike_spin"
   ],
   [
    "^(trunk\\ rotations,\\ arms\\ loose,\\ building\\ speed|standing\\ trunk\\ rotations\\ and\\ side\\ bends)$",
@@ -16889,6 +17010,8 @@
   "d_knee_drop",
   "d_crab_reach",
   "d_underswitch",
+  "d_golf_swing",
+  "d_bike_spin",
   "d_club_turn",
   "d_trunk_rot",
   "d_shuffle",
@@ -17128,7 +17251,7 @@
   "Easy jog with arm circles": "d_oh_reach",
   "Easy jog with arm swings": "d_jog",
   "Easy jog, building to three-quarter pace": "d_jog",
-  "Easy spin, building cadence every minute": null,
+  "Easy spin, building cadence every minute": "d_bike_spin",
   "Eccentric Wrist Extension": "reverse_wrist_curl",
   "Elevated push-up": "d_pushup",
   "Explosive Inverted Row": "explosive_inverted_row",
@@ -17315,7 +17438,7 @@
   "Pogos": "d_pogo",
   "Power Clean": "power_clean",
   "Power Snatch": "power_snatch",
-  "Practice swings, wedge up to driver, building speed": null,
+  "Practice swings, wedge up to driver, building speed": "d_golf_swing",
   "Prayer stretch": "d_prayer",
   "Prayer stretch and reverse prayer, 30-45s each": "d_prayer",
   "Preacher Curl": "preacher_curl",
@@ -22398,6 +22521,22 @@
    "4dfb4d252646becf",
    "1a82d44987ecb81f"
   ],
+  "d_golf_swing": [
+   "d05257f6190c6f42",
+   "0af9faaa6df2d30e",
+   "4fd72038709d0bc8",
+   "becc7631bf21aaff",
+   "06090cf3dcbe5197",
+   "5b5d466aa88153c4"
+  ],
+  "d_bike_spin": [
+   "d915f84b6cd48758",
+   "6fe1f003a847cdb8",
+   "b9c2423c028928a3",
+   "bc13f879c8304f35",
+   "972191ee3b577275",
+   "a65a18a5f07dce87"
+  ],
   "d_club_turn": [
    "da3a62a15b1eef27",
    "b99b1e2b3988c057",
@@ -22955,6 +23094,8 @@
   "d_knee_drop": "76 134 138 138",
   "d_crab_reach": "-3 93 227 227",
   "d_underswitch": "31 98 203 203",
+  "d_golf_swing": "-7 21 251 251",
+  "d_bike_spin": "52 58 214 214",
   "d_club_turn": "1 30 242 242",
   "d_trunk_rot": "14 29 243 243",
   "d_shuffle": "-10 40 232 232",

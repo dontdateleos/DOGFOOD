@@ -291,6 +291,21 @@ extension Figures {
         case "railL":
             let TL = j["TL"]!
             return [path("M" + f(TL[0] - 3) + " " + f(TL[1]) + "V270", ink(sm ? 6 : 5, 0.75) + round), path("M" + f(TL[0] - 3) + " " + f(TL[1]) + "H" + f(TL[0] + 8), ink(sm ? 5 : 3.4) + round)]
+        // A golf club from the hands; the pose's rp is its angle as a turn (0.25 points at the ground).
+        case "club":
+            let ca = j.rp * Double.pi * 2, ex = x + cos(ca) * 78, ey = y + sin(ca) * 78
+            return [path("M" + f(x) + " " + f(y) + "L" + f(ex) + " " + f(ey), ink(sm ? 3 : 1.6) + round),
+                    path("M" + f(ex) + " " + f(ey) + "L" + f(ex + cos(ca + 1.57) * 9) + " " + f(ey + sin(ca + 1.57) * 9), ink(sm ? 5 : 3.4) + round)]
+        // An exercise bike under a seated figure: saddle at (sx,sy), cranks at (cx,cy), bars at (hx,hy).
+        case "bike":
+            let sx = A("sx") ?? 118, sy = A("sy") ?? 160, cx = A("cx") ?? 150, cy = A("cy") ?? 226, bx = A("hx") ?? 200, by = A("hy") ?? 140, fw = cx + 44
+            var d = "M" + js(sx) + " " + js(sy) + "L" + js(cx) + " " + js(cy) + "L" + js(fw) + " " + js(cy + 8)
+            d += "M" + js(cx) + " " + js(cy) + "L" + js(bx - 6) + " " + js(by + 30) + "L" + js(bx - 2) + " " + js(by)
+            d += "M" + js(bx - 10) + " " + js(by) + "H" + js(bx + 8) + "M" + js(sx - 22) + " 268H" + js(fw + 30)
+            d += "M" + js(cx) + " " + js(cy) + "L" + js(sx - 10) + " 268"
+            return [path("M" + js(sx - 14) + " " + js(sy) + "H" + js(sx + 14), ink(sm ? 6 : 5) + round),
+                    path(d, ink(sm ? 3.4 : 2) + round + [("stroke-linejoin", "round")]),
+                    ringC(js(fw), js(cy + 8), "26", sm ? "3" : "1.4"), dot(js(fw), js(cy + 8), "3"), dot(js(cx), js(cy), "5")]
         case "wall": return [path("M" + js(A("wx") ?? 178) + " -40V272", ink(sm ? 6 : 5, 0.7) + round)]
         case "box":
             let by = A("by") ?? 232

@@ -1302,10 +1302,10 @@ const results = await p.evaluate(async () => {
       'Step-Behind Rotational Throw':'med_ball_rotational_throw', 'Towel toe curl':'d_foot_seat', 'Band ankle eversion':'d_ankle_seat', 'Copenhagen plank, short lever 15s each side':'d_copen_s', 'Open book':'d_open_book', 'Fire hydrants':'d_hydrant', 'Knee CARs':'d_knee_car' };
     const off = Object.keys(now).filter(n => PM.idFor(n) !== now[n] || !PM.svg(now[n], .5, {}));
     t('figures.every_move_has_a_figure', !off.length, off.map(n => n + '=' + PM.idFor(n)).join(', '));
-    /* 2026-12-27: the sport-day routines too (golf's club turn and the rest); a spin on the bike and practice swings have no true pose yet */
+    /* 2026-12-27: the sport-day routines too (golf's club turn and the rest); 2026-12-28: the bike and the golf club are drawn, so every one has a figure */
     const sportNames = [...new Set(Object.values(SPORTS).flatMap(sp => [...(sp.beforeSession || []), ...(sp.afterSession || [])].map(m => m.name)))];
     const sportNone = sportNames.filter(n => !PM.idFor(n)).sort();
-    t('figures.sport_routines_have_figures', sportNames.length > 100 && sportNone.join('|') === 'Easy spin, building cadence every minute|Practice swings, wedge up to driver, building speed' && PM.idFor('Club across the shoulders, turn back and through') === 'd_club_turn', sportNone.join(', '));
+    t('figures.sport_routines_have_figures', sportNames.length > 100 && !sportNone.length && PM.idFor('Easy spin, building cadence every minute') === 'd_bike_spin' && PM.idFor('Practice swings, wedge up to driver, building speed') === 'd_golf_swing' && PM.idFor('Club across the shoulders, turn back and through') === 'd_club_turn', sportNone.join(', '));
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.v340_still_no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
   } else t('figures.v340_new_figures_draw', false, 'PM figures not loaded');

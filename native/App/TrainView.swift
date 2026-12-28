@@ -96,7 +96,6 @@ struct TrainView: View {
             bedtimeNote(theme)
             trainRows(theme).rise(4)
         }
-        .padding(.horizontal, gutter)
     }
 
     // MARK: the sticky bar, the floating button and the strip
