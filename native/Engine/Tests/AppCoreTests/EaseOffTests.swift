@@ -42,7 +42,7 @@ final class EaseOffTests: XCTestCase {
         XCTAssertNil(MissedSession.find(day: Self.day, records: r))
         // Legs the day before the match are out too, and a day off is no free day.
         d["workoutTag"] = .string("lower"); b["details"] = .object(d); r.set("weekplan:2026-06-15:am", .object(b))
-        r.set("weekplan:2026-06-19:am", nil)
+        r.set("weekplan:2026-06-19:am", nil); r.set("weekplan:2026-06-22:am", nil)
         let off = ProgramMore.dayOff("2026-06-18", nowMs: 0); r.set(off.key, off.value)
         XCTAssertEqual(MissedSession.find(day: Self.day, records: r)?.to, "2026-06-21")
         XCTAssertNil(MissedSession.find(day: Self.day, records: Self.records), "nothing was missed")
@@ -55,7 +55,52 @@ final class EaseOffTests: XCTestCase {
         XCTAssertNil(MissedSession.find(day: Self.day, records: r))
     }
 
+    func testNothingHardTheDayBeforeARace() {
+        var r = after(EaseDemo.missed(records: Self.records, day: Self.day), Self.records)
+        r.set("weekplan:2026-06-19:am", .object(JSONObject([("type", .string("run")), ("details", .object(JSONObject([("runType", .string("race")), ("distanceKm", .number(21))])))])))
+        r.set("weekplan:2026-06-20:am", nil); r.set("weekplan:2026-06-22:am", nil)
+        XCTAssertEqual(MissedSession.find(day: Self.day, records: r)?.to, "2026-06-21")   // Friday is the race, Saturday the day after it
+    }
+
     // MARK: not feeling 100%
+
+    func testANewerPlanIsNeverPlannedOver() throws {
+        let r = after(EaseOff.plan(.away, days: 7, day: Self.day, records: Self.records, content: Self.content).writes, Self.records)
+        // Clear plan while away: what it cleared, and what being away took off, stay gone.
+        let c = after(ProgramMore.clearAll(day: Self.day, records: r, content: Self.content).writes, r)
+        let o = try XCTUnwrap(EaseOff.better(day: at("2026-06-19"), records: c, content: Self.content)), b = after(o.writes, c)
+        XCTAssertTrue(b.keys(prefix: "weekplan:").filter { $0 >= "weekplan:2026-06-19" }.isEmpty)
+        XCTAssertNil(b["dayoff:2026-06-20"])
+        XCTAssertEqual(o.message, "Back. Your days off are free to plan again")
+        // Undo of Clear plan brings the lot back.
+        let u = after(ProgramMore.clearAll(day: Self.day, records: r, content: Self.content).undo, c)
+        XCTAssertEqual(u[EaseOff.key], r[EaseOff.key])
+    }
+
+    func testTwoMoreDays() throws {
+        let r = after(EaseOff.plan(.unwell, days: 2, day: Self.day, records: Self.records, content: Self.content).writes, Self.records)
+        // Thursday, still unwell: off until Sunday, and the originals are what comes back.
+        let o = try XCTUnwrap(EaseOff.longer(day: at("2026-06-18"), records: r, content: Self.content)), b = after(o.writes, r)
+        XCTAssertEqual(o.message, "Resting until Sunday")
+        XCTAssertNil(b["weekplan:2026-06-19:am"]); XCTAssertNil(b["weekplan:2026-06-20:am"])
+        let full = after(try XCTUnwrap(EaseOff.better(day: at("2026-06-18"), records: b, content: Self.content)).writes, b)
+        let all = after(try XCTUnwrap(EaseOff.better(day: at("2026-06-19"), records: full, content: Self.content)).writes, full)
+        XCTAssertEqual(all["weekplan:2026-06-20:am"], Self.records["weekplan:2026-06-20:am"])
+        XCTAssertEqual(all["weekplan:2026-06-22:am"], Self.records["weekplan:2026-06-22:am"])
+        XCTAssertEqual(all["weekplan:2026-06-19:am"], Self.records["weekplan:2026-06-19:am"])
+        // Run down is not halved twice.
+        let d = after(EaseOff.plan(.rundown, days: 2, day: Self.day, records: Self.records, content: Self.content).writes, Self.records)
+        let l = after(try XCTUnwrap(EaseOff.longer(day: Self.day, records: d, content: Self.content)).writes, d)
+        XCTAssertEqual(sets(l, "2026-06-17"), sets(d, "2026-06-17"))
+    }
+
+    func testAWeekUnwellKeepsTheStreak() {
+        var r = RecordBag([])
+        for i in 0..<3 { let o = ProgramMore.dayOff("2026-06-\(15 + i)", nowMs: 0); var v = o.value!.object!; v["reason"] = .string("unwell"); r.set(o.key, .object(v)) }
+        XCTAssertTrue(RecoverScreen.frozenWeek("2026-06-15", r, [], today: "2026-06-21"))
+        r.set("dayoff:2026-06-15", ProgramMore.dayOff("2026-06-15", nowMs: 0).value)
+        XCTAssertFalse(RecoverScreen.frozenWeek("2026-06-15", r, [], today: "2026-06-21"))
+    }
 
     func testUnwellRestsThenBuildsBack() throws {
         let p = EaseOff.plan(.unwell, days: 4, day: Self.day, records: Self.records, content: Self.content)

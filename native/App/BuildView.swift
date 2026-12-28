@@ -887,8 +887,10 @@ struct ProgramView: View {
                         }
                     }
                     .padding(.top, 36)
-                    HomeDayRows(setup: setup, theme: theme, open: Binding(get: { homeOpen ?? !setup.homeDays.isEmpty }, set: { homeOpen = $0 }), edit: { f in edit(f) })
+                    NoGymRow(setup: setup, theme: theme) { edit { $0.flags["bodyweightAll"] = !($0.flags["bodyweightAll"] ?? false) } }
                         .padding(.top, 16)
+                    if setup.flags["bodyweightAll"] != true { HomeDayRows(setup: setup, theme: theme, open: Binding(get: { homeOpen ?? !setup.homeDays.isEmpty }, set: { homeOpen = $0 }), edit: { f in edit(f) })
+                        .padding(.top, 16) }
                     }
                     .padding(.bottom, 24)
                 }
@@ -924,26 +926,9 @@ struct ProgramView: View {
                             }
                         }
                         .padding(.top, 20)
-                    // One More: bodyweight only, two a day, the split, deload and Weeks, then Rebalance and Top up.
+                    // One More: two a day, the split, deload and Weeks, then Rebalance and Top up.
                     DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                         .padding(.top, 8)
-                    if more {
-                        VStack(alignment: .leading, spacing: 16) {
-                            ForEach(ProgramSetup.options.filter { $0.key == "bodyweightAll" }, id: \.key) { o in
-                                Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
-                                    HStack(spacing: 14) {
-                                        TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
-                                        Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
-                                        Spacer(minLength: 0)
-                                    }
-                                    .frame(minHeight: 28).tapArea(8)
-                                }
-                                .buttonStyle(.studio)
-                                .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
-                            }
-                        }
-                        .padding(.top, 20)
-                    }
                     if more {
                         // Two a day, the split and the deload box sit here since 2026-12-21: the
                         // planner's own choice is right for most weeks.
@@ -1764,6 +1749,7 @@ struct PlanWeekSheetView: View {
             }
             .padding(.top, 12)
             if s.perDay { Text("Each day has its own length now. Picking one here sets them all.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.top, 8) }
+            NoGymRow(setup: s, theme: theme) { edit { $0.flags["bodyweightAll"] = !($0.flags["bodyweightAll"] ?? false) } }.padding(.top, 22)
             PillButton(title: "Make my week", theme: theme, size: .wide) { make(s) }.padding(.top, 26)
                 .disabled(s.days.isEmpty).opacity(s.days.isEmpty ? 0.4 : 1)
             Button { app.sheet = nil; app.buildPage = .program } label: {

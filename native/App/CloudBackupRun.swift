@@ -100,6 +100,8 @@ extension AppModel {
         } else {
             backupMessage = (error as? SyncError)?.text ?? error.localizedDescription
         }
+        // Backup has stopped, and nothing else on screen would say so.
+        if SyncClient.shared.dropped { showToast("Signed out. Sign in again in Settings to keep backing up.", long: true) }
     }
 
     /// Start new backup (Account & backup, after the backup turned out locked with another

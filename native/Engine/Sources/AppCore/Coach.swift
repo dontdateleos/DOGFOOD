@@ -112,7 +112,7 @@ public enum CoachSync {
 
     /// The records the summary is made from (the old app's storage wrapper's list).
     static let exportKeys = ["training:", "fuel:", "bodymetrics:", "entry:", "goals:", "injury:", "settings:trainingSetup",
-                             "settings:fuelTarget", "settings:sports", "settings:blockConfig", "settings:blockTypeOverride"]
+                             "settings:fuelTarget", "settings:sports", "settings:blockConfig", "settings:blockTypeOverride", "weekplan:"]
     /// Whether a write changes what the summary says.
     public static func touchesExport(_ keys: [String]) -> Bool {
         keys.contains { k in exportKeys.contains { k.hasPrefix($0) } }

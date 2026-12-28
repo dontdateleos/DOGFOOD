@@ -12,6 +12,7 @@ final class WatchRuns {
     private static let onKey = "pm.watchRuns", sentKey = "pm.watchRunsSent"
     private(set) var on = UserDefaults.standard.bool(forKey: WatchRuns.onKey)
     private(set) var denied = false
+    @ObservationIgnored private var sending: Task<Int, Never>? = nil
     @ObservationIgnored private var timer: Task<Void, Never>? = nil
 
     /// -PMScreen trainday: the row as a phone with a watch shows it.
@@ -35,8 +36,8 @@ final class WatchRuns {
         }
         denied = false
         set(true)
-        await send(app)
-        app.showToast("Your runs are in Workout on your watch")
+        let sent = await send(app)
+        app.showToast(SampleData.isOn(app.records) ? "On. Sample runs are not sent" : sent == 0 ? "On. No runs in the next week yet" : "Your runs are in Workout on your watch")
     }
     private func set(_ v: Bool) { on = v; UserDefaults.standard.set(v, forKey: Self.onKey) }
 
@@ -51,26 +52,37 @@ final class WatchRuns {
         }
     }
 
-    private func send(_ app: AppModel) async {
+    /// One at a time: two at once would each put their own copy on the watch. How many runs are there now.
+    @discardableResult private func send(_ app: AppModel) async -> Int {
+        let before = sending
+        let mine = Task { @MainActor in _ = await before?.value; return await self.sendNow(app) }
+        sending = mine
+        return await mine.value
+    }
+    private func sendNow(_ app: AppModel) async -> Int {
         // Never made-up runs.
-        guard !SampleData.isOn(app.records), !app.coachOff, WorkoutScheduler.isSupported else { return }
+        guard !SampleData.isOn(app.records), !app.coachOff, WorkoutScheduler.isSupported else { return 0 }
         let mi = Units(app.records).mi
         let runs = on ? WatchRun.ahead(day: app.day, records: app.records) : []
         let now = "\(mi)" + runs.map { String(describing: $0) }.joined(separator: "|")
-        guard now != UserDefaults.standard.string(forKey: Self.sentKey) else { return }
+        guard now != UserDefaults.standard.string(forKey: Self.sentKey) else { return runs.count }
         let s = WorkoutScheduler.shared
         if on {
-            guard await s.authorizationState == .authorized else { denied = true; return }
+            guard await s.authorizationState == .authorized else { denied = true; return 0 }
         }
         await s.removeAllWorkouts()
         for r in runs.prefix(WorkoutScheduler.maxAllowedScheduledWorkoutCount) {
             let p = r.date.split(separator: "-").compactMap { Int($0) }
             guard p.count == 3 else { continue }
             // On its day from early morning: it is started whenever you go.
-            let at = DateComponents(year: p[0], month: p[1], day: p[2], hour: r.slot == "pm" ? 12 : 5)
+            var at = DateComponents(year: p[0], month: p[1], day: p[2], hour: r.slot == "pm" ? 12 : 5)
+            // Today and already past that: a few minutes from now.
+            let cal = Calendar.current
+            if let d = cal.date(from: at), d < Date() { at = cal.dateComponents([.year, .month, .day, .hour, .minute], from: Date().addingTimeInterval(120)) }
             await s.schedule(WorkoutPlan(.custom(Self.workout(r, mi: mi)), id: UUID()), at: at)
         }
         UserDefaults.standard.set(now, forKey: Self.sentKey)
+        return runs.count
     }
 
     // MARK: AppCore's run as WorkoutKit's

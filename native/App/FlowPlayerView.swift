@@ -33,6 +33,10 @@ struct FlowPlayerView: View {
     @State private var beganMs: Double?
     @State private var leaving = false
     @State private var ready = false
+    /// Steps skipped, which are not logged, and the day it was begun on.
+    @State private var skipped: Set<Int> = []
+    @State private var date = ""
+    @Environment(\.scenePhase) private var phase
 
     private var theme: Theme { Theme(mode: part == .night ? .black : .white) }
 
@@ -49,6 +53,8 @@ struct FlowPlayerView: View {
             Button("Stop without saving", role: .destructive) { close() }
             Button("Keep going", role: .cancel) { resume() }
         }
+        // A call, or the phone put away: it waits where it was.
+        .onChange(of: phase) { _, now in if now == .background, clock != nil, pausedAt == nil { pausedAt = Date() } }
         .preferredColorScheme(part == .night ? .dark : .light)
     }
 
@@ -287,19 +293,22 @@ struct FlowPlayerView: View {
         guard let s = session else { return }
         Haptics.play(.thud)
         clock = FlowClock(s)
-        zero = Date(); pausedAt = nil
+        zero = Date(); pausedAt = nil; skipped = []; date = app.day.today
         beganMs = (Date().timeIntervalSince1970 * 1000).rounded()
         UIApplication.shared.isIdleTimerDisabled = true
     }
 
     private var elapsed: Double { zero.map { (pausedAt ?? Date()).timeIntervalSince($0) } ?? 0 }
-    private var doneNow: Int { clock?.done(at: elapsed) ?? 0 }
+    private var doneNow: Int { let n = clock?.done(at: elapsed) ?? 0; return n - skipped.filter { $0 < n }.count }
 
     /// A change of part: a light tick as the get-ready begins, a thud and a soft sound as the move starts.
     private func beat(_ m: FlowClock.Moment) {
         if m.finished { finish(early: false); return }
         guard pausedAt == nil else { return }
-        if m.ready { Haptics.play(.tick) } else { Haptics.play(.thud); AudioServicesPlaySystemSound(1057) }
+        if m.ready {
+            Haptics.play(.tick)
+            if let s = clock?.session.steps[m.index] { AccessibilityNotification.Announcement("\(FlowDay.title(s)). \(FlowDay.dose(s)). \(FlowDay.cue(s))").post() }
+        } else { Haptics.play(.thud); AudioServicesPlaySystemSound(1057) }
     }
 
     private func pause() { Haptics.play(.tap); pausedAt = Date() }
@@ -316,10 +325,12 @@ struct FlowPlayerView: View {
     private func jump(_ clock: FlowClock, to i: Int) {
         let now = Date()
         zero = now.addingTimeInterval(-clock.starts[i])
+        skipped.remove(i)
         if pausedAt != nil { pausedAt = now }
     }
     private func skip(_ clock: FlowClock, _ m: FlowClock.Moment) {
         Haptics.play(.tap)
+        skipped.insert(m.index)
         if m.index + 1 < clock.session.steps.count { jump(clock, to: m.index + 1) } else { finish(early: true) }
     }
     /// Back: this move again, or the one before when it has only just begun.
@@ -333,7 +344,7 @@ struct FlowPlayerView: View {
         guard let c = clock, let lib = FlowLibrary.bundled else { close(); return }
         let n = early ? c.done(at: elapsed) : c.session.steps.count
         let now = (Date().timeIntervalSince1970 * 1000).rounded()
-        let writes = FlowDay.record(c.session, part: part, done: n, date: app.day.today, nowMs: now, startedMs: beganMs, library: lib)
+        let writes = FlowDay.record(c.session, part: part, done: n, skipped: skipped, date: date.isEmpty ? app.day.today : date, nowMs: now, startedMs: beganMs, library: lib)
         clock = nil; zero = nil
         guard !writes.isEmpty else { close(); return }
         app.write(writes)

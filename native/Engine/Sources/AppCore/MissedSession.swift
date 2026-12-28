@@ -4,7 +4,7 @@ import StoreCore
 
 /* A session missed this week, and the free day it still fits on: said on Train under today's card, moved
    with one tap. Never a match or a race (they have their own day), and never next to a day that trains the
-   same muscles, or the day before a match for heavy legs. With no such day nothing is offered. */
+   same muscles, or the day before a match for heavy legs, or before a race for any hard session. With no such day nothing is offered. */
 public struct MissedSession: Equatable {
     public var date: String, slot: String, title: String
     /// The day it fits on.
@@ -31,7 +31,7 @@ public struct MissedSession: Equatable {
             let x = m.block.object("details") ?? JSONObject()
             guard x.bool(letGo) != true, (x.string("sport") ?? "").isEmpty, x.string("runType") != "race" else { continue }
             guard let to = free.first(where: { d in
-                !near(Day.shift(d, -1)).contains { clash(m.block, $0) } && !near(Day.shift(d, 1)).contains { clash(m.block, $0) || (heavyLegs(m.block) && isMatch($0)) }
+                !near(Day.shift(d, -1)).contains { clash(m.block, $0) } && !near(Day.shift(d, 1)).contains { clash(m.block, $0) || (heavyLegs(m.block) && isMatch($0)) || (load(m.block) != nil && isRace($0)) }
             }) else { continue }
             let title = SessionPlan.title(m.block)
             let when = to == t ? "today" : "on " + TrainMore.dayFull[Day.weekdayMon0(to)]
@@ -74,8 +74,10 @@ public struct MissedSession: Equatable {
     }
     static func heavyLegs(_ b: JSONObject) -> Bool { ["lower", "full", "hard"].contains(load(b) ?? "") }
     static func isMatch(_ b: JSONObject) -> Bool { !(b.object("details")?.string("sport") ?? "").isEmpty }
+    static func isRace(_ b: JSONObject) -> Bool { b.object("details")?.string("runType") == "race" }
     static func clash(_ a: JSONObject, _ b: JSONObject) -> Bool {
         guard let x = load(a), let y = load(b) else { return false }
-        return x == y || Set([x, y]) == ["lower", "hard"]
+        // Full body is every muscle: it clashes with any of them.
+        return x == y || x == "full" || y == "full" || Set([x, y]) == ["lower", "hard"]
     }
 }

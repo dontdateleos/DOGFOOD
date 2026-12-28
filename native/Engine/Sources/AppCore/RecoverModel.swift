@@ -239,7 +239,7 @@ public struct RecoverScreen {
     }
     static let driverFix = [
         "sleep": "Last night was short or broken. Tonight, in bed at your usual time with nothing to wake for.",
-        "sleepDebt": "Several short nights are adding up. An extra 30 to 45 minutes a night for four nights pays back most of it.",
+        "sleepDebt": "Several short nights are adding up. Going to bed 30 to 45 minutes earlier for a few nights helps.",
         "regularity": "Your wake time is moving around. Getting up within half an hour of the same time each day helps on its own.",
         "bedtime": "You went to bed later than usual. Your usual bedtime counts as much as the hours.",
         "fitFatigue": "Recent training is heavier than you have adapted to. That is normal in a hard block; an easier day or the easy week brings it back.",
@@ -330,7 +330,7 @@ public struct RecoverScreen {
         for j in 0..<7 {
             let d = Day.shift(monday, j)
             if d > today { break }
-            if (r.object("entry:\(d)")?.number("unwell") ?? 0) > 0 { unwell += 1 }
+            if (r.object("entry:\(d)")?.number("unwell") ?? 0) > 0 || r.object("dayoff:\(d)")?.string("reason") == EaseOff.Reason.unwell.rawValue { unwell += 1 }
             if injuries.contains(where: { injuryOn($0, d) >= 5 }) { return true }
         }
         return unwell >= 3

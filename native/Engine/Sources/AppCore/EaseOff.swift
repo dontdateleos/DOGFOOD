@@ -53,7 +53,7 @@ public enum EaseOff {
                      "Full sessions again from \(name(back, today: t))."]
         } else {
             var races: [String] = []
-            for d in open { if m.hasRace(d) { races.append(d) } else { m.rest(d) } }
+            for d in open { if m.hasRace(d) { races.append(d) } else { m.rest(d, why) } }
             if !open.isEmpty { lines.append("\(span(open, today: t)) \(open.count == 1 ? "becomes" : "become") rest.") }
             if let r = races.first { lines.append("Your race \(Day.between(t, r) < 2 ? "" : "on ")\(name(r, today: t)) stays.") }
             if why == .unwell {
@@ -75,6 +75,9 @@ public enum EaseOff {
         /// The first day, the first day training is back, and the first full one.
         public var from: String, back: String, full: String
         public var kicker: String, headline: String, button: String
+        /// The button that keeps it going two days more.
+        public var more: String
+        public var resting: Bool
     }
     /// The one running today.
     public static func spell(day: AppDay, records: RecordBag) -> Spell? {
@@ -85,7 +88,8 @@ public enum EaseOff {
         let headline = !resting ? "Easing back until \(name(full, today: t))" : why == .rundown ? "Easy until \(name(back, today: t))"
             : why == .away ? "Away until \(name(back, today: t))" : "Resting until \(name(back, today: t))"
         return Spell(reason: why, from: from, back: back, full: full, kicker: !resting ? "After being unwell" : why.label, headline: headline,
-                     button: !resting ? "Full sessions now" : why == .away ? "I\u{2019}m back" : "I\u{2019}m better")
+                     button: !resting ? "Full sessions now" : why == .away ? "I\u{2019}m back" : "I\u{2019}m better",
+                     more: resting ? "2 more days" : "Unwell again", resting: resting && why != .rundown)
     }
 
     /// Better before it was over: what is left goes back as it was planned. After days off unwell the next few stay easy.
@@ -93,14 +97,10 @@ public enum EaseOff {
         let t = day.today
         guard let s = spell(day: day, records: records), let o = records.object(key) else { return nil }
         var m = Maker(records: records, day: day, content: content)
-        for e in o.objects("before") ?? [] {
-            guard let k = e.string("key"), let p = k.split(separator: ":").dropFirst().first, String(p) >= t else { continue }
-            // Changed since by hand: it stays as you made it.
-            guard AutoAdjust.same(records[k], e["now"]) else { continue }
-            m.put(k, e["was"].flatMap { $0 == .null ? nil : $0 })
-        }
+        let changed = m.restore(o, from: t)
         let off = Day.between(s.from, t)
-        var message = "Back to the plan"
+        var message = o.bool(replannedMark) == true ? "Back. Your days off are free to plan again"
+            : changed ? "Back to the plan. Sessions you changed stay as they are" : "Back to the plan"
         var w: [RecordWrite]
         if s.reason == .unwell, t < s.back, off > 0 {
             let full = Day.shift(t, easyDays(after: off))
@@ -109,10 +109,46 @@ public enum EaseOff {
             w = m.done(.unwell, from: s.from, back: t, full: full)
             message = "Back, and easy until \(name(full, today: t))"
         } else { w = m.finished() }
-        // One write a key, the last.
-        var seen = Set<String>()
-        w = w.reversed().filter { seen.insert($0.key).inserted }.reversed()
+        w = last(w)
         return .init(writes: w, undo: w.map { ($0.key, records[$0.key]) }, message: message, isError: false)
+    }
+    /// One write a key, the last.
+    static func last(_ w: [RecordWrite]) -> [RecordWrite] {
+        var seen = Set<String>()
+        return w.reversed().filter { seen.insert($0.key).inserted }.reversed()
+    }
+
+    /// Not over yet: two days more of the same, or two days off again once you were easing back.
+    public static func longer(day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome? {
+        let t = day.today
+        guard let s = spell(day: day, records: records), let o = records.object(key) else { return nil }
+        var m = Maker(records: records, day: day, content: content)
+        // From the sessions as they were planned, so a day already made easy is not halved again.
+        _ = m.restore(o, from: t)
+        m.forget()
+        let back = Day.shift(max(t, s.back), 2)
+        var full = back
+        let open = m.open(from: t, to: back)
+        if s.reason == .rundown { open.forEach { m.ease($0) } }
+        else {
+            for d in open where !m.hasRace(d) { m.rest(d, s.reason) }
+            if s.reason == .unwell { full = Day.shift(back, easyDays(after: Day.between(s.from, back))); m.ease(from: back, to: full) }
+        }
+        let w = last(m.done(s.reason, from: s.from, back: back, full: full, replanned: o.bool(replannedMark) == true))
+        let say = s.reason == .rundown ? "Easy until \(name(back, today: t))" : s.reason == .away ? "Away until \(name(back, today: t))" : "Resting until \(name(back, today: t))"
+        return .init(writes: w, undo: w.map { ($0.key, records[$0.key]) }, message: say, isError: false)
+    }
+
+    /// The days ahead were planned again (a replan, Clear plan, a coach's plan): the sessions rest took off
+    /// belong to the old plan and never come back over the new one. The days off themselves still end.
+    static let replannedMark = "replanned"
+    public static func replanned(_ records: RecordBag) -> RecordWrite? {
+        guard var o = records.object(key), let before = o.objects("before") else { return nil }
+        func gone(_ v: JSONValue?) -> Bool { v == nil || v == .null }
+        let left = before.filter { !(($0.string("key") ?? "").hasPrefix("weekplan:") && gone($0["now"])) }
+        guard left.count < before.count else { return nil }
+        o["before"] = .array(left.map { .object($0) }); o.setBool(replannedMark, true)
+        return (key: key, value: .object(o))
     }
 
     // MARK: words
@@ -149,13 +185,34 @@ public enum EaseOff {
 
         func hasRace(_ d: String) -> Bool { ["am", "pm"].contains { bag.object("weekplan:\(d):\($0)")?.object("details")?.string("runType") == "race" } }
 
-        mutating func rest(_ d: String) {
+        /// Puts back what `o` keeps from `t` on, unless it was changed since. True when something was.
+        mutating func restore(_ o: JSONObject, from t: String) -> Bool {
+            var changed = false
+            for e in o.objects("before") ?? [] {
+                guard let k = e.string("key"), let p = k.split(separator: ":").dropFirst().first, String(p) >= t else { continue }
+                guard AutoAdjust.same(records[k], e["now"]) else { if k.hasPrefix("weekplan:") { changed = true }; continue }
+                put(k, e["was"].flatMap { $0 == .null ? nil : $0 })
+            }
+            return changed
+        }
+        func open(from a: String, to b: String) -> [String] {
+            var l: [String] = [], d = a
+            while d < b { l.append(d); d = Day.shift(d, 1) }
+            return PlanKeep.openDates(l, today: day.today, records: records)
+        }
+
+        mutating func rest(_ d: String, _ why: Reason) {
             for s in ["am", "pm"] where bag["weekplan:\(d):\(s)"] != nil { put("weekplan:\(d):\(s)", nil) }
-            if bag["dayoff:\(d)"] == nil { let o = ProgramMore.dayOff(d, nowMs: day.nowMs); put(o.key, o.value) }
+            if bag["dayoff:\(d)"] == nil {
+                // An unwell day off counts as one for the streak (RecoverModel.frozenWeek).
+                let o = ProgramMore.dayOff(d, nowMs: day.nowMs)
+                var v = o.value?.object ?? JSONObject()
+                v["reason"] = .string(why.rawValue)
+                put(o.key, .object(v))
+            }
         }
         mutating func ease(from a: String, to b: String) {
-            var d = a
-            for x in PlanKeep.openDates({ var l: [String] = []; while d < b { l.append(d); d = Day.shift(d, 1) }; return l }(), today: day.today, records: records) { ease(x) }
+            open(from: a, to: b).forEach { ease($0) }
         }
         mutating func ease(_ d: String) {
             for s in ["am", "pm"] {
@@ -190,11 +247,12 @@ public enum EaseOff {
             return out
         }
 
-        mutating func done(_ why: Reason, from: String, back: String, full: String) -> [RecordWrite] {
+        mutating func done(_ why: Reason, from: String, back: String, full: String, replanned: Bool = false) -> [RecordWrite] {
             let kept: [JSONValue] = before.map { b in
                 .object(JSONObject([("key", .string(b.key)), ("was", b.was ?? .null), ("now", bag[b.key] ?? .null)]))
             }
-            let o = JSONObject([("reason", .string(why.rawValue)), ("from", .string(from)), ("back", .string(back)), ("full", .string(full)), ("before", .array(kept))])
+            var o = JSONObject([("reason", .string(why.rawValue)), ("from", .string(from)), ("back", .string(back)), ("full", .string(full)), ("before", .array(kept))])
+            if replanned { o.setBool(EaseOff.replannedMark, true) }
             return LogSheet.withMirrors(writes, records: records) + [(key: EaseOff.key, value: .object(o))]
         }
         func finished() -> [RecordWrite] { LogSheet.withMirrors(writes, records: records) + [(key: EaseOff.key, value: nil)] }

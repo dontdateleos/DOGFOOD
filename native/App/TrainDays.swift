@@ -238,9 +238,11 @@ struct DayPlan: View {
         return DayCard(face: face, theme: theme, open: false, tap: {}, planned: nil) {
             if !app.trainSwap.isEmpty { cancel }
             else if date >= app.day.today {
-                CardPill(title: off ? "I can train" : "Day off", spoken: off ? "I can train this day" : "Not training this day", theme: theme) {
+                // Resting on purpose: the way back is the note under this card, which brings the session back too.
+                let spell = EaseOff.spell(day: app.day, records: app.records)
+                if !(off && (spell.map { $0.resting && date < $0.back } ?? false)) { CardPill(title: off ? "I can train" : "Day off", spoken: off ? "I can train this day" : "Not training this day", theme: theme) {
                     if let o = TrainMore.dayAction(off ? .on : .off, date: date, day: app.day, records: app.records, content: app.content, charge: app.chargeNow) { app.applyDay(o) }
-                }
+                } }
                 if !week.cards.isEmpty { swap(date) }
                 change(date)
             }

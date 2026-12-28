@@ -104,6 +104,7 @@ public enum ProgramMore {
             if !kept, records["planned_session:\(d)"] != nil { writes.append(("planned_session:\(d)", nil)) }
         }
         for k in records.keys(prefix: "planSummary:") { writes.append((k, nil)) }
+        if cleared > 0, let e = EaseOff.replanned(records) { writes.append((e.key, e.value)) }
         return Outcome(writes: writes, undo: writes.map { ($0.key, records[$0.key]) },
                        message: cleared > 0 ? "Cleared \(cleared) session\(cleared == 1 ? "" : "s")" + (coach > 0 ? ". The coach\u{2019}s stay" : "") + (locked > 0 ? ". Locked days stay" : "")
                         : coach > 0 ? "Only the coach\u{2019}s sessions are left" : locked > 0 ? "Only locked days are left" : "Nothing to clear", isError: false)

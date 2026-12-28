@@ -44,7 +44,9 @@ final class CoachTests: XCTestCase {
     func testExportRule() {
         XCTAssertTrue(CoachSync.touchesExport(["training:2026-06-17:am"]))
         XCTAssertTrue(CoachSync.touchesExport(["settings:fuelTarget"]))
-        XCTAssertFalse(CoachSync.touchesExport(["studio:mode", "weekplan:2026-06-18:am"]))
+        XCTAssertFalse(CoachSync.touchesExport(["studio:mode"]))
+        // The summary says what was planned against what was done, so a changed plan is news too.
+        XCTAssertTrue(CoachSync.touchesExport(["weekplan:2026-06-18:am"]))
         var d = CoachSync.Debounce()
         XCTAssertFalse(d.due(nowMs: 0))
         d.note(nowMs: 1000)

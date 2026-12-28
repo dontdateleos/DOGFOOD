@@ -183,6 +183,7 @@ extension PersonalSync {
         // A day marked not training that the coach now trains is a training day.
         for d in busy.sorted() where records["dayoff:\(d)"] != nil { writes.append(("dayoff:\(d)", nil)) }
         out.writes = mirrored(writes, records)
+        if !out.writes.isEmpty, let e = EaseOff.replanned(records) { out.writes.append((key: e.key, value: e.value)) }
         return out
     }
 

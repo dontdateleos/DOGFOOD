@@ -202,6 +202,6 @@ public enum GoalSave {
         for k in recs.keys(prefix: "planSummary:") { recs.set(k, nil) }
         let p = PlanBridge.planner(recs, content: content, today: today)
         _ = p.generateMultiWeekProgram(weeks, p.keptSplit(), p.keptOptions())
-        return (PlanBridge.changes(from: records, p), cleared, true)
+        return (PlanBridge.changes(from: records, p) + (EaseOff.replanned(records).map { [(key: $0.key, value: $0.value)] } ?? []), cleared, true)
     }
 }

@@ -97,7 +97,8 @@ struct OnboardingPanel: View {
             }
             .buttonStyle(.studio)
             .accessibilityAddTraits(o.twoSessionOk ? [.isSelected] : [])
-            PillButton(title: "Continue", theme: theme) { o.next() }
+            PillButton(title: o.days.isEmpty ? "Pick a day to continue" : "Continue", theme: theme) { o.next() }
+                .disabled(o.days.isEmpty).opacity(o.days.isEmpty ? 0.5 : 1)
         }
     }
 

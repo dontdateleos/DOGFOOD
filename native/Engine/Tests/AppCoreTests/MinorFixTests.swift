@@ -107,7 +107,7 @@ final class CalorieFloorTests: XCTestCase {
         let low = Pillars(day: OddDataTests.day, records: bag, content: OddDataTests.content).targets()
         XCTAssertEqual(low.cal, base.floor - 300)
         XCTAssertTrue(low.ownBelowFloor)
-        XCTAssertEqual(low.floorWarning, "Below your safe floor of \(groupedNumber(base.floor)) kcal. Eating this little for long can stall recovery.")
+        XCTAssertEqual(low.floorWarning, "Below your safe floor of \(groupedNumber(base.floor)) cal. Eating this little for long can stall recovery.")
         bag.set("settings:fuelTarget", .object(JSONObject([("cal", .number(base.floor + 100))])))
         XCTAssertFalse(Pillars(day: OddDataTests.day, records: bag, content: OddDataTests.content).targets().ownBelowFloor)
     }

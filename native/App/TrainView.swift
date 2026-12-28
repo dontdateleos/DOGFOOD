@@ -190,7 +190,8 @@ struct TrainView: View {
             if let c = topCard { card(c, theme).padding(.bottom, 30) }
             if let d = prompts.test { testCard(d, theme).padding(.bottom, 30) }
             if let a = rows[0] {
-                if a.canUndo {
+                // Made easy since: undoing the trim would undo half of that too.
+                if a.canUndo, EaseOff.spell(day: app.day, records: app.records) == nil {
                     Button {
                         if let r = a.undoRule { app.write(AutoAdjust.undo(r, date: app.day.today, records: app.records)) }
                         else { app.write(TrainMore.revertAdjustment(today: app.day.today, records: app.records)) }

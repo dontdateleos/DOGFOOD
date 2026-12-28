@@ -31,6 +31,16 @@ public enum HealthMerge {
         public var weightSeen: JSONObject? = nil
     }
 
+    /// Whether a day was opened at another offset from UTC (DayOpen's log) than this zone had that day.
+    static func elsewhere(_ date: String, records: RecordBag, day: AppDay) -> Bool {
+        guard let was = records.object(DayOpen.tzKey)?[date]?.lenientNumber else { return false }
+        let p = date.split(separator: "-").compactMap { Int($0) }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        guard p.count == 3, let noon = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) else { return false }
+        // An hour is a clock change, or a day opened before it.
+        return abs(Double(day.timeZone.secondsFromGMT(for: noon) / 60) - was) > 60
+    }
+
     public static func merge(days: [JSONObject], records: RecordBag, day: AppDay) -> Result {
         var bag = records
         var out = Result()
@@ -65,6 +75,8 @@ public enum HealthMerge {
         for d in list {
             let date = d.string("date")!
             let existing = bag.object("entry:\(date)") ?? JSONObject()
+            // A day lived in another time zone: read again here its hours are cut in the wrong place, so what was read there stays.
+            if date < day.today, existing.count > 0, elsewhere(date, records: records, day: day) { continue }
             var fill: [(String, JSONValue)] = []
             func missing(_ k: String) -> Bool { existing[k] == nil || existing[k] == .null }
             var from = existing.object("fromHealth") ?? JSONObject()

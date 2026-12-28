@@ -222,7 +222,7 @@ extension RecoverScreen {
             out.append(BodyRow(key: "mobility", title: PlannedWeek.title(b), sub: done ? "Done today" : "Planned today", value: "", link: .mobility))
         } else if let worst = hurt.first, worst.sev >= 1 {
             let part = (worst.o.string("part") ?? "").lowercased().trimmingCharacters(in: .whitespaces)
-            out.append(BodyRow(key: "mobility", title: "Mobility routine", sub: part.isEmpty ? "Gentle range of motion helps it heal" : "Gentle range of motion for the \(part)", value: "", link: .mobility))
+            out.append(BodyRow(key: "mobility", title: "Mobility routine", sub: part.isEmpty ? "Gentle movement, if it doesn\u{2019}t hurt" : "Gentle range of motion for the \(part)", value: "", link: .mobility))
         } else if muscleFatigue {
             out.append(BodyRow(key: "mobility", title: "Mobility routine", sub: "Muscles still recovering: move them, don\u{2019}t load them", value: "", link: .mobility))
         }

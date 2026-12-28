@@ -44,7 +44,12 @@ struct NotePill: View {
     }
 }
 
-/// A spell running, else a session missed.
+extension AppModel {
+    /// Something still planned today.
+    var isPlannedToday: Bool { !WeekCount([day.today], today: day.today, records: records).left(on: day.today).isEmpty }
+}
+
+/// A spell running, else unwell this morning, else a session missed.
 struct TodayNotes: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
@@ -54,6 +59,14 @@ struct TodayNotes: View {
                 NotePill(title: s.button, theme: theme, filled: true) {
                     if let o = EaseOff.better(day: app.day, records: app.records, content: app.content) { act(o) }
                 }
+                NotePill(title: s.more, theme: theme) {
+                    if let o = EaseOff.longer(day: app.day, records: app.records, content: app.content) { act(o) }
+                }
+            }
+        } else if (app.records.object("entry:\(app.day.today)")?.number("unwell") ?? 0) > 0, app.isPlannedToday {
+            // Said in the morning check-in: not asked for twice.
+            NoteCard(kicker: "This morning\u{2019}s check-in", headline: "You\u{2019}re unwell", theme: theme, id: "unwell-note") {
+                NotePill(title: "Ease the plan", theme: theme, filled: true) { Haptics.play(.tap); app.trainSheet = .ease }
             }
         } else if let m = MissedSession.find(day: app.day, records: app.records) {
             NoteCard(kicker: m.kicker, headline: m.headline, theme: theme, id: "missed-note") {

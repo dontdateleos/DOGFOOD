@@ -47,6 +47,7 @@ final class SyncClient {
         let s = Session(access_token: at, refresh_token: rt, expires_at: exp, user_id: (user?["id"] as? String) ?? session?.user_id,
                         email: (user?["email"] as? String) ?? email ?? session?.email)
         latest = s
+        UserDefaults.standard.removeObject(forKey: Self.droppedKey)
         // If the Keychain refuses (locked), `latest` stands for this run all the same.
         Keychain.write("cloud-session", (try? JSONEncoder().encode(s)) ?? Data())
         return s
@@ -93,7 +94,12 @@ final class SyncClient {
     }
     /// Signs out here at once, then tells the server so this phone's refresh token stops working
     /// (`revoke`; best effort, never waited for).
+    /// Signed out by the server, not by you: Settings says so until the next sign in.
+    static let droppedKey = "pm.signedOutByServer"
+    var dropped: Bool { session == nil && UserDefaults.standard.bool(forKey: Self.droppedKey) }
+
     func signOut(revoke: Bool = true) {
+        UserDefaults.standard.removeObject(forKey: Self.droppedKey)
         let was = session
         latest = nil
         Keychain.delete("cloud-session"); Keychain.delete("backup-key"); Keychain.delete("backup-key-old")
@@ -187,7 +193,7 @@ final class SyncClient {
                 return n
             } catch SyncError.status(let code, _) where code == 400 || code == 401 {
                 // Only sign out if the session is still the one this refresh was for.
-                if self.session?.refresh_token == token { self.signOut(revoke: false) }
+                if self.session?.refresh_token == token { self.signOut(revoke: false); UserDefaults.standard.set(true, forKey: Self.droppedKey) }
                 throw SyncError.message("Signed out. Sign in again to keep backing up.")
             }
         }

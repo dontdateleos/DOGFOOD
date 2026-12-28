@@ -382,7 +382,7 @@ struct SettingsView: View {
                         show(app.undoRestore())
                     }
                 }
-                ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? (SyncClient.shared.dropped ? "Signed out \u{00B7} sign in to keep backing up" : "Optional \u{00B7} not signed in"), height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 // Off unless switched on: the names of foods typed by hand that the list lacks (AppCore FoodWanted).
                 if !FoodStore.list.foods.isEmpty {
                     growRow("Help grow the food list", "Sends only the names of foods it doesn\u{2019}t have yet", $foodNames, theme)

@@ -26,6 +26,7 @@ import StoreCore
 enum NativeBridge {
     // MARK: launch and coming back
 
+    private static var lastPass: Date? = nil
     private static var healthLoop: Task<Void, Never>? = nil
 
     /// Each time the app opens or comes back to the front.
@@ -35,6 +36,9 @@ enum NativeBridge {
         Reminders.shared.scheduleWeekRecap(app.records)
         HealthWriter.shared.watchChanges(app)
         WatchRuns.shared.changed(app)
+        // What another phone changed, before anything is added here; the pass at launch counts as the first.
+        if let last = lastPass, Date().timeIntervalSince(last) > 60 { lastPass = Date(); Task { await app.backupRun() } }
+        else if lastPass == nil { lastPass = Date() }
         // Apple Health again on coming back (after 2 minutes away while last night is still
         // missing, else 5), then a quiet three-day read every ten minutes while open, as the old
         // app did; the widget is handed the new Charge each time.

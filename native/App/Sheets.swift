@@ -394,12 +394,12 @@ struct MealSheetView: View {
                 Text(cal).studio(14, 400).monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                 if let remove {
                     Button(action: remove) {
-                        CrossMark().stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 9, height: 9).frame(width: 30, height: 36).contentShape(Rectangle())
+                        CrossMark().stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 9, height: 9).frame(width: 36, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.studio).accessibilityLabel("Remove \(name)")
                 }
             }
-            .frame(height: 42)
+            .frame(height: 44)
         }
         .padding(.top, 2)
     }
@@ -408,7 +408,7 @@ struct MealSheetView: View {
         Button { Haptics.play(.tick); tap() } label: {
             Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(ink)
                 .frame(width: 28, height: 28).overlay(Circle().strokeBorder(ink.opacity(0.35), lineWidth: 1))
-                .frame(width: 34, height: 40).contentShape(Rectangle())
+                .frame(width: 40, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.studio).disabled(off).opacity(off ? 0.3 : 1).accessibilityLabel(label)
     }
@@ -658,7 +658,7 @@ struct MealSheetView: View {
         guard let v = Int(cal.trimmingCharacters(in: .whitespaces)), v >= 1, v <= 5000 else {
             msg = MealSheet.caloriesProblem(cal); return
         }
-        func opt(_ s: String) -> Double? { Int(s.trimmingCharacters(in: .whitespaces)).flatMap { $0 >= 0 ? Double($0) : nil } }
+        func opt(_ s: String) -> Double? { Double(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).flatMap { $0 >= 0 && $0 <= 5000 ? $0 : nil } }
         let n = name.trimmingCharacters(in: .whitespaces)
         // No name typed after adding foods: the foods' own names.
         let meal = MealSheet.Meal(n: n.isEmpty ? (FoodList.total(parts)?.n ?? m.defaultName) : n, cal: Double(v), p: opt(pro), c: opt(carb), f: opt(fat))

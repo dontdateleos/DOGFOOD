@@ -132,10 +132,12 @@ final class HealthReader {
         }
         if let seen = r.weightSeen { weightSeen = seen }
         if !writes.isEmpty { app.write(writes, quiet: true) }
-        if whole, !raw.isEmpty { UserDefaults.standard.set("1", forKey: mended) }
+        // Every day asked for comes back with its date: one with more than that has something in it.
+        let nothing = !raw.contains { $0.count > 1 }
+        if whole, !nothing { UserDefaults.standard.set("1", forKey: mended) }
         lastSync = Date().timeIntervalSince1970 * 1000
         // Nothing at all for the days asked: read again on coming back, as after a failed read.
-        lastEmpty = raw.isEmpty
+        lastEmpty = nothing
         // Cycle days, only with Follow my cycle on.
         await readCycle(app)
         // Heart rate for sessions logged here, from whatever was on the wrist.

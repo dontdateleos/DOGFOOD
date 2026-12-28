@@ -183,10 +183,10 @@ public enum FlowDay {
         return areaNames[top] ?? top
     }
 
-    /// The session's record: a mobility session of the first `done` steps (nothing when none was finished),
+    /// The session's record: a mobility session of the first `done` steps less those skipped (nothing when none was finished),
     /// with what the composer needs next time under "flow".
-    public static func record(_ s: FlowSession, part p: Part, done: Int, date: String, nowMs: Double, startedMs: Double?, library: FlowLibrary) -> [RecordWrite] {
-        let steps = Array(s.steps.prefix(max(0, done)))
+    public static func record(_ s: FlowSession, part p: Part, done: Int, skipped: Set<Int> = [], date: String, nowMs: Double, startedMs: Double?, library: FlowLibrary) -> [RecordWrite] {
+        let steps = s.steps.prefix(max(0, done)).enumerated().filter { !skipped.contains($0.offset) }.map(\.element)
         guard !steps.isEmpty else { return [] }
         var order: [String] = [], by: [String: [FlowStep]] = [:]
         for x in steps { if by[x.id] == nil { order.append(x.id) }; by[x.id, default: []].append(x) }

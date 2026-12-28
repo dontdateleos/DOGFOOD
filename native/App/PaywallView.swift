@@ -286,7 +286,7 @@ struct PaywallView: View {
 
     private func deleteAccount() {
         Task {
-            do { try await SyncClient.shared.deleteAccount(); note = "Account deleted. The data on this phone is not touched." }
+            do { try await SyncClient.shared.deleteAccount(); app.coachForget(); note = "Account deleted. The data on this phone is not touched." }
             catch { note = (error as? SyncError)?.text ?? "Couldn\u{2019}t delete the account. Check your connection and try again." }
         }
     }

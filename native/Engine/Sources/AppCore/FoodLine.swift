@@ -221,7 +221,14 @@ public struct FoodLine: Equatable {
     Energy gel|gel|270,0,67,0|35|0
     Beer||43,0.5,3.6,0|375|250|d
     Wine|red wine,white wine|84,0.1,2.6,0|150|240|d
+    Water|tap water,sparkling water,soda water,mineral water|0,0,0,0|250|250|d
+    Sugar|white sugar,brown sugar|400,0,100,0|4|200
+    Salt|pepper|0,0,0,0|1|0
+    Soy sauce||53,8,5,0.6|15|255
+    Barbecue sauce|bbq sauce|172,0.8,41,0.6|20|280
     """
+    /// Grams in a single one of the small foods, for "20 almonds": the table's one is a serve.
+    static let single: [String: Double] = ["Almonds": 1.2, "Walnuts": 4, "Cashews": 1.6, "Peanuts": 0.8, "Grapes": 5, "Blueberries": 1.5, "Raisins": 0.5, "Chips": 6, "Crisps": 2]
     static let foods: [Food] = table.split(separator: "\n").map { l in
         let a = l.trimmingCharacters(in: .whitespaces).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         let n = a[2].split(separator: ",").map { Double($0)! }
@@ -262,6 +269,9 @@ public struct FoodLine: Equatable {
         for m in own where m.cal > 0 { let k = Self.norm(m.n); if mine[k] == nil { mine[k] = m } }
         let marked = text.replacingOccurrences(of: #"(?<=\d),(?=\d)"#, with: ".", options: .regularExpression)
             .replacingOccurrences(of: #"\s(and|with|plus|&)\s"#, with: ",", options: [.regularExpression, .caseInsensitive])
+            // A dash of milk in it, not a glass; a bottle of wine, not a glass.
+            .replacingOccurrences(of: #"\b(coffee|tea|long black|americano|espresso)\s*,\s*((?:skim|light|oat|almond|soy)\s+)?milk\b"#, with: "$1,30 ml $2milk", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"\b(?:(?:a|1|one)\s+)?bottle of ((?:red|white)\s+)?wine\b"#, with: "750 ml $1wine", options: [.regularExpression, .caseInsensitive])
         items = marked.components(separatedBy: CharacterSet(charactersIn: ",;+\n")).map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }.map { Self.read($0, mine) }
     }
@@ -275,8 +285,12 @@ public struct FoodLine: Equatable {
             .replacingOccurrences(of: #"([a-z])(\d)"#, with: "$1 $2", options: .regularExpression)
         let raw = s.map { $0.isLetter || $0.isNumber || $0 == "." || $0 == "/" ? String($0) : " " }.joined().split(separator: " ").map(String.init)
         var count: Double? = nil, unit: Double? = nil, cups = false, size = 1.0, words: [String] = []
+        // "2 serves of almonds", "a handful": the serve, not that many of them.
+        let served = raw.contains { ones.contains($0) && !["x", "piece", "pieces"].contains($0) }
         for w in raw {
             if let n = number(w) {
+                // "1 1/2 cups": a half more, not half of it.
+                if let c = count, w.contains("/"), c >= 1, c == c.rounded(), n < 1 { count = c + n; continue }
                 // "half an avocado", "a 200 g steak": the numbers multiply; two plain numbers do not read.
                 if let c = count { if Self.numbers[w] != nil || c == 1 || c == 0.5 { count = c * n } else { return out } } else { count = n }
             } else if let g = grams[w], count != nil, unit == nil { unit = g }
@@ -296,7 +310,7 @@ public struct FoodLine: Equatable {
         }
         guard let f = byName[key] else { return out }
         let g: Double
-        if let unit { g = n * unit } else if cups { guard f.cup > 0 else { return out }; g = n * f.cup } else { g = n * f.one * size }
+        if let unit { g = n * unit } else if cups { guard f.cup > 0 else { return out }; g = n * f.cup } else { g = n * (n >= 2 && !served ? single[f.name] ?? f.one : f.one) * size }
         guard g > 0, g <= 5000 else { return out }
         out.cal = f.kcal * g / 100; out.p = f.p * g / 100; out.c = f.c * g / 100; out.f = f.f * g / 100
         let byCount = unit == nil && !cups && size == 1

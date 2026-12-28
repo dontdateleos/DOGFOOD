@@ -331,7 +331,7 @@ public struct Pillars {
         public var ownBelowFloor: Bool { calOwn && floor > 0 && cal < floor }
         /// The warning's words, when there is one.
         public var floorWarning: String? {
-            ownBelowFloor ? "Below your safe floor of \(groupedNumber(floor)) kcal. Eating this little for long can stall recovery." : nil
+            ownBelowFloor ? "Below your safe floor of \(groupedNumber(floor)) cal. Eating this little for long can stall recovery." : nil
         }
     }
     /* SWEAT. Water for training on top of the body's 30 ml/kg: 600 ml an hour of running (the

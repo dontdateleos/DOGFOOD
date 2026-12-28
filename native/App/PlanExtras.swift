@@ -163,6 +163,28 @@ struct SessionLengthRows<One: View>: View {
     }
 }
 
+/// "No gym, bodyweight only": on Plan my week and under When, for a holiday or good. It stays on until unticked.
+struct NoGymRow: View {
+    let setup: ProgramSetup
+    let theme: Theme
+    let flip: () -> Void
+
+    var body: some View {
+        let on = setup.flags["bodyweightAll"] == true
+        Button { Haptics.play(.tick); flip() } label: {
+            HStack(spacing: 14) {
+                TickCircle(on: on, theme: theme)
+                Text("No gym, bodyweight only").studio(13, 500).foregroundStyle(theme.ink)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 28).tapArea(8)
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("No gym, bodyweight only")
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+}
+
 /// Program's "Some days at home": a tick, and with it on a Gym or Home choice for each day you
 /// train. A home day is planned with no equipment. Unticking puts every day back at the gym.
 struct HomeDayRows: View {

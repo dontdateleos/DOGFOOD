@@ -146,7 +146,7 @@ To start from scratch without Apple Health data:
 
 Apple Health is optional. When allowed, Uptempo reads sleep, heart rate, blood oxygen, workouts, steps, body measurements and nutrition to work out Charge and the day's fuel targets, and writes only the sessions logged in the app (a switch in Settings). A strength workout recorded on an Apple Watch today shows on Train as a card to confirm. Health data is not used for advertising and is not stored in iCloud.
 
-Notifications are local only and off until turned on (Settings > Notifications).
+Notifications are local only and need iOS permission, asked for when one is first used. After that the Sunday recap and Low Charge mornings are on; each can be switched off in Settings > Notifications.
 
 Uptempo gives general training information and says it is not medical advice.
 ```

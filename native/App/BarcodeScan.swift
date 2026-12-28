@@ -38,7 +38,11 @@ struct BarcodeScan: View {
             case .found(let p): product(p)
             case .note(let n):
                 Text(n).studio(15, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-                PillButton(title: "Scan again", theme: theme) { stage = .camera }.padding(.top, 14)
+                HStack(spacing: 8) {
+                    PillButton(title: "Type it", theme: theme) { byHand("") }
+                    Button { stage = .camera } label: { LinkLabel("Scan again").foregroundStyle(theme.ink).frame(height: 44).padding(.horizontal, 12).contentShape(Rectangle()) }.buttonStyle(.studio)
+                }
+                .padding(.top, 14)
             case .denied:
                 Text("Uptempo can\u{2019}t use the camera. Allow it in iOS Settings.").studio(15, 500).foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 14)

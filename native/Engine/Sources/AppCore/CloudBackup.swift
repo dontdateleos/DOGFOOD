@@ -263,20 +263,34 @@ public enum CloudBackup {
         case .device:
             remote = []
             for k in records.keys where synced(k) { state.ts[k] = Stamp(nowMs, false) }
+        case .merge where dayCount(records.keys.filter(synced)) == 0 && remote.contains(where: { !$0.deleted && dayCount([$0.k]) > 0 }):
+            // A phone just set up, joining an account with days on it: the account's plan, goals and
+            // settings are the real ones, whatever the set-up here wrote a minute ago.
+            let live = Set(remote.filter { !$0.deleted }.map(\.k))
+            for k in records.keys where synced(k) && !live.contains(k) && ["weekplan:", "planned_session:", "planSummary:", "goals:"].contains(where: k.hasPrefix) {
+                bag.set(k, nil); writes.append((key: k, value: nil)); state.ts[k] = nil
+            }
+            for r in remote where !r.deleted || records[r.k] == nil { if let w = state.apply(r, to: &bag, force: true, nowMs: nowMs) { writes.append(w); n += 1 } }
+            for k in bag.keys where synced(k) && state.ts[k] == nil { state.ts[k] = Stamp(nowMs, false) }
         case .merge:
             // Keep both on a first link: nothing here has a stamp yet, so the account's copy is not
             // known to be newer. A record on both sides with different values keeps the phone's
             // (and sends it up) unless the phone's copy carries its own time and the account's row
             // is later; a deleted marker never deletes a record that is live here (it goes back up).
+            // Signed in here before: the times kept since say which edit is newer, deletes included
+            // (not a whole lot of deletes at once: massDelete).
+            func newer(_ r: Row) -> Bool { state.ts[r.k].map { $0.ms > 0 && rowTime(r, nowMs: nowMs) > $0.ms } ?? false }
+            let going = remote.filter { $0.deleted && synced($0.k) && records[$0.k] != nil && newer($0) }.count
+            let deletes = !massDelete(going, of: records.keys.filter(synced).count)
             let have = Set(remote.map(\.k))
             var phoneWins = Set<String>()
             for r in remote {
                 if synced(r.k), let mine = records[r.k] {
                     let differs = r.deleted || r.v != BackupFile.storageString(for: mine)
-                    let accountNewer = !r.deleted && (ownTime(mine).map { rowTime(r, nowMs: nowMs) > $0 } ?? false)
+                    let accountNewer = r.deleted ? deletes && newer(r) : newer(r) || (ownTime(mine).map { rowTime(r, nowMs: nowMs) > $0 } ?? false)
                     if differs && !accountNewer { phoneWins.insert(r.k); continue }
                 }
-                if let w = state.apply(r, to: &bag, nowMs: nowMs) { writes.append(w); n += 1 }
+                if let w = state.apply(r, to: &bag, force: synced(r.k) && records[r.k] != nil, nowMs: nowMs) { writes.append(w); n += 1 }
             }
             for k in phoneWins { state.ts[k] = Stamp(nowMs, false) }
             for k in records.keys where synced(k) && state.ts[k] == nil { state.ts[k] = Stamp(have.contains(k) ? 0 : nowMs, false) }
