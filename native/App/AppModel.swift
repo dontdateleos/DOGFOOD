@@ -389,6 +389,10 @@ final class AppModel {
                 trainDay = d
                 if s == "trainswap" { trainSwap = TrainMore.swapDays(d, day: day, records: records, content: content) }
             case "trainadd": tab = .train
+            // Monday's session missed; Not feeling 100%, and Train once the plan has eased.
+            case "trainmissed": tab = .train; write(EaseDemo.missed(records: records, day: day), quiet: true)
+            case "trainease": tab = .train; trainSheet = .ease
+            case "trainresting": tab = .train; write(EaseOff.plan(.unwell, days: 4, day: day, records: records, content: content).writes, quiet: true)
             case "trainweek": tab = .track; trackPage = "week"
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
@@ -1253,6 +1257,7 @@ final class AppModel {
         // Saved sessions to Apple Health (never sample data, nor clearing it); the widget and
         // tonight's reminder from the new records.
         if !SampleData.isOn(before) && !SampleData.isOn(records) { HealthWriter.shared.noteWrites(changes, app: self) }
+        if changes.contains(where: { $0.key.hasPrefix("weekplan:") || $0.key.hasPrefix("training:") }) { WatchRuns.shared.changed(self) }
         NativeBridge.refresh(self)
     }
 }

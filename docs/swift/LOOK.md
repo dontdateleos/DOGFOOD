@@ -31,7 +31,8 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   (`BandTop.swift`), never a one-off layout.
 - Train is one page, with no Today or Week and nothing to swipe through. The seven days sit under the logo, each
   with its session's short name; the day you are on is a black tile and its card is under it (`TrainDays.swift`).
-  A card has its own buttons (`PlanCard.swift`): Start in acid, then Swap, Remove and Change outlined. A tap opens it
+  A card has its own buttons (`PlanCard.swift`): Start in acid, then Quick log and Change outlined; a day ahead has Swap,
+  Remove and Change. Under today's: a session missed and the day it fits on, or a spell off (`EaseViews.swift`). A tap opens it
   where it sits (`PlanCardBack.swift`): today's lifts are changed there, a done session shows what you
   logged and how it compares with last time. Swap asks which day on the days themselves. The week's numbers and
   History are a page on Progress, behind "This week and history" (`WeekPage.swift`).

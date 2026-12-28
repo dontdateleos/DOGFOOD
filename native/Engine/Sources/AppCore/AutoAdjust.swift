@@ -293,7 +293,9 @@ public enum AutoAdjust {
             let dir: String? = ctx.rxType == "prescription_reduce" ? "reduce" : ctx.rxType == "prescription_add" ? "add" : ctx.hasReduce ? "reduce" : nil
             let manual = t.records.object("todayAdjustment:\(today)")?["lever"].map { v in v != .null && v != .string("") && v != .bool(false) } ?? false
             var pick: (lever: String, delta: Double)? = nil
-            if let dir, !deload, !manual, !busy {
+            // A session made easy already (EaseOff) is left as it is.
+            let eased = ["am", "pm"].contains { w.block(today, $0)?.object("details")?.bool(EaseOff.mark) == true }
+            if let dir, !deload, !manual, !busy, !eased {
                 if strength { pick = ("sets", dir == "add" ? 1 : (ctx.rxDeep ? -2 : -1)) }
                 else if !runs.isEmpty && dir == "reduce" && !(runTouched() || runSettled()) { pick = ("distance", ctx.rxDeep ? -20 : -10) }
             }
@@ -328,7 +330,7 @@ public enum AutoAdjust {
                 return (changes, notice, line, pick.lever == "sets" ? "strength" : "run")
             }) { out.fresh.append(f) }
             let runDone = !strength && dir == "reduce" && (runTouched() || runSettled())
-            if applied("charge") || undone("charge") || deload || dir == nil || runDone { out.dropCharge = true }
+            if applied("charge") || undone("charge") || deload || eased || dir == nil || runDone { out.dropCharge = true }
         }
 
         // 5. Deload: next week, once per block.

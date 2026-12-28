@@ -769,12 +769,12 @@ public enum TrainMore {
         var rows: [DayOptions.OptRow] = []
         if !locked {
             if trim { rows.append(.init(key: "trim", title: "Trim it", sub: "Main lifts only, same weights", tag: "Suggested", subs: [.init(label: "Trim it", act: .trim)])) }
-            if hasBlocks || off { rows.append(.init(key: "move", title: "Move", sub: strip.contains { $0.date > dates[6] } ? "Another day" : "Another day this week", tag: nil, subs: [])) }
+            if hasBlocks || off { rows.append(.init(key: "move", title: "Swap days", sub: strip.contains { $0.date > dates[6] } ? "Another day" : "Another day this week", tag: nil, subs: [])) }
             if !part {
                 let sport = blocks.contains { $0.block.object("details")?.string("sport") != nil || $0.block.string("type") == "sport" }
                 var swap: [DayOptions.Sub] = runFirst ? [.init(label: "Lift first, run after", act: .liftFirst)] : []
                 swap.append(.init(label: sport ? "Rained off? Swap for the best session" : "The best session", act: .best))
-                rows.append(.init(key: "swap", title: "Swap", sub: "For a different session", tag: nil, subs: swap))
+                rows.append(.init(key: "swap", title: "Different session", sub: "The best one for this day", tag: nil, subs: swap))
             }
         }
         var edit: [DayOptions.Sub] = blocks.map { .init(label: "Edit \(titleOf($0.block))", act: .edit, slot: $0.slot) }
@@ -787,10 +787,10 @@ public enum TrainMore {
             var skip: [DayOptions.Sub] = []
             if isToday || part {
                 let two = blocks.count > 1
-                for b in openBlocks { skip.append(.init(label: two ? "Skip \(titleOf(b.block))" : "Skip today", act: .skip, slot: b.slot)) }
+                for b in openBlocks { skip.append(.init(label: "Remove \(titleOf(b.block))", act: .skip, slot: b.slot)) }
             } else if hasBlocks { skip.append(.init(label: "Clear the day", act: .clear)) }
             if !part { skip.append(off ? .init(label: "I can train this day", act: .on) : .init(label: "Not training this day", act: .off)) }
-            rows.append(.init(key: "skip", title: "Skip", sub: off ? "Or say you can train" : part ? "Leave the other one out" : "Clear it or take the day off", tag: nil, subs: skip))
+            rows.append(.init(key: "skip", title: "Remove", sub: off ? "Or say you can train" : part ? "Leave the other one out" : "Take it out, or the whole day off", tag: nil, subs: skip))
         }
         let tip = locked ? (date < today ? "This day has been and gone, so it stays where it is." : "A session is logged on this day, so it stays where it is.") : ""
         return DayOptions(date: date, title: title, now: now, note: note, rows: rows, strip: strip, locked: locked, tip: tip,
@@ -812,7 +812,7 @@ public enum TrainMore {
             guard let sl = slot ?? (t.block != nil ? t.slot : openBlocks(date, day: day, records: records).first?.slot),
                   let b = records.object("weekplan:\(date):\(sl)") else { return nil }
             let done = p.skipToday(slot: sl)
-            return ProgramMore.outcome(records, p, "\(p.sessionTitle(PlanBridge.value(.object(b)))) skipped", error: !done.ok)
+            return ProgramMore.outcome(records, p, "\(p.sessionTitle(PlanBridge.value(.object(b)))) removed from today", error: !done.ok)
         case .clear, .off, .on: r = p.dayAct(act.rawValue, date: date, nowMs: day.nowMs)
         case .edit, .add: return nil
         }

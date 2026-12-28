@@ -344,7 +344,7 @@ struct TrainChipLayout: Layout {
 }
 
 /// The day options sheet (openDayActions, Studio): what is on the day, today's Charge note, then
-/// Trim it · Move · Swap · Edit · Skip, each opening its choices; Move shows the week's days.
+/// Trim it · Swap days · Different session · Edit · Remove, each opening its choices; Swap days shows the week's days.
 struct DayOptionsSheet: View {
     @Environment(AppModel.self) private var app
     let date: String
@@ -430,7 +430,7 @@ struct DayOptionsSheet: View {
 
     private func moveStrip(_ o: TrainMore.DayOptions, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("MOVE TO").studio11dim(theme)
+            Text("SWAP WITH").studio11dim(theme)
             HStack(spacing: o.strip.count > 6 ? 4 : 6) {
                 ForEach(o.strip, id: \.date) { c in
                     Button { move(to: c.date) } label: {
@@ -540,7 +540,7 @@ enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
 }
 
-enum TrainSheet: Equatable { case dayOptions(String), dayAdd(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog
+enum TrainSheet: Equatable { case dayOptions(String), dayAdd(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog, ease
     /// Today's lifts, from the back of Train's card: another in place of one, or one more.
     case cardSwap(Int, String), cardAdd
 }
@@ -556,6 +556,7 @@ struct TrainSheetHost: View {
         case .injuryLog: InjuryLogSheet { app.trainSheet = nil }
         case .injuryPlan(let o): InjuryPlanSheet(offer: o) { app.trainSheet = nil }
         case .quickLog: QuickLogSheet { app.trainSheet = nil }
+        case .ease: EaseSheet { app.trainSheet = nil }
         case .cardSwap(let i, let name): CardLiftSheet(swap: (i, name)) { app.trainSheet = nil }
         case .cardAdd: CardLiftSheet(swap: nil) { app.trainSheet = nil }
         }

@@ -144,6 +144,7 @@ Run: `runType` (`easy|long|tempo|interval|hills|race|…`), `distanceKm`?, `dura
 isReadinessTest, reps?, perSide, passed?}]`, `totalHoldSeconds`. A session from the flow player also has `durationMin`, `startedAt` and
 `flow {part: morning|night, shape, focus, style, arc, minutes, moves[]}`: what the composer reads back as its history
 (Swift only; `settings:flow {morning, night, focus}` keeps the length last chosen for each and the focus (full, upperBack, upper, lower)).
+(Swift only; `settings:ease {reason, from, back, full, before: [{key, was, now}]}` is a spell off, Not feeling 100%: `before` puts the days back. A session made easy carries `details.eased`; a missed one you let go, `details.letGo`.)
 
 ```json
 {"date":"2026-03-04","slot":"am","type":"strength","timestamp":1772600000000,"morningScore":71,

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import Engine
 
 /* Train's page: the week as seven days on the colour (WeekStrip), and the sessions of the day you are
    on as cards under it (DayPlan, DayCard in PlanCard.swift). Tap a day and its card shows; Swap asks
@@ -138,7 +139,14 @@ struct DayPlan: View {
             if list.isEmpty && more.isEmpty { restCard(date) }
             ForEach(Array(list.enumerated()), id: \.offset) { i, c in card(String(i), c) }
             ForEach(more, id: \.kind) { p in extra(p) }
-            if app.trainSwap.isEmpty, date >= app.day.today { add(date, list) }
+            if date == app.day.today, app.trainSwap.isEmpty { TodayNotes(theme: theme) }
+            if app.trainSwap.isEmpty, date >= app.day.today {
+                VStack(spacing: 0) {
+                    add(date, list)
+                    if WatchRuns.shared.supported, list.contains(where: { $0.kind == "run" && ($0.state == .now || $0.state == .ahead) }), Day.between(app.day.today, date) < 7 { WatchRunRow(date: date, theme: theme) }
+                    if date == app.day.today, EaseOff.spell(day: app.day, records: app.records) == nil { easeRow }
+                }
+            }
         }
         .padding(.horizontal, gutter)
         .onChange(of: date) { open = nil; adding = false }
@@ -171,8 +179,7 @@ struct DayPlan: View {
                     }
                         .background(buttonFoot)
                     if c.kind == "strength" { CardPill(title: "Quick log", theme: theme) { app.trainSheet = .quickLog } }
-                    // Under way, the session stays where it is.
-                    if begun == nil { swap(c.date); remove(c) }
+                    // Swapping and removing today's are in Change, so its buttons stay on one row.
                     change(c.date)
                 case .ahead: swap(c.date); remove(c); change(c.date)
                 case .missed: change(c.date)
@@ -278,6 +285,22 @@ struct DayPlan: View {
     private func turn(_ id: String) {
         Haptics.play(.tap)
         withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { open = open == id ? nil : id }
+    }
+
+    /// Unwell, run down, hurt or away: the days ahead ease off.
+    private var easeRow: some View {
+        VStack(spacing: 0) {
+            Button { Haptics.play(.tap); app.trainSheet = .ease } label: {
+                HStack {
+                    Text("Not feeling 100%?").studio(16, 500)
+                    Spacer()
+                    RowChevron(theme: theme)
+                }
+                .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio).accessibilityLabel("Not feeling 100%?").accessibilityHint("Eases the days ahead")
+            Rule(theme: theme)
+        }
     }
 
     // MARK: one more on this day

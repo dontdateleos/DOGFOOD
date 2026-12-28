@@ -132,6 +132,44 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(fri.isHittable, "Change did not open the day's options")
     }
 
+    /// Monday's session missed: Move it puts it on Thursday, and Undo brings the offer back.
+    func testMissedSession() throws {
+        let app = launch(["-PMScreen", "trainmissed"])
+        let note = app.staticTexts["missed-note"].firstMatch, thu = app.buttons["day-thu"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 8), "nothing says a session was missed")
+        shot(app, "missed")
+        press(app.buttons["Move it"].firstMatch)
+        sleep(1)
+        shot(app, "missed-moved")
+        XCTAssertTrue(thu.label.contains("Lower"), "it did not move to Thursday: \(thu.label)")
+        XCTAssertFalse(note.exists, "still offered once moved")
+        app.buttons["Undo"].firstMatch.tap()
+        sleep(1)
+        XCTAssertTrue(note.exists, "Undo did not bring it back")
+    }
+
+    /// Not feeling 100%?: the days ahead become rest, and I'm better puts them back.
+    func testNotFeelingWell() throws {
+        let app = launch(["-PMScreen", "train"])
+        let row = app.buttons["Not feeling 100%?"].firstMatch, fri = app.buttons["day-fri"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "no way in on Train")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        press(row)
+        sleep(1)
+        shot(app, "ease-sheet")
+        let go = app.buttons["Ease the plan"].firstMatch
+        XCTAssertTrue(go.exists && go.isHittable, "Ease the plan is not in reach")
+        press(go)
+        sleep(1)
+        shot(app, "eased")
+        let better = app.buttons["I\u{2019}m better"].firstMatch
+        XCTAssertTrue(better.exists, "nothing says the plan has eased")
+        XCTAssertFalse(fri.label.contains("Easy run"), "Friday did not become rest: \(fri.label)")
+        press(better)
+        sleep(1)
+        XCTAssertTrue(fri.label.contains("Easy run"), "I'm better did not bring Friday back: \(fri.label)")
+    }
+
     /// The lifts as cards: Log set, a swipe over the sets to the next lift, and a set held to delete it.
     func testLiftCards() throws {
         let app = launch(["-PMScreen", "loglong"])
@@ -396,7 +434,7 @@ final class TapCheckTests: XCTestCase {
     /// contrast, cut-off text. Every finding is printed as "AUDIT page theme | kind | label | frame", for the job's log.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        let pages = ["train", "trainback", "trainday", "trainswap", "trainrest", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
+        let pages = ["train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
                      "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "blockweek", "track", "muscles", "metric",
                      "lift", "settings", "sections", "coach", "paywall"]
         for theme in ["black", "white"] {

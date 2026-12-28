@@ -111,7 +111,7 @@ final class TrainFixTests: XCTestCase {
         // The morning is done: skipping the day takes the run, and leaves the lift's plan.
         let s = TrainMore.dayAction(.skip, date: Self.T, day: day(), records: r, content: c, charge: 50)!
         XCTAssertEqual(s.writes.filter { $0.value == nil && $0.key.hasPrefix("weekplan:") }.map(\.key), ["weekplan:\(Self.T):pm"])
-        XCTAssertTrue(s.message.hasSuffix("skipped"))
+        XCTAssertTrue(s.message.hasSuffix("removed from today"))
         // Moving it moves the run alone.
         let m = TrainMore.moveDay(Self.T, to: "2026-06-18", day: day(), records: r, content: c)
         XCTAssertFalse(m.writes.contains { $0.key == "weekplan:\(Self.T):am" })

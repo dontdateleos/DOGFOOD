@@ -34,6 +34,7 @@ enum NativeBridge {
         refresh(app, now: true)
         Reminders.shared.scheduleWeekRecap(app.records)
         HealthWriter.shared.watchChanges(app)
+        WatchRuns.shared.changed(app)
         // Apple Health again on coming back (after 2 minutes away while last night is still
         // missing, else 5), then a quiet three-day read every ten minutes while open, as the old
         // app did; the widget is handed the new Charge each time.

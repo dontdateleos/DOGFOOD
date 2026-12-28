@@ -103,10 +103,10 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(o.title, "Wednesday 17 Jun \u{00B7} today")
         XCTAssertEqual(o.now.map(\.title), ["Full body"])
         XCTAssertEqual(o.note, "Charge is 12, low for a lifting session. Keep the main lifts and drop the rest, or move it to a fresher day.")
-        XCTAssertEqual(o.rows.map(\.title), ["Trim it", "Move", "Swap", "Edit", "Skip"])
-        XCTAssertEqual(o.rows.map(\.sub), ["Main lifts only, same weights", "Another day this week", "For a different session", "Change or add a session", "Clear it or take the day off"])
+        XCTAssertEqual(o.rows.map(\.title), ["Trim it", "Swap days", "Different session", "Edit", "Remove"])
+        XCTAssertEqual(o.rows.map(\.sub), ["Main lifts only, same weights", "Another day this week", "The best one for this day", "Change or add a session", "Take it out, or the whole day off"])
         XCTAssertEqual(o.rows[3].subs.map(\.label), ["Edit Full body", "Add a second session"])
-        XCTAssertEqual(o.rows[4].subs.map(\.label), ["Skip today", "Not training this day"])
+        XCTAssertEqual(o.rows[4].subs.map(\.label), ["Remove Full body", "Not training this day"])
         XCTAssertEqual(o.strip.map(\.wd), ["Wed", "Thu", "Fri", "Sat", "Sun"])
         XCTAssertTrue(o.startAsPlanned)
         let past = TrainMore.dayOptions("2026-06-15", day: Self.day, records: Self.records, content: Self.content, charge: 12)
@@ -171,7 +171,7 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(o.message, "Trimmed to the main lifts")
         XCTAssertEqual(keys(o)["weekplan:2026-06-17:am"], "strength|full_body|Back Squat")
         o = TrainMore.dayAction(.skip, date: "2026-06-17", day: d, records: r, content: c, charge: 12)!
-        XCTAssertEqual(o.message, "Full body skipped")
+        XCTAssertEqual(o.message, "Full body removed from today")
         XCTAssertEqual(keys(o), ["weekplan:2026-06-17:am": String?.none, "planned_session:2026-06-17": String?.none])
     }
 }
