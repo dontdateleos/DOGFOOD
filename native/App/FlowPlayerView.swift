@@ -68,20 +68,17 @@ struct FlowPlayerView: View {
             if let s = session {
                 Text(FlowDay.line(part, focus: focus, minutes: s.minutes)).studio(18, 400).foregroundStyle(theme.dim).padding(.top, 8)
                     .fixedSize(horizontal: false, vertical: true)
-                Rule(theme: theme).padding(.top, 40)
-                HStack(spacing: 0) {
-                    ForEach(Array(FlowDay.strip(s).enumerated()), id: \.offset) { _, name in
-                        Group {
-                            if let id = Figures.bundled?.idFor(name) { FigureView(id: id, small: true, animate: false, theme: theme) } else { Color.clear }
-                        }
-                        .frame(maxWidth: .infinity).frame(height: 74)
-                    }
+                // One picture: the session's first move, as large as the page has room for.
+                Group {
+                    if let name = FlowDay.strip(s).first, let id = Figures.bundled?.idFor(name) {
+                        FigureView(id: id, small: false, animate: false, theme: theme)
+                    } else { Color.clear }
                 }
-                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity, maxHeight: 300)
+                .padding(.top, 18)
                 .accessibilityHidden(true)
-                Rule(theme: theme)
                 if let lib = FlowLibrary.bundled {
-                    Text(FlowDay.meta(s, library: lib)).studio(14, 400).foregroundStyle(theme.dim).padding(.top, 14)
+                    Text(FlowDay.meta(s, library: lib)).studio(14, 400).foregroundStyle(theme.dim).padding(.top, 10)
                 }
             } else {
                 Text("This session could not be put together. Try the other length.").studio(18, 400).foregroundStyle(theme.dim).padding(.top, 8)
