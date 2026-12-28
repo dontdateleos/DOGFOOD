@@ -158,7 +158,7 @@ struct SettingsView: View {
     static let sampleSub = "Clear, and start your own"
 
     private func mainPage(_ theme: Theme) -> some View {
-        BigPage(theme: theme, band: settingsBand, title: "Settings", subtitle: "Your setup,\nyour way.", topInset: topInset, back: close,
+        BigPage(theme: theme, band: settingsBand, title: "Settings", subtitle: nil, topInset: topInset, back: close,
                 scrollTo: StudioIntro.footShot ? "studio-foot" : nil) {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).

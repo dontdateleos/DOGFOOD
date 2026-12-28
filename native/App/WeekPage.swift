@@ -1,7 +1,7 @@
 import SwiftUI
 import AppCore
 
-/* Behind Train's Week in review and history: this week's sessions, the review, the block, its sets and
+/* The week page, on Progress: this week's sessions, the review, the block, its sets and
    the last 14 days, then the twelve weeks and every session, best, lift and block. */
 struct WeekPage: View {
     @Environment(AppModel.self) private var app

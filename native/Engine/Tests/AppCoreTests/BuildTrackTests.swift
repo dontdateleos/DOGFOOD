@@ -180,7 +180,7 @@ final class TrackMoreTests: XCTestCase {
     func testMuscles() {
         let m = MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         // A squat's sets reach glutes and adductors (half) and lower back and core (a quarter): MuscleCredit.
-        XCTAssertEqual(m.rows.map(\.name), ["Chest", "Thoracic/Upper back", "Shoulders", "Side delts", "Triceps", "Forearms/Grip", "Core", "Lower back", "Quads/Knees", "Hamstrings", "Glutes", "Hips", "Adductors", "Ankles"])
+        XCTAssertEqual(m.rows.map(\.name), ["Chest", "Upper back", "Shoulders", "Side delts", "Triceps", "Forearms/Grip", "Core", "Lower back", "Quads/Knees", "Hamstrings", "Glutes", "Hips", "Adductors", "Ankles"])
         XCTAssertEqual(m.rows.map(\.sets), ["0", "1.5", "0", "0", "0", "3", "2.5", "1", "4", "0", "2", "0", "2", "0"])
         // Hips and ankles have no range to be low against.
         XCTAssertEqual(m.rows.map(\.word), Array(repeating: "sets \u{00B7} low", count: 11) + ["sets", "sets \u{00B7} low", "sets"])
@@ -199,7 +199,7 @@ final class BodyGuideTests: XCTestCase {
         XCTAssertEqual(g.rotationWeeks, 2)
         let a = g.areas
         XCTAssertEqual(a.first?.sub, "8 exercises \u{00B7} 2 sub-groups \u{00B7} now: mid and lower chest")
-        XCTAssertEqual(a[1].name, "Thoracic/Upper back")
+        XCTAssertEqual(a[1].name, "Upper back")
         XCTAssertEqual(a[1].sub, "12 exercises \u{00B7} 5 sub-groups \u{00B7} now: rhomboids")
         XCTAssertEqual(a[2].sub, "9 exercises \u{00B7} 2 sub-groups \u{00B7} now: front delts")
         XCTAssertEqual(a[3].sub, "4 exercises")

@@ -140,6 +140,8 @@ final class AppModel {
     /// The flow player, open over Train (FlowPlayerView). `flowDemo` is a screenshot's page: "", "play", "night", "nightplay", "back" (upper back, at night), "backplay" (upper back, morning, playing).
     var flowOpen = false
     var flowDemo: String? = nil
+    /// The player is on screen (a screenshot's route waits for it).
+    @ObservationIgnored var flowShown = false
     /// Quick log's note, kept while the app is open so closing the sheet loses nothing.
     var quickNote: String = UserDefaults.standard.string(forKey: "train:quickNote") ?? "" {
         didSet { UserDefaults.standard.set(quickNote.isEmpty ? nil : quickNote, forKey: "train:quickNote") }
@@ -269,7 +271,13 @@ final class AppModel {
             case "quicklog": quickNote = QuickLog.demo; trainSheet = .quickLog
             case "flow", "flowplay", "flownight", "flownightplay", "flowback", "flowbackplay": tab = .train; flowDemo = String(s.dropFirst(4))
                 // Opened once Train is on screen: a cover asked for at the very start is sometimes not shown.
-                Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); flowOpen = true }
+                // Asked again until the player says it is on screen.
+                Task { @MainActor in
+                    for _ in 0..<5 where !flowShown {
+                        try? await Task.sleep(for: .milliseconds(900)); flowOpen = true
+                        try? await Task.sleep(for: .milliseconds(700)); if !flowShown { flowOpen = false }
+                    }
+                }
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
@@ -371,7 +379,7 @@ final class AppModel {
             case "howtomore": tab = .train; sheet = .howTo("Machine Row")
             case "addlift", "addliftfind": logOpen = true; logStage = .lifts
             // Train on Friday's run, asked which day to swap it with, on a rest day, with Add open, on Monday's done
-            // session; then the page behind Week in review and history.
+            // session; then the week page (on Progress).
             case "trainday", "trainswap", "trainrest", "weekdone":
                 tab = .train
                 let d = day.weekDates[s == "weekdone" ? 0 : s == "trainrest" ? 3 : 4]

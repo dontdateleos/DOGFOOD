@@ -96,16 +96,6 @@ struct TrainView: View {
             bedtimeNote(theme)
             trainRows(theme).rise(4)
         }
-        Button { app.pushTrack("week") } label: {
-            HStack(spacing: 22) {
-                Text("Week in review and history").studio(16, 500)
-                Spacer()
-                RowChevron(theme: theme)
-            }
-            .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .overlay(alignment: .bottom) { Rule(theme: theme) }
         .padding(.horizontal, gutter)
     }
 

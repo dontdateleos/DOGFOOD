@@ -2759,7 +2759,7 @@
       },
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 0,
        "typical": 7
       }
@@ -2783,7 +2783,7 @@
      "hardSets": [
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 7,
        "typical": 7
       },
@@ -4284,7 +4284,7 @@
       },
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 0,
        "typical": 7
       }
@@ -6535,7 +6535,7 @@
       },
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 6,
        "typical": 16
       },
@@ -6577,7 +6577,7 @@
      "hardSets": [
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 16,
        "typical": 16
       },
@@ -8116,7 +8116,7 @@
       },
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 0,
        "typical": 7
       }
@@ -9677,7 +9677,7 @@
       },
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 0,
        "typical": 7
       }
@@ -11148,7 +11148,7 @@
       },
       {
        "area": "thoracic",
-       "label": "Thoracic/Upper back",
+       "label": "Upper back",
        "week": 0,
        "typical": 7
       }

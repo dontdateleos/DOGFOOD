@@ -42,8 +42,8 @@ struct FlowPlayerView: View {
             theme.paper.ignoresSafeArea()
             if let clock, let zero { playing(clock, zero, theme) } else { start(theme) }
         }
-        .onAppear(perform: setUp)
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { app.flowShown = true; setUp() }
+        .onDisappear { app.flowShown = false; UIApplication.shared.isIdleTimerDisabled = false }
         .confirmationDialog("Stop here?", isPresented: $leaving, titleVisibility: .visible) {
             if doneNow > 0 { Button("Save what you did") { finish(early: true) } }
             Button("Stop without saving", role: .destructive) { close() }
