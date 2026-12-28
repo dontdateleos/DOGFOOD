@@ -267,7 +267,9 @@ final class AppModel {
                 write([(key: "weekplan:\(day.today):am", value: .object(block)), (key: "logdraft:\(day.today):am", value: nil)], quiet: true)
                 logWheelDemo = s != "loglong"; logOpen = true; logStage = .lifts
             case "quicklog": quickNote = QuickLog.demo; trainSheet = .quickLog
-            case "flow", "flowplay", "flownight", "flownightplay", "flowback", "flowbackplay": tab = .train; flowDemo = String(s.dropFirst(4)); flowOpen = true
+            case "flow", "flowplay", "flownight", "flownightplay", "flowback", "flowbackplay": tab = .train; flowDemo = String(s.dropFirst(4))
+                // Opened once Train is on screen: a cover asked for at the very start is sometimes not shown.
+                Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); flowOpen = true }
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
