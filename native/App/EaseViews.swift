@@ -14,7 +14,7 @@ struct NoteCard<Buttons: View>: View {
         let c = theme.card(lead: false)
         VStack(alignment: .leading, spacing: 0) {
             Text(kicker.uppercased()).studio(11, 500, tracking: 0.6)
-            Text(headline).studio(26, 300, tracking: -0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text(headline).studio(22, 300, tracking: -0.6).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                 .accessibilityIdentifier(id)
             ChipFlow(spacing: 8) { buttons() }.padding(.top, 14)
         }
