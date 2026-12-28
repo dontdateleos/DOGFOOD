@@ -386,10 +386,10 @@ final class AppModel {
                 trainDay = d
                 if s == "trainswap" { trainSwap = TrainMore.swapDays(d, day: day, records: records, content: content) }
             case "trainadd": tab = .train
-            case "trainweek": tab = .train; trackPage = "week"
+            case "trainweek": tab = .track; trackPage = "week"
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
-            case "history", "historymore": tab = .train; trackPage = "week"
+            case "history", "historymore": tab = .track; trackPage = "week"
             case "trendsmore": tab = .track
             case "muscles", "musclesopen": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide

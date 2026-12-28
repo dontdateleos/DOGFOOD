@@ -34,7 +34,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   A card has its own buttons (`PlanCard.swift`): Start in acid, then Swap, Remove and Change outlined. A tap opens it
   where it sits (`PlanCardBack.swift`): today's lifts are changed there, a done session shows what you
   logged and how it compares with last time. Swap asks which day on the days themselves. The week's numbers and
-  History are a page behind the last row (`WeekPage.swift`).
+  History are a page on Progress, behind "This week and history" (`WeekPage.swift`).
 - No tab has a Today / Week switch. On Fuel and Recover the week is one lit card under today (`WeekCard.swift`):
   closed, its sentence; a tap opens it in place to a bar a day. In white, a bar is acid where the day reached its
   target, an outline where a night was short.

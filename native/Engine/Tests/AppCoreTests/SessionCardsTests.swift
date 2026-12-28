@@ -25,6 +25,21 @@ final class SessionCardsTests: XCTestCase {
         XCTAssertFalse(w.cards[3].lines.isEmpty)
     }
 
+    /// Only the planner's own mobility starts as a flow: a match, a sport's training and the coach's session are kept as they are.
+    func testOnlyPlannedMobilityStartsAsAFlow() {
+        func plan(_ more: [(String, JSONValue)]) -> TrainWeek.Session? {
+            let moves = JSONValue.array([.object(JSONObject([("name", .string("Cat-cow")), ("sets", .number(1)), ("reps", .number(8))]))])
+            let b = JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", moves)] + more)))])
+            let r = RecordBag([("weekplan:\(Self.day.today):am", .object(b))])
+            return TrainWeek(day: Self.day, records: r, content: Self.content).cards.first
+        }
+        XCTAssertEqual(plan([])?.kind, "mobility")
+        XCTAssertEqual(plan([])?.flows, true)
+        XCTAssertEqual(plan([("sport", .string("tennis")), ("kind", .string("game")), ("title", .string("Tennis match"))])?.flows, false)
+        XCTAssertEqual(plan([("planSessionId", .string("a1")), ("planName", .string("Home mobility"))])?.flows, false)
+        XCTAssertEqual(TrainWeek(day: Self.day, records: Self.records, content: Self.content).cards.last?.flows, false, "the sample's tennis match")
+    }
+
     /// A done card's back: the sets, reps and weights logged, against the last time.
     func testADoneCardSaysWhatYouDid() {
         func lift(_ n: String, _ reps: [Double], _ kg: Double) -> JSONValue {

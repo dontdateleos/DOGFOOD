@@ -23,6 +23,15 @@ extension TrainWeek {
         public var lines: [TodayCard.Line] = []
         /// The coach's words for the session.
         public var note = ""
+        /// Mobility the planner placed, which starts as a guided flow. A match, a sport's training day and a
+        /// session the coach wrote are stored as mobility too: they keep their own moves.
+        public var flows = false
+
+        static func flows(_ b: JSONObject) -> Bool {
+            guard SessionPlan.kind(b) == "mobility" else { return false }
+            let d = b.object("details") ?? JSONObject()
+            return ["sport", "planSessionId", "title"].allSatisfy { (d.string($0) ?? "").isEmpty }
+        }
 
         /// A planned block's lines.
         static func lines(planned b: JSONObject, _ u: Units) -> [TodayCard.Line] {
@@ -87,7 +96,7 @@ extension TrainWeek {
                     else if lifts > 0 { right = "\(lifts) lift\(lifts == 1 ? "" : "s")" }
                     else if moves > 0 { right = "\(moves) move\(moves == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: kind, title: SessionPlan.title(b), left: left, right: right,
-                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u), note: PersonalSync.note(b)))
+                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u), note: PersonalSync.note(b), flows: flows(b)))
                 }
             }
             return out

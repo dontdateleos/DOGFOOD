@@ -558,9 +558,9 @@ public enum Goals {
 
     /// GOAL_ROLES and GOAL_ROLE_LABEL: the main one, also training it, or just keeping it.
     public static let roles: [(key: String, label: String, ask: String)] = [
-        ("main", "Main", "The main thing \u{2014} build the week round it"),
+        ("main", "Main", "Build the week round it"),
         ("also", "Also", "Also training it"),
-        ("maintenance", "Keeping", "Just keeping it \u{2014} don\u{2019}t let it compete")]
+        ("maintenance", "Keeping", "Just keep it going")]
     /// What the goal form offers (2026-12-21): the main thing, or just keeping it. A goal that is
     /// neither (one that was main until another took its place) reads "Also" on the board.
     public static var formRoles: [(key: String, label: String, ask: String)] { roles.filter { $0.key != "also" } }

@@ -432,15 +432,12 @@ private struct DriversPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .trailing, spacing: 6) {
-                HStack(spacing: 16) {
-                    Text("WHAT\u{2019}S MOVING YOUR SCORE").studio(11, 500, tracking: 0.99)
-                        .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 12).lineBox(20)
-                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
-                    Spacer(minLength: 0)
-                }
-                Text("LAST 7 MORNINGS, IN POINTS").kicker().lineLimit(1).minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("What\u{2019}s moving your score").studio(20, 400, tracking: -0.4)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Last 7 mornings, in points").studio(13, 400).foregroundStyle(theme.dim)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(theme.ink)
             // The head sits on the chart's own bottom rule (the web's group-head top border is the same line).
             .padding(.top, 20).padding(.bottom, 14)

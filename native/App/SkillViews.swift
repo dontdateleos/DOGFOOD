@@ -26,12 +26,12 @@ struct SkillPageView: View {
         let theme = app.theme
         let b = SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft)
         ZStack {
-            BigPage(theme: theme, band: Tab.build.band, title: category == "exercise" ? "Strength" : "Mobility", topInset: topInset,
+            BigPage(theme: theme, band: Tab.build.band, title: category == "exercise" ? "Strength skills" : "Mobility skills", topInset: topInset,
                     back: { if !app.skillFromPlan { app.planTab = 1 }; app.buildPage = nil; app.skillFromPlan = false }) {
                 VStack(alignment: .leading, spacing: 0) {
                     if category == "mobility" {
                         HStack(spacing: 14) {
-                            Text("MOBILITY SKILLS").studio(11, 500, tracking: 0.99)
+                            Text("WORKING ON").studio(11, 500, tracking: 0.99)
                             Spacer(minLength: 8)
                             Text(b.summary).studio(12, 500)
                         }

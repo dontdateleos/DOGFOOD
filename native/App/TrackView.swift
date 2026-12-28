@@ -32,7 +32,10 @@ struct TrackView: View {
                     Group {
                         switch chip {
                         case 1: MusclesView(m: app.musclesModel(peek: peek))
-                        default: if !s.isEmpty { chart(s, theme); groups(s, theme) }
+                        default:
+                            if !s.isEmpty { chart(s, theme) }
+                            weekRow(theme)
+                            if !s.isEmpty { groups(s, theme) }
                         }
                     }
                     .rise(2)
@@ -136,6 +139,21 @@ struct TrackView: View {
             }
         }
         .frame(height: H, alignment: .bottom)
+    }
+
+    /// The week and everything logged (WeekPage): the only way in, so it shows with no trends yet too.
+    private func weekRow(_ theme: Theme) -> some View {
+        Button { app.pushTrack("week") } label: {
+            HStack(spacing: 22) {
+                Text("This week and history").studio(16, 500)
+                Spacer()
+                RowChevron(theme: theme)
+            }
+            .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .overlay(alignment: .bottom) { Rule(theme: theme) }
+        .padding(.horizontal, gutter).padding(.top, 12)
     }
 
     private func groups(_ s: TrackScreen, _ theme: Theme) -> some View {

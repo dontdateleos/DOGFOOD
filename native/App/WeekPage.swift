@@ -68,7 +68,7 @@ struct WeekPage: View {
                     let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
                     HStack(alignment: .bottom, spacing: 3.2) {
                         ForEach(w.bars.indices, id: \.self) { i in
-                            Rectangle().fill(theme.bar(.train, now: i == w.bars.count - 1))
+                            Rectangle().fill(theme.bar(.track, now: i == w.bars.count - 1))
                                 .frame(height: max(3, CGFloat(w.bars[i]) / CGFloat(hi) * H))
                                 .frame(maxWidth: .infinity)
                         }

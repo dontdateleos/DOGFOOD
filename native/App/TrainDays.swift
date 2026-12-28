@@ -165,9 +165,9 @@ struct DayPlan: View {
                 switch c.state {
                 case .done: CardPill(title: "Open", spoken: voice("Open", c.title), theme: theme, filled: true) { logged(c) }
                 case .now:
-                    // Mobility starts as a guided flow. One under way, or one the coach wrote move by move, keeps its own page.
+                    // Mobility the planner placed starts as a guided flow. One under way, a match or a coach's session keeps its own page.
                     CardPill(title: begun?.action ?? "Start", spoken: voice(begun?.action ?? "Start", c.title), theme: theme, filled: true) {
-                        if c.kind == "mobility" && begun == nil && c.note.isEmpty { Haptics.play(.tap); app.flowOpen = true } else { start(c) }
+                        if c.flows && begun == nil { Haptics.play(.tap); app.flowOpen = true } else { start(c) }
                     }
                         .background(buttonFoot)
                     if c.kind == "strength" { CardPill(title: "Quick log", theme: theme) { app.trainSheet = .quickLog } }
