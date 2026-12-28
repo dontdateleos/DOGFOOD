@@ -273,9 +273,12 @@ final class AppModel {
                 // Opened once Train is on screen: a cover asked for at the very start is sometimes not shown.
                 // Asked again until the player says it is on screen.
                 Task { @MainActor in
-                    for _ in 0..<5 where !flowShown {
-                        try? await Task.sleep(for: .milliseconds(900)); flowOpen = true
-                        try? await Task.sleep(for: .milliseconds(700)); if !flowShown { flowOpen = false }
+                    try? await Task.sleep(for: .milliseconds(900))
+                    for _ in 0..<3 where !flowShown {
+                        flowOpen = true
+                        // A slow Mac takes a while to show it: closing too early is what kept it shut.
+                        for _ in 0..<30 where !flowShown { try? await Task.sleep(for: .milliseconds(100)) }
+                        if !flowShown { flowOpen = false; try? await Task.sleep(for: .milliseconds(300)) }
                     }
                 }
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts

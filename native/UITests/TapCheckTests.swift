@@ -301,6 +301,33 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(button(app, "Type, Just stay fit").exists, "the pick did not reach the goal")
     }
 
+    /// Train's Mobility chip: the flow player opens, starts, and closes back to Train.
+    func testFlowFromTrain() throws {
+        let app = launch(["-PMScreen", "trainadd"])
+        let chip = app.buttons["Mobility"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 8), "no Mobility chip on Train")
+        for _ in 0..<4 where chip.frame.maxY > app.frame.height - 110 { app.swipeUp(velocity: .slow); sleep(1) }
+        press(chip)
+        let start = app.buttons.matching(NSPredicate(format: "label ==[c] 'Start'")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 6), "Mobility did not open the flow")
+        shot(app, "flow-open")
+        press(start)
+        XCTAssertTrue(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 6), "Start did not start the flow")
+        shot(app, "flow-playing")
+    }
+
+    /// Progress's row to the week and everything logged: the only way in.
+    func testWeekFromProgress() throws {
+        let app = launch(["-PMScreen", "track"])
+        let row = button(app, "This week and history")
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "no row to the week on Progress")
+        for _ in 0..<4 where row.frame.maxY > app.frame.height - 110 { app.swipeUp(velocity: .slow); sleep(1) }
+        press(row)
+        let review = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Week in review'")).firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 6), "the row did not open the week")
+        shot(app, "week-from-progress")
+    }
+
     /// History at the foot of the week's page: every session, and back again.
     func testHistory() throws {
         let app = launch(["-PMScreen", "history"])
