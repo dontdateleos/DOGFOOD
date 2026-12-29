@@ -1,5 +1,5 @@
 -- Uptempo sync, part 11: lets the coach ask the app to build the plan. Run once in Supabase: SQL Editor ->
--- New query -> paste -> Run. Safe to run again.
+-- New query -> paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back.
 --
 -- submit_change takes one more type, 'generate': the app's own planner builds the weeks from the goals
 -- and setup in the app. It is still a proposal that waits in the app for Accept, with the same key

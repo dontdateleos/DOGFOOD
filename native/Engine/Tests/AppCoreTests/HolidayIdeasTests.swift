@@ -59,6 +59,29 @@ final class HolidayIdeasTests: XCTestCase {
         XCTAssertTrue(p.equipmentPrefs(on: "2026-06-21").bodyweightAll)
         XCTAssertFalse(p.equipmentPrefs(on: "2026-06-22").bodyweightAll)
     }
+
+    // MARK: no gym and not feeling 100% at once
+
+    /// Whichever began first, ending both in either order leaves the week as it was planned.
+    func testTwoSpellsAtOnceComeOffInAnyOrder() throws {
+        let days = ["2026-06-17", "2026-06-19", "2026-06-20", "2026-06-22", "2026-06-26"].map { "weekplan:\($0):am" }
+        func gym(_ r: RecordBag) -> RecordBag { after(NoGym.plan(.nothing, last: "2026-06-22", day: Self.day, records: r, content: Self.content).outcome.writes, r) }
+        func off(_ r: RecordBag) -> RecordBag { after(EaseOff.plan(.rundown, days: 6, day: Self.day, records: r, content: Self.content).writes, r) }
+        func better(_ r: RecordBag) throws -> RecordBag { after(try XCTUnwrap(EaseOff.better(day: Self.day, records: r, content: Self.content)).writes, r) }
+        func back(_ r: RecordBag) throws -> RecordBag { after(try XCTUnwrap(NoGym.over(day: Self.day, records: r, content: Self.content)).writes, r) }
+        for (n, both) in [gym(off(Self.records)), off(gym(Self.records))].enumerated() {
+            for (m, end) in [try back(better(both)), try better(back(both))].enumerated() {
+                for k in days { XCTAssertEqual(end[k], Self.records[k], "\(k) begun \(n) ended \(m)") }
+                XCTAssertNil(end[NoGym.key]); XCTAssertNil(end[EaseOff.key])
+            }
+            // One ended: the other still stands as it would alone.
+            XCTAssertEqual(names(try better(both), "2026-06-17"), names(gym(Self.records), "2026-06-17"), "\(n)")
+            XCTAssertNotNil(NoGym.spell(day: Self.day, records: try better(both)))
+            XCTAssertNotNil(EaseOff.spell(day: Self.day, records: try back(both)))
+            XCTAssertEqual(try back(both)[days[0]], off(Self.records)[days[0]], "\(n)")
+        }
+    }
+
     func testEveryLiftOfferedIsOneTheAppKnows() {
         for l in Array(NoGym.floor.values) + NoGym.extra.values.flatMap({ Array($0.values) }) {
             for n in l { XCTAssertTrue(n == "Floor Press" /* in the longer list, exercises.json */ || Self.content.libraryOrder.contains { Self.content.library[$0]?.name == n }, n) }

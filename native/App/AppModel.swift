@@ -711,6 +711,7 @@ final class AppModel {
             let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
             reload()
             noteBackup(Array(Set(before.keys).union(records.keys)), before: before)
+            restoreDone()
             afterReplace()
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
         } catch let refused as RestoreRefused {
@@ -732,6 +733,16 @@ final class AppModel {
         return true
     }
 
+    /// The backup pass of this opening (afterBackupPass).
+    @ObservationIgnored var openPassBegun = false
+    @ObservationIgnored var openPassDone = false
+    /// When the last restore was done (ms), and the account that replaced this phone's records, if that was it.
+    static let restoreDoneKey = "pm.restoreDoneAt", replacedByKey = "pm.restoreWasAccount"
+    /// The restore is through: whatever is written from now on is newer than it.
+    func restoreDone(account: String? = nil) {
+        UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: Self.restoreDoneKey)
+        UserDefaults.standard.set(account, forKey: Self.replacedByKey)
+    }
     /// The undo copy the last restore kept (Application Support, this phone only).
     nonisolated static var restoreUndoURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -744,8 +755,21 @@ final class AppModel {
     /// Puts the store back as it was before the last restore, and drops the copy.
     func undoRestore() -> String {
         guard let snap = try? BackupFile(contentsOf: Self.restoreUndoURL) else { canUndoRestore = false; return "Nothing to undo" }
-        let w = RestoreUndo.writes(current: records, snapshot: snap)
-        if !w.isEmpty { write(w) }
+        // Logged or changed since the restore: it stays. (The restore's own writes carry its time.)
+        let at = UserDefaults.standard.double(forKey: Self.restoreDoneKey), ts = SyncClient.shared.backup.ts
+        let w = RestoreUndo.writes(current: records, snapshot: snap, since: { k in at > 0 && (ts[k]?.ms ?? 0) > at })
+        // After Replace this phone with my account, the account keeps what it has: the phone is unlinked from it,
+        // and none of this goes up as deletes.
+        let account = UserDefaults.standard.string(forKey: Self.replacedByKey)
+        if !w.isEmpty { write(w, fromAccount: account != nil) }
+        if let uid = account {
+            var st = SyncClient.shared.backup
+            st.forgetAccount(); st.ts = [:]
+            SyncClient.shared.backup = st
+            UserDefaults.standard.set(uid, forKey: Self.notNowKey)
+            backupMessage = "Not linked. Tap Back up now to choose."
+        }
+        UserDefaults.standard.removeObject(forKey: Self.replacedByKey)
         try? FileManager.default.removeItem(at: Self.restoreUndoURL)
         canUndoRestore = false
         return "Restore undone"

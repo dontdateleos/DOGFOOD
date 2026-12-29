@@ -278,9 +278,9 @@ public struct WeightGuidance: Equatable {
             : t.type == "strength" ? "Strength holds up either way; steady or slowly up keeps the lifts climbing."
             : "A fast change either way costs speed and power, so this block holds.")
         func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + fw(abs(v)) }
-        lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "\u{2014}"),
+        lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "No weigh-ins yet"),
                  ("Last 4 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
-                 (own != nil ? "Your goal wants" : "This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
+                 (own != nil ? "Your goal wants" : "This block wants", bandText.isEmpty ? "Shows once you weigh in" : bandText)]
         let r5 = all.suffix(5).reversed()
         recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(fw($0.weight))" }.joined(separator: " \u{00B7} ")
         start = latest.map { fw($0) }
@@ -310,7 +310,7 @@ public struct WeightGuidance: Equatable {
 /// as settings:runStartingPoint and a fresh settings:runProgressionStart.
 public enum RunStart {
     public static let far: [(v: Double, label: String)] = [
-        (0, "I\u{2019}m starting from scratch"), (1, "Under 2km \u{2014} I can jog a few minutes"),
+        (0, "I\u{2019}m starting from scratch"), (1, "Under 2km. I can jog a few minutes"),
         (3, "Around 3km, or 20\u{2013}30 minutes"), (5, "Around 5km"), (10, "10km or more"), (18, "Half marathon or beyond"),
     ]
     public static let often: [(v: Double, label: String)] = [

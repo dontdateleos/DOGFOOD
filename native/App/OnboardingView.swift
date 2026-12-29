@@ -69,7 +69,7 @@ struct OnboardingPanel: View {
                 .accessibilityHint("Fills the app with made-up history. Clear it in Settings.")
             }
             if o.step == .muscles {
-                Text("Pick single muscles any time in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 18)
+                Text("Pick single muscles any time in Plan \u{203A} Plan the week.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 18)
             }
             if o.step == .often, o.picked[.often] != nil { daysAside(theme).padding(.top, 26) }
         }
@@ -113,7 +113,7 @@ struct OnboardingPanel: View {
             }
             .padding(.top, 10)
             PillButton(title: "Build my first week", theme: theme) { build() }.padding(.top, 26)
-            Text("You can change this plan later in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 14)
+            Text("You can change this plan later in Plan \u{203A} Plan the week.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 14)
             if let r = result { Text(r).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 10) }
             Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
         }

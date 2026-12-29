@@ -25,7 +25,7 @@ extension BlockPage {
             let top = m.isEmpty ? "\u{2013}" : ahead ? "\(m.count) ahead" : "\(done) of \(m.count)"
             let foot = w.now ? "Now" : w.easy ? "Easy" : "Week \(i + 1)"
             return WeekTiles(marks: m, top: top, foot: foot, now: w.now,
-                             spoken: "Week \(i + 1)" + (w.now ? ", this week" : "") + (w.easy ? ", easy" : "") + ", " + (ahead ? "\(m.count) sessions ahead" : "\(done) of \(m.count) sessions done"))
+                             spoken: "Week \(i + 1)" + (w.now ? ", this week" : "") + (w.easy ? ", easy" : "") + ", " + (ahead ? "\(m.count) sessions ahead" : m.isEmpty ? "nothing planned" : "\(done) of \(m.count) sessions done"))
         }
     }
 

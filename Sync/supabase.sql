@@ -1,5 +1,5 @@
 -- Uptempo personal cloud sync. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
--- Safe to run again. Nothing here is readable by anyone but you, except through a key you create.
+-- Run the parts in order, once each: a part run again after a later one puts its older version back. Nothing here is readable by anyone but you, except through a key you create.
 
 create extension if not exists pgcrypto with schema extensions;
 

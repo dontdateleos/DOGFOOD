@@ -1,5 +1,5 @@
 -- Uptempo sync, part 4: the app can delete its own coach summary. Run once in Supabase: SQL Editor ->
--- New query -> paste -> Run. Safe to run again. Needs supabase.sql (the exports table) run first.
+-- New query -> paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back. Needs supabase.sql (the exports table) run first.
 --
 -- When the last key that can read the summary is revoked, the app deletes this account's one
 -- exports row (Settings > Coach > Revoke). Before this policy the delete was refused, so the

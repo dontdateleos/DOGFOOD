@@ -66,12 +66,15 @@ public struct RecoverScreen {
         if let v = r0.chargeWokeWrite { writes.append(("chargeWoke:\(day.today)", .object(JSONObject([("v", .number(v)), ("night", .string(r0.nightNow))])))) }
         // Tonight, from your own nights (nightPlan): it can learn a new sleep need, which the
         // scores below then read.
-        let np = NightPlan(day: day, records: records, sr: r0.sr, content: content)
-        plan = np
+        var np = NightPlan(day: day, records: records, sr: r0.sr, content: content)
         if let s = np.learnedWrite {
             let v = JSONValue.object(JSONObject([("h", .number(s.h)), ("at", .string(s.at)), ("v", .number(2)), ("state", .string(s.state))]))
             writes.append(("settings:sleepNeed", v)); recs.set("settings:sleepNeed", v)
         }
+        // A sleep plan for a flight is running: its bedtime is tonight's, on every line that names one.
+        let planned = np.bed
+        if let b = FlightPlan.tonight(recs, day: day, otherwise: planned) { np.bed = b }
+        plan = np
         self.writes = writes
         self.records = recs
         self.readings = r0
@@ -93,7 +96,7 @@ public struct RecoverScreen {
         session = Self.session(records: recs, day: day, charge: ch, band: Band.of(ch, early: r0.early, target: false),
                                learned: r0.sr.available ? r0.sr.learned : nil, sessionDone: r0.sessionDone)
         body = Self.body(records: recs, day: day, muscleFatigue: drivers.contains { $0.k == "localFatigue" && $0.pts <= -1 })
-        usualBed = timing?.bed ?? np.bed
+        usualBed = timing?.bed ?? planned
         flight = FlightPlan.active(recs, day: day, usualBed: usualBed)
         removes = FlightPlan.expired(recs, day: day) ? [FlightPlan.key] : []
     }

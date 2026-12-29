@@ -37,14 +37,14 @@ enum NativeBridge {
         HealthWriter.shared.watchChanges(app)
         WatchRuns.shared.changed(app)
         // What another phone changed, before anything is added here; the pass at launch counts as the first.
-        if let last = lastPass, Date().timeIntervalSince(last) > 60 { lastPass = Date(); Task { await app.backupRun() } }
+        if let last = lastPass, Date().timeIntervalSince(last) > 60 { lastPass = Date(); app.beginOpenPass() }
         else if lastPass == nil { lastPass = Date() }
         // Apple Health again on coming back (after 2 minutes away while last night is still
         // missing, else 5), then a quiet three-day read every ten minutes while open, as the old
         // app did; the widget is handed the new Charge each time.
         healthLoop?.cancel()
         healthLoop = Task { @MainActor [weak app] in
-            if let app { await HealthReader.shared.askAgainIfNeeded(app) }
+            if let app { await app.afterBackupPass(); await HealthReader.shared.askAgainIfNeeded(app) }
             var first = true
             while !Task.isCancelled, let app {
                 let h = HealthReader.shared

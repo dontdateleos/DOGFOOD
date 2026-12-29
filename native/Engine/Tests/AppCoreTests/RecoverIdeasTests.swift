@@ -107,7 +107,7 @@ final class RecoverIdeasTests: XCTestCase {
         let gaps = HealthMerge.gaps(HealthMerge.night(spans))
         XCTAssertEqual(gaps.count, 1); XCTAssertEqual(gaps[0].secs, 600); XCTAssertEqual(gaps[0].at, 3.33 * h, accuracy: 0.001)
         XCTAssertEqual(HealthMerge.gaps([(0, 100), (160, 300)]).count, 0)        // under two minutes is not awake
-        XCTAssertEqual(HealthMerge.naps([(13 * h, 14 * h)]).count, 0)            // the only sleep there is: Health's night, as before
+        XCTAssertEqual(HealthMerge.naps([(13 * h, 14 * h)]).count, 1)            // the only sleep there is: still a nap, not the night
         // A doze the evening before is not after the night.
         XCTAssertEqual(HealthMerge.naps([(-5.5 * h, -5 * h), (-1 * h, 6 * h)]).count, 0)
     }

@@ -328,7 +328,7 @@ public struct SettingView {
         "settings:pinnedExercises": .json(strs), "settings:weekLoadUnit": .json(o), "settings:kneeToWall": .json(o),
         "settings:mobilityAssessment": .json(o), "settings:fuelTarget": .json(o), "settings:fuelFavs": .json(objs),
         "settings:bodyGoal": .json(o), "settings:bedtimeReminder": .json(o), "practice:settings": .json(o),
-        "settings:units": .json(o), "settings:flow": .json(o), "settings:ease": .json(o), "settings:nogym": .json(o), "settings:haptics": .toggle, "settings:smartRest": .toggle,
+        "settings:units": .json(o), "settings:flow": .json(o), "settings:ease": .json(o), "settings:nogym": .json(o), "settings:coachPlan": .json(o), "settings:haptics": .toggle, "settings:smartRest": .toggle,
         "settings:healthWrite": .toggle, "settings:workoutReminders": .toggle, "settings:appleHealthSync": .toggle,
         "settings:nativeHealth": .toggle, "settings:weekRecap": .toggle,
         "settings:blockConfig": .json(o), "settings:runProgressionStart": .json(o), "settings:returnReason": .json(o),

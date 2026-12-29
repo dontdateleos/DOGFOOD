@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(FoodWanted.key) private var foodNames = false
     @AppStorage(LiftWanted.key) private var liftNames = false
     let topInset: CGFloat
+    @State private var askUndoRestore = false
     @State private var importing = false
     @State private var confirmFresh = false
     /// Clear the plan (it was Clear everything under Plan the week), asked first.
@@ -142,7 +143,7 @@ struct SettingsView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .frame(height: 73).contentShape(Rectangle())
+            .padding(.vertical, 8).frame(minHeight: 73).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
@@ -381,8 +382,11 @@ struct SettingsView: View {
                 ChevronRow(theme: theme, title: "Bring your history", sub: "From Hevy or Strong", height: 73, subSize: 13.5, subOpacity: 0.8) { open("bringhistory") }
                 if app.canUndoRestore {
                     ChevronRow(theme: theme, title: "Undo last restore", sub: "Put back what was here before it", height: 73, subSize: 13.5, subOpacity: 0.8) {
-                        show(app.undoRestore())
+                        askUndoRestore = true
                     }
+                    .confirmationDialog(RestoreUndo.undoTitle, isPresented: $askUndoRestore, titleVisibility: .visible) {
+                        Button("Undo the restore", role: .destructive) { show(app.undoRestore()) }
+                    } message: { Text(RestoreUndo.undoMessage) }
                 }
                 ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? (SyncClient.shared.dropped ? "Signed out \u{00B7} sign in to keep backing up" : "Optional \u{00B7} not signed in"), height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 // Off unless switched on: the names of foods typed by hand that the list lacks (AppCore FoodWanted).

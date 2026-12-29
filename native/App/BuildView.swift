@@ -840,6 +840,8 @@ struct ProgramView: View {
     /// When and What, each open or shut. When starts open while no day is chosen.
     @State private var whenOpen = false
     @State private var whatOpen = false
+    @State private var toastUndoes = false
+    @State private var toastSerial = 0
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
@@ -1009,7 +1011,17 @@ struct ProgramView: View {
             }
             .padding(.horizontal, gutter)
         }
-        .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
+        .overlay(alignment: .bottom) {
+            if let t = toast {
+                ToastPill(text: t, theme: theme) {
+                    if toastUndoes, undo != nil {
+                        Button { restore() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
+                            .buttonStyle(.studio)
+                    }
+                }
+                .id(t).padding(.bottom, 90)
+            }
+        }
         .confirmationDialog("Clear the whole plan?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Clear plan", role: .destructive) {
                 run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
@@ -1062,7 +1074,7 @@ struct ProgramView: View {
                             let was = app.records["dayoff:\(d)"]
                             app.write([("dayoff:\(d)", nil)])
                             undo = ("day off", [("dayoff:\(d)", was)])
-                            show("\(ProgramMore.dateWords(d, today: app.day.today)) can be trained again")
+                            show("\(ProgramMore.dateWords(d, today: app.day.today)) can be trained again", undoes: true)
                         } label: {
                             Text("\(ProgramMore.dateWords(d, today: app.day.today)) \u{00D7}").studio(13, 500)
                                 .padding(.horizontal, 10).frame(height: 28).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
@@ -1092,7 +1104,7 @@ struct ProgramView: View {
             }
             if let u = undo {
                 outline("Undo \(u.label)", theme) {
-                    app.write(u.entries); undo = nil; show("Plan restored")
+                    restore()
                 }
             }
         }
@@ -1111,7 +1123,7 @@ struct ProgramView: View {
 
     private func run(_ o: ProgramMore.Outcome, _ label: String) {
         if !o.writes.isEmpty { app.write(o.writes); undo = (label, o.undo); refreshDeload() }
-        show(o.message)
+        show(o.message, undoes: !o.writes.isEmpty)
     }
 
     private func outline(_ title: String, _ theme: Theme, tint: Color? = nil, _ action: @escaping () -> Void) -> some View {
@@ -1143,15 +1155,18 @@ struct ProgramView: View {
 
     private func generate(_ s: ProgramSetup) {
         let g = s.generate(day: app.day, records: app.records, content: app.content)
-        if g.full { previewReplan(s); return }
+        // Full, or planned on days you no longer train: planned again, not added to.
+        if g.full || s.oldDays(day: app.day, records: app.records) { previewReplan(s, else: g); return }
         put(g, "generate")
     }
 
     /// Every day is planned already: the days ahead planned again, shown before anything is saved.
-    private func previewReplan(_ s: ProgramSetup) {
+    private func previewReplan(_ s: ProgramSetup, else g: ProgramSetup.Generated) {
         let r = s.replan(day: app.day, records: app.records, content: app.content)
-        if r.failed || r.writes.isEmpty { show(r.message); return }
-        if !app.offerReplan(r.writes, host: .program, use: { put(r, "replan") }) { show("Your days are already planned, and a replan would not change them.") }
+        if r.failed || r.writes.isEmpty { if g.full { show(r.message) } else { put(g, "generate") }; return }
+        if !app.offerReplan(r.writes, host: .program, use: { put(r, "replan") }) {
+            if g.full { show("Your days are already planned, and a replan would not change them.") } else { put(g, "generate") }
+        }
     }
 
     /// A day held: locked, or unlocked if it was.
@@ -1174,14 +1189,21 @@ struct ProgramView: View {
             undo = g.placed > 0 ? (label, before) : nil
             refreshDeload()
         }
-        show(g.message)
+        show(g.message, undoes: !g.writes.isEmpty)
     }
 
     private func refreshDeload() { p?.deload = ProgramSetup.deload(app.records, today: app.day.today) }
 
-    private func show(_ t: String) {
-        toast = t
-        Task { try? await Task.sleep(nanoseconds: 2_600_000_000); if toast == t { toast = nil } }
+    /// `undoes`: the change just made can be put back from the message itself.
+    private func show(_ t: String, undoes: Bool = false) {
+        toast = t; toastUndoes = undoes && undo != nil
+        toastSerial += 1
+        let mine = toastSerial, ms = AppModel.toastMs(undo: toastUndoes, long: false)
+        Task { try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000)); if toastSerial == mine { toast = nil } }
+    }
+    private func restore() {
+        guard let u = undo else { return }
+        app.write(u.entries); undo = nil; refreshDeload(); show("Plan restored")
     }
 
     /// The week as planned, Monday to Sunday.
@@ -1271,6 +1293,9 @@ struct GoalsView: View {
     @Environment(AppModel.self) private var app
     @State private var goals: [Goals.Goal]? = nil
     @State private var editing: UUID? = nil
+    /// Goals added here and not touched yet: Back leaves them out. `chose`: a kind was picked.
+    @State private var untouched: Set<UUID> = []
+    @State private var chose = false
     /// Step one of a goal: what you want. Step two is its numbers.
     @State private var picking = false
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
@@ -1292,7 +1317,7 @@ struct GoalsView: View {
                     Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
                     VStack(spacing: 0) {
                         ForEach(Goals.sorted(list)) { g in
-                            ChevronRow(theme: theme, title: goalTitle(g), sub: g.lane) { open(g.id) }
+                            ChevronRow(theme: theme, title: goalTitle(g), sub: app.units.text(g.lane)) { open(g.id) }
                                 .accessibilityLabel(goalVoice(g))
                         }
                         Rule(theme: theme)
@@ -1300,7 +1325,7 @@ struct GoalsView: View {
                     .padding(.top, 10)
                     if list.count < 3 {
                         Button {
-                            let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id); picking = true }
+                            let l = Goals.adding(list); goals = l; if let last = l.last { untouched.insert(last.id); open(last.id); picking = true }
                         } label: {
                             Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).lineBox(48)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
@@ -1353,6 +1378,7 @@ struct GoalsView: View {
                 let on = w.key == g.type
                 Button {
                     Haptics.play(.tick)
+                    untouched.remove(g.id); chose = true
                     if !on { drafts = [:]; update(g.id, list) { $0.changeType(w.key) } }
                     withAnimation(Motion.sectionSlide.animation) { picking = false }
                 } label: {
@@ -1379,7 +1405,10 @@ struct GoalsView: View {
         let saved = RunStart.picked(app.records)
         let far: Double? = runFar ?? saved.far, often: Double? = runOften ?? saved.often
         if (far == nil) != (often == nil) { runFar = nil; runOften = nil }
-        if saveAll(list, goalsToo: goals != nil) { leave() }
+        // Only looked at, or a goal added and left as it was: nothing to save.
+        let kept = untouched.isEmpty ? list : Goals.normalised(list.filter { !untouched.contains($0.id) })
+        let changed = goals != nil && !kept.isEmpty && (chose || !Goals.same(kept, Goals.board(day: app.day, records: app.records)))
+        if saveAll(kept.isEmpty ? list : kept, goalsToo: changed) { leave() }
     }
 
     /// Back to Program when it was opened from there, else to Plan.
@@ -1448,7 +1477,7 @@ struct GoalsView: View {
     /// VoiceOver for a goal's row: the type, its role, its target.
     private func goalVoice(_ g: Goals.Goal) -> String {
         let type = Goals.types.first { $0.key == g.type }?.label ?? g.type
-        let lane = g.lane.isEmpty ? "no target set" : g.lane
+        let lane = g.lane.isEmpty ? "no target set" : app.units.text(g.lane)
         return type + ", " + g.roleLabel.lowercased() + ", " + lane
     }
 
@@ -1463,6 +1492,7 @@ struct GoalsView: View {
 
     private func update(_ id: UUID, _ list: [Goals.Goal], _ f: (inout Goals.Goal) -> Void) {
         var l = list
+        untouched.remove(id)
         if let i = l.firstIndex(where: { $0.id == id }) { f(&l[i]) }
         goals = l
     }
@@ -1752,7 +1782,11 @@ struct PlanWeekSheetView: View {
             NoGymRow(setup: s, theme: theme) { edit { $0.flags["bodyweightAll"] = !($0.flags["bodyweightAll"] ?? false) } }.padding(.top, 22)
             PillButton(title: "Make my week", theme: theme, size: .wide) { make(s) }.padding(.top, 26)
                 .disabled(s.days.isEmpty).opacity(s.days.isEmpty ? 0.4 : 1)
-            Button { app.sheet = nil; app.buildPage = .program } label: {
+            Button {
+                // What was picked here goes with you.
+                if p != nil { app.write(s.saveWrites(day: app.day, records: app.records, content: app.content)) }
+                app.sheet = nil; app.buildPage = .program
+            } label: {
                 Text("More choices").studio(13, 500).underline().foregroundStyle(theme.ink).frame(maxWidth: .infinity).tapArea(12)
             }
             .buttonStyle(.studio).padding(.top, 16).padding(.bottom, 6)
@@ -1779,7 +1813,11 @@ struct PlanWeekSheetView: View {
         var s = setup
         s.weeks = 1
         var g = s.generate(day: app.day, records: app.records, content: app.content)
-        if g.full { g = s.replan(day: app.day, records: app.records, content: app.content) }
+        // Full, or other days, lengths or kit than the week was made for: made again, not added to.
+        if g.full || s.oldDays(day: app.day, records: app.records) || s.asksOther(than: ProgramSetup(day: app.day, records: app.records, content: app.content)) {
+            let r = s.replan(day: app.day, records: app.records, content: app.content)
+            if !r.failed || g.full { g = r }
+        }
         if g.failed || g.writes.isEmpty { Haptics.play(.error); app.showToast(g.message, long: true); return }
         let before: [(key: String, value: JSONValue?)] = g.writes.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(g.writes)

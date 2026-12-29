@@ -122,7 +122,7 @@ struct WaterSheetView: View {
         let theme = app.theme, day = on ?? app.day.today
         let water = app.records.object("fuel:\(day)")?.number("water") ?? 0
         VStack(alignment: .leading, spacing: 0) {
-            Text(day == app.day.today ? WaterSheet.say(water) : toFixed(water / 1000, 2) + " L added here").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
+            Text(day == app.day.today ? WaterSheet.today(Pillars(day: app.day, records: app.records, content: app.content)) : toFixed(water / 1000, 2) + " L added here").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
             HStack(spacing: 8) {
                 ForEach(WaterSheet.picks, id: \.self) { a in
                     QuickChip(label: Self.label(a), theme: theme, fill: true) {
@@ -268,7 +268,7 @@ struct MealSheetView: View {
             .accessibilityLabel("Log \(u.n)")
         }
         .foregroundStyle(ink)
-        .padding(18).frame(width: 276, height: 292, alignment: .topLeading)
+        .padding(18).frame(width: 276, alignment: .topLeading).frame(minHeight: 292, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(lead ? l.ground : theme.card(lead: false).ground))
     }
 
@@ -302,7 +302,7 @@ struct MealSheetView: View {
     /// pick for each one it does not know; then one button for all of it. Under it, foods that match
     /// the words being typed.
     @ViewBuilder private func soFar(_ m: MealSheet, _ theme: Theme) -> some View {
-        let plain = FoodLine(typed, own: m.usual), ink = theme.lit.words
+        let plain = FoodLine(typed, own: m.known, list: FoodStore.list), ink = theme.lit.words
         let read = plain.scaled(amounts)
         let taken = adds.enumerated().map { FoodLine.scaled($0.element, amounts[FoodLine.takenKey($0.offset)] ?? 1) }
         let meals = read.meals(parts: taken, sized: sized)
@@ -634,7 +634,7 @@ struct MealSheetView: View {
         put(m.quick(add, on: dayPick ?? opened ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), add.count > 1 ? first.n + " + \(add.count - 1) more" : first.n)
     }
     private func put(_ w: RecordWrite, _ say: String) {
-        // Undo puts the day's meals back as they were.
+        // Undo takes back this and nothing logged since.
         let old: JSONValue? = app.records[w.key]
         let before = FuelScreen(day: app.day, records: app.records, content: app.content)
         app.write([w])
@@ -644,7 +644,7 @@ struct MealSheetView: View {
         if w.key == "fuel:\(app.day.today)", after.targetHit, !before.targetHit, after.caloriesEaten > before.caloriesEaten {
             app.celebrateOnce(Celebration.fuelKey(day: app.day.today), say: "Fuel target hit for today")
         }
-        app.showToast(say, undo: { [app] in app.write([(key: w.key, value: old)]) })
+        app.showToast(say, undo: { [app] in app.write([FuelUndo.write(w.key, was: old, wrote: w.value, now: app.records[w.key])]) })
     }
     private func remove(_ m: MealSheet, _ day: String, _ i: Int) {
         guard let old = m.stored(at: i, on: day) else { return }

@@ -140,8 +140,10 @@ struct WeekReviewView: View {
     private func planNext() {
         var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
         s.weeks = 2
-        let g = s.generate(day: app.day, records: app.records, content: app.content)
-        guard !g.failed, !g.writes.isEmpty else { app.switchTab(.build); app.buildPage = .program; return }
+        var g = s.generate(day: app.day, records: app.records, content: app.content)
+        // Next week only: a free Sunday is left free.
+        g.writes = ProgramSetup.nextWeekOnly(g.writes, today: app.day.today)
+        guard !g.failed, g.writes.contains(where: { $0.key.hasPrefix("weekplan:") }) else { app.switchTab(.build); app.buildPage = .program; return }
         let before: [(key: String, value: JSONValue?)] = g.writes.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(g.writes)
         app.switchTab(.build)

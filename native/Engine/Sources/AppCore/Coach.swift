@@ -64,7 +64,7 @@ public enum CoachKey {
         t += "Send a plan: \(base)/rest/v1/rpc/submit_plan  body {\"p_token\":\"\(raw)\",\"p_plan\":<plan JSON, schema_version 1>}\n"
         t += "Read the plan on file: \(base)/rest/v1/rpc/read_plan  body {\"p_token\":\"\(raw)\"}\n"
         if scope == .read { t += "Read my summary: \(base)/rest/v1/rpc/read_export  body {\"p_token\":\"\(raw)\"}\n" }
-        t += "Propose a change: \(base)/rest/v1/rpc/submit_change  body {\"p_token\":\"\(raw)\",\"p_type\":\"fuel_targets|fuel_log|body_metrics|training_setup|injury_add|goals\",\"p_payload\":{...},\"p_note\":\"why\"}\n"
+        t += "Propose a change: \(base)/rest/v1/rpc/submit_change  body {\"p_token\":\"\(raw)\",\"p_type\":\"fuel_targets|fuel_log|body_metrics|training_setup|injury_add|goals|workout|generate\",\"p_payload\":{...},\"p_note\":\"why\"}\n"
         t += "See what happened to changes: \(base)/rest/v1/rpc/read_proposals  body {\"p_token\":\"\(raw)\"}\n"
         t += "Plans and changes are proposals: the app asks me before anything is applied."
         return t
@@ -317,6 +317,8 @@ public enum CoachChange {
             let u = Units(records)
             L.append("Bodyweight \(date): \(bm.number("weight").map { u.lb ? u.weight($0) : JS.str($0) } ?? "\u{2014}") \u{2192} \(u.lb ? u.weight(kg) : JS.str(kg) + " kg")")
             bm["weight"] = .number(kg)
+            // Yours now: the scale does not write over it, and a weigh-in removed that day is not removed any more.
+            bm["source"] = .string("manual"); bm[WeightPage.removedFlag] = nil
             W.append(("bodymetrics:\(date)", .object(bm)))
         case "training_setup":
             let cs = records.object("settings:trainingSetup") ?? JSONObject()

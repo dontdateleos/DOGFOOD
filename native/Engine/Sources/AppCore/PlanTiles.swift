@@ -95,10 +95,12 @@ public struct PlanTiles {
     /// how far it is from the average 30 days ago.
     static func weightTile(_ line: BodyweightLine, units u: Units, today t: String) -> Tile {
         let pts: [WeightTrend.Point] = line.points.map { (date: $0.date, weight: $0.weight) }.filter { $0.date <= t }
-        guard let now0 = WeightTrend.now(pts, on: t)?.value else {
+        guard let at = WeightTrend.now(pts, on: t), case let now0 = at.value else {
             return Tile(key: .weight, label: "Weight", value: "\u{2014}", sub: "Log a weigh-in", dark: false)
         }
         var sub = u.w
+        // An old weigh-in is said to be one, not called steady.
+        if !at.thisWeek { return Tile(key: .weight, label: "Weight", value: WeightTrend.text(now0, u), sub: u.w + " \u{00B7} " + TrackFmt.trackDate(at.date), dark: false) }
         if let then0 = WeightTrend.now(pts, on: Day.shift(t, -30))?.value {
             // The change between the two figures as they are written.
             let r = ((Double(WeightTrend.text(now0, u)) ?? 0) - (Double(WeightTrend.text(then0, u)) ?? 0)) * 10

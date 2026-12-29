@@ -114,8 +114,13 @@ public enum HealthMerge {
             if ["deepMin", "remMin", "coreMin", "awakeMin"].contains(where: { d[$0] != nil && d[$0] != .null }) {
                 own("appleSleepStages", .object(JSONObject(["deepMin", "remMin", "coreMin", "awakeMin"].map { ($0, d[$0] ?? .null) })))
             }
-            if let r = d["runs"]?.array, !r.isEmpty { own("appleRuns", .array(r)) }
-            if let w = d["workouts"]?.array, !w.isEmpty { own("appleWorkouts", .array(w)) }
+            // An empty list is a read that found none: one deleted in Health goes here too, on a day Health has
+            // other things for (a phone not allowed to read workouts sees none either, and must not take them away).
+            for (field, from) in [("appleRuns", "runs"), ("appleWorkouts", "workouts")] {
+                guard let a = d[from]?.array else { continue }
+                if !a.isEmpty { own(field, .array(a)) }
+                else if existing[field] != nil, (d.number("activeCalories") ?? 0) > 0 || d["sleepHours"] != nil { fill.append((field, .null)) }
+            }
             // Naps and the times awake in the night: Health's own, kept apart from the night's hours.
             // A read that has the night but no longer has them takes them away.
             for (field, from) in [(Naps.field, "naps"), ("sleepGaps", "sleepGaps"), ("sleepStages", "sleepStages")] {
@@ -153,24 +158,40 @@ public enum HealthMerge {
         }
         // Runs Health saw become logged runs.
         var sessions = bag.keys(prefix: "training:").compactMap { bag.object($0) }
-        let gone = Set(removedRuns(bag))
+        let gone = removedRuns(bag).compactMap { HealthMerge.date($0, iso, isoFrac) }, goneAs = Set(removedRuns(bag))
+        // A run typed here stands for one run in Health, not every one of its length.
+        var claimed: Set<Double> = []
         for date in Array(NSOrderedSet(array: list.compactMap { $0.string("date") })) as! [String] {
             let runs = bag.object("entry:\(date)")?.objects("appleRuns") ?? []
             for r in runs {
                 guard let dur = r.number("durationMin"), dur > 0 else { continue }
                 let start = r.string("start")
-                if let start, gone.contains(start) { continue }     // you deleted it here
+                let began = HealthMerge.date(start, iso, isoFrac)
+                // You deleted it here. A watch app that saves the run again can move its start by seconds.
+                if let start, goneAs.contains(start) { continue }
+                if let began, gone.contains(where: { abs($0.timeIntervalSince(began)) < 120 }) { continue }
                 // Two runs that both came from Health are the same run only when they started at the
                 // same time (a morning and an evening run of the same length are two); a run logged
                 // here, with no start, is the same when its length is close.
                 let same = sessions.first { sn in
                     guard sn.string("type") == "run" else { return false }
                     // Its start says it is the same run, whatever day it falls on here (you flew west).
-                    if let start, let hs = sn.string("healthStart"), !hs.isEmpty { return hs == start }
-                    guard sn.string("date") == date else { return false }
-                    return sn.number("durationMin").map { abs($0 - dur) <= max(5, dur * 0.2) } ?? false
+                    if let start, let hs = sn.string("healthStart"), !hs.isEmpty {
+                        if hs == start { return true }
+                        // The same run saved again (another app's copy of it): most of one lies in the other.
+                        guard let a = HealthMerge.date(hs, iso, isoFrac), let b = began else { return false }
+                        let long = (sn.number("durationMin") ?? 0) * 60, mine = dur * 60
+                        let over = min(a.addingTimeInterval(long), b.addingTimeInterval(mine)).timeIntervalSince(max(a, b))
+                        return min(long, mine) > 0 && over > min(long, mine) / 2
+                    }
+                    guard sn.string("date") == date, !claimed.contains(sn.number("timestamp") ?? -1) else { return false }
+                    // Typed here: the same when its length is close, or its distance is.
+                    if let m = sn.number("durationMin"), abs(m - dur) <= max(5, dur * 0.2) { return true }
+                    if let km = sn.number("distanceKm"), km > 0, let there = r.number("distanceKm"), there > 0 { return abs(km - there) <= max(0.3, there * 0.08) }
+                    return false
                 }
                 if let same {
+                    if same["healthStart"] == nil || same["healthStart"] == .null, let t = same.number("timestamp") { claimed.insert(t) }
                     if (same["avgHR"] == nil || same["avgHR"] == .null), let hr = r.number("avgHR"), hr > 0, same["healthStart"] == nil || same["healthStart"] == .null {
                         for k in bag.keys(prefix: "training:\(date):") {
                             guard var v = bag.object(k), v.number("timestamp") == same.number("timestamp"), v.string("type") == "run" else { continue }
@@ -180,10 +201,14 @@ public enum HealthMerge {
                     continue
                 }
                 var slot: String? = nil, runType: String? = nil
-                for sl in ["am", "pm"] {
-                    if let b = bag.object("weekplan:\(date):\(sl)"), b.string("type") == "run", slot == nil { slot = sl; runType = b.object("details")?.string("runType") }
+                let startDate = began
+                // The run planned for that half of the day, else the other one, if nothing has been logged for it.
+                let halves = startDate.map { cal.component(.hour, from: $0) >= 12 } == true ? ["pm", "am"] : ["am", "pm"]
+                for sl in halves where slot == nil {
+                    guard let b = bag.object("weekplan:\(date):\(sl)"), b.string("type") == "run",
+                          !sessions.contains(where: { $0.string("date") == date && $0.string("slot") == sl && $0.string("type") == "run" }) else { continue }
+                    slot = sl; runType = b.object("details")?.string("runType")
                 }
-                let startDate = HealthMerge.date(start, iso, isoFrac)
                 if slot == nil { slot = startDate.map { cal.component(.hour, from: $0) >= 12 ? "pm" : "am" } ?? "am" }
                 let ts = startDate.map { JS.round($0.timeIntervalSince1970 * 1000) + JS.round(dur * 60000) } ?? day.nowMs
                 let km = r.number("distanceKm").flatMap { $0 > 0 ? $0 : nil }
@@ -237,7 +262,9 @@ public enum HealthMerge {
         func to(_ b: [(Double, Double)]) -> Double { b.map(\.1).max() ?? 0 }
         // The night when there was one, even beside a longer sleep in the day.
         let nights = blocks.indices.filter { to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 && to(blocks[$0]) - from(blocks[$0]) >= 3 * 3600 }
-        guard let main = (nights.isEmpty ? Array(blocks.indices) : nights).max(by: { to(blocks[$0]) - from(blocks[$0]) < to(blocks[$1]) - from(blocks[$1]) }) else { return [] }
+        // Sleep that only touches the day (a nap on a day with no night recorded) is not the night, unless it is as long as one.
+        let any = blocks.indices.filter { to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 || to(blocks[$0]) - from(blocks[$0]) >= 3 * 3600 }
+        guard let main = (nights.isEmpty ? any : nights).max(by: { to(blocks[$0]) - from(blocks[$0]) < to(blocks[$1]) - from(blocks[$1]) }) else { return [] }
         return blocks.indices.filter { $0 == main || to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 }.flatMap { blocks[$0] }
     }
 
@@ -246,7 +273,8 @@ public enum HealthMerge {
     /// night's hours. Seconds from midnight, as `night` has them.
     public static func naps(_ spans: [(Double, Double)]) -> [(from: Double, to: Double, asleep: Double)] {
         let kept = night(spans)
-        guard let nightEnd = kept.map(\.1).max() else { return [] }
+        // No night: what was slept in the day itself is all naps.
+        let nightEnd = kept.map(\.1).max() ?? 0
         let rest = spans.filter { s in s.1 > s.0 && s.0 >= nightEnd && !kept.contains { $0.0 == s.0 && $0.1 == s.1 } }.sorted { $0.0 < $1.0 }
         var blocks: [[(Double, Double)]] = []
         for s in rest {

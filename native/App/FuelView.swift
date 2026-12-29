@@ -336,27 +336,26 @@ struct FuelView: View {
 
     // MARK: one tap
 
-    private var undoToday: () -> Void {
-        let key = "fuel:\(app.day.today)", before = app.records[key]
-        return { [app] in app.write([(key: key, value: before)]) }
+    /// Writes to today's food, and gives back the Undo for just that.
+    private func add(_ w: RecordWrite) -> () -> Void {
+        let before = app.records[w.key]
+        app.write([w])
+        return { [app] in app.write([FuelUndo.write(w.key, was: before, wrote: w.value, now: app.records[w.key])]) }
     }
     /// A glass: written at once, with Undo on the toast.
     private func addWater(_ ml: Double) {
-        let undo = undoToday
         Haptics.play(.tap)
-        app.write([WaterSheet.add(ml, records: app.records, today: app.day.today).write])
+        let undo = add(WaterSheet.add(ml, records: app.records, today: app.day.today).write)
         app.showToast("\(JS.str(ml)) ml added", undo: undo)
     }
     /// One of your meals: logged now, its name on the toast with Undo.
     private func log(_ m: MealSheet, _ meal: MealSheet.Meal) {
-        let undo = undoToday
         Haptics.play(.tap)
-        app.write([m.quick([meal], on: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
+        let undo = add(m.quick([meal], on: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000))
         app.showToast(meal.n, undo: undo)
     }
     private func logYesterday(_ m: MealSheet) {
-        let undo = undoToday
-        app.write([m.again(on: app.day.today)])
+        let undo = add(m.again(on: app.day.today))
         app.showToast("Yesterday\u{2019}s meals", undo: undo)
     }
 

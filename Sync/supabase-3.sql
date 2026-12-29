@@ -1,4 +1,4 @@
--- Uptempo cloud backup. Run once in Supabase: SQL Editor -> New query -> paste -> Run. Safe to run again.
+-- Uptempo cloud backup. Run once in Supabase: SQL Editor -> New query -> paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back.
 -- One row per saved key. Rows are readable and writable only by the signed-in owner.
 
 create table if not exists public.user_data (

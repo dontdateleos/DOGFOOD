@@ -132,12 +132,14 @@ public struct Pillars {
         let ss = logged.filter { $0.date == d }
         // A day gone by is what was done: a session missed asks for no food.
         if d < day.today || ss.contains(where: { ($0.slot ?? "").isEmpty }) { return ss }
-        let loggedSlots = Set(ss.compactMap(\.slot))
         var len = 50.0
         if let l = DayLength.minutes(on: d, records: records), l > 0 { len = l }
         var out: [FuelSession] = ss
-        for sl in ["am", "pm"] where !loggedSlots.contains(sl) {
+        for sl in ["am", "pm"] {
             guard let b = records.object("weekplan:\(d):\(sl)"), let type = b.string("type"), type != "rest" else { continue }
+            // A stretch or a few minutes of cardio in the morning is not that morning's long run.
+            let there = ss.filter { $0.slot == sl }
+            if there.contains(where: { $0.type == type || ($0.type != "mobility" && $0.type != "cardio") || ($0.type == "cardio" && ($0.durationMin ?? 30) >= 25) }) { continue }
             let dt = b.object("details") ?? JSONObject()
             let dist = dt.number("distanceKm").flatMap { $0 != 0 ? $0 : nil }
             let dur = dt.number("durationMin").flatMap { $0 != 0 ? $0 : nil } ?? (type == "strength" ? len : nil)

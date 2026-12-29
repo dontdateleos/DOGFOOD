@@ -122,27 +122,29 @@ public struct TrackScreen {
         var n = noun[k] ?? "days"
         if vals.count == 1, n.hasSuffix("s") { n.removeLast() }
         let label = "\(m.name) \u{00B7} last \(vals.count) \(n)"
+        let hours = k == .sleepHrs || k == .sleepDebt
+        func size(_ ad: Double, _ d: Double) -> String { hours ? Self.hoursText(abs(d)) : JS.str(ad) + (k == .charge ? "" : " " + m.unit) }
         var lead = ""
         if let dl = weekDelta(k) {
             let ad = k == .charge ? JS.round(abs(dl)) : JS.round(abs(dl) * 10) / 10
-            lead = ad < 0.1 ? "\(m.name) is steady on last week." : "\(m.name) is \(dl > 0 ? "up" : "down") \(JS.str(ad))\(k == .charge ? "" : " " + m.unit) on last week."
+            lead = ad < 0.1 ? "\(m.name) is steady on last week." : "\(m.name) is \(dl > 0 ? "up" : "down") \(size(ad, dl)) on last week."
         }
         if avg {
             // The 28 days before need a week of readings to be worth comparing.
             if let d = Self.change(dated[k] ?? [], days: 28, today: today, least: month.count + 7) {
                 let ad = k == .charge ? JS.round(abs(d)) : JS.round(abs(d) * 10) / 10
-                lead = ad < 0.1 ? "Level with the 28 days before." : "\(d > 0 ? "Up" : "Down") \(JS.str(ad))\(k == .charge ? "" : " " + m.unit) on the 28 days before."
+                lead = ad < 0.1 ? "Level with the 28 days before." : "\(d > 0 ? "Up" : "Down") \(size(ad, d)) on the 28 days before."
             } else {
                 lead = "Your average over the last \(month.count) \(k == .sleepHrs ? "night" : "day")\(month.count == 1 ? "" : "s")."
             }
         }
         if k == .sleepDebt { lead = "Hours of sleep owed against \(sleepNeedWords.hours) h a night over the last 14 days. A long night pays back half.\(sleepNeedWords.learning)" }
         let shownValue = avg ? Self.mean(month).map { k == .charge ? JS.round($0) : $0 } : last
-        let fig = shownValue.map(Self.one) ?? "\u{2013}"
+        let fig = shownValue.map { hours ? Self.hoursText($0, clock: true) : Self.one($0) } ?? "\u{2013}"
         let ix = withData.firstIndex(of: k) ?? -1
         let ends = (dated[k] ?? []).suffix(28).map(\.date)
         return Hero(kicker: kicker, figure: k == .charge && shownValue != nil ? fig + " " + m.unit : fig,
-                    unit: k == .charge || shownValue == nil ? nil : m.unit,
+                    unit: k == .charge || hours || shownValue == nil ? nil : m.unit,
                     caption: lead.isEmpty ? Self.waitLine(k) : lead, label: label, bars: vals,
                     dots: withData.count > 1 && ix >= 0 ? withData.count : 0, dot: ix, large: k == .charge && last != nil,
                     from: ends.count > 1 ? ends.first.map { $0 == Day.shift(today, -27) ? "4 weeks ago" : TrackFmt.trackDate($0) } ?? "" : "",

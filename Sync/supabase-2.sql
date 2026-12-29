@@ -1,5 +1,5 @@
 -- Uptempo sync, part 2: change proposals (nutrition, body metrics, training setup, injuries).
--- Run once in the Supabase SQL Editor (New query, paste, Run). Safe to run again.
+-- Run once in the Supabase SQL Editor (New query, paste, Run). Run the parts in order, once each: a part run again after a later one puts its older version back.
 
 create table if not exists public.proposals (
   id uuid primary key default gen_random_uuid(),

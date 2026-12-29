@@ -103,6 +103,32 @@ public struct FoodList: Sendable {
         return hits.prefix(limit).map { foods[$0.at] }
     }
 
+    /// The one food these words name, or nil when it could be more than one: every word typed is in the food's name
+    /// and covers the first part of it ("lasagne", "muesli bar"; not "pie"), and the foods that fit so are alike,
+    /// within a third in calories and half in the size of a serve.
+    func sure(_ typed: [String]) -> Food? {
+        let q = typed.map(FoodLine.one).filter { !Self.small.contains($0) }
+        guard !q.isEmpty else { return nil }
+        var fit = foods.indices.filter { i in
+            let all = Set(words[i].name.map(FoodLine.one))
+            guard q.allSatisfy(all.contains) else { return false }
+            let first = foods[i].name.split(separator: ",").first.map(String.init) ?? foods[i].name
+            let head = Self.words(first.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)).map(FoodLine.one)
+            return head.allSatisfy { q.contains($0) || Self.small.contains($0) }
+        }
+        guard !fit.isEmpty else { return nil }
+        // The ones people log most stand for the rest.
+        let top = fit.filter { foods[$0].top == true }
+        if !top.isEmpty { fit = top }
+        func alike(_ v: [Double], _ k: Double) -> Bool { (v.max() ?? 0) <= (v.min() ?? 0) * k }
+        guard alike(fit.map { foods[$0].kcal }, 1.35), alike(fit.map { foods[$0].serves.first?.g ?? 100 }, 1.6) else { return nil }
+        let best = fit.min { a, b in
+            let x = foods[a], y = foods[b]
+            return (x.top == true) != (y.top == true) ? x.top == true : x.name.count != y.name.count ? x.name.count < y.name.count : a < b
+        }
+        return best.map { foods[$0] }
+    }
+
     /// Several foods as one meal: the numbers added, a missing carbs or fat counted as none only when
     /// another part has it; the name is the parts' names, the first two and how many more.
     public static func total(_ parts: [MealSheet.Meal]) -> MealSheet.Meal? {

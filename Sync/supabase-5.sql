@@ -1,5 +1,5 @@
 -- Uptempo sync, part 5: tighter locks. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
--- Safe to run again. Needs parts 1 to 4 run first. The apps already on phones keep working.
+-- Run the parts in order, once each: a part run again after a later one puts its older version back. Needs parts 1 to 4 run first. The apps already on phones keep working.
 --
 -- What it does:
 --   A. Signed-out visitors lose every table right; signed-in ones keep only what the app uses.

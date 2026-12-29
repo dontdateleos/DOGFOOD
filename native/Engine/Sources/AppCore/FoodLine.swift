@@ -264,7 +264,7 @@ public struct FoodLine: Equatable {
     }
 
     /// `own`: meals logged before (and saved ones); a name of theirs wins over the table.
-    public init(_ text: String, own: [MealSheet.Meal] = []) {
+    public init(_ text: String, own: [MealSheet.Meal] = [], list: FoodList = FoodList()) {
         var mine: [String: MealSheet.Meal] = [:]
         for m in own where m.cal > 0 { let k = Self.norm(m.n); if mine[k] == nil { mine[k] = m } }
         let marked = text.replacingOccurrences(of: #"(?<=\d),(?=\d)"#, with: ".", options: .regularExpression)
@@ -273,10 +273,10 @@ public struct FoodLine: Equatable {
             .replacingOccurrences(of: #"\b(coffee|tea|long black|americano|espresso)\s*,\s*((?:skim|light|oat|almond|soy)\s+)?milk\b"#, with: "$1,30 ml $2milk", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: #"\b(?:(?:a|1|one)\s+)?bottle of ((?:red|white)\s+)?wine\b"#, with: "750 ml $1wine", options: [.regularExpression, .caseInsensitive])
         items = marked.components(separatedBy: CharacterSet(charactersIn: ",;+\n")).map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }.map { Self.read($0, mine) }
+            .filter { !$0.isEmpty }.map { Self.read($0, mine, list) }
     }
 
-    static func read(_ typed: String, _ mine: [String: MealSheet.Meal]) -> Item {
+    static func read(_ typed: String, _ mine: [String: MealSheet.Meal], _ list: FoodList = FoodList()) -> Item {
         var out = Item(typed: typed)
         var s = typed.lowercased()
         for (k, v) in ["\u{00BD}": ".5", "\u{00BC}": ".25", "\u{00BE}": ".75", "\u{00D7}": " x "] { s = s.replacingOccurrences(of: k, with: v) }
@@ -308,7 +308,17 @@ public struct FoodLine: Equatable {
             out.name = MealSheet.foodName(m.n, k); out.cal = m.cal * k; out.p = (m.p ?? 0) * k; out.c = (m.c ?? 0) * k; out.f = (m.f ?? 0) * k
             return out
         }
-        guard let f = byName[key] else { return out }
+        guard let f = byName[key] else {
+            // The long list, when it is plain which food is meant.
+            guard let f = list.sure(words) else { return out }
+            let one = f.serves.first?.g ?? 100, g: Double
+            if let unit { g = n * unit } else if cups { guard let c = f.serves.first(where: { $0.name == "1 cup" }) else { return out }; g = n * c.g } else { g = n * one * size }
+            guard g > 0, g <= 5000 else { return out }
+            out.cal = f.kcal * g / 100; out.p = f.p * g / 100; out.c = (f.c ?? 0) * g / 100; out.f = (f.f ?? 0) * g / 100
+            let plain = unit == nil && !cups && size == 1 && !f.serves.isEmpty
+            out.name = f.name + (plain ? (n == 1 ? "" : " \u{00D7}" + JS.str(JS.round(n * 100) / 100)) : " \(JS.str(JS.round(g))) g")
+            return out
+        }
         let g: Double
         if let unit { g = n * unit } else if cups { guard f.cup > 0 else { return out }; g = n * f.cup } else { g = n * (n >= 2 && !served ? single[f.name] ?? f.one : f.one) * size }
         guard g > 0, g <= 5000 else { return out }

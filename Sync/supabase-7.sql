@@ -1,5 +1,5 @@
 -- Uptempo sync, part 7: lifts the app does not have. Run once in Supabase: SQL Editor -> New query ->
--- paste -> Run. Safe to run again.
+-- paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back.
 --
 -- With "Help grow the exercise list" switched on (Settings > Backup & data; off by default), adding a
 -- lift by typing a name the app does not know sends that name alone: no account, sets, weights or day.

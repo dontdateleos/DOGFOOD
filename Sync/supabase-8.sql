@@ -1,5 +1,5 @@
 -- Uptempo sync, part 8: the coach can propose goals. Run once in Supabase: SQL Editor -> New query ->
--- paste -> Run. Safe to run again.
+-- paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back.
 --
 -- submit_change takes one more type, 'goals'. Nothing else changes: it is still a proposal that
 -- waits in the app for Accept, with the same key check, size limit and limit on how many may wait.

@@ -234,7 +234,8 @@ public enum PersonalSync {
     }
 
     static func kg(_ l: JSONObject?) -> Double? {
-        guard let l, l.string("type") == "weight", let v = l.number("value") else { return nil }
+        // Bodyweight with a figure is that much added to it.
+        guard let l, let v = l.number("value"), l.string("type") == "weight" || (l.string("type") == "bodyweight" && v > 0) else { return nil }
         return l.string("unit") == "lb" ? JS.round(v * 0.45359237 * 2) / 2 : v
     }
 
@@ -462,7 +463,8 @@ public enum PersonalSync {
     }
 
     /// A plan check as the old app does it on reading a plan: what to keep as pending, or why not.
-    public static func check(_ text: String, state: inout State) -> String? {
+    /// `known`: the plan last accepted on any of your phones (acceptedKey), which is not offered twice.
+    public static func check(_ text: String, state: inout State, known: String? = nil) -> String? {
         if text.utf8.count > maxPlanBytes { return refuse("The plan from your coach is too large to read. Nothing changed.", &state) }
         guard let v = try? JSONParser.parse(text), let plan = v.object else { return refuse("The plan from your coach is not valid JSON \u{2014} nothing changed", &state) }
         if plan["_example"] != nil { return "The plan from your coach is the example file \u{2014} ignored" }
@@ -477,10 +479,16 @@ public enum PersonalSync {
             if state.pending != nil { state.pending = nil; state.proposal = "accepted"; state.snoozedUpdatedAt = nil }
             return nil
         }
+        if known == mark { state.markAccepted(plan); return nil }
         if state.rejectedUpdatedAt == upd, state.rejectedPrint == nil || state.rejectedPrint == mark { return nil }
         if let was = state.pendingPlan, print(was) != mark { state.snoozedUpdatedAt = nil }
         state.pending = text; state.proposal = "proposed"
         return nil
+    }
+    /// settings:coachPlan: the plan accepted, by what it holds, kept with your records so your other phone knows.
+    public static let acceptedKey = "settings:coachPlan"
+    public static func acceptedWrite(_ plan: JSONObject) -> RecordWrite {
+        (key: acceptedKey, value: .object(JSONObject([("id", plan["id"] ?? .null), ("print", .string(print(plan)))])))
     }
     /// The same, for the app: how the accepted plan is known when it is sent again.
     public static func mark(_ plan: JSONObject) -> String { print(plan) }

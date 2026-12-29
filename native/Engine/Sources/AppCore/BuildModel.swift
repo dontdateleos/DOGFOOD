@@ -395,6 +395,32 @@ public struct ProgramSetup: Equatable {
         public var full = false
     }
 
+    /// The writes of a plan without this week's days.
+    public static func nextWeekOnly(_ w: [(key: String, value: JSONValue?)], today: String) -> [(key: String, value: JSONValue?)] {
+        let next = Day.shift(Day.weekStart(today), 7)
+        return w.filter { x in
+            let p = x.key.split(separator: ":")
+            guard p.count >= 2, ["weekplan", "planned_session"].contains(String(p[0])) else { return true }
+            return String(p[1]) >= next
+        }
+    }
+
+    /// Open sessions from today to the end of the week on days no longer picked: Generate would only add to them.
+    public func oldDays(day: AppDay, records: RecordBag) -> Bool {
+        let monday = Day.weekStart(day.today)
+        return PlanKeep.openDates((0..<7).map { Day.shift(monday, $0) }, today: day.today, records: records).contains { d in
+            guard !days.contains(Self.weekdays[Day.weekdayMon0(d)]) else { return false }
+            return ["am", "pm"].contains { slot in
+                guard let s = records.object("weekplan:\(d):\(slot)"), !PlanKeep.kept(s) else { return false }
+                return ["strength", "run"].contains(s.string("type") ?? "")
+            }
+        }
+    }
+    /// Different days, lengths or kit from `o`.
+    public func asksOther(than o: ProgramSetup) -> Bool {
+        days != o.days || flags["bodyweightAll"] ?? false != o.flags["bodyweightAll"] ?? false || days.contains { length(for: $0) != o.length(for: $0) }
+    }
+
     /// The days ahead planned again from this setup. What is logged, a coach's, or moved or
     /// swapped by you stays.
     public func replan(day: AppDay, records: RecordBag, content: EngineContent) -> Generated {
@@ -674,6 +700,10 @@ public enum Goals {
     public static func adding(_ goals: [Goal]) -> [Goal] {
         guard goals.count < 3 else { return goals }
         return normalised(goals + [Goal(type: "strength", role: goals.isEmpty ? "main" : "also")])
+    }
+    /// The same goals, whatever their ids on screen.
+    public static func same(_ a: [Goal], _ b: [Goal]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { x, y in var z = y; z.id = x.id; return x == z }
     }
     /// The Remove button: never the last goal.
     public static func removing(_ goals: [Goal], _ id: UUID) -> [Goal] {

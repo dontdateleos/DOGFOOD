@@ -1,5 +1,5 @@
 -- Uptempo sync, part 10: lets the coach change one workout. Run once in Supabase: SQL Editor ->
--- New query -> paste -> Run. Safe to run again.
+-- New query -> paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back.
 --
 -- submit_change takes one more type, 'workout': one session set, changed or taken out, without
 -- sending the whole plan again. It is still a proposal that waits in the app for Accept, with the

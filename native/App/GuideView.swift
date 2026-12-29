@@ -15,6 +15,8 @@ struct GuideView: View {
     @State private var searching = false
     @State private var open: Set<String> = []
     @State private var swapping = false
+    /// How to do an exercise from the logging list.
+    @State private var howTo: String? = nil
 
     var body: some View {
         let theme = app.theme
@@ -35,6 +37,10 @@ struct GuideView: View {
             .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: top).ignoresSafeArea(edges: .top) }
         }
         .background(theme.paper.ignoresSafeArea())
+        .toastsOver(app)
+        .sheet(isPresented: Binding(get: { howTo != nil }, set: { if !$0 { howTo = nil } })) {
+            HowToSheet(name: howTo ?? "") { howTo = nil }.environment(app)
+        }
         .swipeBack { if area != nil { area = nil } else { app.buildPage = nil } }
     }
 
@@ -144,7 +150,7 @@ struct GuideView: View {
             }
             // The ones we have for logging only: a tap opens how to do it.
             ForEach(Array(extra), id: \.name) { x in
-                Button { app.sheet = .howTo(x.name) } label: {
+                Button { howTo = x.name } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(x.name).studio(16, 500, tracking: -0.3)
                         Text((app.content.planConstants["BODY_AREAS"][x.area].str ?? "") + " \u{00B7} How to").studio(14, 500)

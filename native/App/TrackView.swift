@@ -35,7 +35,7 @@ struct TrackView: View {
                         default:
                             if !s.isEmpty { chart(s, theme) }
                             weekRow(theme)
-                            if !s.isEmpty { groups(s, theme) }
+                            if !s.isEmpty || !s.performance.isEmpty { groups(s, theme) }
                         }
                     }
                     .rise(2)
@@ -77,7 +77,7 @@ struct TrackView: View {
                 PillButton(title: "Body guide", theme: theme) { app.switchTab(.build); app.buildPage = .guide }
             }
         } else if s.isEmpty {
-            BandHero(theme: theme, label: "Trends", figure: EmptyText.trends.title, words: true, line: Sections.trendsWait(app.records)) { EmptyView() }
+            BandHero(theme: theme, label: "Trends", figure: s.performance.isEmpty ? EmptyText.trends.title : "Training", words: true, line: s.performance.isEmpty ? Sections.trendsWait(app.records) : "What you have logged so far is below.") { EmptyView() }
         } else { hero(s, theme) }
     }
 

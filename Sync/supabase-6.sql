@@ -1,5 +1,5 @@
 -- Uptempo sync, part 6: foods the app's list lacks. Run once in Supabase: SQL Editor -> New query ->
--- paste -> Run. Safe to run again.
+-- paste -> Run. Run the parts in order, once each: a part run again after a later one puts its older version back.
 --
 -- With "Help grow the food list" switched on (Settings > Backup & data; off by default), a meal typed
 -- in by hand whose name is not in the app's food list sends that name alone: no account, no amounts,

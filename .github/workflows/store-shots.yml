@@ -11,6 +11,8 @@ permissions:
 jobs:
   upload:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store-shots]')
+    # Holds the Apple key: the same guarded environment as testflight.yml.
+    environment: testflight
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

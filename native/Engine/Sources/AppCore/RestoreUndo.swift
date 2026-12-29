@@ -6,10 +6,11 @@ import StoreCore
    every key the copy has gets its value back, and every key it does not have is removed. */
 public enum RestoreUndo {
     /// What to write to turn `current` back into `snapshot`.
-    public static func writes(current: RecordBag, snapshot: BackupFile) -> [(key: String, value: JSONValue?)] {
+    /// `since`: what was logged or changed here after the restore, which stays.
+    public static func writes(current: RecordBag, snapshot: BackupFile, since: (String) -> Bool = { _ in false }) -> [(key: String, value: JSONValue?)] {
         var out: [(key: String, value: JSONValue?)] = []
-        for k in current.keys where snapshot[k] == nil { out.append((k, nil)) }
-        for m in snapshot.entries.members where current[m.key] != m.value { out.append((m.key, m.value)) }
+        for k in current.keys where snapshot[k] == nil && !since(k) { out.append((k, nil)) }
+        for m in snapshot.entries.members where current[m.key] != m.value && !since(m.key) { out.append((m.key, m.value)) }
         return out
     }
 
@@ -30,6 +31,8 @@ public enum RestoreUndo {
     /// A backup the share sheet left in the temporary folder ("uptempo-backup-2026-06-17.json"): removed at launch.
     public static func isExportLeftover(_ name: String) -> Bool { name.hasPrefix("uptempo-backup-") && name.hasSuffix(".json") }
 
+    public static let undoTitle = "Undo the last restore?"
+    public static let undoMessage = "What was on this phone before it comes back. What you logged since stays."
     /// The confirmation's words.
     public static let title = "Restore from this file?"
     public static let message = "What is in the file replaces the same days and settings on this phone. A copy of everything here now is kept, so you can undo it."

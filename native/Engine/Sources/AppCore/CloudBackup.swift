@@ -76,6 +76,9 @@ public enum CloudBackup {
         /// the account was all sealed when this phone linked): from then on a plain row is not one
         /// of ours and is not read (BackupSeal.ours). `sealed` alone is set before that push.
         public var sealedOnly: Bool?
+        /// For the days two phones both add to (CloudBackup.joined): the edit time last agreed with the account,
+        /// sent or taken. An account row with another time, met by an edit here since, is another phone's.
+        public var agreed: [String: Double]?
         public init() {}
 
         /// resealAll: every backed-up key goes up again on the next push (now encrypted). The
@@ -87,7 +90,7 @@ public enum CloudBackup {
         }
 
         /// Signing out forgets the account, keeps the change list.
-        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil; held = nil; sealedOnly = nil }
+        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil; held = nil; sealedOnly = nil; agreed = nil }
 
         /// A password change went through on the server and the new key is in place: everything
         /// goes up again (resealAll runs on the next pass, under the new key) and the old key is
@@ -135,6 +138,7 @@ public enum CloudBackup {
                 var d = ts[k]!.deleted
                 let v = d ? nil : records[k].map(BackupFile.storageString)
                 if !d && v == nil { ts[k] = Stamp(nowMs, true); d = true }
+                if CloudBackup.joins(k) { agreed = agreed ?? [:]; agreed![k] = ts[k]!.ms }
                 out.append(JSONObject([("user_id", .string(uid)), ("k", .string(k)), ("v", v.map { .string($0) } ?? .null),
                                        ("deleted", .bool(d)), ("updated_at", .string(CloudBackup.iso(ts[k]!.ms)))]))
             }
@@ -148,7 +152,21 @@ public enum CloudBackup {
             let k = row.k
             guard CloudBackup.synced(k) else { return nil }
             let rms = CloudBackup.rowTime(row, nowMs: nowMs)
+            if !force, CloudBackup.joins(k), !row.deleted, let mine = ts[k], !mine.deleted, let v = row.v, let here = records[k] {
+                let base = agreed?[k]
+                // Changed here since the last time both had the same, and there by someone else: both are kept.
+                if mine.ms > (base ?? pushedAt ?? 0), base.map({ abs($0 - rms) > 1 }) ?? (rms > (pushedAt ?? 0)),
+                   let both = CloudBackup.joined(here, BackupFile.backupValue(fromStorage: v), firstNewer: mine.ms >= rms),
+                   both != BackupFile.backupValue(fromStorage: v) {
+                    agreed = agreed ?? [:]; agreed![k] = rms
+                    ts[k] = Stamp(max(nowMs ?? 0, mine.ms, rms) + 1, false)
+                    guard both != here else { return nil }
+                    records.set(k, both)
+                    return (key: k, value: both)
+                }
+            }
             if !force, let mine = ts[k], mine.ms >= rms { return nil }
+            if CloudBackup.joins(k) { agreed = agreed ?? [:]; agreed![k] = rms }
             if row.deleted {
                 ts[k] = Stamp(rms, true)
                 guard records[k] != nil else { return nil }
@@ -208,6 +226,34 @@ public enum CloudBackup {
 
         /// How many deletes are waiting to be confirmed.
         public var heldCount: Int { held?.count ?? 0 }
+    }
+
+    // MARK: one day on two phones
+
+    /// The records two phones both add to on one day: food and water, and the morning (check-in, sleep, Health).
+    static func joins(_ k: String) -> Bool { k.hasPrefix("fuel:") || k.hasPrefix("entry:") }
+
+    /// Two copies of a day as one: every meal of both, the most water, and each field from the newer copy, else the
+    /// older. Nil when either is not a record.
+    static func joined(_ a: JSONValue, _ b: JSONValue, firstNewer: Bool) -> JSONValue? {
+        guard let x = a.object, let y = b.object else { return nil }
+        let new = firstNewer ? x : y, old = firstNewer ? y : x
+        func none(_ v: JSONValue?) -> Bool { v == nil || v == .null || v == .string("") }
+        var out = new
+        for m in old where none(out[m.key]) && !none(m.value) { out[m.key] = m.value }
+        if x["meals"] != nil || y["meals"] != nil {
+            var all = new.objects("meals") ?? []
+            var have = all.map { JSONWriter.compact(.object($0)) }
+            for m in old.objects("meals") ?? [] {
+                let t = JSONWriter.compact(.object(m))
+                if let i = have.firstIndex(of: t) { have.remove(at: i) } else { all.append(m) }
+            }
+            // As they were eaten.
+            all = all.enumerated().sorted { let p = $0.element.number("t") ?? 0, q = $1.element.number("t") ?? 0; return p != q ? p < q : $0.offset < $1.offset }.map(\.element)
+            out["meals"] = .array(all.map { .object($0) })
+            if let w = [x.number("water"), y.number("water")].compactMap({ $0 }).max() { out["water"] = .number(JSONNumber(w)) }
+        }
+        return .object(out)
     }
 
     /// A day, in ms: how far ahead of now a time may be before it is not believed.

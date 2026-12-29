@@ -42,7 +42,7 @@ extension AppModel {
             var why: String? = nil
             if let text = try await c.readPlan() {
                 var s2 = coach
-                why = PersonalSync.check(text, state: &s2)
+                why = PersonalSync.check(text, state: &s2, known: records.object(PersonalSync.acceptedKey)?.string("print"))
                 saveCoach(s2)
             }
             let rows = try await c.pendingChanges()
@@ -155,9 +155,10 @@ extension AppModel {
     func coachAcceptPlan() {
         guard let plan = coach.pendingPlan else { return }
         let a = PersonalSync.accept(plan, previous: coach.acceptedPlan, day: day, records: records, content: content)
-        let undo: [RecordWrite] = a.writes.map { (key: $0.key, value: records[$0.key]) }
+        let all = a.writes + [PersonalSync.acceptedWrite(plan)]
+        let undo: [RecordWrite] = all.map { (key: $0.key, value: records[$0.key]) }
         let before = coach
-        write(a.writes)
+        write(all)
         var st = coach
         st.markAccepted(plan)
         saveCoach(st)

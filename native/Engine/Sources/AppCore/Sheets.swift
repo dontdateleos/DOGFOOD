@@ -16,6 +16,11 @@ public typealias RecordWrite = (key: String, value: JSONValue?)
 public enum WaterSheet {
     /// "0.25 L today".
     public static func say(_ ml: Double) -> String { toFixed(ml / 1000, 2) + " L today" }
+    /// The sheet's first line for today: with water in Apple Health, that too.
+    public static func today(_ P: Pillars) -> String {
+        let own = P.fuel(P.day.today)?.number("water") ?? 0, all = P.eaten(P.day.today).water
+        return say(max(own, all)) + (all > own ? " \u{00B7} with Apple Health" : "")
+    }
     public static let picks: [Double] = [-250, 250, 500, 750]
 
     /// The day's water after a tap (never under 0), and the fuel record with it, from what is stored.
@@ -25,6 +30,32 @@ public enum WaterSheet {
         let w = max(0, (r.number("water") ?? 0) + delta)
         r["water"] = .number(w)
         return (w, ("fuel:\(today)", .object(r)))
+    }
+}
+
+/* UNDO ON A DAY'S FOOD: only what that tap added or changed goes back. Whatever has come in since (another meal,
+   a glass, Apple Health, your other phone) stays. */
+public enum FuelUndo {
+    public static func write(_ key: String, was: JSONValue?, wrote: JSONValue?, now: JSONValue?) -> RecordWrite {
+        guard let w = wrote?.object, var r = now?.object else { return (key, was) }
+        if now == wrote { return (key, was) }
+        let old = was?.object
+        func list(_ o: JSONObject?) -> [JSONValue] { o?["meals"]?.array ?? [] }
+        func less(_ a: [JSONValue], _ b: [JSONValue]) -> [JSONValue] {
+            var left = a
+            for x in b { if let i = left.firstIndex(of: x) { left.remove(at: i) } }
+            return left
+        }
+        let added = less(list(w), list(old)), gone = less(list(old), list(w))
+        var ms = list(r)
+        for (n, x) in added.enumerated() {
+            guard let i = ms.firstIndex(of: x) else { continue }
+            if gone.indices.contains(n) { ms[i] = gone[n] } else { ms.remove(at: i) }
+        }
+        r["meals"] = .array(ms)
+        let water = (w.number("water") ?? 0) - (old?.number("water") ?? 0)
+        if water != 0 { r["water"] = .number(max(0, (r.number("water") ?? 0) - water)) }
+        return (key, .object(r))
     }
 }
 
@@ -138,6 +169,12 @@ public struct MealSheet {
         for k in 1...28 { for m in meals(Day.shift(today, -k)) where m.cal > 0 { seen[m.favKey] = (seen[m.favKey]?.m ?? m, (seen[m.favKey]?.n ?? 0) + 1, seen[m.favKey]?.at ?? k) } }
         for m in favs + seen.values.sorted(by: { $0.n != $1.n ? $0.n > $1.n : $0.at != $1.at ? $0.at < $1.at : $0.m.favKey < $1.m.favKey }).map(\.m) where names.insert(m.n.lowercased()).inserted { out.append(m) }
         return Array(out.prefix(24))
+    }
+    /// Every meal logged in the last six months and today, newest first, after the saved ones: what a typed line knows by name.
+    public var known: [Meal] {
+        var names: Set<String> = [], out: [Meal] = []
+        for m in favs + (0...180).flatMap({ meals(Day.shift(today, -$0)) }) where m.cal > 0 && names.insert(m.n.lowercased()).inserted { out.append(m) }
+        return out
     }
     /// Up to two meals you usually have around now (not already logged today).
     public var usualNow: [Meal] = []

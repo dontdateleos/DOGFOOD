@@ -152,10 +152,10 @@ struct RootView: View {
         .task { await warmTabs() }
         .task {
             TapTracker.install()
+            // Account backup first, when signed in: another phone's day comes in before this one adds to it.
+            await app.afterBackupPass()
             // Apple Health, once connected: read again each time the app opens.
             if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
-            // Account backup, when signed in: a pass each time the app opens.
-            await app.backupRun()
             // The coach (Settings › Coach), when signed in: a new plan or changes, then the summary.
             await app.coachRun()
             // purgeStalePlans, three seconds after the app opens (the web's load + 3 s).

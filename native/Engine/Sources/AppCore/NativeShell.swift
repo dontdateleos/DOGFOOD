@@ -12,10 +12,12 @@ import StoreCore
 
 extension AppDay {
     /// localDateFrom(day).getTime(): local midnight of a YYYY-MM-DD, epoch ms.
-    public func midnightMs(_ day: String) -> Double {
+    public func midnightMs(_ day: String) -> Double { atMs(day, hour: 0) }
+    /// That hour by the clock on the wall, on the days the clocks change too.
+    public func atMs(_ day: String, hour: Int) -> Double {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
         let p = day.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, let d = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2])) else { return .nan }
+        guard p.count == 3, let d = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hour)) else { return .nan }
         return d.timeIntervalSince1970 * 1000
     }
 }
@@ -252,8 +254,8 @@ public struct BedtimeAdvice: Equatable {
         }
         self.bed = clock(bed); bedMin = bed; self.wake = clock(wake)
         // A sleep plan for a flight is running: tonight's bedtime is the plan's, here too.
-        if let f = FlightPlan.active(records, day: day, usualBed: clock(bed)), let fb = MorningCheckIn.minutes(f.tonightBed) {
-            self.bed = f.tonightBed!; bedMin = Double(fb)
+        if let t = FlightPlan.tonight(records, day: day, otherwise: clock(bed)), let fb = MorningCheckIn.minutes(t) {
+            self.bed = t; bedMin = Double(fb)
         }
         self.need = need; self.overhead = JS.round(overhead)
         kind = hard.string("type") == "run" ? "run" : "lift"
@@ -314,8 +316,8 @@ public enum ReminderTimes {
         for i in 0..<7 {
             let d = Day.shift(day.today, i)
             let blocks = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") }.filter { ($0.string("type") ?? "rest") != "rest" }
-            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").allSatisfy({ records.object($0).map(isCardio) ?? false }) else { continue }
-            let at = day.midnightMs(d) + Double(workoutHour) * 3_600_000
+            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").allSatisfy({ records.object($0).map { isCardio($0) || $0.string("type") == "mobility" && !blocks.contains { $0.string("type") == "mobility" } } ?? false }) else { continue }
+            let at = day.atMs(d, hour: workoutHour)
             guard at > day.nowMs else { continue }
             let names = blocks.map(PlannedWeek.title)
             out.append(Nudge(id: "workout:\(d)", atMs: at, title: names.joined(separator: " and ") + " today",

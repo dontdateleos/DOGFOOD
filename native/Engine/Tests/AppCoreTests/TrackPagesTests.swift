@@ -20,9 +20,10 @@ final class TrackPagesTests: XCTestCase {
     func testChargeDetail() {
         let d = detail(.charge, .daily)
         XCTAssertEqual(d.spoken, "Charge, 21 May to 17 Jun: from 57 to 12, low 0, high 66")
-        XCTAssertEqual(d.big, "12 / 100")
-        XCTAssertEqual(d.delta, TrackScreen.Delta(text: "\u{2191} 1.3", good: true))
-        XCTAssertEqual(d.captions, ["Charge \u{00B7} vs last week"])
+        // The month's own average leads: this morning's is on Recover. No change is shown without a month to compare.
+        XCTAssertEqual(d.big, "47 / 100")
+        XCTAssertNil(d.delta)
+        XCTAssertEqual(d.captions, ["28-day average"])
         let c = d.chart(width: 346)!
         XCTAssertEqual(c.ticks.map(\.text), ["74", "55", "37", "18", "0"])
         XCTAssertEqual(c.ticks.map(\.y), [10, 51.5, 93, 134.5, 176])
@@ -50,7 +51,7 @@ final class TrackPagesTests: XCTestCase {
     func testOtherDetails() {
         let hr = detail(.restingHR, .daily)
         XCTAssertEqual(hr.spoken, "Resting HR, 21 May to 17 Jun: from 51 to 53, low 51, high 54")
-        XCTAssertEqual(hr.big, "53"); XCTAssertEqual(hr.unit, "bpm")
+        XCTAssertEqual(hr.big, "52"); XCTAssertEqual(hr.unit, "bpm")
         let hc = hr.chart(width: 346)!
         XCTAssertEqual(hc.ticks.map(\.text), ["54.4", "53.4", "52.5", "51.6", "50.6"])
         XCTAssertEqual(hc.labels.map(\.text), ["21 May", "26 May", "31 May", "5 Jun", "10 Jun", "17 Jun"])

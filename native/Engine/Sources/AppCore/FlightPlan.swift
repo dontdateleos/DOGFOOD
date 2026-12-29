@@ -70,6 +70,10 @@ public struct FlightPlan: Equatable {
         let p = FlightPlan(s, today: day.today, usualBed: usualBed)
         return p.needed && day.today <= p.arrive ? p : nil
     }
+    /// Tonight's bedtime by the plan running, if there is one: from your usual one, the same everywhere it is shown.
+    public static func tonight(_ r: RecordBag, day: AppDay, otherwise bed: String?) -> String? {
+        active(r, day: day, usualBed: RecoverScreen.timing(r, day: day)?.bed ?? bed)?.tonightBed
+    }
     /// A plan on record that has run out (the day after you land, or later): the app clears it.
     public static func expired(_ r: RecordBag, day: AppDay) -> Bool {
         guard r[key] != nil else { return false }
@@ -88,13 +92,23 @@ public struct FlightPlan: Equatable {
         return d == 12 ? -12 : d
     }
 
+    /// Days the date line adds to the landing: a day more going west over it (Los Angeles to Sydney), a day less
+    /// going east (you land on the date you left, or near it).
+    static func dateLine(home: String, zone: String, on date: String) -> Int {
+        guard let h = TimeZone(identifier: home), let z = TimeZone(identifier: zone), let n = Day.number(date) else { return 0 }
+        let noon = Date(timeIntervalSince1970: Double(n) * 86400 + 43200)
+        let raw = Double(z.secondsFromGMT(for: noon) - h.secondsFromGMT(for: noon)) / 3600
+        return Whole.int(((raw - Signal.shortWay(raw)) / 24).rounded())
+    }
+
     public init(_ s: Stored, today: String, usualBed: String?) {
         stored = s; self.today = today
         hours = Self.difference(home: s.home, zone: s.zone, on: s.depart)
         from = Self.city(s.home); to = Self.city(s.zone)
         needed = abs(hours) >= Self.minHours
-        let overnight = abs(hours) >= Self.overnightHours
-        arrive = overnight ? Day.shift(s.depart, 1) : s.depart
+        let line = Self.dateLine(home: s.home, zone: s.zone, on: s.depart)
+        let overnight = abs(hours) >= Self.overnightHours || line != 0
+        arrive = Day.shift(s.depart, (overnight ? 1 : 0) + line)
         let base = MorningCheckIn.minutes(usualBed) ?? MorningCheckIn.minutes(Self.usualBed)!
         let west = hours < 0, cue = west ? "Bright evening" : "Morning light"
         func name(_ d: String, _ tail: String? = nil) -> String {

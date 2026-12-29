@@ -203,10 +203,17 @@ public struct MetricDetail {
         let track = TrackScreen(day: day, records: records, content: content, readings: known)
         // headline(): the latest figure and how it moved on last month.
         let v = track.series[k] ?? []
-        if let last = v.last {
+        if let last = v.last, TrackScreen.averaged.contains(k), let row = track.rows.first(where: { $0.key == k.rawValue }), !row.spark.isEmpty {
+            // Charge, resting HR and sleep lead with the 28-day average Trends shows, beside the change that belongs to it.
+            let month = (track.dated[k] ?? []).contains { $0.date > Day.shift(day.today, -28) && $0.date <= day.today }
+            big = month ? row.value + (k == .charge ? " " + m.unit : "") : k == .sleepHrs ? TrackScreen.hoursText(last, clock: true) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
+            unit = k == .restingHR ? m.unit : nil
+            delta = month ? row.delta : nil
+            captions = [(month ? "28-day average" : "Latest") + (delta == nil ? "" : " \u{00B7} vs last month")]
+        } else if let last = v.last {
             // Weight reads as the weigh-in form does (Units.round1 / toFixed), so one screen never shows 65.5 and 65.6.
-            big = k == .weight ? (u.lb ? Units.round1(last) : exactFixed(last, 1)) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
-            unit = k == .charge ? nil : m.unit
+            big = k == .sleepDebt ? TrackScreen.hoursText(last, clock: true) : k == .weight ? (u.lb ? Units.round1(last) : exactFixed(last, 1)) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
+            unit = k == .charge || k == .sleepDebt ? nil : m.unit
             // The change its row on Trends shows, the last 28 days against the 28 before; until there is
             // a month to compare, this week against last.
             var d = track.rows.first { $0.key == k.rawValue }?.delta
@@ -276,7 +283,7 @@ public struct MetricDetail {
         let agg = Self.aggregate(pts, period)
         points = agg
         let body = k == .weight || k == .bodyFat
-        empty = agg.count >= 2 ? nil : (body && agg.isEmpty ? "Fills in when you log your \((Self.labels[k] ?? "").lowercased()): Settings \u{203A} Body metrics, or Apple Health."
+        empty = agg.count >= 2 ? nil : (body && agg.isEmpty ? "Fills in when you log your \((Self.labels[k] ?? "").lowercased()): Settings \u{203A} Devices & recovery \u{203A} Body metrics, or Apple Health."
             : agg.count == 1 ? "One reading so far. A second gives it a direction." : "Fills in after 2 readings.")
         func round(_ y: Double) -> String { JS.str(abs(y) >= 100 ? JS.round(y) : JS.round(y * 10) / 10) }
         // Short: where it started, where it is, and how far it went.
@@ -457,6 +464,7 @@ public struct WorkoutPage: Equatable {
         let ty = sn.string("type") ?? "strength"
         if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
         if ty == "cardio" { return CardioKind.of(sn.string("machine")).label }
+        if ty == "strength", let n = PersonalSync.name(sn) { return n }
         return TrackHistory.tagName(sn, ty)
     }
 

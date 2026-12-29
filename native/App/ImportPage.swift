@@ -23,7 +23,7 @@ struct ImportPage: View {
         BigPage(theme: theme, band: settingsBand, title: "Bring your history", topInset: topInset, back: back) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("From Hevy or Strong.").studio(20, 400, tracking: -0.4)
-                Text("Export your data from that app\u{2019}s settings, save the file, then choose it here. It is read on this phone and goes nowhere else.")
+                Text("Export your data from that app\u{2019}s settings, save the file, then choose it here. The file is read on this phone, and its sessions are then kept like any you log.")
                     .studio(15, 400).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                 if let h = found { result(h, theme) } else {
                     PillButton(title: "Choose the file", theme: theme, size: .wide) { choosing = true }.padding(.top, 24)

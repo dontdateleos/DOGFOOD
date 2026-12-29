@@ -94,6 +94,8 @@ public enum EaseOff {
 
     /// Better before it was over: what is left goes back as it was planned. After days off unwell the next few stay easy.
     public static func better(day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome? {
+        // A no-gym spell laid over this one comes off first and goes back on after.
+        if spell(day: day, records: records) != nil, let r = Layers.under(key, over: NoGym.key, day: day, records: records, content: content, { better(day: day, records: $0, content: content) }) { return r }
         let t = day.today
         guard let s = spell(day: day, records: records), let o = records.object(key) else { return nil }
         var m = Maker(records: records, day: day, content: content)
@@ -120,6 +122,7 @@ public enum EaseOff {
 
     /// Not over yet: two days more of the same, or two days off again once you were easing back.
     public static func longer(day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome? {
+        if spell(day: day, records: records) != nil, let r = Layers.under(key, over: NoGym.key, day: day, records: records, content: content, { longer(day: day, records: $0, content: content) }) { return r }
         let t = day.today
         guard let s = spell(day: day, records: records), let o = records.object(key) else { return nil }
         var m = Maker(records: records, day: day, content: content)
@@ -149,6 +152,19 @@ public enum EaseOff {
         guard left.count < before.count else { return nil }
         o["before"] = .array(left.map { .object($0) }); o.setBool(replannedMark, true)
         return (key: key, value: .object(o))
+    }
+
+    /// The same spell laid again over the days as they are now in `records`.
+    static func again(_ o: JSONObject, day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        guard let why = Reason(rawValue: o.string("reason") ?? ""), let from = o.string("from"), let back = o.string("back"), let full = o.string("full") else { return [] }
+        var m = Maker(records: records, day: day, content: content)
+        let t = day.today
+        if why == .rundown { m.ease(from: t, to: back) }
+        else {
+            for d in m.open(from: t, to: back) where !m.hasRace(d) { m.rest(d, why) }
+            if why == .unwell { m.ease(from: max(t, back), to: full) }
+        }
+        return last(m.done(why, from: from, back: back, full: full, replanned: o.bool(replannedMark) == true))
     }
 
     // MARK: words
@@ -190,7 +206,7 @@ public enum EaseOff {
             var changed = false
             for e in o.objects("before") ?? [] {
                 guard let k = e.string("key"), let p = k.split(separator: ":").dropFirst().first, String(p) >= t else { continue }
-                guard AutoAdjust.same(records[k], e["now"]) else { if k.hasPrefix("weekplan:") { changed = true }; continue }
+                guard AutoAdjust.same(bag[k], e["now"]) else { if k.hasPrefix("weekplan:") { changed = true }; continue }
                 put(k, e["was"].flatMap { $0 == .null ? nil : $0 })
             }
             return changed
@@ -262,5 +278,34 @@ public enum EaseOff {
             return LogSheet.withMirrors(writes, records: records) + [(key: k, value: .object(o))]
         }
         func finished() -> [RecordWrite] { LogSheet.withMirrors(writes, records: records) + [(key: EaseOff.key, value: nil)] }
+    }
+}
+
+/* Not feeling 100% and No gym at once: each keeps what the days held when it began, so the one begun second holds
+   the first one's sessions. Ending or changing the first takes the second off, does its work, and lays it again. */
+enum Layers {
+    /// Whether `top` began over `low`: it keeps a session the way `low` left it.
+    static func lies(_ top: String, over low: String, _ records: RecordBag) -> Bool {
+        func list(_ k: String) -> [JSONObject] { records.object(k)?.objects("before") ?? [] }
+        let left = Dictionary(list(low).compactMap { e in e.string("key").map { ($0, e["now"]) } }, uniquingKeysWith: { _, b in b })
+        return list(top).contains { e in
+            guard let k = e.string("key"), k.hasPrefix("weekplan:"), let now = left[k] else { return false }
+            return AutoAdjust.same(e["was"].flatMap { $0 == .null ? nil : $0 }, now.flatMap { $0 == .null ? nil : $0 })
+        }
+    }
+    /// `act` on `low` with `top` lifted off. Nil when nothing lies over it.
+    static func under(_ low: String, over top: String, day: AppDay, records: RecordBag, content: EngineContent, _ act: (RecordBag) -> ProgramMore.Outcome?) -> ProgramMore.Outcome? {
+        guard top == EaseOff.key ? EaseOff.spell(day: day, records: records) != nil : NoGym.spell(day: day, records: records) != nil,
+              lies(top, over: low, records), let o = records.object(top) else { return nil }
+        func with(_ w: [RecordWrite], _ r: RecordBag) -> RecordBag { var b = r; for x in w { b.set(x.key, x.value) }; return b }
+        var m = EaseOff.Maker(records: records, day: day, content: content)
+        _ = m.restore(o, from: day.today)
+        let off: [RecordWrite] = LogSheet.withMirrors(m.writes, records: records) + [(key: top, value: nil)]
+        let bare = with(off, records)
+        guard let a = act(bare), !a.isError else { return nil }
+        let mid = with(a.writes, bare)
+        let on = top == EaseOff.key ? EaseOff.again(o, day: day, records: mid, content: content) : NoGym.again(o, day: day, records: mid, content: content)
+        let w = EaseOff.last(off + a.writes + on)
+        return .init(writes: w, undo: w.map { ($0.key, records[$0.key]) }, message: a.message, isError: false)
     }
 }

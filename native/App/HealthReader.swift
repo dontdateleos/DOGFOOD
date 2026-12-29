@@ -298,7 +298,8 @@ private final class Reader: @unchecked Sendable {
                 if let v = value, v > 0 { set(key, "spo2", (v * 1000).rounded() / 10) }
             } }
             readOthers(dayStart, dayEnd, group) { list in
-                if !list.isEmpty {
+                // Nil: Health would not say. Empty: it has none, so one deleted there goes here too.
+                if let list {
                     set(key, "workouts", list.map { o -> [String: Any] in
                         var out: [String: Any] = ["start": iso.string(from: o.start), "end": iso.string(from: o.end), "durationMin": o.durationMin, "kind": o.kind, "source": o.source]
                         if let k = o.kcal { out["kcal"] = k }
@@ -310,7 +311,7 @@ private final class Reader: @unchecked Sendable {
                 }
             }
             readRuns(dayStart, dayEnd, group) { list in
-                if !list.isEmpty {
+                if let list {
                     set(key, "runs", list.map { run -> [String: Any] in
                         var out: [String: Any] = ["start": iso.string(from: run.start), "durationMin": run.durationMin, "source": run.source]
                         if let km = run.distanceKm { out["distanceKm"] = km }
@@ -517,6 +518,10 @@ private final class Reader: @unchecked Sendable {
                 }
                 if !naps.isEmpty { out["naps"] = naps }
                 if let first = first, let last = last { window(first, last) }
+            } else if let naps = napsBy.values.max(by: { a, b in a.reduce(0) { $0 + $1.asleep } < b.reduce(0) { $0 + $1.asleep } }), !naps.isEmpty {
+                // No night was recorded, only sleep in the day: naps, never the night.
+                let iso = ISO8601DateFormatter()
+                out["naps"] = naps.map { n in ["start": iso.string(from: Date(timeIntervalSince1970: midnight + n.from)), "min": Int((n.asleep / 60).rounded())] as [String: Any] }
             }
             done(out)
             group.leave()
@@ -628,7 +633,7 @@ private final class Reader: @unchecked Sendable {
 
     /* EVERY OTHER WORKOUT: rides, classes, strength sessions and sport a watch or ring recorded, so a hard day
        outside the app still counts as training. Overlapping copies of one workout are kept once. */
-    private func readOthers(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Other]) -> Void) {
+    private func readOthers(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Other]?) -> Void) {
         group.enter()
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
@@ -661,13 +666,13 @@ private final class Reader: @unchecked Sendable {
                     if (o.avgHR != nil && kept[i].avgHR == nil) || o.durationMin > kept[i].durationMin { kept[i] = o }
                 } else { kept.append(o) }
             }
-            done(kept)
+            done(error == nil ? kept : nil)
             group.leave()
         }
         store.execute(query)
     }
 
-    private func readRuns(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Run]) -> Void) {
+    private func readRuns(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Run]?) -> Void) {
         group.enter()
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
@@ -716,7 +721,7 @@ private final class Reader: @unchecked Sendable {
                     kept.append(run)
                 }
             }
-            done(kept)
+            done(error == nil ? kept : nil)
             group.leave()
         }
         store.execute(query)

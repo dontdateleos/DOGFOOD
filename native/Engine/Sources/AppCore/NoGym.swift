@@ -56,6 +56,13 @@ public enum NoGym {
 
     /// `last`: the last day without a gym.
     public static func plan(_ kit: Kit, last: String, day: AppDay, records: RecordBag, content: EngineContent) -> Offer {
+        // Changing one with days off laid over it: they come off first and go back on after.
+        if spell(day: day, records: records) != nil {
+            var o: Offer? = nil
+            if let r = Layers.under(key, over: EaseOff.key, day: day, records: records, content: content, { bare in
+                o = plan(kit, last: last, day: day, records: bare, content: content); return o?.outcome
+            }), var out = o { out.outcome = r; return out }
+        }
         let t = day.today, end = min(max(last, t), Day.shift(t, most)), back = Day.shift(end, 1)
         var m = EaseOff.Maker(records: records, day: day, content: content)
         // Changing one that is running starts again from the gym sessions.
@@ -95,11 +102,20 @@ public enum NoGym {
     /// Back early: what is left goes back as it was planned.
     public static func over(day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome? {
         guard spell(day: day, records: records) != nil, let o = records.object(key) else { return nil }
+        if let r = Layers.under(key, over: EaseOff.key, day: day, records: records, content: content, { over(day: day, records: $0, content: content) }) { return r }
         var m = EaseOff.Maker(records: records, day: day, content: content)
         let changed = m.restore(o, from: day.today)
         let w = LogSheet.withMirrors(m.writes, records: records) + [(key: key, value: nil)]
         return .init(writes: w, undo: w.map { ($0.key, records[$0.key]) },
                      message: changed ? "Back to the gym plan. Sessions you changed stay as they are" : "Back to the gym plan", isError: false)
+    }
+
+    /// The same spell laid again over the days as they are now in `records`.
+    static func again(_ o: JSONObject, day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        guard let kit = Kit(rawValue: o.string("kit") ?? ""), let from = o.string("from"), let back = o.string("back") else { return [] }
+        var m = EaseOff.Maker(records: records, day: day, content: content)
+        _ = fit(&m, kit, from: day.today, to: back)
+        return EaseOff.last(m.kept(key, JSONObject([("kit", .string(kit.rawValue)), ("from", .string(from)), ("back", .string(back))])))
     }
 
     // MARK: the sessions

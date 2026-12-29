@@ -74,6 +74,7 @@ extension AppModel {
             let w = st.pull(rows, records: records, nowMs: nowMs, guardDeletes: true, confirmed: confirmed)
             c.backup = st
             if !w.isEmpty { write(w, fromAccount: true) }
+            if confirmed { restoreDone() }
             try await push(uid)
             if st.heldCount > 0 {
                 backupMessage = CloudBackup.heldWords(st.heldCount)
@@ -121,6 +122,18 @@ extension AppModel {
             try await push(uid)
             showToast("New backup started")
         } catch { backupFailed(error) }
+    }
+
+    /// The pass that runs as the app opens, for whatever should wait for it (Apple Health): what the account has comes
+    /// in before anything is added here. Not waited for more than six seconds.
+    func afterBackupPass() async {
+        if !openPassBegun { beginOpenPass() }
+        let until = Date().addingTimeInterval(6)
+        while !openPassDone, Date() < until, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+    func beginOpenPass() {
+        openPassBegun = true; openPassDone = false
+        Task { @MainActor in _ = await backupRun(); openPassDone = true }
     }
 
     /// pushDirty: what changed since the last push goes up; pushedAt moves to when it started.
@@ -180,6 +193,7 @@ extension AppModel {
         do {
             try await link(mode, uid: uid, remote: nil)
             if mode == .account {
+                restoreDone(account: uid)
                 showToast("This phone now has your account\u{2019}s data", undo: { [weak self] in
                     guard let self else { return }
                     self.showToast(self.undoRestore())

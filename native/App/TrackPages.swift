@@ -85,6 +85,7 @@ private struct TrackPageBody: View {
         .scrollDismissesKeyboard(.interactively)
         .ignoresSafeArea(edges: .top)
         .background(theme.paper.ignoresSafeArea())
+        .swipeBack { app.popTrack() }
     }
 
     /// A page is the colour of the tab it was opened from: everything in Trends is Progress's, the
