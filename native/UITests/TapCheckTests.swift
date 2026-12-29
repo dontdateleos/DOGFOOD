@@ -153,9 +153,11 @@ final class TapCheckTests: XCTestCase {
         let app = launch(["-PMScreen", "train"])
         let row = app.buttons["No gym?"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 8), "no way in on Train")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
-        press(row)
+        // Its edge shows over the tab bar at first: scrolled well clear of it.
+        app.swipeUp()
         sleep(1)
+        press(row)
+        XCTAssertTrue(app.buttons["Bands"].firstMatch.waitForExistence(timeout: 4), "the sheet did not open")
         press(app.buttons["Bands"].firstMatch)
         shot(app, "nogym-sheet")
         let go = app.buttons["Change the week"].firstMatch

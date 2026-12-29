@@ -29,6 +29,11 @@ final class HolidayIdeasTests: XCTestCase {
             for k in ["weekplan:2026-06-19:am", "weekplan:2026-06-20:am", "weekplan:2026-06-26:am"] { XCTAssertEqual(r[k], Self.records[k], k) }
         }
     }
+    func testASessionUnderWayStays() {
+        let o = NoGym.plan(.nothing, last: "2026-06-19", day: Self.day, records: RecoverFuelTests.records, content: Self.content)
+        XCTAssertEqual(o.days, [])
+        XCTAssertTrue(o.lines[0].hasPrefix("Today\u{2019}s session is under way"), o.lines[0])
+    }
     func testBackEarlyPutsBackWhatIsLeftAndItEndsByItself() throws {
         let r = after(NoGym.plan(.nothing, last: "2026-06-22", day: Self.day, records: Self.records, content: Self.content).outcome.writes, Self.records)
         XCTAssertEqual(NoGym.spell(day: Self.day, records: r)?.headline, "No gym until Tuesday")

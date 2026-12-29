@@ -17,6 +17,8 @@ public enum NoGym {
             case .dumbbells: return "Dumbbells"
             }
         }
+        /// "Bodyweight sessions": over the note on Train.
+        public var sessions: String { words.prefix(1).uppercased() + words.dropFirst() + (self == .nothing ? " sessions" : "") }
         /// "become bodyweight", "become band and bodyweight".
         var words: String {
             switch self {
@@ -61,7 +63,9 @@ public enum NoGym {
         let changed = fit(&m, kit, from: t, to: back)
         let names = "Your gym sessions are back on \(EaseOff.name(back, today: t))."
         let n = changed.count
-        let first = n == 0 ? "No lift days are planned until then. New ones are planned without a gym."
+        // One already begun is left alone.
+        let begun = !m.open(from: t, to: Day.shift(t, 1)).contains(t) && WeekCount([t], today: t, records: records).left(on: t).contains { $0.kind == "strength" }
+        let first = n == 0 ? begun ? "Today\u{2019}s session is under way, so it stays. New ones are planned without a gym." : "No lift days are planned until then. New ones are planned without a gym."
             : "\(n) lift day\(n == 1 ? "" : "s") \(n == 1 ? "becomes" : "become") \(kit.words)."
         let w = EaseOff.last(m.kept(key, JSONObject([("kit", .string(kit.rawValue)), ("from", .string(t)), ("back", .string(back))])))
         return Offer(lines: [first, names.replacingOccurrences(of: "on tomorrow", with: "tomorrow")], days: changed,

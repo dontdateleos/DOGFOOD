@@ -77,7 +77,7 @@ struct TodayNotes: View {
         }
         // Apart from the rest: the way back is there whatever else today says.
         if let g = NoGym.spell(day: app.day, records: app.records) {
-            NoteCard(kicker: "What you have \u{00B7} " + g.kit.label, headline: g.headline, theme: theme, id: "nogym-note") {
+            NoteCard(kicker: g.kit.sessions, headline: g.headline, theme: theme, id: "nogym-note") {
                 NotePill(title: "Back at the gym", theme: theme, filled: true) {
                     if let o = NoGym.over(day: app.day, records: app.records, content: app.content) { act(o) }
                 }

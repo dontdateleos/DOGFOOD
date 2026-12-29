@@ -80,7 +80,7 @@ struct WeekPage: View {
                   spoken: "Sessions each week, last 12 weeks: " + h.counts.map(String.init).joined(separator: ", ")) {
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                    ChartBar(theme: theme, now: b.current, corner: 5, tab: .train).opacity(b.empty ? 0.3 : 1).frame(height: b.empty ? 3 : 70 * b.height / 100)
+                    ChartBar(theme: theme, now: b.current, corner: 5).opacity(b.empty ? 0.3 : 1).frame(height: b.empty ? 3 : 70 * b.height / 100)
                 }
             }
             .frame(height: 70, alignment: .bottom)
