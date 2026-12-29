@@ -675,7 +675,9 @@ public enum Signal {
                 return durMin == 0 || abs(d - durMin) <= max(5, durMin * 0.2)
             }
         }
-        for sn in sessions where !sn.date.isEmpty {
+        // A result needs only what was done within 60 days of its day: a long history before that is not read.
+        let floor = dates.first.map { Day.shift($0, -60) } ?? ""
+        for sn in sessions where !sn.date.isEmpty && sn.date >= floor {
             if sn.type == "strength" {
                 var names: [(String, LiftDay)] = []
                 for ex in sn.exercises {
@@ -723,6 +725,7 @@ public enum Signal {
             }
         }
         for ls in liftSessions {
+            guard let i = idxOf[ls.date], present(i) else { continue }      // push would drop it
             var rs: [Double] = []
             for (name, v) in ls.names { if let r = liftResult(v, lifts[name] ?? [], normalAt) { rs.append(r) } }
             if !rs.isEmpty { push(ls.date, "lift", sum(rs) / Double(rs.count)) }
@@ -756,13 +759,19 @@ public enum Signal {
 
     // MARK: the window
 
-    public static func build(asOf: String, span: Int = baseDays, _ inp: SignalInputs) -> SignalWindow {
-        let need = sleepNeed(inp.sleepNeedLearned)
+    /// The window's days and the morning on record for each, as everything below reads them.
+    static func mornings(asOf: String, span: Int, _ inp: SignalInputs) -> (dates: [String], entries: [SignalEntry?]) {
         let dates = (0..<span).map { Day.shift(asOf, -(span - 1 - $0)) }
         var entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
         if inp.ownRules { entries = oneDevice(entries) }
         // A normal that follows the cycle: each half compared with the same half (off without start dates).
         if inp.ownRules, let cycle = Cycle.model(inp.cycleStarts) { entries = Cycle.aligned(entries, dates: dates, cycle) }
+        return (dates, entries)
+    }
+
+    public static func build(asOf: String, span: Int = baseDays, _ inp: SignalInputs) -> SignalWindow {
+        let need = sleepNeed(inp.sleepNeedLearned)
+        let (dates, entries) = mornings(asOf: asOf, span: span, inp)
         let n = dates.count
         let presentCount = entries.filter { $0 != nil }.count
         func pick(_ f: (SignalEntry) -> Double?) -> [Double?] { entries.map { $0.flatMap(f) } }

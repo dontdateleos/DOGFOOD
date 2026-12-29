@@ -311,10 +311,15 @@ extension Plan.Planner {
     }
     /// The same for one day: a day marked "at home" in Program (homeDays, by weekday) is planned
     /// with no equipment, whatever the rest of the week uses. The old app has no such days.
-    func equipmentPrefs(on date: String) -> (bodyweightAll: Bool, bodyweightMobility: Bool) {
-        let all = equipmentPrefs()
-        // No gym for a few days (AppCore NoGym).
-        if !webRules, let n = sget(Plan.noGymKey), let a = n["from"].str, let b = n["back"].str, a <= date, date < b { return (true, true) }
+    /// `moves`: for circuits and finishers. On days without a gym these and mobility need no kit from the start; the
+    /// lifts are planned as for the gym, and AppCore's NoGym then makes them from what you have and keeps the
+    /// gym session, so going back early has something to go back to.
+    func equipmentPrefs(on date: String, moves: Bool = false) -> (bodyweightAll: Bool, bodyweightMobility: Bool) {
+        var all = equipmentPrefs()
+        if !webRules, let n = sget(Plan.noGymKey), let a = n["from"].str, let b = n["back"].str, a <= date, date < b {
+            if moves { return (true, true) }
+            all.bodyweightMobility = true
+        }
         guard !webRules, !all.bodyweightAll, let s = setup(), Day.number(date) != nil,
               s["homeDays"].strs.contains(Plan.Planner.weekDayShort[Day.weekdayMon0(date)]) else { return all }
         return (true, true)

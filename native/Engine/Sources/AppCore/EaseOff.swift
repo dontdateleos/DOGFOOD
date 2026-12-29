@@ -203,13 +203,15 @@ public enum EaseOff {
 
         /// Puts back what `o` keeps from `t` on, unless it was changed since. True when something was.
         mutating func restore(_ o: JSONObject, from t: String) -> Bool {
-            var changed = false
-            for e in o.objects("before") ?? [] {
-                guard let k = e.string("key"), let p = k.split(separator: ":").dropFirst().first, String(p) >= t else { continue }
-                guard AutoAdjust.same(bag[k], e["now"]) else { if k.hasPrefix("weekplan:") { changed = true }; continue }
+            var changed: Set<String> = [], done: Set<String> = []
+            // Newest first: a day that held more than one (planned again meanwhile) goes back to the last.
+            for e in (o.objects("before") ?? []).reversed() {
+                guard let k = e.string("key"), let p = k.split(separator: ":").dropFirst().first, String(p) >= t, !done.contains(k) else { continue }
+                guard AutoAdjust.same(bag[k], e["now"]) else { if k.hasPrefix("weekplan:") { changed.insert(k) }; continue }
+                done.insert(k)
                 put(k, e["was"].flatMap { $0 == .null ? nil : $0 })
             }
-            return changed
+            return !changed.subtracting(done).isEmpty
         }
         func open(from a: String, to b: String) -> [String] {
             var l: [String] = [], d = a
@@ -287,10 +289,10 @@ enum Layers {
     /// Whether `top` began over `low`: it keeps a session the way `low` left it.
     static func lies(_ top: String, over low: String, _ records: RecordBag) -> Bool {
         func list(_ k: String) -> [JSONObject] { records.object(k)?.objects("before") ?? [] }
-        let left = Dictionary(list(low).compactMap { e in e.string("key").map { ($0, e["now"]) } }, uniquingKeysWith: { _, b in b })
+        let left = list(low)
         return list(top).contains { e in
-            guard let k = e.string("key"), k.hasPrefix("weekplan:"), let now = left[k] else { return false }
-            return AutoAdjust.same(e["was"].flatMap { $0 == .null ? nil : $0 }, now.flatMap { $0 == .null ? nil : $0 })
+            guard let k = e.string("key"), k.hasPrefix("weekplan:") else { return false }
+            return left.contains { l in l.string("key") == k && AutoAdjust.same(e["was"].flatMap { $0 == .null ? nil : $0 }, l["now"].flatMap { $0 == .null ? nil : $0 }) }
         }
     }
     /// `act` on `low` with `top` lifted off. Nil when nothing lies over it.

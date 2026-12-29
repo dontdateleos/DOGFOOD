@@ -56,8 +56,11 @@ final class HolidayIdeasTests: XCTestCase {
     func testDaysPlannedMeanwhileArePlannedWithoutAGym() {
         let r = after([(key: NoGym.key, value: .object(JSONObject([("kit", .string("nothing")), ("from", .string("2026-06-17")), ("back", .string("2026-06-22"))])))], Self.records)
         let p = PlanBridge.planner(r, content: Self.content, today: Self.day.today)
-        XCTAssertTrue(p.equipmentPrefs(on: "2026-06-21").bodyweightAll)
-        XCTAssertFalse(p.equipmentPrefs(on: "2026-06-22").bodyweightAll)
+        // Circuits and mobility need no kit; the lifts are planned for the gym and made over when they are saved (below).
+        XCTAssertTrue(p.equipmentPrefs(on: "2026-06-21", moves: true).bodyweightAll)
+        XCTAssertTrue(p.equipmentPrefs(on: "2026-06-21").bodyweightMobility)
+        XCTAssertFalse(p.equipmentPrefs(on: "2026-06-21").bodyweightAll)
+        XCTAssertFalse(p.equipmentPrefs(on: "2026-06-22", moves: true).bodyweightAll)
     }
 
     // MARK: no gym and not feeling 100% at once
@@ -80,6 +83,66 @@ final class HolidayIdeasTests: XCTestCase {
             XCTAssertNotNil(EaseOff.spell(day: Self.day, records: try back(both)))
             XCTAssertEqual(try back(both)[days[0]], off(Self.records)[days[0]], "\(n)")
         }
+    }
+
+    /// A session that lands on a no-gym day is made over and comes back; one that leaves is its gym self.
+    func testSessionsThatMoveInAndOutOfTheSpell() throws {
+        func put(_ w: [RecordWrite], _ r: RecordBag) -> RecordBag { after(NoGym.settled(w, day: Self.day, records: r, content: Self.content), r) }
+        let a = after(NoGym.plan(.nothing, last: "2026-06-21", day: Self.day, records: Self.records, content: Self.content).outcome.writes, Self.records)
+        let gym17 = names(Self.records, "2026-06-17"), gym22 = names(Self.records, "2026-06-22")
+        XCTAssertEqual(names(a, "2026-06-22"), gym22)
+        // The two days trade places.
+        let x = a["weekplan:2026-06-17:am"], y = a["weekplan:2026-06-22:am"]
+        let b = put([(key: "weekplan:2026-06-17:am", value: y), (key: "weekplan:2026-06-22:am", value: x)], a)
+        XCTAssertEqual(names(b, "2026-06-22"), gym17, "past the spell: the gym session")
+        for n in names(b, "2026-06-17") { XCTAssertTrue(NoGym.works(n, .nothing, Self.content), n) }
+        // Undone: as it was.
+        let u = put([(key: "weekplan:2026-06-17:am", value: x), (key: "weekplan:2026-06-22:am", value: y)], b)
+        XCTAssertEqual(names(u, "2026-06-17"), names(a, "2026-06-17")); XCTAssertEqual(names(u, "2026-06-22"), gym22)
+        for r in [b, u] {
+            let end = after(try XCTUnwrap(NoGym.over(day: Self.day, records: r, content: Self.content)).writes, r)
+            XCTAssertEqual(Set(names(end, "2026-06-17") + names(end, "2026-06-22")), Set(gym17 + gym22))
+            XCTAssertFalse(end.object("weekplan:2026-06-17:am")?.object("details")?.bool(NoGym.mark) ?? false)
+        }
+        // Moved within the spell, it still comes back.
+        let c = put([(key: "weekplan:2026-06-17:am", value: nil), (key: "weekplan:2026-06-18:am", value: x)], a)
+        XCTAssertEqual(names(after(try XCTUnwrap(NoGym.over(day: Self.day, records: c, content: Self.content)).writes, c), "2026-06-18"), gym17)
+        // One lift you put in yourself stays.
+        var own = try XCTUnwrap(a.object("weekplan:2026-06-17:am")), d = try XCTUnwrap(own.object("details")), ex = try XCTUnwrap(d.objects("exercises"))
+        ex[0]["name"] = .string("Back Squat"); d["exercises"] = .array(ex.map { .object($0) }); own["details"] = .object(d)
+        XCTAssertTrue(names(put([(key: "weekplan:2026-06-17:am", value: .object(own))], a), "2026-06-17").contains("Back Squat"))
+        // Cleared and made again while it lasts: nothing needs a gym, and the gym plan is there to go back to.
+        var none = a
+        for k in none.keys(prefix: "weekplan:") where k > "weekplan:2026-06-17" { none.set(k, nil) }
+        let g = ProgramSetup(day: Self.day, records: none, content: Self.content).generate(day: Self.day, records: none, content: Self.content), n = after(g.writes, none)
+        XCTAssertFalse(g.failed, g.message)
+        let inside = n.keys(prefix: "weekplan:").filter { $0 >= "weekplan:2026-06-17" && $0 < "weekplan:2026-06-22" && n.object($0)?.string("type") == "strength" }
+        XCTAssertFalse(inside.isEmpty)
+        for k in inside { for l in names(n, String(k.split(separator: ":")[1])) { XCTAssertTrue(NoGym.works(l, .nothing, Self.content), "\(k) \(l)") } }
+        let back = after(try XCTUnwrap(NoGym.over(day: Self.day, records: n, content: Self.content)).writes, n)
+        XCTAssertTrue(inside.contains { k in names(back, String(k.split(separator: ":")[1])).contains { !NoGym.works($0, .nothing, Self.content) } })
+    }
+
+    /// Read again somewhere else, unreadable and foreign dates, help that isn't load, and names that only look alike.
+    func testTheImportsOddCases() throws {
+        let file = HistoryImport.demo(day: Self.day)
+        let h = try HistoryImport(file, day: Self.day, records: RecordBag(), content: Self.content)
+        XCTAssertEqual(h.count, 90)
+        let r = after(h.save(day: Self.day, records: RecordBag(), content: Self.content).writes, RecordBag())
+        for z in ["Europe/London", "America/New_York", "Pacific/Auckland", Self.day.timeZone.identifier] {
+            let there = AppDay(today: Self.day.today, nowMs: Self.day.nowMs, timeZone: TimeZone(identifier: z)!)
+            XCTAssertEqual(try HistoryImport(file, day: there, records: r, content: Self.content).count, 0, z)
+        }
+        let head = "title,start_time,end_time,exercise_title,set_type,weight_kg,reps\n"
+        func read(_ rows: String) throws -> HistoryImport { try HistoryImport(head + rows, day: Self.day, records: Self.records, content: Self.content) }
+        for d in ["28 mars 2024, 17:29", "28 Sept 2024, 17:29", "2024-03-28 5:29:11 PM", "28 ene 2024, 17:29"] { XCTAssertEqual(try read("A,\"\(d)\",,Deadlift (Barbell),normal,100,5\n").count, 1, d) }
+        XCTAssertThrowsError(try read("A,sometime,,Deadlift (Barbell),normal,100,5\n")) { XCTAssertEqual($0 as? HistoryImport.Fault, .dates) }
+        XCTAssertEqual(try read("A,sometime,,Deadlift (Barbell),normal,100,5\nB,2024-03-28 17:00:00,,Deadlift (Barbell),normal,100,5\n").undated, 1)
+        let odd = try read("A,2024-03-28 17:00:00,,Squat (Bodyweight),normal,,20\nA,2024-03-28 17:00:00,,Pull Up (Assisted),normal,40,5\nA,2024-03-28 17:00:00,,Triceps Dip,normal,,8\nA,2024-03-28 17:00:00,,Push Up (Bodyweight),normal,,15\n")
+        XCTAssertNil(odd.matched["Squat (Bodyweight)"]); XCTAssertNil(odd.matched["Pull Up (Assisted)"])
+        XCTAssertEqual(odd.matched["Triceps Dip"], "Dip"); XCTAssertEqual(odd.matched["Push Up (Bodyweight)"], "Push-up")
+        XCTAssertEqual(odd.sessions[0].lifts[1].sets[0].kg, 0)
+        XCTAssertEqual(HistoryImport.minutes("1:05:00"), 65)
     }
 
     func testEveryLiftOfferedIsOneTheAppKnows() {

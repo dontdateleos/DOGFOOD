@@ -430,7 +430,7 @@ public struct ProgramSetup: Equatable {
         guard r.generated else { return Generated(writes: [], message: "Everything ahead is logged, a coach\u{2019}s or yours, so it stays.", placed: 0, failed: true) }
         var w = r.writes
         if records["settings:trainingSetup"] != recs["settings:trainingSetup"], !w.contains(where: { $0.key == "settings:trainingSetup" }) { w.append(("settings:trainingSetup", recs["settings:trainingSetup"])) }
-        return Generated(writes: w, message: "\(r.cleared) session\(r.cleared == 1 ? "" : "s") replanned", placed: r.cleared, failed: false)
+        return Generated(writes: NoGym.settled(w, day: day, records: records, content: content), message: "\(r.cleared) session\(r.cleared == 1 ? "" : "s") replanned", placed: r.cleared, failed: false)
     }
 
     /// Saves the setup, then runs Generate for `weeks` weeks with the chosen split.
@@ -469,7 +469,7 @@ public struct ProgramSetup: Equatable {
         }
         let msg = placed == weeks ? "\(weeks) week\(weeks == 1 ? "" : "s") planned"
             : "\(placed) of \(weeks) week\(weeks == 1 ? "" : "s") planned \u{00B7} " + (passed && placed == weeks - 1 ? "this week\u{2019}s days have gone" : "the rest were already full")
-        return Generated(writes: writes, message: msg, placed: placed, failed: false)
+        return Generated(writes: NoGym.settled(writes, day: day, records: records, content: content), message: msg, placed: placed, failed: false)
     }
 }
 

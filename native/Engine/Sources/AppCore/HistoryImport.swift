@@ -10,10 +10,11 @@ import StoreCore
 public struct HistoryImport {
     public enum Source: String { case hevy = "Hevy", strong = "Strong" }
     public enum Fault: Error, Equatable {
-        case notOne, empty
+        case notOne, empty, dates
         public var words: String {
             switch self {
             case .notOne: return "That isn\u{2019}t a Hevy or Strong export"
+            case .dates: return "The dates in that file can\u{2019}t be read"
             case .empty: return "No lifts in that file"
             }
         }
@@ -26,6 +27,8 @@ public struct HistoryImport {
     var sessions: [Session]
     /// Cardio entries in the file, which are left out.
     public let cardio: Int
+    /// Sessions whose date can't be read, which are left out.
+    public let undated: Int
     /// The file says kg or lb without saying which: read as your units.
     public let unitGuessed: Bool
     /// Every lift's name as the file has it, most used first, and the lift it was matched to.
@@ -68,19 +71,42 @@ public struct HistoryImport {
         guard let n = Double(t), n.isFinite, n >= 0 else { return 0 }
         return n
     }
-    static func date(_ s: String, _ tz: TimeZone) -> Double? {
-        let t = s.trimmingCharacters(in: .whitespaces)
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = tz; f.calendar = Calendar(identifier: .gregorian); f.isLenient = false
-        for p in ["yyyy-MM-dd HH:mm:ss", "d MMM yyyy, HH:mm", "MMM d, yyyy, HH:mm", "MMM d, yyyy, h:mm a", "d MMM yyyy, h:mm a", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ssXXXXX", "yyyy-MM-dd HH:mm"] {
-            f.dateFormat = p
-            if let d = f.date(from: t) { return d.timeIntervalSince1970 * 1000 }
+    /// Reads the dates of one file: a formatter a pattern, made once, and every answer kept (a set a line repeats them).
+    final class Dates {
+        private var made: [(f: DateFormatter, words: Bool)] = [], seen: [String: Double?] = [:], last = 0
+        init(_ tz: TimeZone) {
+            // English as both apps write it, then month names in the phone's language and the likely others.
+            var tongues = ["en_US_POSIX"], had = Set<String>()
+            tongues += (Locale.preferredLanguages + ["en_AU", "fr", "es", "de", "pt", "it", "nl"]).filter { had.insert($0).inserted }
+            let plain = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ssXXXXX", "yyyy-MM-dd HH:mm", "yyyy-MM-dd h:mm:ss a"]
+            let worded = ["d MMM yyyy, HH:mm", "MMM d, yyyy, HH:mm", "MMM d, yyyy, h:mm a", "d MMM yyyy, h:mm a", "d MMM yyyy HH:mm"]
+            for (i, l) in tongues.enumerated() {
+                for p in (i == 0 ? plain : []) + worded {
+                    let f = DateFormatter(); f.locale = Locale(identifier: l); f.timeZone = tz; f.calendar = Calendar(identifier: .gregorian); f.isLenient = false
+                    f.dateFormat = p; made.append((f, worded.contains(p)))
+                }
+            }
         }
-        return nil
+        func ms(_ s: String) -> Double? {
+            if let known = seen[s] { return known }
+            let t = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "Sept ", with: "Sep ")
+            var r: Double? = nil
+            let words = t.contains(where: \.isLetter)
+            for i in [last] + made.indices.filter({ $0 != last }) where words || !made[i].words {
+                if let d = made[i].f.date(from: t) { r = d.timeIntervalSince1970 * 1000; last = i; break }
+            }
+            seen[s] = .some(r)
+            return r
+        }
     }
-    /// "1h 5m", "45m", or a count of seconds.
+    static func date(_ s: String, _ tz: TimeZone) -> Double? { Dates(tz).ms(s) }
+    /// "1h 5m", "45m", "1:05:00", or a count of seconds.
     static func minutes(_ s: String) -> Double {
         let t = s.lowercased()
         if let n = Double(t.trimmingCharacters(in: .whitespaces)) { return JS.round(n / 60) }
+        // "1:05:00", "45:00".
+        let p = t.split(separator: ":").map { Double($0.trimmingCharacters(in: .whitespaces)) }
+        if p.count > 1, !p.contains(nil) { return JS.round(p.reduce(0) { $0 * 60 + $1! } / 60) }
         var m = 0.0, n = ""
         for c in t {
             if c.isNumber { n.append(c); continue }
@@ -106,13 +132,14 @@ public struct HistoryImport {
         let cEnd = col("end_time"), cLong = col("duration", "duration (sec)", "duration (seconds)"), cNote = col("exercise_notes", "notes")
         let cDist = col("distance_km", "distance_miles", "distance (meters)", "distance")
         var by: [String: Int] = [:], list: [Session] = [], left = Set<String>()
-        var dates: [String: Double] = [:]
+        let dates = Dates(day.timeZone)
+        var lost = Set<String>()
         for r in rows.dropFirst() {
             func at(_ i: Int?) -> String { i.flatMap { r.indices.contains($0) ? r[$0].trimmingCharacters(in: .whitespacesAndNewlines) : nil } ?? "" }
             let name = at(cName), when = at(cDate)
             guard !name.isEmpty, !when.isEmpty else { continue }
-            guard let ms = dates[when] ?? Self.date(when, day.timeZone), ms <= day.nowMs else { continue }
-            dates[when] = ms
+            guard let ms = dates.ms(when) else { lost.insert(when); continue }
+            guard ms <= day.nowMs else { continue }
             let type = at(cType).lowercased()
             if ["w", "warmup", "warm up", "warm-up", "rest timer", "note"].contains(type) { continue }
             var kg = 0.0
@@ -121,11 +148,13 @@ public struct HistoryImport {
             else { let v = Self.number(at(plain)); kg = (cUnit.map { at($0).lowercased().hasPrefix("lb") } ?? lb) ? v * Units.kgPerLb : v }
             let reps = Self.number(at(cReps)), secs = Self.number(at(cSecs)), far = Self.number(at(cDist))
             if reps <= 0 && (far > 0 || secs > 600) { left.insert(when + name); continue }
+            // The weight on an assisted lift is help, not load.
+            if Self.assisted(name) { kg = 0 }
             guard reps > 0 || secs > 0, reps < 1000, kg < 1500 else { continue }
             let title = at(cTitle), k = when + "|" + title
             let i: Int
             if let x = by[k] { i = x } else {
-                let mins = cEnd.flatMap { Self.date(at($0), day.timeZone) }.map { JS.round(($0 - ms) / 60000) } ?? cLong.map { Self.minutes(at($0)) } ?? 0
+                let mins = cEnd.flatMap { dates.ms(at($0)) }.map { JS.round(($0 - ms) / 60000) } ?? cLong.map { Self.minutes(at($0)) } ?? 0
                 i = list.count; by[k] = i
                 list.append(Session(ms: ms, minutes: mins, title: title, lifts: []))
             }
@@ -134,25 +163,44 @@ public struct HistoryImport {
             else { list[i].lifts.append(Lift(typed: name, sets: [set], notes: at(cNote))) }
         }
         list.sort { $0.ms < $1.ms }
-        guard !list.isEmpty else { throw Fault.empty }
+        guard !list.isEmpty else { throw lost.isEmpty ? Fault.empty : Fault.dates }
+        undated = lost.count
         cardio = left.count
         // Not twice: the same file again, or one logged here about then.
         let old = records.keys(prefix: "training:").compactMap { records.object($0) }.filter { ($0.string("type") ?? "strength") == "strength" }
+        // Brought in before and read again in another time zone, the same clock time is another moment: by its sets then.
+        var sums: [String: [Double]] = [:]
+        for s in old where ["Hevy", "Strong"].contains(s.string("source") ?? "") {
+            guard let a = s.number("startedAt") else { continue }
+            let ex = s.objects("exercises") ?? []
+            sums["\(JS.str(ex.reduce(0) { $0 + ($1.number("sets") ?? 0) }))|\(s.string("planName") ?? "")", default: []].append(a)
+        }
+        func again(_ s: Session) -> Bool {
+            let k = "\(s.lifts.reduce(0) { $0 + $1.sets.count })|\(String(s.title.prefix(60)))"
+            return (sums[k] ?? []).contains { let d = abs($0 - s.ms); return d <= 26 * 36e5 && d.truncatingRemainder(dividingBy: 9e5) == 0 }
+        }
         var times: [String: [Double]] = [:]
         for s in old { times[s.string("date") ?? "", default: []] += [s.number("startedAt"), s.number("timestamp")].compactMap { $0 } }
         let before = list.count
-        list = list.filter { s in !(times[Self.day(s.ms, day)] ?? []).contains { abs($0 - s.ms) < 2 * 36e5 } }
+        list = list.filter { s in !(times[Self.day(s.ms, day)] ?? []).contains { abs($0 - s.ms) < 2 * 36e5 } && !again(s) }
         here = before - list.count
         sessions = list
         var uses: [String: Int] = [:]
         for s in list { for l in s.lifts { uses[l.typed, default: 0] += 1 } }
         names = uses.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
-        let q = QuickNames(Today(day: day, records: records, content: content))
+        // What is planned today says nothing about an old session's lifts.
+        var past = records
+        for s in ["am", "pm"] { past.set("weekplan:\(day.today):\(s)", nil) }
+        past.set("planned_session:\(day.today)", nil)
+        let q = QuickNames(Today(day: day, records: past, content: content))
         var m: [String: String] = [:], maybe: [String: String] = [:], kitted: [String: String] = [:]
         let lib = content.planLibraries["EXERCISE_LIBRARY"]
         for n in names {
             if let own = content.catalog[n] { m[n] = own.name; continue }
+            if QuickNames.norm(n) == "tricep dip", q.remembered[QuickNames.norm(n)] == nil { m[n] = "Dip"; continue }
             switch q.match(n, slips: false) {
+            // "Squat (Bodyweight)" is not the Back Squat, nor an assisted pull-up the Pull-up: asked about.
+            case .sure(let l) where q.remembered[QuickNames.norm(n)] == nil && (Self.assisted(n) && !Self.assisted(l) || Self.bodyweight(n) && !q.isBodyweight(l)): maybe[n] = l
             case .sure(let l): m[n] = l
             case .maybe(let l): maybe[n] = l
             case .unknown: break
@@ -165,6 +213,8 @@ public struct HistoryImport {
         }
         matched = m; near = maybe
     }
+    static func assisted(_ s: String) -> Bool { s.range(of: "assisted", options: .caseInsensitive) != nil }
+    static func bodyweight(_ s: String) -> Bool { s.range(of: "bodyweight", options: .caseInsensitive) != nil }
     /// "Leg Press (Machine)": the lift, and what it is done on.
     static func kit(_ s: String) -> (plain: String, kit: String)? {
         guard s.hasSuffix(")"), let i = s.lastIndex(of: "(") else { return nil }
@@ -198,6 +248,7 @@ public struct HistoryImport {
     public var leftOut: String? {
         var l: [String] = []
         if cardio > 0 { l.append("\(cardio) cardio \(cardio == 1 ? "entry is" : "entries are") left out.") }
+        if undated > 0 { l.append("\(undated) session\(undated == 1 ? " is" : "s are") left out: \(undated == 1 ? "its date" : "their dates") can\u{2019}t be read.") }
         if here > 0, count > 0 { l.append("\(here) session\(here == 1 ? " is" : "s are") here already.") }
         return l.isEmpty ? nil : l.joined(separator: " ")
     }

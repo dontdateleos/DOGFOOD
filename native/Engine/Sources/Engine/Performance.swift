@@ -81,7 +81,8 @@ public enum Performance {
     }
 
     static func outcomes(asOf date: String, _ inp: SignalInputs) -> (outs: [Signal.Outcome], weeks: Set<String>) {
-        let win = Signal.build(asOf: date, span: 365, inp)
+        // Only the days and their mornings are read: the rest of the window is not worked out.
+        let win = Signal.mornings(asOf: date, span: 365, inp)
         var idxOf: [String: Int] = [:]; for (i, d) in win.dates.enumerated() { idxOf[d] = i }
         let weeks = Signal.skipWeeks(inp.sessions, inp)
         let outs = Signal.performanceOutcomes(inp.sessions, dates: win.dates, entry: { win.entries[$0] }, idxOf: idxOf, skipWeeks: weeks, inp)

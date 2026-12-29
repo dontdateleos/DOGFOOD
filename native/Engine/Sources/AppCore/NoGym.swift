@@ -118,6 +118,44 @@ public enum NoGym {
         return EaseOff.last(m.kept(key, JSONObject([("kit", .string(kit.rawValue)), ("from", .string(from)), ("back", .string(back))])))
     }
 
+    /* A SESSION THAT LANDS ON ONE OF ITS DAYS, or leaves one: planned again, moved, swapped, or a missed one given a
+       new day. One that comes in is made from what you have, and its gym session kept; one that goes past the last day
+       is its gym session again. Every write to the plan while it lasts comes through here. */
+    public static func settled(_ writes: [RecordWrite], day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        guard let s = spell(day: day, records: records), let o = records.object(key),
+              // A spell beginning or ending has done this itself, and a coach's plan stays as sent.
+              !writes.contains(where: { [key, EaseOff.key, PersonalSync.acceptedKey].contains($0.key) }) else { return writes }
+        let t = day.today, keys = Set(writes.map(\.key).filter { $0.hasPrefix("weekplan:") })
+        var bag = records
+        for w in writes { bag.set(w.key, w.value) }
+        let kept = o.objects("before") ?? []
+        func names(_ b: JSONObject?) -> Set<String> { Set((b?.object("details")?.objects("exercises") ?? []).compactMap { $0.string("name") }) }
+        var out: [RecordWrite] = [], more: [JSONObject] = [], arrived: Set<String> = []
+        for k in keys.sorted() {
+            let p = k.split(separator: ":").map(String.init)
+            guard p.count == 3, p[1] >= t, let b = bag.object(k), b.string("type") == "strength" else { continue }
+            let inside = p[1] < s.back
+            if b.object("details")?.bool(mark) == true {
+                guard let e = kept.first(where: { AutoAdjust.same($0["now"], .object(b)) }), let was = e["was"], was != .null else { continue }
+                if inside { if e.string("key") != k { more.append(JSONObject([("key", .string(k)), ("was", was), ("now", .object(b))])) } }
+                else { bag.set(k, was); out += PlanKeep.marking([(key: k, value: was)]) }
+            } else if inside {
+                // A lift you changed in the session that was there is your own doing.
+                let had = names(records.object(k)), has = names(b)
+                if !had.isEmpty, had.intersection(has).count * 2 >= has.count { continue }
+                arrived.insert(k)
+            }
+        }
+        var m = EaseOff.Maker(records: bag, day: day, content: content)
+        if !arrived.isEmpty { _ = fit(&m, s.kit, from: t, to: s.back, only: arrived) }
+        out += m.writes
+        guard !out.isEmpty || !more.isEmpty else { return writes }
+        more += m.before.map { b in JSONObject([("key", .string(b.key)), ("was", b.was ?? .null), ("now", m.bag[b.key] ?? .null)]) }
+        var r = o
+        r["before"] = .array((kept + more).suffix(120).map { .object($0) })
+        return EaseOff.last(LogSheet.withMirrors(writes.filter { !$0.key.hasPrefix("planned_session:") } + out, records: records) + (more.isEmpty ? [] : [(key: key, value: .object(r))]))
+    }
+
     // MARK: the sessions
 
     /// Lifts for each part of the body, best first. Only what the kit can do: no bar, bench or machine.
@@ -184,14 +222,14 @@ public enum NoGym {
     }
 
     /// Makes each open lift day in [from, to) again. Returns the days changed.
-    static func fit(_ m: inout EaseOff.Maker, _ kit: Kit, from: String, to: String) -> [String] {
+    static func fit(_ m: inout EaseOff.Maker, _ kit: Kit, from: String, to: String, only: Set<String>? = nil) -> [String] {
         let C = m.content
         let p = PlanBridge.planner(m.bag, content: C, today: m.day.today)
         var used: [String: Int] = [:], days: [String] = []
         for d in m.open(from: from, to: to) {
             for s in ["am", "pm"] {
                 let k = "weekplan:\(d):\(s)"
-                guard var b = m.bag.object(k), b.string("type") == "strength", var x = b.object("details"), let was = x.objects("exercises"), !was.isEmpty else { continue }
+                guard only?.contains(k) != false, var b = m.bag.object(k), b.string("type") == "strength", var x = b.object("details"), let was = x.objects("exercises"), !was.isEmpty else { continue }
                 var here = Set(was.compactMap { $0.string("name") }.filter { works($0, kit, C) }.map(Today.histKey))
                 var out: [JSONObject] = [], swapped = false
                 for e in was {

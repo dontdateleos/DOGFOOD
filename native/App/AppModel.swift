@@ -1234,6 +1234,8 @@ final class AppModel {
     /// until the background pass lands, rather than building them on the main thread.
     func write(_ given: [(key: String, value: JSONValue?)], fromAccount: Bool = false, quiet: Bool = false) {
         guard storeError == nil else { return }      // a store that would not open is never written
+        // A few days without a gym: a lift session put on one of them is made from what you have.
+        let given = !fromAccount && records[NoGym.key] != nil ? NoGym.settled(given, day: day, records: records, content: content) : given
         // One write a key, the last one given: a delete and then a set of the same key in one
         // batch would otherwise set the row just deleted, and the set would be lost.
         var lastAt: [String: Int] = [:]
