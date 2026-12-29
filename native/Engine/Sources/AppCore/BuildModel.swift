@@ -300,7 +300,8 @@ public struct ProgramSetup: Equatable {
         return both.isEmpty ? (goalsSummary == "none set" ? "Set a goal first" : "Nothing yet") : both
     }
     public var whatSub: String {
-        ([goalsSummary == "none set" ? nil : goalsSummary, flags["includeMobility"] ?? true ? "mobility on top" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
+        // The planner starts a new lifter at three: said, with where to change it.
+        ([goalsSummary == "none set" ? nil : goalsSummary, lifts == nil && planRuns == 0 && planLifts > 0 && planLifts < min(days.count, 6) ? "\(planLifts) to start, add more here" : nil, flags["includeMobility"] ?? true ? "mobility on top" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
     /// "4 days · ~60 min" (renderSettingsSummaries).
@@ -429,6 +430,13 @@ public struct ProgramSetup: Equatable {
         let passed = res.first?.result["weekPassed"].truthy == true
         if placed == 0 {
             let gone = Self.weekdays.enumerated().allSatisfy { i, d in !days.contains(d) || Day.shift(Day.weekStart(day.today), i) < day.today }
+            // Late in the week with no day left in it: the next one is what is wanted.
+            if gone, weeks == 1 {
+                var s = self; s.weeks = 2
+                var g = s.generate(day: day, records: records, content: content)
+                if !g.failed { g.message = "Next week planned" }
+                return g
+            }
             return Generated(writes: writes, message: gone
                 ? "Every training day you chose has already gone this week. Generate 4 or 8 weeks to plan ahead, or add a day you can still train."
                 : "Your days are already planned.", placed: 0, failed: true, full: !gone)

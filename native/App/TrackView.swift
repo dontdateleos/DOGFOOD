@@ -72,8 +72,8 @@ struct TrackView: View {
         if chip == 1 {
             let m = app.musclesModel(peek: peek), aimed = m.rows.filter { $0.aim != nil && $0.lifted }
             let good = aimed.filter { $0.word == "sets" }.count, low = aimed.filter { $0.word.hasSuffix("low") }.map(\.name)
-            BandHero(theme: theme, label: "Muscles on target \u{00B7} 7 days", figure: "\(good)", beside: aimed.isEmpty ? nil : "/ \(aimed.count)",
-                     line: aimed.isEmpty ? "Fills in as you log lifts." : low.isEmpty ? "None short on sets." : "Low: " + low.prefix(3).joined(separator: ", ") + (low.count > 3 ? " and \(low.count - 3) more." : ".")) {
+            BandHero(theme: theme, label: "Muscles on target \u{00B7} 7 days", figure: m.easyWeek && !aimed.isEmpty ? "Easy week" : "\(good)", beside: aimed.isEmpty || m.easyWeek ? nil : "/ \(aimed.count)", words: m.easyWeek && !aimed.isEmpty,
+                     line: aimed.isEmpty ? "Fills in as you log lifts." : m.easyWeek ? "Fewer sets on purpose." : low.isEmpty ? "None short on sets." : "Low: " + low.prefix(3).joined(separator: ", ") + (low.count > 3 ? " and \(low.count - 3) more." : ".")) {
                 PillButton(title: "Body guide", theme: theme) { app.switchTab(.build); app.buildPage = .guide }
             }
         } else if s.isEmpty {

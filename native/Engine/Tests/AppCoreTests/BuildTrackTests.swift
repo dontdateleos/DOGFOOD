@@ -178,7 +178,11 @@ final class TrackMoreTests: XCTestCase {
     }
 
     func testMuscles() {
-        let m = MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        // The sample's last seven days are mostly an easy week: nothing is low then.
+        XCTAssertTrue(MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content).rows.allSatisfy { $0.word == "sets" })
+        var normal = RecoverFuelTests.records
+        for k in normal.keys(prefix: "weekmeta:") { normal.set(k, nil) }
+        let m = MusclesScreen(day: RecoverFuelTests.day, records: normal, content: RecoverFuelTests.content)
         // A squat's sets reach glutes and adductors (half) and lower back and core (a quarter): MuscleCredit.
         XCTAssertEqual(m.rows.map(\.name), ["Chest", "Upper back", "Shoulders", "Side delts", "Triceps", "Forearms/Grip", "Core", "Lower back", "Quads/Knees", "Hamstrings", "Glutes", "Hips", "Adductors", "Ankles"])
         XCTAssertEqual(m.rows.map(\.sets), ["0", "1.5", "0", "0", "0", "3", "2.5", "1", "4", "0", "2", "0", "2", "0"])

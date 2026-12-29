@@ -196,6 +196,7 @@ public struct MusclesScreen {
     }
     public let rows: [Row]
     public let idle: [String]
+    public let easyWeek: Bool
     /// Why each muscle under Not trained has nothing, by its name.
     public private(set) var idleWhy: [String: String] = [:]
     /// Lifts logged this week that count toward no muscle: the app could not place their names.
@@ -237,6 +238,8 @@ public struct MusclesScreen {
         var byLift: [String: [(key: String, name: String, sets: Double)]] = [:]
         var last: [String: (date: String, name: String)] = [:], lost: [String] = []
         let planner = PlanBridge.planner(records, content: content, today: day.today)
+        // Most of the last seven days in an easy week: fewer sets were the plan, not a shortfall.
+        let easy = records.object("weekmeta:" + Day.weekStart(Day.shift(day.today, -3)))?.bool("deload") == true
         for k in records.keys(prefix: "training:") {
             guard let sn = records.object(k), let date = sn.string("date"), !date.isEmpty else { continue }
             if sn.string("type") == "strength" {
@@ -290,7 +293,7 @@ public struct MusclesScreen {
                 return Lift(key: l.key, name: l.name, setsValue: v, sets: JS.str(v) + (v == 1 ? " set" : " sets"))
             }.sorted { ($1.setsValue, $0.name) < ($0.setsValue, $1.name) }
             if let lo = lm["mavLow"].num, let hi = lm["mavHigh"].num, hi > 0 {
-                let band = s1 < lo ? "low" : s1 > hi ? "high" : "good"
+                let band = s1 < lo ? (easy ? "good" : "low") : s1 > hi ? "high" : "good"
                 let mx = max(lm["mrv"].num ?? hi * 1.25, s1) * 1.08
                 func pc(_ v: Double) -> Double { max(0, min(1, v / mx)) }
                 rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: band == "good" ? "sets" : "sets \u{00B7} \(band)",
@@ -304,6 +307,7 @@ public struct MusclesScreen {
             rows[i].lastLifted = last[a]?.date; rows[i].stretchedMin = JS.round((secs[a] ?? 0) / 6) / 10
             if rows[i].setsValue == 0 { rows[i].why = Self.why(a, last: last[a], today: day.today, content: content) }
         }
+        easyWeek = easy
         self.rows = rows; self.idle = idle; idleWhy = notes; uncounted = lost
     }
     /// The week by muscle for a coach's summary: each muscle's sets, its range, the lifts that

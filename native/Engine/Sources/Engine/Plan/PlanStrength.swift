@@ -744,6 +744,8 @@ extension Plan.Planner {
         func alternateLift(_ movement: String, _ cur: PV) -> PV? {
             let key = cur["name"].text.trimmingCharacters(in: .whitespaces).lowercased()
             let vars = L["VARIATION_LIBRARY"][key]
+            // The plain name, so its history and its bests are found; the reason sits beside it.
+            if vars.count > 0, !webRules { return ["name": vars[0], "area": cur["area"], "secondaryArea": cur["secondaryArea"], "movement": .str(movement), "substitutionNote": "Varied, so the week does not repeat a lift"] }
             if vars.count > 0 { return ["name": .str("\(vars[0].text) (varied — avoiding a repeat within the week)"), "area": cur["area"], "secondaryArea": cur["secondaryArea"], "movement": .str(movement)] }
             if let s = SECONDARY[movement], s["name"].text.lowercased() != key { return s }
             return nil

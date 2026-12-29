@@ -983,7 +983,8 @@ extension Warmup {
     public static func injuryMovementFlags(_ active: [(injury: InjuryRecord, currentSeverity: Double)]) -> [(movement: String, flag: InjuryFlag)] {
         var flags: [(String, InjuryFlag)] = []
         for (inj, sev) in active {
-            let movement = (inj.movement?.isEmpty == false) ? inj.movement! : (injuryPartMovement.first { $0.0.test(inj.part) }?.1 ?? "")
+            // A calf, an ankle or a neck loads no big movement: kept by its part, for the small lifts matched by muscle.
+            let movement = (inj.movement?.isEmpty == false) ? inj.movement! : (injuryPartMovement.first { $0.0.test(inj.part) }?.1 ?? (inj.part.isEmpty ? "" : "part:" + inj.part.lowercased()))
             if movement.isEmpty { continue }
             let irr = (inj.irritability?.isEmpty == false) ? inj.irritability! : "low"
             let score = JS.round(sev) + (injuryIrritabilityShift[irr] ?? 0)

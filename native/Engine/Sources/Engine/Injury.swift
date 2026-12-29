@@ -38,7 +38,9 @@ extension Plan.Planner {
     func injuryMovementFlags() -> PV {
         var flags: PV = [:]
         for inj in activeInjuries() {
-            let m = injuryMovementOf(inj)
+            var m = injuryMovementOf(inj)
+            // A calf, an ankle or a neck loads no big movement: kept by its part, for the small lifts matched by muscle.
+            if m.isEmpty, !webRules, inj["part"].truthy { m = "part:" + inj["part"].text.lowercased() }
             if m.isEmpty { continue }
             let irr = inj["irritability"].or("low")
             let score = JS.round(inj["currentSeverity"].number) + c("INJURY_IRRITABILITY_SHIFT")[irr.text].n0

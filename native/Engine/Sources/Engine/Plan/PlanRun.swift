@@ -87,9 +87,12 @@ extension Plan.Planner {
         let sev = w["currentSeverity"].number
         let sevS = String(format: "%.1f", sev)
         if sev >= c("REC_THRESH")["injurySevereBlock"].number {
+            // A worse injury never runs more than a milder one: a tier down as well, and fewer kilometres.
+            if !webRules { return ["tierCap": "base", "tierDrop": 1, "kmKeep": 0.6, "qualityCap": 0, "dropLong": true, "reason": .str("\(w["part"].text) at severity \(sevS) — easy running only, no quality or long work")] }
             return ["tierCap": "base", "qualityCap": 0, "dropLong": true, "reason": .str("\(w["part"].text) at severity \(sevS) — easy running only, no quality or long work")]
         }
         if sev >= c("REC_THRESH")["injurySeverityFlag"].number {
+            if !webRules { return ["tierDrop": 1, "kmKeep": 0.8, "qualityCap": 0, "dropLong": false, "reason": .str("\(w["part"].text) at severity \(sevS) — quality sessions dropped, volume scaled back a tier")] }
             return ["tierDrop": 1, "qualityCap": 0, "dropLong": false, "reason": .str("\(w["part"].text) at severity \(sevS) — quality sessions dropped, volume scaled back a tier")]
         }
         return nil
@@ -561,6 +564,23 @@ extension Plan.Planner {
         for w in 1...4 { let k = weekRunKm(shiftWeekBack(weekDates(), w)); if k > 0 { sum += k; weeks += 1 } }
         return weeks > 0 ? sum / Double(weeks) : nil
     }
+    /// The week the next one grows from: the last two normal weeks run, easy, race and part-missed
+    /// ones left out (an average with those in it shrank week by week when each week is made on its
+    /// own), and whether last week was run, so that this one may be a step up.
+    func normalWeeklyRunKm() -> (km: Double, grow: Bool)? {
+        let ws = weekDates()
+        var all: [(km: Double, back: Int)] = []
+        for w in 1...6 {
+            let d = shiftWeekBack(ws, w), k = weekRunKm(d)
+            guard k > 0, let m = d.first, !isDeloadWeek(m) else { continue }
+            if allSessions().contains(where: { $0["type"] == "run" && $0["runType"] == "race" && d.contains($0["date"].text) }) { continue }
+            all.append((k, w))
+        }
+        guard let best = all.filter({ $0.back <= 4 }).map(\.km).max() else { return nil }
+        let normal = all.filter { $0.km >= best * 0.75 }.prefix(2)
+        guard !normal.isEmpty else { return nil }
+        return (normal.reduce(0) { $0 + $1.km } / Double(normal.count), weekRunKm(shiftWeekBack(ws, 1)) > 0)
+    }
     func longRunDistanceFor(_ tierKey: String) -> (km: Double, weeklyKm: Double, fromOwn: Bool)? {
         let tpl = L["RUN_PLAN_TEMPLATES"][tierKey]
         var weekly = tpl.truthy ? tpl["minKm"].number : 0, fromOwn = false
@@ -745,12 +765,17 @@ extension Plan.Planner {
         let weeksAhead = max(0, JS.int(jsRoundD((localMs(planWeek) - localMs(nowWeek)) / (7 * 864e5))))
         let deload = isDeloadWeek(toPlace[active[0]].date)
         let builtFull = deload ? built / (1 - cn("DELOAD_CUT")) : built
-        let base = (recent ?? 0) > 0 ? recent! : builtFull
-        var target = min(base * pow(1 + cn("RUN_RAMP_WEEKLY"), Double(weeksAhead)), max(tpl["maxKm"].truthy ? tpl["maxKm"].number : base, base))
+        // Not around a race: its own easy weeks are worked out from the plain average below.
+        let normal = webRules || (wk ?? 0) < 0 ? nil : normalWeeklyRunKm()
+        let base = normal?.km ?? ((recent ?? 0) > 0 ? recent! : builtFull)
+        let hurt = webRules ? nil : runningCapacityCeiling()?["kmKeep"].num
+        let steps = weeksAhead + (normal?.grow == true && hurt == nil && !deload ? 1 : 0)
+        var target = min(base * pow(1 + cn("RUN_RAMP_WEEKLY"), Double(steps)), max(tpl["maxKm"].truthy ? tpl["maxKm"].number : base, base))
         var why: String? = weeksAhead > 0 ? "building about \(JS.str(jsRoundD(cn("RUN_RAMP_WEEKLY") * 100)))% a week" : nil
         var f = 1.0
         if deload { f = cn("RUN_CUTBACK_KEEP"); why = "cutback week" }
         if let r = rw, r.f <= f { f = r.f; why = r.why }
+        if let h = hurt, h < f { f = h; why = "less while you are injured" }
         target *= f
         let tapering = rw?.taper ?? false
         var buildingBack = false
@@ -813,9 +838,23 @@ extension Plan.Planner {
             let cap = budgetKm[blocks[o].i].flatMap { $0 != 0 ? $0 : nil } ?? dist(o) * 1.5
             blocks[o].blk["details"]["distanceKm"] = PV(r05(min(cap, rest * share)))
         }
+        // Building to a long race with the other runs at their time limit: the rest of the week's
+        // kilometres go on the long run, within what it may grow to. They were dropped before, so the
+        // week, and the one after it, stopped growing.
+        if !webRules, longIdx != nil, let rk = raceKm, rk >= 15, !deload, !tapering, !buildingBack, hurt == nil, !(rw?.recovery ?? false), let k = knownLong, k > 0 {
+            let others = (otherIdx + qualityIdx).reduce(0.0) { $0 + dist($1) }
+            let most = min(k * pow(Plan.Planner.longRunGrowth, Double(grown)), longRunRaceCapKm(rk), longCapKm, target * cn("RUN_LONG_SHARE_MAX_TWO_RUNS"))
+            longKm = max(longKm, (min(target - others, most) * 2).rounded(.down) / 2)
+        }
         if let l = longIdx {
             let maxNow = (otherIdx + qualityIdx).reduce(0.0) { max($0, dist($1)) }
             blocks[l].blk["details"]["distanceKm"] = PV(max(longKm, min(r05(maxNow + 1), r05(longCapKm))))
+        }
+        // No run past what the longest you have done allows: the long one, and the easy ones with it
+        // (a first week from "2 km" was three runs of 4 and 5).
+        if !webRules, let k = knownLong, k > 0 {
+            let most = max(1, (k * pow(Plan.Planner.longRunGrowth, Double(grown)) * 2).rounded(.down) / 2)
+            for b in blocks.indices where !blocks[b].blk["details"]["reps"].truthy && dist(b) > most { blocks[b].blk["details"]["distanceKm"] = PV(most) }
         }
         // One run a week: no more than a tenth over the longest you have done, and an easy week is easy.
         if !webRules, blocks.count == 1, let k = knownLong, k > 0, raceAdded == false {

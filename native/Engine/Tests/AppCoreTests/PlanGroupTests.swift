@@ -211,7 +211,7 @@ final class PlanGroupTests: XCTestCase {
         var s = ProgramSetup(day: Self.day, records: b, content: Self.content); s.weeks = 2
         XCTAssertEqual([s.planLifts, s.planRuns], [3, 0]); XCTAssertNil(s.runs)
         XCTAssertEqual(s.whenTitle, "Mon, Tue, Thu, Sat"); XCTAssertEqual(s.whenSub, "About 60 min")
-        XCTAssertEqual(s.whatTitle, "3 lifts"); XCTAssertEqual(s.whatSub, "Muscle \u{00B7} mobility on top")
+        XCTAssertEqual(s.whatTitle, "3 lifts"); XCTAssertEqual(s.whatSub, "Muscle \u{00B7} 3 to start, add more here \u{00B7} mobility on top")
         s.step(runs: 1)
         PlanTabTests.apply(s.saveWrites(day: Self.day, records: b, content: Self.content), &b)
         XCTAssertEqual(b.object("settings:trainingSetup")?.number("runsPerWeek"), 1)

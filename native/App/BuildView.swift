@@ -958,7 +958,7 @@ struct ProgramView: View {
                             Rule(theme: theme)
                             Button { edit { $0.deload.toggle() } } label: {
                                 HStack {
-                                    Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
+                                    Text("EASY WEEK").kicker().frame(width: 98, alignment: .leading)
                                     Text("~50% VOLUME").studio(11.5, 500)
                                     Spacer()
                                     TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
@@ -966,7 +966,7 @@ struct ProgramView: View {
                                 .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
                             }
                             .buttonStyle(.studio)
-                            .accessibilityLabel("Deload, about 50% volume")
+                            .accessibilityLabel("Easy week, about half the sets")
                             .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                         }
                         .padding(.top, 22)

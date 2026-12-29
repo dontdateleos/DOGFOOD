@@ -135,11 +135,23 @@ struct WeekReviewView: View {
         .padding(.horizontal, gutter)
     }
 
+    /// Next week made as the setup has it, with Undo. Plan the week opens instead when it could not be.
+    private func planNext() {
+        var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
+        s.weeks = 2
+        let g = s.generate(day: app.day, records: app.records, content: app.content)
+        guard !g.failed, !g.writes.isEmpty else { app.switchTab(.build); app.buildPage = .program; return }
+        let before: [(key: String, value: JSONValue?)] = g.writes.map { (key: $0.key, value: app.records[$0.key]) }
+        app.write(g.writes)
+        app.switchTab(.build)
+        app.showToast("Next week planned", undo: { [app] in app.write(before) })
+    }
+
     private func buttons(_ m: ReviewPage, _ theme: Theme) -> some View {
         VStack(spacing: 10) {
             Button {
                 close()
-                if m.plansNext { app.switchTab(.build); app.buildPage = .program }
+                if m.plansNext { planNext() }
             } label: {
                 Text(m.plansNext ? "PLAN NEXT WEEK" : "DONE").kicker().foregroundStyle(theme.paper)
                     .frame(maxWidth: .infinity).frame(height: 54)
