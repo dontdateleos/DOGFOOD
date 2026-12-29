@@ -32,10 +32,11 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Train is one page, with no Today or Week and nothing to swipe through. The seven days sit under the logo, each
   with its session's short name; the day you are on is a black tile and its card is under it (`TrainDays.swift`).
   A card has its own buttons (`PlanCard.swift`): Start in acid, then Quick log and Change outlined; a day ahead has Swap,
-  Remove and Change. Under today's: a session missed and the day it fits on, or a spell off (`EaseViews.swift`). A tap opens it
+  Remove and Change. Under today's: a session missed and the day it fits on, a spell off, a few days without a gym, or a hot run (`EaseViews.swift`, `HeatReader.swift`). A tap opens it
   where it sits (`PlanCardBack.swift`): today's lifts are changed there, a done session shows what you
   logged and how it compares with last time. Swap asks which day on the days themselves. The week's numbers and
-  History are a page on Progress, behind "This week and history" (`WeekPage.swift`).
+  History are a page on Progress, behind "This week and history" (`WeekPage.swift`): the week said once ("3 of 4
+  sessions"), its minutes a day on one lit card (solid done, outline planned), then a row for each thing kept.
 - No tab has a Today / Week switch. On Fuel and Recover the week is one lit card under today (`WeekCard.swift`):
   closed, its sentence; a tap opens it in place to a bar a day. In white, a bar is acid where the day reached its
   target, an outline where a night was short.

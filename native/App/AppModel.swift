@@ -393,6 +393,11 @@ final class AppModel {
             case "trainmissed": tab = .train; write(EaseDemo.missed(records: records, day: day), quiet: true)
             case "trainease": tab = .train; trainSheet = .ease
             case "trainresting": tab = .train; write(EaseOff.plan(.unwell, days: 4, day: day, records: records, content: content).writes, quiet: true)
+            // No gym for a few days: the sheet, Train while it lasts; a run on a hot day; a Hevy file read.
+            case "nogym": tab = .train; trainSheet = .noGym
+            case "trainnogym": tab = .train; write(NoGym.plan(.nothing, last: Day.shift(day.today, 5), day: day, records: records, content: content).outcome.writes, quiet: true)
+            case "hotrun": tab = .train; write(HotRun.demoWrites(day: day, records: records), quiet: true)
+            case "bringhistory": tab = .build; settingsOpen = true; settingsPath = ["backup", "bringhistory"]
             case "trainweek": tab = .track; trackPage = "week"
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover

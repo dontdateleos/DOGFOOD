@@ -4,6 +4,8 @@ import Foundation
    for the app's storage (every record read and every weekplan block written goes through it),
    and the frozen "today". Functions keep the app's names so each can be read against the JS. */
 extension Plan {
+    /// A few days without a gym: {kit, from, back} (AppCore NoGym writes it, equipmentPrefs(on:) reads it).
+    public static let noGymKey = "settings:nogym"
     public final class Planner {
         /// The old web app's rules, as the spec's golden plans record them. The app leaves this off:
         /// since 2026-12-21 it plans by the audit's fixes (docs/swift/WORKOUT-AUDIT.md). Tests that
@@ -311,6 +313,8 @@ extension Plan.Planner {
     /// with no equipment, whatever the rest of the week uses. The old app has no such days.
     func equipmentPrefs(on date: String) -> (bodyweightAll: Bool, bodyweightMobility: Bool) {
         let all = equipmentPrefs()
+        // No gym for a few days (AppCore NoGym).
+        if !webRules, let n = sget(Plan.noGymKey), let a = n["from"].str, let b = n["back"].str, a <= date, date < b { return (true, true) }
         guard !webRules, !all.bodyweightAll, let s = setup(), Day.number(date) != nil,
               s["homeDays"].strs.contains(Plan.Planner.weekDayShort[Day.weekdayMon0(date)]) else { return all }
         return (true, true)

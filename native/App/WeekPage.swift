@@ -1,84 +1,117 @@
 import SwiftUI
 import AppCore
 
-/* The week page, on Progress: this week's sessions, the review, the block, its sets and
-   the last 14 days, then the twelve weeks and every session, best, lift and block. */
+/* The week page, on Progress: the week said once (AppCore WeekFacts), the minutes a day on one card, then last
+   week, the review, the block and everything kept, a row each. */
 struct WeekPage: View {
     @Environment(AppModel.self) private var app
+    @State private var twelve = false
 
     var body: some View {
         let theme = app.theme, w = app.trainWeekModel
+        let f = WeekFacts(w, day: app.day, records: app.records, content: app.content)
+        let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "This week", sub: w.streak)
-            PillButton(title: "Week in review", theme: theme) { app.reviewOpen = true }.padding(.horizontal, gutter)
-            VStack(spacing: 0) {
-                Rule(theme: theme)
-                Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
-                    .foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                Rule(theme: theme)
-                Rule(theme: theme).padding(.top, 36)
-                Button { app.trackPage = nil; app.tab = .build; app.buildPage = .block } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Weekly focus").studio(28, 400, tracking: -1.1)
-                            Spacer()
-                            RowChevron(theme: theme)
-                        }
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(w.focusTitle).studio(14, 500)
-                                HStack(spacing: 4) {
-                                    ForEach(0..<max(w.sessionsPlanned, 1), id: \.self) { q in
-                                        Capsule().fill(theme.ink.opacity(q < w.workouts ? 1 : 0.2)).frame(height: 4)
-                                    }
-                                }
-                            }
-                            Text("\(w.workouts)/\(w.sessionsPlanned)").studio(14, 500)
-                        }
-                    }
-                    .foregroundStyle(theme.ink).padding(.vertical, 14).contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text("\(f.done)").studio(80, 400, tracking: -5).fixedSize()
+                    Text(f.of > f.done ? "of \(f.of) sessions" : f.done == 1 ? "session" : "sessions").studio(22, 400, tracking: -0.22)
                 }
-                .buttonStyle(.studio)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Weekly focus, \(w.focusTitle), \(w.workouts) of \(w.sessionsPlanned) done")
-                .accessibilityAddTraits(.isButton)
+                .frame(height: 78).padding(.leading, -4)
+                .accessibilityElement(children: .ignore).accessibilityLabel(f.of > f.done ? "\(f.done) of \(f.of) sessions" : "\(f.done) session\(f.done == 1 ? "" : "s")")
+                .accessibilityIdentifier("week-count")
+                Text(f.line).studio(15, 500).opacity(0.88).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             }
-            .padding(.horizontal, gutter).padding(.top, 24)
-            weekFigures(w, theme).padding(.top, 30)
-            TrainHistory(h: app.trackHistoryModel()).padding(.top, 44).id("train-history")
+            .foregroundStyle(theme.ink).padding(.horizontal, gutter)
+            minutes(f, theme).padding(.horizontal, gutter).padding(.top, 22)
+            VStack(spacing: 0) {
+                if let l = f.last { fact("Last week", l, theme) }
+                row("Week in review", nil, theme) { app.reviewOpen = true }
+                row("This block", w.focusTitle, theme) { app.trackPage = nil; app.tab = .build; app.buildPage = .block }
+                if h.hasAny {
+                    row("Last 12 weeks", "\(h.workouts) session\(h.workouts == 1 ? "" : "s") \u{00B7} \(h.totalTime)", theme, opens: true) { withAnimation(Motion.collapse.animation) { twelve.toggle() } }
+                    if twelve { weeks(h, theme).padding(.vertical, 14) }
+                    row("All sessions", nil, theme) { app.pushTrack("all") }
+                    if !h.prs.isEmpty { row("New bests", "\(h.prs.count) in 12 weeks", theme) { app.pushTrack("prs") } }
+                    row("Lifts", nil, theme) { app.pushTrack("lifts") }
+                    row("Blocks", nil, theme) { app.pushTrack("blocks") }
+                }
+            }
+            .padding(.horizontal, gutter).padding(.top, 14).id("train-history")
+        }
+        .onAppear { if MotionShots.screen == "history" { twelve = true } }
+    }
+
+    /// The minutes each day: solid where done, an outline where still planned.
+    private func minutes(_ f: WeekFacts, _ theme: Theme) -> some View {
+        let hi = max(1, f.bars.map { $0.done + $0.planned }.max() ?? 1), H: CGFloat = 96
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("MINUTES A DAY").studio(11, 500, tracking: 0.99)
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(f.bars.indices, id: \.self) { i in
+                    let b = f.bars[i]
+                    VStack(spacing: 8) {
+                        VStack(spacing: 3) {
+                            if b.planned > 0 {
+                                RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(theme.lit.words.opacity(0.7), lineWidth: 1).frame(height: max(8, CGFloat(b.planned / hi) * H))
+                            }
+                            if b.done > 0 { ChartBar(theme: theme, now: true, corner: 5).frame(height: max(4, CGFloat(b.done / hi) * H)) }
+                            if b.done == 0 && b.planned == 0 { RoundedRectangle(cornerRadius: 1).fill(theme.lit.words.opacity(0.3)).frame(height: 2) }
+                        }
+                        Text(b.letter).studio(11, 500).opacity(b.today ? 1 : 0.6)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: H + 26, alignment: .bottom).padding(.top, 16)
+        }
+        .foregroundStyle(theme.lit.words)
+        .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 14)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground).aboveLines(corner: 22))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Minutes a day. " + f.bars.map { b in
+            b.name + ", " + (b.done > 0 ? "\(Int(b.done)) done" + (b.planned > 0 ? " and \(Int(b.planned)) planned" : "") : b.planned > 0 ? "\(Int(b.planned)) planned" : "none")
+        }.joined(separator: ". "))
+    }
+
+    private func weeks(_ h: TrackHistory, _ theme: Theme) -> some View {
+        ChartCard(theme: theme, title: "Sessions a week", from: "12 weeks ago", to: "Now",
+                  spoken: "Sessions each week, last 12 weeks: " + h.counts.map(String.init).joined(separator: ", ")) {
+            HStack(alignment: .bottom, spacing: 4.5) {
+                ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
+                    ChartBar(theme: theme, now: b.current, corner: 5, tab: .train).opacity(b.empty ? 0.3 : 1).frame(height: b.empty ? 3 : 70 * b.height / 100)
+                }
+            }
+            .frame(height: 70, alignment: .bottom)
         }
     }
 
-    /// The week's sets, the line under them, the streak and the last 14 days as bars.
-    private func weekFigures(_ w: TrainWeek, _ theme: Theme) -> some View {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("TRAINING \u{00B7} THIS WEEK").studio(11, 500, tracking: 1.32)
-                if w.isEmpty {
-                    Text(EmptyText.trainWeek.title).studio(40, 300, tracking: -1.2).padding(.top, 10)
-                    Text(EmptyText.trainWeek.line).studio(14, 500).opacity(0.88).padding(.top, 12)
-                } else {
-                    HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        Text("\(w.sets)").studio(80, 400, tracking: -5).fixedSize()
-                        Text("sets").studio(22, 400, tracking: -0.22)
-                    }
-                    .frame(height: 78).padding(.leading, -4).padding(.top, 7)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(w.sets) sets this week")
-                    Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
-                    Text("SETS \u{00B7} LAST 14 DAYS").studio(11, 500, tracking: 1.32).opacity(0.7).padding(.top, 29)
-                    let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
-                    HStack(alignment: .bottom, spacing: 3.2) {
-                        ForEach(w.bars.indices, id: \.self) { i in
-                            Rectangle().fill(theme.bar(.track, now: i == w.bars.count - 1))
-                                .frame(height: max(3, CGFloat(w.bars[i]) / CGFloat(hi) * H))
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(height: H, alignment: .bottom).padding(.top, 11)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Sets, last 14 days: " + w.bars.map(String.init).joined(separator: ", ") + ". Today is the last.")
+    private func fact(_ t: String, _ v: String, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            HStack { Text(t).studio(15, 500); Spacer(minLength: 8); Text(v).studio(14, 400).foregroundStyle(theme.dim) }.foregroundStyle(theme.ink).lineBox(52)
+            Rule(theme: theme)
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(t + ", " + v)
+    }
+    private func row(_ t: String, _ v: String?, _ theme: Theme, opens: Bool = false, _ tap: @escaping () -> Void) -> some View {
+        Button { Haptics.play(.tap); tap() } label: {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Text(t).studio(15, 500)
+                    Spacer(minLength: 8)
+                    if let v { Text(v).studio(14, 400).foregroundStyle(theme.dim).lineLimit(1).minimumScaleFactor(0.8) }
+                    RowChevron(theme: theme).rotationEffect(.degrees(opens && twelve ? 90 : 0))
                 }
+                .foregroundStyle(theme.ink).lineBox(52)
+                Rule(theme: theme)
             }
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, gutter).padding(.top, 25)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(t + (v.map { ", " + $0 } ?? ""))
+        .accessibilityValue(opens ? (twelve ? "Open" : "Closed") : "")
+        .accessibilityAddTraits(.isButton)
     }
 }

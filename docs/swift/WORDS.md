@@ -16,6 +16,8 @@ Code identifiers and storage keys keep their old names (`workoutTag`, `deload`, 
 | A run of training weeks | block ("Week 3 of 5", "a new block") | phase, cycle, mesocycle |
 | The lighter week in a block | easy week ("Easy week in 2 weeks", "Week 5 · easy week") | deload, lighter week, recovery week |
 | The skill check before a new level | level test | readiness test |
+| A few days away from the gym | No gym ("No gym until Monday", "Back at the gym") | travel mode, home mode |
+| Sessions from another app | Bring your history ("214 sessions brought in") | import, migrate |
 
 ## Numbers
 

@@ -232,65 +232,6 @@ struct Spark: Shape {
     }
 }
 
-/// The foot of the week's page (WeekPage): the twelve weeks as bars in a card, then every session, the new bests,
-/// Lifts and Blocks. (It was Progress › History until 2026-12-25.)
-struct TrainHistory: View {
-    @Environment(AppModel.self) private var app
-    let h: TrackHistory
-    var body: some View {
-        let theme = app.theme
-        VStack(alignment: .leading, spacing: 0) {
-            Text("HISTORY \u{00B7} LAST 12 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
-            Text(Self.line(h)).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            ChartCard(theme: theme, title: "Sessions a week", from: "12 weeks ago", to: "Now",
-                      spoken: "Sessions each week, last 12 weeks: " + h.counts.map(String.init).joined(separator: ", ")) {
-                HStack(alignment: .bottom, spacing: 4.5) {
-                    ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                        ChartBar(theme: theme, now: b.current, corner: 5, tab: .train).opacity(b.empty ? 0.3 : 1)
-                            .frame(height: b.empty ? 3 : 70 * b.height / 100)
-                    }
-                }
-                .frame(height: 70, alignment: .bottom)
-            }
-            .padding(.top, 16)
-            if h.hasAny {
-                VStack(spacing: 0) {
-                    Button { app.pushTrack("all") } label: { row("All sessions", nil, theme) }.buttonStyle(.studio)
-                    if !h.prs.isEmpty { Button { app.pushTrack("prs") } label: { row("New bests", nil, theme) }.buttonStyle(.studio) }
-                    Button { app.pushTrack("lifts") } label: { row("Lifts", nil, theme) }.buttonStyle(.studio)
-                    Button { app.pushTrack("blocks") } label: { row("Blocks", nil, theme) }.buttonStyle(.studio)
-                }
-                .padding(.top, 14)
-            }
-        }
-        .padding(.horizontal, gutter)
-    }
-
-    /// "24 sessions, ~13 h in total, 18 new bests."
-    static func line(_ h: TrackHistory) -> String {
-        guard h.workouts > 0 else { return "Log a session and it shows up here." }
-        return "\(h.workouts) session\(h.workouts == 1 ? "" : "s"), \(h.totalTime) in total" + (h.prs.isEmpty ? "." : ", \(h.prs.count) new best\(h.prs.count == 1 ? "" : "s").")
-    }
-
-    private func row(_ t: String, _ sub: String?, _ theme: Theme) -> some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t).studio(15, 500)
-                    if let sub { Text(sub).studio(12.5, 500) }
-                }
-                Spacer()
-                RowChevron(theme: theme)
-            }
-            .foregroundStyle(theme.ink).lineBox(sub == nil ? 49 : 60)
-            Rule(theme: theme)
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(t + (sub.map { ", " + $0 } ?? ""))
-    }
-}
-
 /// Track › Muscles: each muscle's sets in the last 7 days against its productive range. A muscle
 /// with lifts in the week opens in place to list them with their sets; each goes to that lift's page.
 struct MusclesView: View {

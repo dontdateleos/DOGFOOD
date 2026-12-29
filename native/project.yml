@@ -128,6 +128,11 @@ targets:
         PMSyncKey: "sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU"
         # Account backup (the same account as the old app's): on, on the owner's word (2026-12-19).
         PMBackupOn: true
+        # A run on a hot day (HeatReader.swift) waits on this: the words below, the privacy policy and Apple's
+        # WeatherKit capability on the app id come first. False: no row, no location question, no weather.
+        PMWeatherOn: false
+        NSLocationWhenInUseUsageDescription: "Uptempo uses your rough location to ask Apple Weather how hot it will be when you run. It is not kept."
+        NSLocationDefaultAccuracyReduced: true
     entitlements:
       path: Uptempo.entitlements
       properties:

@@ -113,6 +113,8 @@ extension Plan.Planner {
     func isSpinePart(_ part: PV) -> Bool {
         PlanRX.test("back|spine|lumbar|thoracic|sacro|si joint", part.truthy ? part.text : "", i: true)
     }
+    /// Whether an injury being carried rules this library lift out.
+    public func injuryRulesOut(_ exerciseId: String) -> Bool { lib[exerciseId].truthy && applyInjurySafety(lib[exerciseId], injuryMovementFlags()) == nil }
     func applyInjurySafety(_ ex: PV, _ flags: PV) -> PV? {
         if !ex.truthy || !ex["movement"].truthy || !flags.truthy { return ex }
         guard let flag = injuryFlagFor(ex["movement"].text, flags) ?? isolationInjuryFlag(ex, flags) else { return ex }

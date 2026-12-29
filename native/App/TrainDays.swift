@@ -145,6 +145,8 @@ struct DayPlan: View {
                     add(date, list)
                     if WatchRuns.shared.supported, list.contains(where: { $0.kind == "run" && ($0.state == .now || $0.state == .ahead) }), Day.between(app.day.today, date) < 7 { WatchRunRow(date: date, theme: theme) }
                     if date == app.day.today, EaseOff.spell(day: app.day, records: app.records) == nil { easeRow }
+                    if date == app.day.today, NoGym.offered(day: app.day, records: app.records) { noGymRow }
+                    if HeatReader.shared.offered, list.contains(where: { $0.kind == "run" && $0.state == .now }) { HeatRow(theme: theme) }
                 }
             }
         }
@@ -290,17 +292,20 @@ struct DayPlan: View {
     }
 
     /// Unwell, run down, hurt or away: the days ahead ease off.
-    private var easeRow: some View {
+    private var easeRow: some View { sheetRow("Not feeling 100%?", "Eases the days ahead", .ease) }
+    /// Away from the gym for a few days: the lift days made from what you have.
+    private var noGymRow: some View { sheetRow("No gym?", "Changes your lift days to what you have", .noGym) }
+    private func sheetRow(_ title: String, _ hint: String, _ sheet: TrainSheet) -> some View {
         VStack(spacing: 0) {
-            Button { Haptics.play(.tap); app.trainSheet = .ease } label: {
+            Button { Haptics.play(.tap); app.trainSheet = sheet } label: {
                 HStack {
-                    Text("Not feeling 100%?").studio(16, 500)
+                    Text(title).studio(16, 500)
                     Spacer()
                     RowChevron(theme: theme)
                 }
                 .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
             }
-            .buttonStyle(.studio).accessibilityLabel("Not feeling 100%?").accessibilityHint("Eases the days ahead")
+            .buttonStyle(.studio).accessibilityLabel(title).accessibilityHint(hint)
             Rule(theme: theme)
         }
     }

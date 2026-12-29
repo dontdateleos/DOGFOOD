@@ -89,6 +89,8 @@ public enum HealthWorkout {
     public static func plan(key: String, session s: JSONObject, kg: Double) -> Workout? {
         if s.string("source") == "Apple Health" || (s["healthStart"]?.jsTruthy ?? false) || (s["health"]?.jsTruthy ?? false)
             || (s["fromHealth"]?.jsTruthy ?? false) { return nil }
+        // Brought in from another app, which wrote its own.
+        if HistoryImport.Source(rawValue: s.string("source") ?? "") != nil { return nil }
         let kind = kind(s)
         let end = s["timestamp"]?.jsNumber ?? .nan
         guard end > 0 else { return nil }

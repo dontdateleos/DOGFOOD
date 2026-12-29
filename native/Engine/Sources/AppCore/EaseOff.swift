@@ -255,6 +255,12 @@ public enum EaseOff {
             if replanned { o.setBool(EaseOff.replannedMark, true) }
             return LogSheet.withMirrors(writes, records: records) + [(key: EaseOff.key, value: .object(o))]
         }
+        /// The writes, and a record of what they replaced under `k` (No gym keeps its own).
+        func kept(_ k: String, _ o: JSONObject) -> [RecordWrite] {
+            var o = o
+            o["before"] = .array(before.map { b in .object(JSONObject([("key", .string(b.key)), ("was", b.was ?? .null), ("now", bag[b.key] ?? .null)])) })
+            return LogSheet.withMirrors(writes, records: records) + [(key: k, value: .object(o))]
+        }
         func finished() -> [RecordWrite] { LogSheet.withMirrors(writes, records: records) + [(key: EaseOff.key, value: nil)] }
     }
 }

@@ -57,6 +57,7 @@ struct SettingsView: View {
             case "backup": backup(s, theme)
             case "appearance": AppearancePage(topInset: topInset, back: close)
             case "coach": CoachPage(topInset: topInset, back: close)
+            case "bringhistory": ImportPage(topInset: topInset, back: close)
             case "subscription": SubscriptionPage(topInset: topInset, back: close)
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
@@ -377,6 +378,7 @@ struct SettingsView: View {
                 Text(sentenceCase(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs))).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
                 ChevronRow(theme: theme, title: "Restore", sub: "Choose a backup file", height: 73, subSize: 13.5, subOpacity: 0.8) { importing = true }
                     .padding(.top, 4)
+                ChevronRow(theme: theme, title: "Bring your history", sub: "From Hevy or Strong", height: 73, subSize: 13.5, subOpacity: 0.8) { open("bringhistory") }
                 if app.canUndoRestore {
                     ChevronRow(theme: theme, title: "Undo last restore", sub: "Put back what was here before it", height: 73, subSize: 13.5, subOpacity: 0.8) {
                         show(app.undoRestore())

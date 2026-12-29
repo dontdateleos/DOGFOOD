@@ -105,6 +105,7 @@ public enum LiftSwap {
         let rank = ["S": 4, "A": 3, "B": 2, "C": 1]
         let setup = records.object("settings:trainingSetup")
         let home = setup?.bool("bodyweightAll") == true
+            || (records.object(NoGym.key).map { ($0.string("from") ?? "~") <= date && date < ($0.string("back") ?? "") } ?? false)
             || (Day.number(date) != nil && (setup?.strings("homeDays") ?? []).contains(ProgramSetup.weekdays[Day.weekdayMon0(date)]))
         func last(_ n: String) -> String { n.lowercased().split(whereSeparator: { !$0.isLetter }).last.map(String.init) ?? "" }
         func noKit(_ e: Plan.V) -> Bool { let q = e["equipment"].strs; return q.isEmpty || q.contains("bodyweight") || q.contains("band") }
