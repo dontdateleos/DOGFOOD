@@ -1,12 +1,12 @@
 import XCTest
-import Engine
 import StoreCore
 @testable import AppCore
+@testable import Engine
 
 /// The faults found by going over everything again (December 2026): two phones, Health, food and flights.
 final class SecondAuditTests: XCTestCase {
-    static let zone = TimeZone(identifier: "Australia/Brisbane")!
-    static func at(_ s: String, zone: TimeZone = SecondAuditTests.zone) -> AppDay {
+    static let brisbane = TimeZone(identifier: "Australia/Brisbane")!
+    static func at(_ s: String, zone: TimeZone = SecondAuditTests.brisbane) -> AppDay {
         let f = ISO8601DateFormatter(); f.timeZone = zone; f.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime]
         return AppDay.current(f.date(from: s)!, timeZone: zone)
     }
@@ -182,5 +182,22 @@ final class SecondAuditTests: XCTestCase {
         let early = Self.at("2026-06-17T00:30:00")
         let c = bag(["settings:workoutReminders": "true", "weekplan:\(t):am": #"{"type":"run","details":{}}"#, "training:\(t):1": #"{"type":"mobility","date":"2026-06-17"}"#])
         XCTAssertEqual(ReminderTimes.workouts(c, day: early).count, 1)
+    }
+}
+
+/// What the screens showed (29 December 2026).
+final class ScreenWordsTests: XCTestCase {
+    func testNothingOnTheHandsBeforeARun() {
+        for i in 0..<14 {
+            let areas = ["ankles", "calves"]
+            let web = Warmup.groundWarmupFor([], "easy", [], i, [], areas, band: "mid")
+            let ours = Warmup.groundWarmupFor([], "easy", [], i, [], areas, band: "mid", runsOnFeet: true)
+            XCTAssertFalse((ours.move + ours.prime).contains { ["wristPrep", "bearCrawl", "walkOut", "frogHop", "hover"].contains($0.key) }, "\(i)")
+            XCTAssertFalse(ours.move.isEmpty)
+            XCTAssertFalse(web.move.isEmpty)
+        }
+        // A lift day keeps them.
+        let bench = Warmup.groundWarmupFor(["Bench Press"], nil, [], 0, [], [], band: "mid", runsOnFeet: true)
+        XCTAssertTrue(bench.move.contains { $0.key == "wristPrep" })
     }
 }

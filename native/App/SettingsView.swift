@@ -570,7 +570,7 @@ struct SettingsView: View {
         let h = HealthReader.shared
         // The screenshot reads as a phone that read Health this morning (made-up time).
         let lastMs: Double? = h.lastSync ?? (Self.healthShot ? app.day.nowMs - 88 * 60_000 : nil)
-        let last = lastMs.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
+        let last = lastMs.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.verbatim("\(weekday: .abbreviated) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)", timeZone: .current, calendar: .current)) }
         let connected = h.connected || Self.healthShot
         return page("Devices", theme) {
             VStack(alignment: .leading, spacing: 12) {

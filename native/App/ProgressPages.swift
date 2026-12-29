@@ -251,8 +251,10 @@ private struct WeightChart: View {
     private func grid(_ W: CGFloat) -> some View {
         ForEach(Array(page.ticks.enumerated()), id: \.offset) { _, t in
             dotted(y(t.y), width: W, theme)
+            // At the right, or at the left when the line ends where the label would be.
+            let end = page.smooth.last.map { y($0.y) }
             Text(t.text).studio(10, 500).foregroundStyle(theme.dim).fixedSize()
-                .frame(width: W, alignment: .trailing).offset(y: y(t.y) - 15)
+                .frame(width: W, alignment: end.map { $0 > y(t.y) - 24 && $0 < y(t.y) + 6 } == true ? .leading : .trailing).offset(y: y(t.y) - 15)
         }
     }
 
@@ -361,8 +363,9 @@ private struct RunChart: View {
             ZStack(alignment: .topLeading) {
                 ForEach(Array(page.ticks.enumerated()), id: \.offset) { _, t in
                     dotted(Self.plot * CGFloat(t.y), width: W, theme)
+                    let line = Self.plot * CGFloat(t.y), end = page.fit.last.map { Self.plot * CGFloat($0.y) }
                     Text(t.text).studio(10, 500).foregroundStyle(theme.dim).fixedSize()
-                        .frame(width: W, alignment: .trailing).offset(y: Self.plot * CGFloat(t.y) - 15)
+                        .frame(width: W, alignment: end.map { $0 > line - 24 && $0 < line + 6 } == true ? .leading : .trailing).offset(y: line - 15)
                 }
                 Path { p in
                     for d in page.dots { p.addEllipse(in: CGRect(x: x(d.x, W) - 2.5, y: Self.plot * CGFloat(d.y) - 2.5, width: 5, height: 5)) }

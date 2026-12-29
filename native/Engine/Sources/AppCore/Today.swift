@@ -256,6 +256,7 @@ public struct Today {
         var d = Warmup.Day(today: t, timeZone: day.timeZone, sessionType: sessionType, plannedExercises: planned, blocks: blocks,
                            sessionLength: len, sessions: sessions)
         if let C = charge { d.chargeBand = C >= 70 ? "high" : C >= 40 ? "mid" : C >= 20 ? "low" : "vlow" }
+        d.runsOnFeet = true
         d.pins = records.object("mobilityPin:\(t)")?.strings("areas") ?? []
         if let k = records.keys(prefix: "goals:").filter({ String($0.dropFirst(6)) <= t }).last,
            let sg = records.object(k)?.objects("skillGoals") {

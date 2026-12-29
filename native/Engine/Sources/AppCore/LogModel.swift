@@ -249,7 +249,7 @@ public struct LogSheet {
             lift.comeback = s.pg.isReintro
             lift.asBeforeBreak = s.pg.why == .asBefore
             // A session already saved is a record, not a plan: no reason to give.
-            lift.why = e.bool("isSkillWork") == true || t.loggedKey != nil ? nil : s.pg.why?.line(units)
+            lift.why = e.bool("isSkillWork") == true || t.loggedKey != nil ? nil : kind.resultUnit != nil && s.pg.why == .first ? "First time. Log the best of each set." : s.pg.why?.line(units)
             lift.coach = t.loggedKey != nil ? nil : PersonalSync.says(e)
             lift.savedMarks = marks
             lift.openSets = marks == nil && draftBoxes != nil ? open : sets

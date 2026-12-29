@@ -984,8 +984,9 @@ struct ProgramView: View {
                 // The sport: its row says what is set, and opens in place to change it.
                 let sport = SportSetup(day: app.day, records: app.records, content: app.content)
                 let sportWords = sport.summary.components(separatedBy: " \u{00B7} ")
+                let sportDays = sportWords.dropFirst().joined(separator: " \u{00B7} "), sportSub = sportDays.prefix(1).uppercased() + sportDays.dropFirst()
                 SummaryRow(theme: theme, label: "Sport", title: sport.key == nil ? "None" : sportWords[0],
-                           sub: sport.key == nil ? "Add one if you play" : sportWords.dropFirst().joined(separator: " \u{00B7} "), open: sportOpen) {
+                           sub: sport.key == nil ? "Add one if you play" : sportSub, open: sportOpen) {
                     withAnimation(Motion.collapse.animation) { sportOpen.toggle() }
                 }
                 if sportOpen {
