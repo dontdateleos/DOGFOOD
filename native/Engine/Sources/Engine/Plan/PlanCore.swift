@@ -21,6 +21,8 @@ extension Plan {
         public let today: String
         /// CURRENT_ATHLETE_EXPERIENCE: set by generateProgramFromGoals, read by the strength picks.
         var currentExperience: String? = nil
+        /// The week being planned is an easy one (set by generateProgramFromGoals).
+        var planningEasy = false
         /// EXREF_ROTATION_WEEKS (a setting, 3 unless settings:rotationWeeks says 1-4).
         var exrefRotationWeeks: Double = 3
         /// PINNED_EXERCISES (settings:pinnedExercises).

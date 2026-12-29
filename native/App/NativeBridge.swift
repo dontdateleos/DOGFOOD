@@ -157,7 +157,7 @@ enum NativeBridge {
         // Whatever lies over the tabs goes, so the link is never opened behind it (a session being
         // logged stays: it is what you are doing).
         app.sheet = nil; app.trainSheet = nil; app.trackPage = nil; app.buildPage = nil
-        app.settingsOpen = false; app.settingsPath = []; app.reviewOpen = false; app.sessionDone = nil
+        app.settingsOpen = false; app.settingsPath = []; app.reviewOpen = false; app.sessionDone = nil; app.replanOffer = nil
         switch link {
         case .recover:
             app.switchTab(.recover); app.recoverOpens += 1

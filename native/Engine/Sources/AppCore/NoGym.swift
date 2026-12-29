@@ -249,7 +249,9 @@ public enum NoGym {
                 }
                 guard swapped, !out.isEmpty else { continue }
                 x["exercises"] = .array(out.map { .object($0) })
-                x.setBool(mark, true); x.setBool(PlanKeep.mark, true)
+                x.setBool(mark, true)
+                // One the plan has just made is still the plan's: a replan may change it.
+                if only == nil { x.setBool(PlanKeep.mark, true) }
                 b["details"] = .object(x)
                 m.put(k, .object(b))
                 if !days.contains(d) { days.append(d) }

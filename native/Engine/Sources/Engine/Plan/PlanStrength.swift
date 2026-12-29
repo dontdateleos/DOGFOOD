@@ -294,6 +294,7 @@ extension Plan.Planner {
         let eq = ex["equipment"]
         if !eq.truthy || eq.count == 0 { return true }
         let e = eq.strs
+        if !webRules { return e.contains("bodyweight") && !Plan.needsKit.contains(ex["name"].text) }
         if e.contains("bodyweight") || e.contains("band") { return true }
         let ok = c("BODYWEIGHT_OK_EQUIPMENT").strs
         return e.allSatisfy { ok.contains($0) }
@@ -511,6 +512,9 @@ extension Plan.Planner {
         var flags: PV = [:]
         /// The day's lifts so far by primary area: a third lift for one area is not picked (audit finding 5).
         var dayAreaCounts: [String: Int] = [:]
+        /// Whether the week has room for three sets of a lift, and the kinds of lift the day has.
+        var room: ((PV) -> Bool)? = nil
+        var dayFamilies: Set<String> = []
     }
     func selectVolumeGapAccessories(_ a: GapArgs, usedNames: inout Set<String>, directPicksByArea: inout [String: Int]) -> [PV] {
         let VL = c("VOLUME_LANDMARKS")
@@ -570,12 +574,17 @@ extension Plan.Planner {
                 guard ex["area"] == .str(g.area), !excluded.contains(ex["category"].text) else { return nil }
                 if a.bodyweightOnly && !isBodyweightExercise(ex) { return nil }
                 if movementAlreadyUsed(ex, usedNames) { return nil }
+                if let room = a.room, !room(ex) { return nil }
                 let r = c("HYPERTROPHY_TIER_RANK")[ex[tierField].text].n0 + (ex["longLengthBias"].truthy ? 0.75 : 0)
                     + c("CATEGORY_VALUE")[ex["category"].text].n0 + trimRankIn(trimOrder, trimGroupOf(["exerciseId": .str(id)])) * cn("TRIM_SURVIVAL_STEP")
                 return Opt(id: id, ex: ex, rank: r)
             }.planSorted { $1.rank - $0.rank }
             if options.isEmpty { continue }
             func soft(_ keep: (Opt) -> Bool) { let k = options.filter(keep); if !k.isEmpty { options = k } }
+            if !a.dayFamilies.isEmpty {
+                let fresh = options.filter { o in Plan.liftFamily(o.ex["name"].text).map { !a.dayFamilies.contains($0) } ?? true }
+                if !fresh.isEmpty { options = fresh }
+            }
             if currentExperience != "advanced" { soft { $0.ex["difficulty"] != "advanced" } }
             if g.area == "calves" && !usedNames.contains(where: { PlanRX.test("calf raise", $0, i: true) && !PlanRX.test("seated", $0, i: true) }) {
                 soft { !PlanRX.test("seated", $0.ex["name"].or("").text, i: true) }
@@ -1002,10 +1011,25 @@ extension Plan.Planner {
             dayStates.append(DayState(i: i, date: date, tag: tag, exercises: exercises, plannedFocus: plannedFocus, focusNote: focusNote, compArea: compArea))
         }
 
-        func gapArgs(tag: String, onlyArea: String?, weekSets: [String: Double], daysRemaining: Int, goalType: String?, emphasis: [String], phase: String) -> GapArgs {
-            GapArgs(tag: tag, onlyArea: onlyArea, weekSetsByArea: weekSets, daysRemaining: daysRemaining, goalType: goalType, maxPicks: 1,
+        // What the Muscles page will count for the week so far, and the top of each muscle's range there.
+        var countNow: (String) -> Double = { area in
+            dayStates.reduce(0) { acc, st in acc + st.exercises.reduce(0) { a, ex in
+                a + (ex["skippedForInjury"].truthy ? 0 : ex["sets"].n0 * (MuscleCredit.shares(name: ex["name"].text, area: ex["area"].text, second: ex["secondaryArea"].text).first { $0.area == area }?.part ?? 0))
+            } }
+        }
+        func hasRoom(_ ex: PV) -> Bool {
+            MuscleCredit.shares(name: ex["name"].text, area: ex["area"].text, second: ex["secondaryArea"].text).allSatisfy { s in
+                let top = c("VOLUME_LANDMARKS")[s.area]["mavHigh"]
+                return s.part < 1 || !top.truthy || countNow(s.area) + 3 <= top.number
+            }
+        }
+        func gapArgs(tag: String, onlyArea: String?, weekSets: [String: Double], daysRemaining: Int, goalType: String?, emphasis: [String], phase: String, on st: [PV] = []) -> GapArgs {
+            var g = GapArgs(tag: tag, onlyArea: onlyArea, weekSetsByArea: weekSets, daysRemaining: daysRemaining, goalType: goalType, maxPicks: 1,
                     emphasisAreas: emphasis, blockPhase: phase, bodyweightOnly: equipment.bodyweightAll, weekRotationIndex: weekRotationIndex,
                     blockProgressionFactor: bpf, growthBlock: growthPref, flags: flags)
+            if !webRules { g.room = hasRoom }
+            if !webRules { g.dayFamilies = Set(st.filter { !$0["skippedForInjury"].truthy }.compactMap { Plan.liftFamily($0["name"].text) }) }
+            return g
         }
         func goalTypeFor(_ st: DayState) -> String? { st.plannedFocus.flatMap { c("FOCUS_TO_GOAL_TYPE")[$0].str } ?? topGoalType }
         // The Swift app diverges from the old app here on the owner's request (2026-12-20): more
@@ -1021,7 +1045,7 @@ extension Plan.Planner {
                 let st = dayStates[d]
                 equipment = equipmentPrefs(on: st.date)
                 var ga = gapArgs(tag: st.tag, onlyArea: nil, weekSets: weekSetsByArea, daysRemaining: dayStates.count - d,
-                                 goalType: goalTypeFor(st), emphasis: emphasisAreas, phase: effectiveBlockPhase)
+                                 goalType: goalTypeFor(st), emphasis: emphasisAreas, phase: effectiveBlockPhase, on: st.exercises)
                 if !webRules { for e in st.exercises where e["area"].truthy && !e["skippedForInjury"].truthy { ga.dayAreaCounts[e["area"].text, default: 0] += 1 } }
                 let picks = selectVolumeGapAccessories(ga, usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
                 if var p = picks.first {
@@ -1068,7 +1092,7 @@ extension Plan.Planner {
                     .planSorted { a, b in Double(inArea(a) - inArea(b)) != 0 ? Double(inArea(a) - inArea(b)) : slack(b) - slack(a) }
                 guard let st = eligible.first else { break }
                 equipment = equipmentPrefs(on: st.date)
-                let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: floorPhase),
+                let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: floorPhase, on: st.exercises),
                                                        usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
                 guard var pk = picks.first else { break }
                 assignPrescription(&pk, st.plannedFocus, personalSets)
@@ -1115,7 +1139,7 @@ extension Plan.Planner {
                     return Double(armOn(a) - armOn(b))
                 }
                 let st = eligible[0]
-                let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: floorPhase),
+                let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: floorPhase, on: st.exercises),
                                                        usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
                 guard var pk = picks.first else { break }
                 assignPrescription(&pk, st.plannedFocus, personalSets)
@@ -1137,7 +1161,7 @@ extension Plan.Planner {
                     let open = dayStates.filter { st in !st.exercises.contains { $0["area"] == .str(area) } && c("TAG_TO_AREAS")[st.tag].strs.contains(area) }
                         .planSorted { slack($1) - slack($0) }
                     guard let st = open.first else { break }
-                    let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: effectiveBlockPhase),
+                    let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: effectiveBlockPhase, on: st.exercises),
                                                            usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
                     guard var pk = picks.first else { break }
                     assignPrescription(&pk, st.plannedFocus, personalSets)
@@ -1504,6 +1528,7 @@ extension Plan.Planner {
             func credit(_ a: String) -> Double {
                 bal.values.reduce(0) { acc, b in acc + b["details"]["exercises"].arr.reduce(0) { x, ex in x + ex["sets"].n0 * (shares(ex).first { $0.area == a }?.part ?? 0) } }
             }
+            countNow = credit
             var short = Plan.balanceAreas.filter { floorOf($0) > 0 && credit($0) < floorOf($0) }
             if short.count > 1 { let r = ((weekRotationIndex % short.count) + short.count) % short.count; short = Array(short[r...] + short[..<r]) }
             var moves = 0
@@ -1520,7 +1545,7 @@ extension Plan.Planner {
                         var details = block["details"]
                         var exs = details["exercises"].arr
                         equipment = equipmentPrefs(on: st.date)
-                        guard var pk = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: topGoalType, emphasis: [area], phase: floorPhase),
+                        guard var pk = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: topGoalType, emphasis: [area], phase: floorPhase, on: exs),
                                                                   usedNames: &weekUsed, directPicksByArea: &directPicksByArea).first else { break }
                         if exs.contains(where: { $0["name"] == pk["name"] }) || (shares(pk).first { $0.area == area }?.part ?? 0) < 1 { continue }
                         assignPrescription(&pk, details["plannedFocus"].str, personalSets)
@@ -1733,6 +1758,8 @@ extension Plan.Planner {
 
 extension Plan {
     /// OPTIONAL_VOLUME_AREAS and TRIM_MAJOR_AREAS are Sets in the app, which the spec dump writes as {}.
+    /// Marked bodyweight in the list, yet done on a bench or a machine.
+    static let needsKit: Set<String> = ["Hip Thrust", "Back Extension", "Copenhagen Plank", "Copenhagen adduction", "Dragon Flag", "Bench Dip", "Lying Neck Extension", "Lying Neck Flexion", "Prone Y-T-W Raise", "Single-Leg Decline Squat", "Resisted push-up plus", "Single-Leg Balance with Perturbation", "4-Way Neck Isometric"]
     static let optionalVolumeAreas: Set<String> = ["neck", "forearms", "ankles"]
     static let trimMajorAreas: Set<String> = ["chest", "thoracic", "quads_knees", "hamstrings", "glutes"]
     /// The muscles the week is balanced on, in the order they are looked at: the ones the plan

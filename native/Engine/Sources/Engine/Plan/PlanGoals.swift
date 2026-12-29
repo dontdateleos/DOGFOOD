@@ -43,6 +43,7 @@ extension Plan.Planner {
             let note = volumeWaveNote(weekNum, isDeload, pos.length)
             let phase = blockPhaseFor(weekNum, isDeload, pos.length)
             let r = generateProgramFromGoals(dates, note, phase, splitOverride, options)
+            if !webRules, options.includeRunning { settleRace(dates) }
             out.append(Plan.Week(weekNum: weekNum, isDeload: isDeload, blockPhase: phase, weekStart: dates[0], result: r))
             if r["error"].truthy { break }
         }
@@ -73,6 +74,7 @@ extension Plan.Planner {
             blockPhase = dl ? "deload" : blockPhaseFor(pos.weekInBlock, dl, pos.length)
             if dl && !byHand { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
         }
+        planningEasy = blockPhase == "deload"
         let includeStrength = options.includeStrength, includeMobility = options.includeMobility, includeRunning = options.includeRunning
         guard let setup = setup(), setup["availableDays"].count > 0 else { return ["error": "no-setup"] }
         guard let goals = currentGoals(), goals["list"].count > 0 else { return ["error": "no-goals"] }
@@ -108,14 +110,26 @@ extension Plan.Planner {
             metconDays = min(metconWanted, plan!["strengthSessions"].number - 2)
             plan = plan!.with(["strengthSessions": PV(plan!["strengthSessions"].number - metconDays)])
         }
-        // Sessions kept through a replan (a coach's, or ones you moved or swapped) are part of the week.
-        if !webRules, let p = plan {
-            let kept = week.filter { $0 >= today }.flatMap { d in ["am", "pm"].compactMap { sget("weekplan:\(d):\($0)") } }
-                .filter { $0["details"]["yours"].truthy || $0["details"]["planSessionId"].truthy }
-            let lifts = Double(kept.filter { $0["type"] == "strength" }.count), runs = Double(kept.filter { $0["type"] == "run" }.count)
-            if lifts + runs > 0, p["strengthSessions"].number + p["runningSessions"].number > 0 {
-                plan = p.with(["strengthSessions": PV(max(0, p["strengthSessions"].number - lifts)), "runningSessions": PV(max(0, p["runningSessions"].number - runs))])
-                if plan!["strengthSessions"].number + plan!["runningSessions"].number == 0 { return ["weekFull": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
+        // Sessions kept through a replan (a coach's, ones you moved or swapped, a locked day's) and ones already done
+        // are part of the week. They come off what a full week holds; one on a training day fills that day too.
+        if !webRules, let p = plan, p["strengthSessions"].number + p["runningSessions"].number > 0 {
+            let open = Set(trainableDatesIn(week))
+            func kept(_ type: String, onOpenDay: Bool) -> Double {
+                Double(week.filter { $0 >= today && (!onOpenDay || open.contains($0)) }
+                    .flatMap { d in ["am", "pm"].compactMap { sget("weekplan:\(d):\($0)") } }
+                    .filter { $0["type"].text == type && keptByYou($0) }.count)
+            }
+            let logged = week[0] < today ? allSessions().filter { week.contains($0["date"].text) } : []
+            func done(_ type: String) -> Double { Double(Set(logged.filter { $0["type"].text == type }.map { $0["date"].text + $0["slot"].text }).count) }
+            let full = weekSessions(goalList, max(daysLeft, open.count), setup, athlete.capacityExperience) ?? p
+            func left(_ key: String, _ type: String, most: Double?) -> Double {
+                let whole = max(p[key].number, min(full[key].number, most ?? .infinity))
+                return max(0, min(p[key].number - kept(type, onOpenDay: true), whole - kept(type, onOpenDay: false) - done(type)))
+            }
+            let lifts = left("strengthSessions", "strength", most: handLifts ? nil : liftCap), runs = left("runningSessions", "run", most: nil)
+            if lifts != p["strengthSessions"].number || runs != p["runningSessions"].number {
+                plan = p.with(["strengthSessions": PV(lifts), "runningSessions": PV(runs)])
+                if lifts + runs == 0 { return ["weekFull": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
             }
         }
         let hasMobilityGoal = goalList.contains { $0["type"] == "mobility" }

@@ -145,6 +145,7 @@ extension Plan.Planner {
             tier["longCount"] = 0; tier["qualityCount"] = 0
             note = "Kept easy — one run in the week has no weekly volume for a long or quality session to sit inside"
         }
+        if !webRules, planningEasy { tier["qualityCount"] = 0 }
         var rotation = c("RUN_QUALITY_ROTATION").strs
         let run = blockType.map { c("BLOCK_TYPES")[$0]["run"] } ?? .undef
         if run == "base" { tier["qualityCount"] = PV(min(tier["qualityCount"].number, 1)); rotation = ["tempo"] }
@@ -699,6 +700,50 @@ extension Plan.Planner {
         }
         return cn("RUN_LONG_MAX_MIN_DEFAULT")
     }
+    /// A session a replan leaves: a coach's, one you moved or changed, one on a locked day.
+    func keptByYou(_ b: PV) -> Bool { let d = b["details"]; return d["yours"].truthy || d["planSessionId"].truthy || d["locked"].truthy }
+    /// The race is on the plan whatever else the week holds (a walk-run week, one with no run days left, one with no
+    /// day left to train), nothing hard comes after it, and no leg work the day before.
+    func settleRace(_ week: [String]) {
+        guard let g = currentGoals()?["list"].arr.first(where: { $0["type"] == "running" }), g["targetDistance"].number > 0,
+              let rd = g["targetDate"].str, rd >= today, !isDayOff(rd) else { return }
+        func isRace(_ b: PV) -> Bool { b["details"]["runType"] == "race" }
+        func drop(_ d: String, _ sl: String, _ b: PV) {
+            sdel("weekplan:\(d):\(sl)")
+            if b["type"] == "strength" { sdel("planned_session:\(d)") }
+        }
+        let eve = Day.shift(rd, -1)
+        if week.contains(eve), eve >= today {
+            let legs: Set<String> = ["quads_knees", "hamstrings", "glutes", "adductors", "calves", "hips"]
+            for sl in ["am", "pm"] {
+                guard var b = sget("weekplan:\(eve):\(sl)"), !keptByYou(b), b["type"] == "strength" else { continue }
+                let all = b["details"]["exercises"].arr, rest = all.filter { !legs.contains($0["area"].text) }
+                guard rest.count < all.count || b["details"]["metcon"].truthy else { continue }
+                if rest.count < 3 || b["details"]["metcon"].truthy { drop(eve, sl, b); continue }
+                b["details"]["exercises"] = .arr(rest)
+                b["details"]["workoutTag"] = "upper"
+                b["details"]["finisher"] = .undef
+                sset("weekplan:\(eve):\(sl)", b)
+                if sexists("planned_session:\(eve)") { sset("planned_session:\(eve)", ["date": .str(eve), "exercises": .arr(rest), "workoutTag": "upper"]) }
+            }
+        }
+        guard week.contains(rd) else { return }
+        for d in week where d >= rd {
+            for sl in ["am", "pm"] {
+                guard let b = sget("weekplan:\(d):\(sl)"), !keptByYou(b), !isRace(b), b["type"] == "run" || b["type"] == "strength" || d == rd else { continue }
+                drop(d, sl, b)
+            }
+        }
+        guard !["am", "pm"].contains(where: { sget("weekplan:\(rd):\($0)").map(isRace) ?? false }),
+              !allSessions().contains(where: { $0["type"] == "run" && $0["date"].text == rd }),
+              let seat = ["am", "pm"].first(where: { !sexists("weekplan:\(rd):\($0)") }) else { return }
+        placeRace(rd, seat, g)
+    }
+    func placeRace(_ rd: String, _ seat: String, _ g: PV) {
+        let km = g["targetDistance"].number, tt = g["targetTime"]
+        sset("weekplan:\(rd):\(seat)", ["type": "run", "details": ["runType": "race", "race": true, "distanceKm": PV(km),
+            "targetPace": tt.number > 0 ? PV(tt.number / km) : .null, "warmup": c("RUN_WARMUP_BY_TYPE")["race"], "notes": "Race day. Start steady, finish strong."]])
+    }
     /// Returns whether the race itself was placed.
     @discardableResult
     func shapeRunWeek(_ tierKey: String, _ tpl: PV, _ toPlace: inout [(date: String, runType: String)], _ override: PV, _ personalPace: PV, _ sessionLength: Double, _ budgetKm: [Int: Double]) -> Bool {
@@ -725,6 +770,7 @@ extension Plan.Planner {
             for d in after + (rd >= today ? [rd] : []) {
                 for sl in ["am", "pm"] {
                     guard let bk = sget("weekplan:\(d):\(sl)") else { continue }
+                    if !webRules, keptByYou(bk) { continue }
                     if bk["type"] == "run" || bk["type"] == "strength" || d == rd {
                         sdel("weekplan:\(d):\(sl)")
                         if bk["type"] == "strength" { sdel("planned_session:\(d)") }
@@ -734,8 +780,9 @@ extension Plan.Planner {
             active = active.filter { toPlace[$0].date < rd }
             if rd >= today, let rk = raceKm {
                 let tt = runGoal!["targetTime"]
-                sset("weekplan:\(rd):am", ["type": "run", "details": ["runType": "race", "race": true, "distanceKm": PV(rk),
-                    "targetPace": tt.number > 0 ? PV(tt.number / rk) : .null, "warmup": c("RUN_WARMUP_BY_TYPE")["race"], "notes": "Race day. Start steady, finish strong."]])
+                let seat = !webRules && sexists("weekplan:\(rd):am") ? "pm" : "am"
+                if sexists("weekplan:\(rd):\(seat)") {} else { sset("weekplan:\(rd):\(seat)", ["type": "run", "details": ["runType": "race", "race": true, "distanceKm": PV(rk),
+                    "targetPace": tt.number > 0 ? PV(tt.number / rk) : .null, "warmup": c("RUN_WARMUP_BY_TYPE")["race"], "notes": "Race day. Start steady, finish strong."]]) }
                 raceAdded = true
             }
             for i in active {
@@ -777,6 +824,7 @@ extension Plan.Planner {
         if let r = rw, r.f <= f { f = r.f; why = r.why }
         if let h = hurt, h < f { f = h; why = "less while you are injured" }
         target *= f
+        if !webRules, weeksAhead == 0 { target = max(target * 0.15, target - weekRunKm(weekDates())) }
         let tapering = rw?.taper ?? false
         var buildingBack = false
         // Back from a race: the weeks after it start from three quarters of what came before the
@@ -853,7 +901,10 @@ extension Plan.Planner {
         // No run past what the longest you have done allows: the long one, and the easy ones with it
         // (a first week from "2 km" was three runs of 4 and 5).
         if !webRules, let k = knownLong, k > 0 {
-            let most = max(1, (k * pow(Plan.Planner.longRunGrowth, Double(grown)) * 2).rounded(.down) / 2)
+            var most = max(1, (k * pow(Plan.Planner.longRunGrowth, Double(grown)) * 2).rounded(.down) / 2)
+            // A tenth of a short run is less than the half kilometre plans are written in: it goes up by that, once
+            // there is a run logged to go up from.
+            if !deload, recentLong != nil { most = max(most, k + 0.5) }
             for b in blocks.indices where !blocks[b].blk["details"]["reps"].truthy && dist(b) > most { blocks[b].blk["details"]["distanceKm"] = PV(most) }
         }
         // One run a week: no more than a tenth over the longest you have done, and an easy week is easy.
@@ -929,6 +980,13 @@ extension Plan.Planner {
         for c in pick.sorted(by: { $0.d < $1.d }) {
             var block = buildRunnerLiftBlock(weekIdx + k, bw || equipmentPrefs(on: c.d).bodyweightAll)
             if block["details"]["exercises"].count == 0 { continue }
+            if !webRules, planningEasy {
+                block["details"]["exercises"] = .arr(block["details"]["exercises"].arr.map { e in
+                    let s = e["sets"].n0
+                    return e.with(["sets": PV(max(min(s, 2), (s * (1 - cn("DELOAD_CUT"))).rounded(.down)))])
+                })
+                block["details"]["deloadApplied"] = true
+            }
             if c.slot == "pm" && runOn[c.d] != nil { block["details"]["notes"] = .str(block["details"]["notes"].text + " Run first, lift after.") }
             sset("weekplan:\(c.d):\(c.slot)", block)
             sset("planned_session:\(c.d)", ["date": .str(c.d), "exercises": block["details"]["exercises"], "workoutTag": "runner_lift"])

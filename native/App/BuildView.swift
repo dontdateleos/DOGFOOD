@@ -1712,8 +1712,8 @@ struct RunStartPanel: View {
                 let sel = on == opts[i].v
                 Button { pick(opts[i].v) } label: {
                     Text(app.units.dose(opts[i].label).uppercased()).kicker().multilineTextAlignment(.center)
-                        .foregroundStyle(sel ? theme.paper : theme.ink).padding(.horizontal, 20)
-                        .frame(maxWidth: .infinity).frame(height: 48)
+                        .foregroundStyle(sel ? theme.paper : theme.ink).padding(.horizontal, 20).padding(.vertical, 8)
+                        .frame(maxWidth: .infinity).frame(minHeight: 48)
                         .background(Capsule().fill(sel ? theme.ink : .clear))
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(sel ? 1 : 0.34), lineWidth: 1))
                         .contentShape(Capsule())

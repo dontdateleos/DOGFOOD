@@ -87,7 +87,7 @@ extension Plan.Planner {
                     for slot in ["am", "pm"] {
                         let key = "weekplan:\(date):\(slot)"
                         guard let v = sget(key) else { continue }
-                        if !webRules && (v["details"]["yours"].truthy || v["details"]["planSessionId"].truthy) { continue }
+                        if !webRules && (v["details"]["yours"].truthy || v["details"]["planSessionId"].truthy || v["details"]["locked"].truthy) { continue }
                         undo.append((key, v.json, date)); before.insert(key)
                         sdel(key); lastWeek = w
                     }
