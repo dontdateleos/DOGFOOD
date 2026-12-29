@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreCore
 import AppCore
 
 /* WEEK IN REVIEW (#s2review in the Studio look): the verdict strip, the week in big thin figures,
