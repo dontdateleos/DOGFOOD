@@ -537,7 +537,7 @@ struct LogSheetView: View {
                 }
             }
             .padding(.top, 22)
-            PillButton(title: warm ? "Start lifts" : done ? "Cooldown done \u{2713}" : "Cooldown done", theme: theme, size: .wide) {
+            PillButton(title: warm ? (runLog != nil ? "Start run" : "Start lifts") : done ? "Cooldown done \u{2713}" : "Cooldown done", theme: theme, size: .wide) {
                 if warm { if !done { markPrepDone(list) }; app.logStage = .lifts } else { markPrepDone(list) }
             }
             .padding(.top, 22)
