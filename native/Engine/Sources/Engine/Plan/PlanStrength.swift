@@ -903,7 +903,7 @@ extension Plan.Planner {
                 if equipment.bodyweightAll && BW[other].truthy {
                     let bw = BW[other]
                     switch other {
-                    case "pull" where !webRules: secondary = pullupBar ? ["name": "Chin-Up", "area": "thoracic", "secondaryArea": "biceps", "movement": "pull"] : Plan.floorPull
+                    case "pull" where !webRules: secondary = pullupBar ? ["name": i % 2 == 0 ? "Pull-up" : "Chin-Up", "area": "thoracic", "secondaryArea": "biceps", "movement": "pull"] : Plan.floorPull
                     case "pull": secondary = ["name": "Inverted Row", "area": "thoracic", "secondaryArea": "biceps", "movement": "pull"]
                     case "hinge": secondary = ["name": "Single-Leg Romanian Deadlift", "area": "hamstrings", "secondaryArea": "glutes", "movement": "hinge"]
                     case "squat": secondary = ["name": "Split Squat", "area": "quads_knees", "secondaryArea": "glutes", "movement": "squat"]
