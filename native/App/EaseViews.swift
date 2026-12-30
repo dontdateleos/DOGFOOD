@@ -75,6 +75,15 @@ struct TodayNotes: View {
                 NotePill(title: "Let it go", theme: theme) { act(m.leave(records: app.records)) }
             }
         }
+        // Race week: when it is and the pace to hold.
+        if let r = RaceWeek(day: app.day, records: app.records) {
+            NoteCard(kicker: r.kicker, headline: r.headline, theme: theme, id: "race-note") {
+                NotePill(title: r.thisWeek ? "See the day" : "See the plan", theme: theme, filled: true) {
+                    Haptics.play(.tap)
+                    if r.thisWeek { withAnimation(Motion.collapse.animation) { app.showDay(r.date) } } else { app.tab = .build; app.buildPage = .goal }
+                }
+            }
+        }
         // Apart from the rest: the way back is there whatever else today says.
         if let g = NoGym.spell(day: app.day, records: app.records) {
             NoteCard(kicker: g.kit.sessions, headline: g.headline, theme: theme, id: "nogym-note") {
@@ -190,6 +199,7 @@ struct NoGymSheet: View {
     @Environment(AppModel.self) private var app
     let close: () -> Void
     @State private var kit: NoGym.Kit = .nothing
+    @State private var bar = MotionShots.screen == "nogymbar"
     /// The last day without a gym; "" until the sheet is up.
     @State private var last = ""
     @State private var picking = false
@@ -198,7 +208,7 @@ struct NoGymSheet: View {
         let theme = app.theme, t = app.day.today
         let ends = NoGym.ends(today: t)
         let end = last.isEmpty ? ends[0].date : last
-        let p = NoGym.plan(kit, last: end, day: app.day, records: app.records, content: app.content)
+        let p = NoGym.plan(kit, bar: bar, last: end, day: app.day, records: app.records, content: app.content)
         StudioSheetFrame(title: "No gym?", gap: 105, titleSize: 34, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -207,6 +217,7 @@ struct NoGymSheet: View {
                     HStack(spacing: 8) {
                         ForEach(NoGym.Kit.allCases, id: \.self) { k in ChoiceTile(title: k.label, on: kit == k, theme: theme) { kit = k } }
                     }
+                    BarTick(on: bar, title: "And a pull-up bar", theme: theme) { bar.toggle() }.padding(.top, 14)
                     Text("UNTIL").kicker().foregroundStyle(theme.ink).padding(.top, 24).padding(.bottom, 10)
                     HStack(spacing: 8) {
                         ForEach(ends, id: \.date) { e in ChoiceTile(title: e.label, on: !picking && end == e.date, theme: theme) { picking = false; last = e.date } }
@@ -226,7 +237,7 @@ struct NoGymSheet: View {
         }
         .onAppear {
             guard last.isEmpty, let g = NoGym.spell(day: app.day, records: app.records) else { return }
-            kit = g.kit; last = Day.shift(g.back, -1); picking = !ends.contains { $0.date == last }
+            kit = g.kit; bar = g.bar; last = Day.shift(g.back, -1); picking = !ends.contains { $0.date == last }
         }
     }
 

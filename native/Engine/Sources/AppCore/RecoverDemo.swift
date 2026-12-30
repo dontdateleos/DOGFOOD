@@ -7,6 +7,15 @@ import StoreCore
    give the last ten nights a bed and a wake time, last night its times awake, the week one short
    night, and today a nap after a short night. */
 public enum RecoverDemo {
+    /// A fortnight of nights from a watch, and none for last night (-PMScreen recovernonight).
+    public static func noNight(records: RecordBag, day: AppDay) -> [RecordWrite] {
+        (0..<14).map { k in
+            let d = Day.shift(day.today, -k)
+            var e = records.object("entry:\(d)") ?? JSONObject([("date", .string(d)), ("durationHrs", .number(7.4))])
+            if k == 0 { for f in ["durationHrs", "wakeClock", "bedClock", "sleepEst"] { e[f] = nil } } else { e["sleepSource"] = .string("Watch") }
+            return ("entry:\(d)", .object(e))
+        }
+    }
     /// Bed and wake times for the last ten nights; last night 22:55 to 06:27 with two times awake.
     public static func night(records: RecordBag, day: AppDay) -> [RecordWrite] {
         var out: [RecordWrite] = []

@@ -22,7 +22,7 @@ final class LiftSwapTests: XCTestCase {
         XCTAssertTrue(offered.contains { $0.name == "Pendlay Row" }); XCTAssertFalse(offered.contains { $0.name == "Barbell Row" })
         // On a day at home the lifts that need no equipment come first.
         var atHome = r; atHome.set("settings:trainingSetup", try JSONParser.parse(#"{"availableDays":["Mon","Wed","Fri"],"sessionLength":"60","homeDays":["Mon"]}"#))
-        XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "", records: atHome, content: c).first?.name, "Inverted Row")
+        XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "", records: atHome, content: c).first?.name, "Wall slide with reach")
         XCTAssertEqual(LiftSwap.choices(idx, for: target, query: "Row", records: r, content: c).map(\.name), ["Barbell Row", "Dumbbell Row", "Seated Cable Row", "Medicine Ball Throw", "Chest-Supported Row", "Medicine Ball Rotational Throw", "Step-Behind Rotational Throw", "Explosive Inverted Row", "Pendlay Row", "Bench Throw", "Sled Push", "Inverted Row", "Medicine Ball Overhead Throw", "Rear-delt row"])
         let s = try XCTUnwrap(LiftSwap.swap(target, to: "Pendlay Row", records: r, content: c))
         XCTAssertEqual(s.say, "Barbell Row \u{2192} Pendlay Row")

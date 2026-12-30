@@ -349,7 +349,7 @@ final class AppModel {
             case "blocks": tab = .train; trackPage = "blocks"
             case "onboarding": tab = .train
             case "firsthave": tab = .train; firstRunHaveDemo = true
-            case "firstgoal": tab = .train; firstRunStarted = true
+            case "firstgoal", "firstdone": tab = .train; firstRunStarted = true
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
             case "meal", "mealfood", "mealpick": tab = .fuel; sheet = .meal
@@ -361,7 +361,7 @@ final class AppModel {
             case "water": tab = .fuel; sheet = .water
             // Fuel with Protein opened in place (the same made-up day as fuelplus).
             case "fuelprotein": tab = .fuel; fuelOpen = "protein"; write(FuelDemo.writes(records: records, day: day), quiet: true)
-            case "mealtype", "mealscan": tab = .fuel; sheet = .meal
+            case "mealtype", "mealmatch", "mealscan": tab = .fuel; sheet = .meal
             case "mealday": tab = .fuel; sheet = .mealOn(Day.shift(day.today, -1))
             case "fueltargets": tab = .fuel; sheet = .targets
             case "recovermore": tab = .recover
@@ -394,10 +394,18 @@ final class AppModel {
             case "trainease": tab = .train; trainSheet = .ease
             case "trainresting": tab = .train; write(EaseOff.plan(.unwell, days: 4, day: day, records: records, content: content).writes, quiet: true)
             // No gym for a few days: the sheet, Train while it lasts; a run on a hot day; a Hevy file read.
-            case "nogym": tab = .train; trainSheet = .noGym
+            case "nogym", "nogymbar": tab = .train; trainSheet = .noGym
             case "trainnogym": tab = .train; write(NoGym.plan(.nothing, last: Day.shift(day.today, 5), day: day, records: records, content: content).outcome.writes, quiet: true)
             case "hotrun": tab = .train; write(HotRun.demoWrites(day: day, records: records), quiet: true)
-            case "bringhistory": tab = .build; settingsOpen = true; settingsPath = ["backup", "bringhistory"]
+            case "bringhistory", "bringlist": tab = .build; settingsOpen = true; settingsPath = ["backup", "bringhistory"]
+            // The import brought in already, so the page offers to take it out.
+            case "broughtin":
+                if let h = try? HistoryImport(HistoryImport.demo(day: day), day: day, records: records, content: content) { write(h.save(day: day, records: records, content: content).writes, quiet: true) }
+                tab = .build; settingsOpen = true; settingsPath = ["backup", "bringhistory"]
+            // A race too soon to build to; the week of one; no night from the watch.
+            case "racesoon": write(PlanDemo.runner(raceIn: 18, day: day, records: records, content: content) + PlanDemo.shortRuns(day: day), quiet: true); tab = .build
+            case "raceweek": write(PlanDemo.runner(raceIn: 4, day: day, records: records, content: content), quiet: true); tab = .train
+            case "recovernonight": write(RecoverDemo.noNight(records: records, day: day), quiet: true); tab = .recover
             case "trainweek": tab = .track; trackPage = "week"
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover

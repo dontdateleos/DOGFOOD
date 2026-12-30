@@ -103,19 +103,17 @@ public enum LiftSwap {
         let mainLike = ce.map { excl.contains($0["category"].text) } ?? false
         let pinned = Set(records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [])
         let rank = ["S": 4, "A": 3, "B": 2, "C": 1]
-        let setup = records.object("settings:trainingSetup")
-        let home = setup?.bool("bodyweightAll") == true
-            || (records.object(NoGym.key).map { ($0.string("from") ?? "~") <= date && date < ($0.string("back") ?? "") } ?? false)
-            || (Day.number(date) != nil && (setup?.strings("homeDays") ?? []).contains(ProgramSetup.weekdays[Day.weekdayMon0(date)]))
+        let place = NoGym.at(date, records: records), home = place.home
+        let floor = Set(NoGym.pool(area, .nothing, bar: place.bar))
         func last(_ n: String) -> String { n.lowercased().split(whereSeparator: { !$0.isLetter }).last.map(String.init) ?? "" }
-        func noKit(_ e: Plan.V) -> Bool { let q = e["equipment"].strs; return q.isEmpty || q.contains("bodyweight") || q.contains("band") }
+        func noKit(_ e: Plan.V) -> Bool { if NoGym.needsGym.contains(e["name"].text) || (!place.bar && Plan.needsBar.contains(e["name"].text)) { return false }; let q = e["equipment"].strs; return q.isEmpty || q.contains("bodyweight") || q.contains("band") }
         func score(_ id: String) -> Int {
             let e = lib[id]
             // The same kind of lift (a row for a row, a press for a press) and the same part of the muscle.
             let kind = ce != nil && last(e["name"].text) == last(ce!["name"].text) ? 3 : 0
             let part = ce.map { c in e["subGroups"].strs.filter { c["subGroups"].strs.contains($0) }.count } ?? 0
             return (ce != nil && e["movement"].text == ce!["movement"].text ? 2 : 0) + (rank[e["hypertrophyTier"].text] ?? 0)
-                + kind + min(part, 2) + (pinned.contains(id) ? 5 : 0) + (home && noKit(e) ? 10 : 0)
+                + kind + min(part, 2) + (pinned.contains(id) ? 5 : 0) + (home && noKit(e) ? 10 + (floor.contains(e["name"].text) ? 4 : 0) : 0)
         }
         let ids = C.libraryOrder.filter { id in
             let e = lib[id]

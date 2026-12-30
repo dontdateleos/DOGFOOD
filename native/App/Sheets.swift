@@ -149,7 +149,7 @@ struct MealSheetView: View {
     @Environment(\.sheetScroll) private var scrollTo
     /// Opened on a day from Week: its meals come first, and new ones go on it.
     var opened: String? = nil
-    @State private var typed = MotionShots.screen == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
+    @State private var typed = ["mealtype": "2 eggs, toast, 250 g chicken, dragon stew", "mealmatch": "2 eggs, toast, chick"][MotionShots.screen ?? ""] ?? ""
     @State private var scan = MotionShots.screen == "mealscan"
     @State private var name = ""
     @State private var cal = ""
@@ -190,7 +190,7 @@ struct MealSheetView: View {
             } else if editIdx == nil {
                 if !typing { usuals(m, theme) }
                 typeBox(typing, theme)
-                if typing { soFar(m, theme) }
+                if typing { matches(m, theme); soFar(m, theme) }
                 else if !m.yesterday.isEmpty {
                     Button { put(m.again(on: day), "Yesterday\u{2019}s meals") } label: {
                         Text("Same as yesterday, " + groupedNumber(m.yesterday.reduce(0) { $0 + $1.cal }) + " cal").studio(13, 500).foregroundStyle(theme.ink)
@@ -299,8 +299,7 @@ struct MealSheetView: View {
     }
 
     /// What is typed so far, added up: each food it read, the foods picked from the list, and a size to
-    /// pick for each one it does not know; then one button for all of it. Under it, foods that match
-    /// the words being typed.
+    /// pick for each one it does not know; then one button for all of it.
     @ViewBuilder private func soFar(_ m: MealSheet, _ theme: Theme) -> some View {
         let plain = FoodLine(typed, own: m.known, list: FoodStore.list), ink = theme.lit.words
         let read = plain.scaled(amounts)
@@ -360,24 +359,32 @@ struct MealSheetView: View {
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.lit.ground))
             .padding(.top, 11)
         }
-        // The words after the last comma, looked up as you type: your own meals first, then the list.
-        let last = Self.lastPart(typed)
-        let own = last.count < 2 ? [] : m.usual.filter { $0.n.lowercased().hasPrefix(last.lowercased()) }.prefix(2)
-        let found = FoodStore.list.search(last, limit: 3)
-        if !own.isEmpty || !found.isEmpty {
-            ChipFlow(spacing: 8) {
-                ForEach(Array(own.enumerated()), id: \.offset) { _, o in
-                    suggest(o.n, theme) { take(o) }
-                }
-                ForEach(found, id: \.id) { f in
-                    suggest(f.name, theme) { if let s = f.options.first { var a = f.amount(grams: s.g); a.n = f.label(serve: s, count: 1); take(a) } }
-                }
-            }
-            .padding(.top, 14)
-        }
         if !read.unknown.isEmpty {
             Text("It remembers a new food by its name, so next time it just works.").studio(12.5, 400).foregroundStyle(theme.dim)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+        }
+    }
+
+    /// Straight under what is typed: foods that match the words after the last comma, your own meals first,
+    /// then the list. One row that swipes, so nothing under it moves as you type.
+    @ViewBuilder private func matches(_ m: MealSheet, _ theme: Theme) -> some View {
+        let last = Self.lastPart(typed)
+        let own = last.count < 2 ? [] : m.usual.filter { $0.n.lowercased().hasPrefix(last.lowercased()) }.prefix(2)
+        let found = FoodStore.list.search(last, limit: 4)
+        if !own.isEmpty || !found.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Array(own.enumerated()), id: \.offset) { _, o in
+                        suggest(o.n, theme) { take(o) }
+                    }
+                    ForEach(found, id: \.id) { f in
+                        suggest(f.name, theme) { if let s = f.options.first { var a = f.amount(grams: s.g); a.n = f.label(serve: s, count: 1); take(a) } }
+                    }
+                }
+                .padding(.horizontal, gutter)
+            }
+            .scrollIndicators(.hidden).padding(.horizontal, -gutter)
+            .padding(.top, 11)
         }
     }
 

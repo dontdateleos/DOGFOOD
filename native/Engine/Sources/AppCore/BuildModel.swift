@@ -234,6 +234,10 @@ public struct ProgramSetup: Equatable {
     public var dayLengths: [String: String] = [:]
     /// The chosen days planned with no equipment ("Some days at home"), by weekday.
     public var homeDays: [String] = []
+    /// A pull-up bar where there is no gym: at home, or every day with "No gym".
+    public var bar = false
+    /// Whether any day is trained without a gym, so the bar is worth asking about.
+    public var anyHome: Bool { flags["bodyweightAll"] == true || homeCount > 0 }
     public var multiSessionOk: Bool
     public var flags: [String: Bool]
     public var split = "auto"
@@ -257,6 +261,7 @@ public struct ProgramSetup: Equatable {
         perDay = s?.bool("perDayLength") ?? false
         for d in Self.weekdays { if let v = s?.object("dayLengths")?.string(d), !v.isEmpty { dayLengths[d] = v } }
         homeDays = s?.strings("homeDays") ?? []
+        bar = s?.bool("pullupBar") ?? false
         multiSessionOk = s?.bool("multiSessionOk") ?? false
         var f: [String: Bool] = [:]
         for o in Self.options {
@@ -291,7 +296,7 @@ public struct ProgramSetup: Equatable {
     public var whenTitle: String { days.isEmpty ? "No days yet" : Self.weekdays.filter { days.contains($0) }.joined(separator: ", ") }
     public var whenSub: String {
         ([lengthSummary.map { $0.hasPrefix("~") ? "About " + $0.dropFirst() : $0 },
-          flags["bodyweightAll"] == true ? "bodyweight only" : homeCount > 0 ? "\(homeCount) at home" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
+          flags["bodyweightAll"] == true ? (bar ? "bodyweight and a bar" : "bodyweight only") : homeCount > 0 ? "\(homeCount) at home" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
     /// What: "3 lifts and 1 run" over "Strength · Running · mobility on top".
     public var whatTitle: String {
@@ -358,6 +363,7 @@ public struct ProgramSetup: Equatable {
         }
         // Written once a day has been marked, and kept (empty) after, so the record says none.
         if !homeDays.isEmpty || o["homeDays"] != nil { o.setStrings("homeDays", Self.weekdays.filter { homeDays.contains($0) }) }
+        if bar || o["pullupBar"] != nil { o.setBool("pullupBar", bar) }
         o.setBool("multiSessionOk", multiSessionOk)
         for k in ["bodyweightAll", "finishers"] { o.setBool(k, flags[k] ?? false) }
         // Kept with the setup since 2026-12-22, so every replan uses them; not written while they
@@ -418,7 +424,7 @@ public struct ProgramSetup: Equatable {
     }
     /// Different days, lengths or kit from `o`.
     public func asksOther(than o: ProgramSetup) -> Bool {
-        days != o.days || flags["bodyweightAll"] ?? false != o.flags["bodyweightAll"] ?? false || days.contains { length(for: $0) != o.length(for: $0) }
+        days != o.days || ((anyHome || o.anyHome) && bar != o.bar) || flags["bodyweightAll"] ?? false != o.flags["bodyweightAll"] ?? false || days.contains { length(for: $0) != o.length(for: $0) }
     }
 
     /// The days ahead planned again from this setup. What is logged, a coach's, or moved or

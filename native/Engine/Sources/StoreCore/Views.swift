@@ -375,7 +375,7 @@ public struct TrainingSetupView: RecordView {
     public var json: JSONObject
     public init(json: JSONObject) { self.json = json }
     public static let fields: [String: FieldType] = [
-        "availableDays": strs, "sessionLength": s, "multiSessionOk": b, "bodyweightAll": b, "bodyweightMobility": b,
+        "availableDays": strs, "sessionLength": s, "multiSessionOk": b, "bodyweightAll": b, "bodyweightMobility": b, "pullupBar": b,
         "useSupersets": b, "useDropSets": b, "finishers": b, "runnerLift": b, "growth": b, "mobilitySlot": s,
     ]
     public var availableDays: [String] { get { json.strings("availableDays") ?? [] } set { json.setStrings("availableDays", newValue) } }

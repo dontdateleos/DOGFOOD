@@ -73,7 +73,7 @@ struct RecoverView: View {
 
     /// Charge on the band, and under its line what took most of it.
     private func hero(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let health = HealthReader.shared.connected
+        let health = HealthReader.shared.connected || MotionShots.screen == "recovernonight"
         let h = s.hero(.charge, health: health)
         let day = splitFigure(h.figure)
         let isWords = !day.figure.contains { $0.isNumber }
@@ -82,7 +82,7 @@ struct RecoverView: View {
                         line: s.insight(.charge, health: health), spoken: voice(h.title, h.figure, h.band?.label)) {
             if !bars.isEmpty && h.button == "See why" {
                 whyBars(bars, theme)
-            } else if h.button != "See why" {
+            } else if h.button != "See why", isWords || s.noNight(health: health) == "Not logged" {
                 PillButton(title: h.button, theme: theme) {
                     switch h.button {
                     case "Check in", "Done today": app.sheet = .checkin(editNight: false)
@@ -187,7 +187,7 @@ struct RecoverView: View {
 
     /// Last night: its score, how long and how short, and the night asleep to woke. A tap changes it.
     private func sleepCard(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let l = theme.lit, c = s.sleepCard, n = s.nightBar
+        let l = theme.lit, c = s.sleepCard, n = s.nightBar, empty = s.noNight(health: HealthReader.shared.connected || MotionShots.screen == "recovernonight")
         return Button { app.sheet = .checkin(editNight: c != nil) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -195,7 +195,7 @@ struct RecoverView: View {
                     Spacer(minLength: 8)
                     Text((c?.note ?? "").uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                Text(c?.score ?? "Not logged").studio(c == nil ? 34 : 46, 300, tracking: -2).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8).padding(.leading, -2)
+                Text(c?.score ?? empty).studio(c == nil ? (empty == "Not logged" ? 34 : 28) : 46, 300, tracking: -2).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8).padding(.leading, -2)
                 if n != nil || c == nil { Spacer(minLength: 8) }
                 if let n {
                     night(n, l.words)
@@ -222,7 +222,7 @@ struct RecoverView: View {
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(c?.spoken ?? "Sleep, not logged")
+        .accessibilityLabel(c?.spoken ?? "Sleep, " + empty.lowercased())
         .accessibilityHint(c == nil ? "Checks in" : "Changes last night")
     }
 

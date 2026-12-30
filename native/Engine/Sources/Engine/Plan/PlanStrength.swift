@@ -294,7 +294,7 @@ extension Plan.Planner {
         let eq = ex["equipment"]
         if !eq.truthy || eq.count == 0 { return true }
         let e = eq.strs
-        if !webRules { return e.contains("bodyweight") && !Plan.needsKit.contains(ex["name"].text) }
+        if !webRules { let n = ex["name"].text; return e.contains("bodyweight") && !Plan.needsKit.contains(n) && (pullupBar || !Plan.needsBar.contains(n)) }
         if e.contains("bodyweight") || e.contains("band") { return true }
         let ok = c("BODYWEIGHT_OK_EQUIPMENT").strs
         return e.allSatisfy { ok.contains($0) }
@@ -816,7 +816,7 @@ extension Plan.Planner {
                 if le.truthy && !isBodyweightExercise(le) {
                     let BW = c("BODYWEIGHT_MAIN_LIFTS")
                     let sub = BW[movement].truthy ? BW[movement] : BW[c("TAG_TO_MOVEMENT")[tag].text]
-                    if sub.truthy { mainLift = sub }
+                    if sub.truthy { mainLift = !webRules && !pullupBar && sub["movement"] == "pull" ? Plan.floorPull : sub }
                 }
             }
             if wantsPowerLead && powerLeadDays < powerLeadDayMax {
@@ -903,6 +903,7 @@ extension Plan.Planner {
                 if equipment.bodyweightAll && BW[other].truthy {
                     let bw = BW[other]
                     switch other {
+                    case "pull" where !webRules: secondary = pullupBar ? ["name": "Chin-Up", "area": "thoracic", "secondaryArea": "biceps", "movement": "pull"] : Plan.floorPull
                     case "pull": secondary = ["name": "Inverted Row", "area": "thoracic", "secondaryArea": "biceps", "movement": "pull"]
                     case "hinge": secondary = ["name": "Single-Leg Romanian Deadlift", "area": "hamstrings", "secondaryArea": "glutes", "movement": "hinge"]
                     case "squat": secondary = ["name": "Split Squat", "area": "quads_knees", "secondaryArea": "glutes", "movement": "squat"]
@@ -1759,7 +1760,13 @@ extension Plan.Planner {
 extension Plan {
     /// OPTIONAL_VOLUME_AREAS and TRIM_MAJOR_AREAS are Sets in the app, which the spec dump writes as {}.
     /// Marked bodyweight in the list, yet done on a bench or a machine.
-    static let needsKit: Set<String> = ["Hip Thrust", "Back Extension", "Copenhagen Plank", "Copenhagen adduction", "Dragon Flag", "Bench Dip", "Lying Neck Extension", "Lying Neck Flexion", "Prone Y-T-W Raise", "Single-Leg Decline Squat", "Resisted push-up plus", "Single-Leg Balance with Perturbation", "4-Way Neck Isometric"]
+    static let needsKit: Set<String> = ["Hip Thrust", "Back Extension", "Copenhagen Plank", "Copenhagen adduction", "Dragon Flag", "Bench Dip", "Lying Neck Extension", "Lying Neck Flexion", "Single-Leg Decline Squat", "Resisted push-up plus", "Single-Leg Balance with Perturbation", "4-Way Neck Isometric",
+                                        "Dip", "Inverted Row", "Explosive Inverted Row"]
+    /// Marked bodyweight in the list, and done hanging from a bar: only for someone who says there is one.
+    public static let needsBar: Set<String> = ["Pull-up", "Chin-Up", "Explosive Pull-up", "One-Arm Pull-up", "Front Lever", "Back Lever", "Muscle-up",
+                                               "Dead Hang", "Hanging Leg Raise", "Fingertip Hang"]
+    /// The pull of a week with no gym and no bar: off the floor, nothing held.
+    static let floorPull: PV = ["name": "Prone Y-T-W Raise", "area": "thoracic", "secondaryArea": "rear_delts", "movement": "pull", "exerciseId": "prone_ytw_raise"]
     static let optionalVolumeAreas: Set<String> = ["neck", "forearms", "ankles"]
     static let trimMajorAreas: Set<String> = ["chest", "thoracic", "quads_knees", "hamstrings", "glutes"]
     /// The muscles the week is balanced on, in the order they are looked at: the ones the plan

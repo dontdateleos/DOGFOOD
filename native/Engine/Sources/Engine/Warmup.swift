@@ -167,6 +167,8 @@ public enum Warmup {
         public var chargeBand = "mid"
         /// Nothing on the hands before a run: no crawls, and no wrist work to get ready for them (the old app had both).
         public var runsOnFeet = false
+        /// No gym today and no bar: nothing that hangs, before or after.
+        public var noBar = false
         /// Daily practices switched off ("squat", "hang").
         public var practiceOff: Set<String> = []
         /// The opener's suggested working weight (suggestProgression, then applyInjuryLighter),
@@ -473,11 +475,15 @@ public enum Warmup {
         return Ground(key: key, name: m.name, dose: m.dose, area: m.area)
     }
     static let splitRx = Rx("[ ,]")
-    static func groundWarmupFor(_ names: [String], _ runKey: String?, _ injuredAreas: [String], _ dayIndex: Int, _ already: [String], _ areas: [String], band: String, runsOnFeet: Bool = false) -> (move: [Ground], prime: [Ground]) {
+    static func groundWarmupFor(_ names: [String], _ runKey: String?, _ injuredAreas: [String], _ dayIndex: Int, _ already: [String], _ areas: [String], band: String, runsOnFeet: Bool = false, noBar: Bool = false) -> (move: [Ground], prime: [Ground]) {
         guard let type = groundDayType(names, runKey, areas), var menu = groundMenus[type] else { return ([], []) }
         if runsOnFeet, runKey != nil {
             func standing(_ l: [String]) -> [String] { l.filter { !(groundMoves[$0]?.tags.contains("hand") ?? false) } }
             menu = (standing(menu.move), standing(menu.prime))
+        }
+        if noBar {
+            func off(_ l: [String], _ or: String) -> [String] { let k = l.filter { !(groundMoves[$0]?.tags.contains("hang") ?? false) }; return k.isEmpty ? [or] : k }
+            menu = (off(menu.move, "crabReach"), off(menu.prime, "hollow"))
         }
         let injured = Set(injuredAreas)
         let seen = already.map { $0.lowercased() }
@@ -669,7 +675,7 @@ public enum Warmup {
             }
         }
         let names = (A.opener.map { [$0.name ?? ""] } ?? []) + A.exerciseNamesByArea.compactMap { $0 }.filter { !$0.isEmpty }
-        let g = groundWarmupFor(names, runKey, Array(A.injuryByArea.keys), dayIndex, parts, selected, band: d.chargeBand, runsOnFeet: d.runsOnFeet)
+        let g = groundWarmupFor(names, runKey, Array(A.injuryByArea.keys), dayIndex, parts, selected, band: d.chargeBand, runsOnFeet: d.runsOnFeet, noBar: d.noBar)
         for m in g.move { parts.append(groundLine(m)); partAreas.append(m.area) }
 
         // The 220-second ceiling, on a run only. The first drill always stays.
@@ -849,7 +855,7 @@ public enum Warmup {
         }
         let names = d.plannedExercises.compactMap(\.name).filter { !$0.isEmpty }
         if let gType = groundDayType(names, runKey, selected) {
-            let g = groundCooldownFor(gType, Array(A.injuryByArea.keys), band: d.chargeBand, practiceOff: d.practiceOff)
+            let g = groundCooldownFor(gType, Array(A.injuryByArea.keys), band: d.chargeBand, practiceOff: d.noBar ? d.practiceOff.union(["hang"]) : d.practiceOff)
             g.move.forEach { push("Move", groundLine($0), "planned", $0.area) }
             g.hold.forEach { push("Hold", groundLine($0), "planned", $0.area) }
         }

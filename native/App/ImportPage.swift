@@ -14,7 +14,8 @@ struct ImportPage: View {
     @State private var busy = false
     @State private var found: HistoryImport? = nil
     @State private var fault = ""
-    @State private var listing = false
+    @State private var listing = MotionShots.screen == "bringlist"
+    @State private var askOut = false
     /// The name in the file being matched.
     @State private var typed: String? = nil
 
@@ -28,6 +29,10 @@ struct ImportPage: View {
                 if let h = found { result(h, theme) } else {
                     PillButton(title: "Choose the file", theme: theme, size: .wide) { choosing = true }.padding(.top, 24)
                 }
+                if found == nil, let b = brought {
+                    ChevronRow(theme: theme, title: b.title, sub: b.line, height: 73, subSize: 13.5, subOpacity: 0.8) { askOut = true }.padding(.top, 34)
+                    Rule(theme: theme)
+                }
                 if !fault.isEmpty { Text(fault).studio(15, 500).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
             }
             .foregroundStyle(theme.ink)
@@ -39,18 +44,22 @@ struct ImportPage: View {
                 ZStack(alignment: .bottom) {
                     SheetScrim { typed = nil }
                     PickListSheet(title: "Which lift?", lead: lead(t), items: lifts(t), search: true,
-                                  pick: { found?.match(t, to: $0.title); typed = nil; if found?.unmatched.isEmpty == true { listing = false } },
+                                  pick: { if $0.id == Self.own { found?.keepName(t) } else { found?.match(t, to: $0.title) }; typed = nil },
                                   close: { typed = nil }, using: true)
                         .transition(.move(edge: .bottom))
                 }
             }
         }
+        .confirmationDialog(brought?.ask ?? "", isPresented: $askOut, titleVisibility: .visible) {
+            Button("Take them out", role: .destructive) { takeOut() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text(brought?.why ?? "") }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { r in
             choosing = false
             if case .success(let u) = r { read(u) }
         }
         .onAppear {
-            guard MotionShots.screen == "bringhistory", found == nil else { return }
+            guard ["bringhistory", "bringlist"].contains(MotionShots.screen ?? ""), found == nil else { return }
             found = try? HistoryImport(HistoryImport.demo(day: app.day), day: app.day, records: app.records, content: app.content)
         }
     }
@@ -61,7 +70,7 @@ struct ImportPage: View {
             Text(h.source.rawValue.uppercased()).studio(11, 500, tracking: 0.99)
             Text(h.headline).studio(40, 300, tracking: -1.4).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 12)
                 .accessibilityIdentifier("import-count")
-            Text([h.span(today: app.day.today, app.day), h.count > 0 ? h.matchLine : ""].filter { !$0.isEmpty }.joined(separator: "\n"))
+            Text(h.span(today: app.day.today, app.day))
                 .studio(16, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
         }
         .foregroundStyle(c.words)
@@ -71,25 +80,32 @@ struct ImportPage: View {
         .padding(.top, 24)
         if h.count > 0 {
             PillButton(title: h.count == 1 ? "Bring it in" : "Bring them in", theme: theme, size: .wide) { save(h) }.padding(.top, 14)
-            let left = h.unmatched
-            if !left.isEmpty {
-                ChevronRow(theme: theme, title: "Match \(left.count) lift\(left.count == 1 ? "" : "s")", sub: "Or leave \(left.count == 1 ? "it" : "them"), and \(left.count == 1 ? "it keeps its" : "they keep their") own name",
-                           height: 73, subSize: 13.5, subOpacity: 0.8) { withAnimation(Motion.collapse.animation) { listing.toggle() } }
-                    .padding(.top, 10)
-                if listing {
-                    ForEach(left, id: \.self) { n in
-                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { typed = n } } label: {
+            let left = h.unmatched.count
+            // Every lift and what it goes under here, the ones it isn't sure of first; a tap changes one.
+            ChevronRow(theme: theme, title: h.matchTitle, sub: left == 0 ? "See what each one goes under" : "\(left) \(left == 1 ? "keeps its" : "keep their") own name unless you match \(left == 1 ? "it" : "them")",
+                       height: 73, subSize: 13.5, subOpacity: 0.8) { withAnimation(Motion.collapse.animation) { listing.toggle() } }
+                .padding(.top, 10)
+            if listing {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(h.matches, id: \.typed) { x in
+                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { typed = x.typed } } label: {
                             HStack {
-                                Text(n).studio(15, 400).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(x.typed).studio(15, 400)
+                                    if !x.sub.isEmpty { Text(x.sub).studio(13, 400).foregroundStyle(theme.dim) }
+                                }
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 8)
                                 RowChevron(theme: theme)
                             }
-                            .foregroundStyle(theme.ink).padding(.leading, 14).frame(minHeight: 48).contentShape(Rectangle())
+                            .foregroundStyle(theme.ink).padding(.leading, 14).padding(.vertical, 8).frame(minHeight: 52).contentShape(Rectangle())
                         }
                         .buttonStyle(.studio)
+                        .accessibilityLabel(x.sub.isEmpty ? x.typed : "\(x.typed), \(x.sub)")
+                        .accessibilityHint("Changes the lift")
                     }
-                    Rule(theme: theme)
                 }
+                Rule(theme: theme)
             }
             if h.unitGuessed {
                 Text("The file doesn\u{2019}t say kg or lb. Its weights are read as \(app.units.w), as in Settings \u{203A} Display.")
@@ -101,12 +117,22 @@ struct ImportPage: View {
         Button { choosing = true } label: { LinkLabel("Choose another file") }.buttonStyle(.studio).padding(.top, 18)
     }
 
+    /// What an earlier import left here.
+    private var brought: HistoryImport.Brought? { app.model("brought") { HistoryImport.brought($0.records) } }
+    private func takeOut() {
+        guard let o = brought?.out(records: app.records) else { return }
+        app.write(o.writes)
+        Haptics.play(.thud)
+        app.showToast(o.message, undo: { [app] in app.write(o.undo); app.showToast("Put back") }, long: true)
+    }
+    private static let own = "own name"
     private func lead(_ t: String) -> String { "\u{201C}\(t)\u{201D} will be remembered." }
     /// Every lift, the nearest first.
     private func lifts(_ t: String) -> [PickListSheet.Item] {
         let all = LogSheet(Today(day: app.day, records: app.records, content: app.content)).liftNames
         let near = found?.near[t]
-        return (near.map { [$0] } ?? []).map { PickListSheet.Item(id: $0, title: $0, sub: "Nearest") }
+        let mine = found?.matched[t] == nil ? [] : [PickListSheet.Item(id: Self.own, title: "Keep its own name", sub: "Not matched to a lift")]
+        return mine + (near.map { [$0] } ?? []).map { PickListSheet.Item(id: $0, title: $0, sub: "Nearest") }
             + all.filter { $0 != near }.map { PickListSheet.Item(id: $0, title: $0, sub: "") }
     }
 

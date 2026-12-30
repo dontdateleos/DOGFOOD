@@ -179,7 +179,7 @@ public enum CoachSync {
 public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
                                 "training_setup": "Training setup", "injury_add": "New injury", "goals": "Goals", "workout": "Workout", "generate": "Your plan"]
-    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
+    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "pullupBar": "bool", "finishers": "bool",
                                               "availableDays": "days", "homeDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -214,6 +214,8 @@ public enum CoachChange {
         public var runs: Int? = nil
         /// No gym: every lift needs no equipment (Plan the week's "bodyweight only"; it is kept in the setup).
         public var bodyweight: Bool? = nil
+        /// With no gym: whether there is a pull-up bar.
+        public var bar: Bool? = nil
         /// With or without mobility sessions.
         public var mobility: Bool? = nil
     }
@@ -237,6 +239,7 @@ public enum CoachChange {
         if let n = g.lifts { s.lifts = max(0, min(s.days.count, n)) }
         if let n = g.runs { s.runs = max(0, min(s.days.count, n)) }
         if let b = g.bodyweight { s.flags["bodyweightAll"] = b }
+        if let b = g.bar { s.bar = b }
         if let b = g.mobility { s.flags["includeMobility"] = b }
         if g.action == "rebuild" { return s.replan(day: day, records: records, content: content) }
         let built = s.generate(day: day, records: records, content: content)
@@ -427,9 +430,9 @@ public enum CoachChange {
                         bad = "split is auto, " + ProgramSetup.splits.map(\.value).joined(separator: ", "); continue
                     }
                     g.split = v
-                case "bodyweight", "mobility":
+                case "bodyweight", "pullup_bar", "mobility":
                     guard case .bool(let b) = m.value else { bad = "\(m.key) must be true or false"; continue }
-                    if m.key == "bodyweight" { g.bodyweight = b } else { g.mobility = b }
+                    if m.key == "bodyweight" { g.bodyweight = b } else if m.key == "pullup_bar" { g.bar = b } else { g.mobility = b }
                 case "lifts_per_week", "runs_per_week":
                     guard let n = num(m.value), n >= 0, n <= 7, n == n.rounded() else { bad = "\(m.key) is a whole number from 0 to 7"; continue }
                     if m.key == "lifts_per_week" { g.lifts = Int(n) } else { g.runs = Int(n) }
@@ -451,6 +454,7 @@ public enum CoachChange {
                 if let n = g.lifts { L.append("Lifts a week: \(n)") }
                 if let n = g.runs { L.append("Runs a week: \(n)") }
                 if let b = g.bodyweight { L.append(b ? "Bodyweight only: no gym equipment" : "With gym equipment") }
+                if let b = g.bar { L.append(b ? "A pull-up bar at home" : "No pull-up bar at home") }
                 if let b = g.mobility { L.append(b ? "With mobility sessions" : "No mobility sessions") }
                 if let sp = g.split, sp != "auto" { L.append("Split: " + (ProgramSetup.splits.first { $0.value == sp }?.label ?? sp)) }
                 N = g

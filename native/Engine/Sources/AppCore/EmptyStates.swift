@@ -36,6 +36,12 @@ extension RecoverScreen {
     public static func sleepWaitLine(health: Bool) -> String {
         health ? "Not in from Apple Health yet. Check in to add it." : "From Apple Health each morning. Connect, or check in."
     }
+    /// The sleep card with no night in: said as the watch's only for someone whose nights come from one
+    /// (Apple Health gave one in the last two weeks).
+    public func noNight(health: Bool) -> String {
+        guard health, last == 0, (1..<15).contains(where: { records.object("entry:\(Day.shift(day.today, -$0))")?.string("sleepSource") != nil }) else { return "Not logged" }
+        return "No night from your watch"
+    }
     /// The Sleep row on Charge, before last night is in.
     public static func sleepRowWait(health: Bool) -> String {
         health ? "Not in yet: check in to add it" : "From Apple Health each morning"

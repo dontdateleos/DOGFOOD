@@ -151,6 +151,13 @@ struct BuildView: View {
             } else if let rc = race.countdown, !rc.weeks.isEmpty {
                 RaceWeeksChart(rc: rc, theme: theme).padding(.bottom, 14)
             }
+            if let t = race.soon {
+                NoteCard(kicker: t.kicker, headline: app.units.dose(t.headline), theme: theme, id: "race-soon") {
+                    NotePill(title: "Change the goal", theme: theme, filled: true) { Haptics.play(.tap); app.buildPage = .goals }
+                    NotePill(title: "Keep it", theme: theme) { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { app.write(t.keep) } }
+                }
+                .padding(.bottom, 14)
+            }
             if !p.ring.marks.isEmpty { blockCard(p, theme) }
             if let k = open { opened(k, b, pt, theme) } else {
                 HStack(spacing: 8) { ForEach(PlanTiles.smalls(board: b, tiles: pt), id: \.key) { small($0, theme) } }.fixedSize(horizontal: false, vertical: true)
@@ -891,6 +898,7 @@ struct ProgramView: View {
                     .padding(.top, 36)
                     NoGymRow(setup: setup, theme: theme) { edit { $0.flags["bodyweightAll"] = !($0.flags["bodyweightAll"] ?? false) } }
                         .padding(.top, 16)
+                    if setup.flags["bodyweightAll"] == true { BarTick(on: setup.bar, theme: theme) { edit { $0.bar.toggle() } }.padding(.top, 16).padding(.leading, 34) }
                     if setup.flags["bodyweightAll"] != true { HomeDayRows(setup: setup, theme: theme, open: Binding(get: { homeOpen ?? !setup.homeDays.isEmpty }, set: { homeOpen = $0 }), edit: { f in edit(f) })
                         .padding(.top, 16) }
                     }
@@ -1781,6 +1789,7 @@ struct PlanWeekSheetView: View {
             .padding(.top, 12)
             if s.perDay { Text("Each day has its own length now. Picking one here sets them all.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.top, 8) }
             NoGymRow(setup: s, theme: theme) { edit { $0.flags["bodyweightAll"] = !($0.flags["bodyweightAll"] ?? false) } }.padding(.top, 22)
+            if s.flags["bodyweightAll"] == true { BarTick(on: s.bar, theme: theme) { edit { $0.bar.toggle() } }.padding(.top, 12).padding(.leading, 34) }
             PillButton(title: "Make my week", theme: theme, size: .wide) { make(s) }.padding(.top, 26)
                 .disabled(s.days.isEmpty).opacity(s.days.isEmpty ? 0.4 : 1)
             Button {

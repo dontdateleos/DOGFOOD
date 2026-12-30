@@ -104,6 +104,8 @@ final class HealthReader {
     /// 30 on connecting: every average starts from a full month.
     @discardableResult
     func sync(_ app: AppModel, days: Int = 14) async -> String? {
+        // Not during the first run's questions: a run it brought would count as set up and end them early.
+        guard !(app.firstRunStarted && !Onboarding.isSetUp(app.records)) else { return nil }
         // Never into sample data: Clear would take real nights away with it.
         guard available, connected, !busy, !SampleData.isOn(app.records) else { return nil }
         // Locked: Health's data is encrypted and every query would come back empty. Not a read;

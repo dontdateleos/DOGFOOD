@@ -326,6 +326,8 @@ extension Plan.Planner {
               s["homeDays"].strs.contains(Plan.Planner.weekDayShort[Day.weekdayMon0(date)]) else { return all }
         return (true, true)
     }
+    /// A pull-up bar where there is no gym (the setup's tick): without it, nothing that hangs is planned there.
+    var pullupBar: Bool { setup()?["pullupBar"].truthy ?? false }
     /// Whether any day is at home while the week as a whole is not.
     var someDaysAtHome: Bool { !webRules && !equipmentPrefs().bodyweightAll && !(setup()?["homeDays"].strs.isEmpty ?? true) }
     func timeEfficiencyPrefs() -> (supersets: Bool, dropSets: Bool) {

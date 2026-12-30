@@ -185,6 +185,29 @@ struct NoGymRow: View {
     }
 }
 
+/// The pull-up bar, wherever there is no gym: without it nothing that hangs is planned.
+struct BarTick: View {
+    let on: Bool
+    var title = "There\u{2019}s a pull-up bar"
+    let theme: Theme
+    let flip: () -> Void
+
+    var body: some View {
+        Button { Haptics.play(.tick); flip() } label: {
+            HStack(spacing: 14) {
+                TickCircle(on: on, theme: theme)
+                Text(title).studio(13, 500).foregroundStyle(theme.ink)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 28).tapArea(8)
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("pullup-bar")
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+}
+
 /// Program's "Some days at home": a tick, and with it on a Gym or Home choice for each day you
 /// train. A home day is planned with no equipment. Unticking puts every day back at the gym.
 struct HomeDayRows: View {
@@ -221,6 +244,7 @@ struct HomeDayRows: View {
                     Rule(theme: theme)
                     Text(setup.days.isEmpty ? "Pick the days you train above, then where each one is." : "A home day uses no equipment.")
                         .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+                    if setup.homeCount > 0 { BarTick(on: setup.bar, theme: theme) { edit { $0.bar.toggle() } }.padding(.top, 14) }
                 }
                 .padding(.top, 14)
             }

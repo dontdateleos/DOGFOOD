@@ -129,6 +129,68 @@ public struct RaceCountdown: Equatable {
     }
 }
 
+// MARK: - A race too soon, and the week of one
+
+/* Said once on Plan, when the longest run the plan can build to before the taper is well short of the race (under
+   seven tenths of it). The reach is the planner's own ceiling (longRunCeiling): a tenth a week from your longest run.
+   Someone not running yet has no run to grow from: then the weeks to go are the measure. "Keep it" is kept for this
+   distance and day (settings:raceSoon); another race asks again. */
+public struct RaceSoon: Equatable {
+    public static let key = "settings:raceSoon"
+    /// "Half marathon in 4 weeks".
+    public var kicker: String
+    /// In km: the view puts it in your unit.
+    public var headline: String
+    var km: Double, date: String
+
+    public init?(day: AppDay, records: RecordBag, content: EngineContent) {
+        let today = day.today
+        guard !PlanBridge.webRules, let r = Race.goal(day: day, records: records), r.date > today else { return nil }
+        if let o = records.object(Self.key), o.string("date") == r.date, o.number("km") == r.km { return nil }
+        let weeks = Day.between(Day.weekStart(today), Day.weekStart(r.date)) / 7
+        let taper = content.planConstants["RUN_TAPER_BY_DISTANCE"][r.km >= 30 ? "marathon" : r.km >= 15 ? "half" : "short"].count
+        let p = PlanBridge.planner(records, content: content, today: today)
+        // Within the taper the building is done already: then it is the longest run of the last 30 days.
+        let c = p.longRunCeiling(weeksAhead: max(0, weeks - taper))
+        let name = Race.name(r.km)
+        if let c, c.from >= 3 {
+            guard c.held == "growth", c.km < r.km * 0.7 else { return nil }
+            let reach = weeks < taper ? c.from : c.km
+            headline = "The plan can build your long run to about \(TrackScreen.oneText(JS.round(reach))) km by then. The race is \(TrackScreen.oneText(r.km)) km."
+        } else {
+            guard c != nil || records.object("settings:runStartingPoint") != nil else { return nil }
+            let usual = r.km <= 5 ? 8 : r.km <= 10 ? 12 : r.km <= 21.2 ? 20 : 30
+            guard weeks < usual else { return nil }
+            headline = "The plan builds to \(r.km <= 10 ? "a first \(name)" : "a first \(name.lowercased())") over about \(usual) weeks."
+        }
+        kicker = name + " " + (weeks <= 1 ? "in \(Day.between(today, r.date)) day\(Day.between(today, r.date) == 1 ? "" : "s")" : "in \(weeks) weeks")
+        km = r.km; date = r.date
+    }
+    public var keep: [RecordWrite] { [(key: Self.key, value: .object(JSONObject([("date", .string(date)), ("km", .number(km))])))] }
+}
+
+/// Train, in the six days before a race: when it is, and the pace or time to expect. One card, one button.
+public struct RaceWeek: Equatable {
+    /// "Race Sunday", "Race tomorrow".
+    public var kicker: String
+    /// "Half marathon at 5:18/km".
+    public var headline: String
+    public var date: String
+    /// The race's day is on this week's strip, so the button can show it.
+    public var thisWeek: Bool
+    public init?(day: AppDay, records: RecordBag) {
+        let today = day.today
+        guard !PlanBridge.webRules, let r = Race.goal(day: day, records: records), r.date > today, Day.between(today, r.date) <= 6 else { return nil }
+        date = r.date; thisWeek = Day.weekStart(r.date) == Day.weekStart(today)
+        kicker = "Race " + EaseOff.name(r.date, today: today)
+        let name = Race.name(r.km)
+        if let p = Units(records).pace(km: r.km, minutes: r.goal.targetTime) { headline = "\(name) at \(p)"; return }
+        let runs = PlanBoard.runList(Race.sessions(records, upTo: today)).filter { Day.between($0.date, today) < 56 }
+        let est = PlanBoard.racePoints(runs, D: r.km).map(\.v).min()
+        headline = est.map { "\(name), about \(Race.about($0))" } ?? "\(name). This week is lighter for it"
+    }
+}
+
 // MARK: - N. Next week's safe long run
 
 /* "Long run: this week 14 km; next week, up to 15.5 km." The ceiling is the planner's
@@ -301,10 +363,12 @@ public struct PlanRace: Equatable {
     public var ask: RaceAsk?
     public var countdown: RaceCountdown?
     public var longRun: LongRunPlan?
+    public var soon: RaceSoon?
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         ask = RaceAsk(day: day, records: records, content: content)
         countdown = ask == nil ? RaceCountdown(day: day, records: records, content: content) : nil
         longRun = LongRunPlan(day: day, records: records, content: content)
+        soon = countdown == nil ? nil : RaceSoon(day: day, records: records, content: content)
     }
     /// A race leads the Overview (before it, or the question after it).
     public var leads: Bool { ask != nil || countdown != nil }
@@ -317,6 +381,15 @@ public struct PlanRace: Equatable {
    moved one, and the replan a change of days would make (lockedday, replanpreview); a length for
    each day (daylengths). */
 public enum PlanDemo {
+    /// The runner's long runs cut to 8 km: too little for a half marathon in three weeks (-PMScreen racesoon).
+    public static func shortRuns(day: AppDay) -> [RecordWrite] {
+        let sunday = Day.shift(Day.weekStart(day.today), -1)
+        return (0..<8).map { wk in
+            let d = Day.shift(sunday, -7 * wk)
+            return ("training:\(d):demo0", .object(JSONObject([("date", .string(d)), ("slot", .string("am")), ("type", .string("run")), ("runType", .string("long")),
+                ("distanceKm", .number(8)), ("durationMin", .number(45)), ("timestamp", .number(day.nowMs - Double(Day.between(d, day.today)) * 86_400_000))])))
+        }
+    }
     /// Eight weeks of three runs a week, the long one growing to 13 km, a half marathon as the main
     /// goal on `raceDay`, and the weeks ahead planned for it.
     public static func runner(raceIn days: Int, day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {

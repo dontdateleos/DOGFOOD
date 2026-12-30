@@ -10,9 +10,10 @@ import AppCore
    steps and the records they write are AppCore's Onboarding; the week comes from the planner. */
 struct OnboardingPanel: View {
     @Environment(AppModel.self) private var app
-    @State private var o = Onboarding()
+    @State private var o = MotionShots.screen == "firstdone" ? Onboarding.demo : Onboarding()
     @State private var weight = ""
     @State private var result: String? = nil
+    private var health: HealthReader { HealthReader.shared }
 
     var body: some View {
         let theme = app.theme.on(.train)
@@ -105,6 +106,16 @@ struct OnboardingPanel: View {
     private func done(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("That is everything.").studio(27, 300, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
+            // One tap: sleep, heart, runs and weight come by themselves. Read once the week is built, so nothing
+            // it brings can end the first run early.
+            if health.available {
+                Text("Let your watch fill in the rest.").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
+                Text(health.connected ? "Connected. Sleep, heart rate, runs and weight come from Apple Health." : "Sleep, heart rate, runs and weight, from Apple Health.")
+                    .studio(12.5, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                if !health.connected {
+                    OutlinePill(title: "Connect Apple Health", theme: theme) { Task { await health.connect(recover: Sections.recoverOn(app.records)) } }.padding(.top, 12)
+                }
+            }
             Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
             HStack(spacing: 12) {
                 TextField("", text: $weight, prompt: Text(units.w).foregroundStyle(theme.dim)).keyboardType(.decimalPad).font(Inter.font(16, 500)).foregroundStyle(theme.ink).tint(theme.ink).frame(width: 90)
@@ -115,7 +126,6 @@ struct OnboardingPanel: View {
             PillButton(title: "Build my first week", theme: theme) { build() }.padding(.top, 26)
             Text("You can change this plan later in Plan \u{203A} Plan the week.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 14)
             if let r = result { Text(r).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 10) }
-            Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
         }
     }
 
@@ -128,7 +138,9 @@ struct OnboardingPanel: View {
         x.weight = units.kg(fromInput: weight)
         let b = x.build(day: app.day, records: app.records, content: app.content)
         result = b.message
-        if !b.writes.isEmpty { app.write(b.writes) }
+        guard !b.writes.isEmpty else { return }
+        app.write(b.writes)
+        if health.connected { Task { [app] in await HealthReader.shared.sync(app, days: 30) } }
     }
 }
 

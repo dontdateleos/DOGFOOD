@@ -255,6 +255,47 @@ public struct HistoryImport {
 
     public mutating func match(_ typed: String, to lift: String) { matched[typed] = lift }
 
+    // MARK: the lifts, one by one
+
+    public struct Match: Equatable { public var typed: String, lift: String, sub: String, sure: Bool }
+    /// Every lift in the file: the ones it isn't sure of first, then the rest, most used first. `sub` is the lift it
+    /// goes under here, "" where that is the name it already has.
+    public var matches: [Match] {
+        func one(_ n: String) -> Match {
+            let l = matched[n]
+            return Match(typed: n, lift: l ?? n, sub: l == nil ? "Keeps its own name" : l == n ? "" : l!, sure: l != nil)
+        }
+        return unmatched.map(one) + names.filter { matched[$0] != nil }.map(one)
+    }
+    /// "All 64 lifts matched", "61 of 64 lifts matched": the row that opens them.
+    public var matchTitle: String { String(matchLine.dropLast()) }
+    /// Back to its own name.
+    public mutating func keepName(_ typed: String) { matched[typed] = nil }
+
+    // MARK: taking it out again
+
+    /// What was brought in and is still here, for the row that takes it out.
+    public struct Brought {
+        public var keys: [String], source: String
+        public var title: String { "Take it out again" }
+        public var line: String { "\(keys.count) session\(keys.count == 1 ? "" : "s") from \(source)" }
+        public var ask: String { "Take out \(keys.count) session\(keys.count == 1 ? "" : "s")?" }
+        public var why: String { "The sessions brought in from \(source) go, and your bests with them. What you logged here stays." }
+        /// The sessions go; each day's other sessions, and the names learnt, stay.
+        public func out(records: RecordBag) -> ProgramMore.Outcome {
+            let w: [RecordWrite] = keys.map { (key: $0, value: nil) }
+            return .init(writes: w, undo: keys.map { ($0, records[$0]) }, message: "\(keys.count) session\(keys.count == 1 ? "" : "s") taken out", isError: false)
+        }
+    }
+    public static func brought(_ records: RecordBag) -> Brought? {
+        var from = Set<String>(), keys: [String] = []
+        for k in records.keys(prefix: "training:") {
+            guard let s = records.object(k)?.string("source"), Source(rawValue: s) != nil else { continue }
+            keys.append(k); from.insert(s)
+        }
+        return keys.isEmpty ? nil : Brought(keys: keys.sorted(), source: from.sorted().joined(separator: " and "))
+    }
+
     // MARK: saving
 
     public func save(day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome {

@@ -48,6 +48,8 @@ public struct Onboarding: Equatable {
     /// backup all still see an empty phone.
     public var lb: Bool? = nil
     public init() {}
+    /// The last step, for the screenshots.
+    public static var demo: Onboarding { var o = Onboarding(); o.step = .done; o.picked = [.goal: "strength", .muscles: "none", .often: "3", .time: "60"]; o.days = ["Mon", "Wed", "Fri"]; return o }
 
     /// What "Weights in" starts on: the unit already saved, else pounds where the phone's region
     /// measures the American way (Locale's measurement system), kilos everywhere else.
