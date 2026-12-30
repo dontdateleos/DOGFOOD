@@ -306,9 +306,11 @@ struct MealSheetView: View {
         let taken = adds.enumerated().map { FoodLine.scaled($0.element, amounts[FoodLine.takenKey($0.offset)] ?? 1) }
         let meals = read.meals(parts: taken, sized: sized)
         let cal = meals.reduce(0) { $0 + $1.cal }, pro = meals.reduce(0) { $0 + ($1.p ?? 0) }
+        // Still being typed, with foods offered above it: new only if it is none of those.
+        let offered = read.items.last.flatMap { $0.name == nil && !FoodStore.list.search(Self.lastPart(typed), limit: 1).isEmpty ? $0.typed : nil }
         ForEach(read.unknown, id: \.typed) { u in
             VStack(alignment: .leading, spacing: 0) {
-                Text("NEW TO THE APP").studio(11, 500, tracking: 0.99)
+                Text(u.typed == offered ? "NOT ONE OF THESE?" : "NEW TO THE APP").studio(11, 500, tracking: 0.99)
                 Text(FoodLine.title(u.typed)).studio(26, 300, tracking: -0.8).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8)
                 Text("How big was it?").studio(12, 500).foregroundStyle(theme.dim).padding(.top, 10)
                 HStack(spacing: 6) {

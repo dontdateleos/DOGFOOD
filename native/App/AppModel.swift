@@ -311,6 +311,10 @@ final class AppModel {
             case "longrun": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .goal
             case "afterrace": write(PlanDemo.runner(raceIn: -1, day: day, records: records, content: content), quiet: true); tab = .build
             case "programmore": tab = .build; buildPage = .program; programMore = true
+            case "homebar":
+                var o = records.object("settings:trainingSetup") ?? JSONObject()
+                o["bodyweightAll"] = .bool(true); o["pullupBar"] = .bool(true)
+                write([("settings:trainingSetup", .object(o))], quiet: true); tab = .build; buildPage = .program; programWhen = true
             case "homedays": write(PlanDemo.sport(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program; programWhen = true
             case "programwhat": tab = .build; buildPage = .program; programWhat = true
             case "sportdays": write(PlanDemo.sport(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program; programSport = true
