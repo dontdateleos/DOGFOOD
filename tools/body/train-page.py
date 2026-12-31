@@ -1,14 +1,13 @@
-# Drawings of Train's first screen with contour lines, for the owner to choose from. Writes a.html beside where it is run.
+# Drawings of Train's first screen. First run train-tone.py in the same folder for its figures (w-*.png); writes b.html there.
 import numpy as np, base64
 from PIL import Image
 from scipy import ndimage as nd
 from skimage import measure
-import os
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../native/App/Resources/')
+import os; R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../native/App/Resources/')
 W,H=390,844
 def b64(p): return base64.b64encode(open(p,'rb').read()).decode()
-IM={(w,m):f'data:image/png;base64,'+b64(f'{R}Body/front-{w}-{m}.png') for w in('male','female') for m in('white','black')}
-A={w:np.array(Image.open(f'{R}Body/front-{w}-white.png').convert('RGBA').resize((546,546) if w=='male' else (504,581)))[...,3]/255. for w in('male','female')}
+IM={(w,m):f'data:image/png;base64,'+b64(f'w-{w}-{m}.png') for w in('male','female') for m in('white','black')}
+A={w:np.array(Image.open(f'w-{w}-white.png').convert('RGBA').resize((546,546) if w=='male' else (504,581)))[...,3]/255. for w in('male','female')}
 def path(f,levels,sx=1,sy=1,ox=0,oy=0):
     out=[]
     for l in levels:
@@ -95,5 +94,23 @@ def P3(m,who='male'):
     return shell(m,mid,act=(612,'Today, 44 min','Full body'))
 css='<style>'+''.join(f"@font-face{{font-family:I;font-weight:{w};src:url(data:font/ttf;base64,{b64(R+'Fonts/Inter-'+n+'.ttf')})}}" for w,n in((300,'Light'),(500,'Medium')))+'''body{margin:0;background:#d8d5ce;font-family:I}.g{display:grid;grid-template-columns:repeat(3,390px);gap:26px 30px;padding:36px;width:1230px}.ph{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden}.x{position:absolute}.c{font-size:20px;font-weight:500;color:#111;margin:0 0 12px 6px}</style>'''
 def sheet(items,out): open(out,'w').write('<meta charset=utf-8>'+css+'<div class="g" id="a">'+''.join(f'<div><div class="c">{c}</div>{h}</div>' for c,h in items)+'</div>')
+
+def lead(y,x,l,right,x2=None): return ''
+def small(x,y,f,l,c,word,right=False):
+    al='right' if right else 'left'; pos=f'right:{W-x}px' if right else f'left:{x}px'
+    d=f'<div style="font-size:12px;font-weight:500;margin-top:6px"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:{C[c]};margin-right:6px;vertical-align:1.5px"></i>{word}</div>' if c else f'<div style="font-size:12px;font-weight:500;margin-top:6px;opacity:.66">{word}</div>'
+    return f'<div class="x" style="{pos};top:{y}px;text-align:{al};white-space:nowrap"><div style="font-size:21px;font-weight:300;letter-spacing:-.6px;line-height:1.15">{f}</div><div style="font-size:12px;font-weight:500;opacity:.66;margin-top:3px">{l}</div>{d}</div>'
+B={'male':(-57,98,.90),'female':(-34,96,.88)}
+# neck, head, arm, chest: in the picture's own points
+SP={'male':[(192,246),(238,183),(140,348),(228,348)],'female':[(192,246),(238,180),(152,348),(230,348)]}
+def P(m,who,lines=True):
+    ink='#111' if m=='white' else '#fff'; x,y,k=B[who]
+    sp=SP[who]
+    clear=[HD,DATE,(12,232,80,62),(290,172,90,66),(12,334,86,62),(300,334,80,62)]
+    mid=svg(hills(),ink,.19,'-webkit-mask-image:linear-gradient(#000 0,#000 380px,#0000 505px)',clear=clear) if lines else ''
+    mid+=fig(who,m,x,y,k)+''.join(dot(*q) for q in sp)+head('Ready','to train')
+    mid+=num(24,231,'72','Charge','g','Good')+num(366,168,'5 h 50','sleep','r','Short',True)+num(24,333,'1 of 4','sessions','g','On track')+num(366,333,'53','resting','g','Normal',True)
+    mid+=small(24,514,'1,160','calories left','g','On track')+small(130,514,'82 g','protein','y','A bit behind')+small(236,514,'1.4 L','water','g','On track')+small(366,514,'65.5 kg','weight','','',True)
+    return shell(m,mid,act=(616,'Today, 44 min','Full body'))
 if __name__=='__main__':
-    sheet([('1  Our lines behind',P1('white')),('2  Rings round the body',P2('white')),('3  Bigger, numbers down the side',P3('white')),('1 in black',P1('black')),('2 in black',P2('black')),('2 for her',P2('white','female'))],'a.html')
+    sheet([('White, for you',P('white','male')),('White, for her',P('white','female')),('Black',P('black','male'))],'b.html')
