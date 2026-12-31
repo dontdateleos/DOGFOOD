@@ -37,7 +37,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Train's page is white (owner, 31 December 2026): soft grey at the top fading out, ink words, no band and no contour lines
   (`TrainFront.swift`, `theme.onTrain()`). Its first screen is a headline, a figure near black at the head and fading to
   mist, up to four thin numbers, the day's session with Start in acid, and the seven days. Keep the space round the figure empty.
-- The dots on the body are all one small soft yellow light (`BodyDot`): they say where, never how well. Beside a number a
+- The dots on the body are all one small flat yellow, FFD60A, with no glow (`BodyDot`; a glow went muddy on the dark body): they say where, never how well. Beside a number a
   plain dot in green, yellow or red always has its word (`Standing`, `StandingWord`).
 - The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the
   working muscle in acid. A smooth mannequin in shorts, always.

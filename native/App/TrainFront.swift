@@ -151,18 +151,12 @@ struct TrainFigure: View {
     }
 }
 
-/// The dot on the body: a small soft yellow light, the same on every part. It says where, never how well.
+/// The dot on the body: one flat yellow, the same on every part. It says where, never how well. No glow:
+/// over the dark body it went olive and blurred the dot.
 struct BodyDot: View {
-    private static let base = Color(hex: 0xF2D400), core = Color(hex: 0xFFF25C)
-    private static func fade(_ c: Color, _ s: [(CGFloat, Double)]) -> Gradient { Gradient(stops: s.map { .init(color: c.opacity($0.1), location: $0.0) }) }
     var body: some View {
-        ZStack {
-            Circle().fill(RadialGradient(gradient: Self.fade(Self.base, [(0, 0.85), (0.25, 0.72), (0.45, 0.42), (0.65, 0.17), (0.82, 0.05), (1, 0)]),
-                                         center: .center, startRadius: 0, endRadius: 12)).frame(width: 24, height: 24)
-            Circle().fill(RadialGradient(gradient: Self.fade(Self.core, [(0, 1), (0.3, 0.95), (0.55, 0.6), (0.78, 0.2), (1, 0)]),
-                                         center: .center, startRadius: 0, endRadius: 6.4)).frame(width: 12.8, height: 12.8)
-        }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        Circle().fill(Color(hex: 0xFFD60A)).frame(width: 9, height: 9)
+            .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
