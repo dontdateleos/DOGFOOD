@@ -109,6 +109,9 @@ final class AppModel {
     /// A moment screen (MomentView.swift), and the Session done page that follows a new best.
     var moment: Moment? = nil
     var momentDone: SessionDone? = nil
+    /// The front page is up (FrontPageView.swift), and has last night's sleep on it.
+    var frontOpen = false
+    @ObservationIgnored var frontShowsSleep = false
     /// Week in review, over everything.
     var reviewOpen = false
     /// A sheet drawn inside a tab that covers the tab bar too (Body's skill sheet).
@@ -465,6 +468,11 @@ final class AppModel {
                 tab = .fuel
                 write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
                 moment = Moment(fuel: FuelScreen(day: MomentDemo.evening(day), records: records, content: content))
+            // The front page: a man's figure, a woman's, and before that has been answered.
+            case "front", "frontwoman", "frontask":
+                tab = .train
+                write([(FrontPage.bodyKey, s == "frontask" ? nil : .string(s == "front" ? "male" : "female"))], quiet: true)
+                frontOpen = true
             case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
             default: if !openSectionsShot(s) { tab = Tab(rawValue: s) ?? .train }
             }

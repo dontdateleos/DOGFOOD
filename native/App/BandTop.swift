@@ -63,6 +63,8 @@ struct BandHero<Actions: View>: View {
     var words = false
     /// The mark and UPTEMPO in the figure's place (Train).
     var logo = false
+    /// A tap on the logo (Train: the front page).
+    var onLogo: (() -> Void)? = nil
     var mark: Band.Mark? = nil
     /// No row of buttons: what follows sits right under the line (Train's days).
     var bare = false
@@ -80,7 +82,7 @@ struct BandHero<Actions: View>: View {
                 .accessibilityLabel(spoken ?? voice(label, [figure, beside].compactMap { $0 }.joined(separator: " ")))
                 .accessibilityAddTraits(.isHeader)
             number.frame(height: 78, alignment: .bottomLeading).offset(y: words ? 6 : 8).padding(.top, 7).heroIntro(1)
-                .accessibilityHidden(true)
+                .accessibilityHidden(onLogo == nil)
             HStack(alignment: .center, spacing: 13) {
                 if let m = mark { BandPill(mark: m, theme: theme) }
                 Text(line).studio(14, 500).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
@@ -100,7 +102,11 @@ struct BandHero<Actions: View>: View {
 
     @ViewBuilder private var number: some View {
         if logo {
-            UptempoLogo().aboveLines(words: .logo).padding(.leading, -1).padding(.bottom, 14)
+            Button { Haptics.play(.tap); onLogo?() } label: {
+                UptempoLogo().aboveLines(words: .logo).padding(.leading, -1).padding(.bottom, 14).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio).disabled(onLogo == nil)
+            .accessibilityLabel("Uptempo").accessibilityHint("Opens the front page").accessibilityIdentifier("train-logo")
         } else if words {
             BandTitle(text: figure).aboveLines(words: .title(figure)).padding(.leading, -3)
         } else {

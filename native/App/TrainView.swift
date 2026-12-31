@@ -489,7 +489,7 @@ struct TrainView: View {
 
     private func weekHero(_ s: TrainScreen, _ theme: Theme) -> some View {
         let w = app.trainWeekModel, line = heroSays(s, w)
-        return BandHero(theme: theme, label: "Uptempo", figure: "Uptempo", words: true, logo: true, bare: true, line: line, spoken: "Train") { EmptyView() }
+        return BandHero(theme: theme, label: "Uptempo", figure: "Uptempo", words: true, logo: true, onLogo: { withAnimation(.easeOut(duration: 0.28)) { app.openFront() } }, bare: true, line: line, spoken: "Train") { EmptyView() }
     }
 
     /// "Wednesday 17 Jun" as "Wed" and, softer, "17 Jun".

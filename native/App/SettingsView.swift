@@ -517,7 +517,7 @@ struct SettingsView: View {
                         .onChange(of: bmYear) { birthYearTyped(r, today: today) }
                 }
                 .padding(.top, 4)
-                formRow("Strength\nstandard", theme) {
+                formRow("Male or\nfemale", theme) {
                     Menu {
                         Button("Male") { app.write([("settings:strengthStandardSex", .string("male"))]) }
                         Button("Female") { app.write([("settings:strengthStandardSex", .string("female"))]) }
@@ -525,10 +525,10 @@ struct SettingsView: View {
                         HStack { Text(std == "female" ? "Female" : "Male").studio(16.5, 500); Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)) }
                             .foregroundStyle(theme.ink).contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Strength standard").accessibilityValue(std == "female" ? "Female" : "Male")
+                    .accessibilityLabel("Male or female").accessibilityValue(std == "female" ? "Female" : "Male")
                 }
                 .padding(.top, 4)
-                Text("Sets a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                Text("Sets the figure on the front page, your calories, your strength score, and a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 formRow("Body fat %", theme) {
                     TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35))).accessibilityLabel("Body fat, percent")
                         .keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)

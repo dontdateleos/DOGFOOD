@@ -46,6 +46,7 @@ struct UptempoApp: App {
             PrivacyCover.phase(p, theme: app.theme)
             if p == .active {
                 NativeBridge.becameActive(app)
+                app.frontIfDue()
                 // Coming back: the coach's plan checked again (at most once a minute).
                 Task { await app.coachRun() }
                 // And the subscription (a period may have ended or renewed while away).

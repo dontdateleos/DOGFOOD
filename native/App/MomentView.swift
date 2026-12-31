@@ -180,7 +180,7 @@ extension AppModel {
 
     /// Nothing else is on the screen: no sheet, page, log, Settings, first run, note or paywall.
     private var momentFree: Bool {
-        moment == nil && !reviewOpen && sheet == nil && trainSheet == nil && !logOpen && sessionDone == nil && trackPage == nil
+        moment == nil && !frontOpen && !reviewOpen && sheet == nil && trainSheet == nil && !logOpen && sessionDone == nil && trackPage == nil
             && buildPage == nil && !settingsOpen && rain == nil && cloudAsk == nil && !askClear && launched
             && !(askDisclaimer && records["settings:disclaimer"] == nil)
             && Onboarding.isSetUp(records) && SubStore.shared.access.open

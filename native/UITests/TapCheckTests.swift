@@ -308,6 +308,23 @@ final class TapCheckTests: XCTestCase {
     }
 
     /// Recover's Tonight: it opens in place, and the bedtime follows a drag on its rail.
+    /// The front page: its numbers, a tab from it, and Train's logo bringing it back.
+    func testFrontPage() throws {
+        let app = launch(["-PMScreen", "front"])
+        let sleep = app.buttons["front-sleep"]
+        XCTAssertTrue(sleep.waitForExistence(timeout: 20), "the front page's numbers")
+        XCTAssertTrue(app.buttons["front-start"].exists, "today's session")
+        app.buttons["front-fuel"].tap()
+        XCTAssertTrue(app.buttons["settings-fuel"].waitForExistence(timeout: 10), "calories open Fuel")
+        XCTAssertFalse(sleep.exists, "and the front page has gone")
+        app.buttons["Train"].firstMatch.tap()
+        let logo = app.buttons["train-logo"]
+        XCTAssertTrue(logo.waitForExistence(timeout: 10)); logo.tap()
+        XCTAssertTrue(app.buttons["front-start"].waitForExistence(timeout: 10), "the logo opens it again")
+        app.buttons["front-start"].tap()
+        XCTAssertTrue(app.buttons["front-start"].waitForNonExistence(timeout: 10), "Start leaves it for the session")
+    }
+
     func testBedtime() throws {
         let app = launch(["-PMScreen", "recover"])
         let card = button(app, "Tonight, bed by")
@@ -460,7 +477,7 @@ final class TapCheckTests: XCTestCase {
     /// contrast, cut-off text. Every finding is printed as "AUDIT page theme | kind | label | frame", for the job's log.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        let pages = ["train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "nogym", "trainnogym", "hotrun", "bringhistory", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
+        let pages = ["front", "frontask", "train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "nogym", "trainnogym", "hotrun", "bringhistory", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
                      "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "blockweek", "track", "muscles", "metric",
                      "lift", "settings", "sections", "coach", "paywall"]
         for theme in ["black", "white"] {

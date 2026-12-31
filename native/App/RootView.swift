@@ -97,6 +97,12 @@ struct RootView: View {
     /// The layers over the whole frame, lowest first.
     private func over(_ v: some View) -> some View {
         v
+        // The front page, first thing each day and behind Train's logo (FrontPageView.swift).
+        .overlay {
+            GeometryReader { geo in
+                if app.frontOpen { FrontPageView(topInset: geo.safeAreaInsets.top).transition(.opacity) }
+            }
+        }
         // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
         // the whole frame (the tab bar too) with the safe areas a full-screen page has.
         .overlay {
@@ -242,7 +248,7 @@ extension RootView {
 
     /// Something lies over the tabs: VoiceOver stays on it.
     var covered: Bool {
-        app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
+        app.frontOpen || app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
     }
 
     @ViewBuilder func toasts(_ theme: Theme) -> some View {
@@ -344,7 +350,7 @@ extension RootView {
     var clockWords: UIStatusBarStyle {
         if let m = app.moment { return m.kind == .fuel ? .darkContent : .lightContent }
         if app.logOpen || app.sessionDone != nil || app.reviewOpen { return .lightContent }
-        if app.settingsOpen { return .default }
+        if app.frontOpen || app.settingsOpen { return .default }
         return app.tab.darkWords ? .darkContent : .lightContent
     }
 

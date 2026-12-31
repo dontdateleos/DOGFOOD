@@ -1,0 +1,11 @@
+<body style="margin:0"><script type="module">
+import * as T from './three/build/three.module.js';
+window.go=async(who,rot,w,h,top,span,mode,tilt=0)=>{
+ const M=(await (await fetch('mesh.json')).json())[who];
+ const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(w,h); document.body.replaceChildren(r.domElement); r.outputColorSpace=T.LinearSRGBColorSpace;
+ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(M.p,3)); const ix=[]; for(let i=0;i<M.f.length;i+=4){const[a,b,c,d]=M.f.slice(i,i+4);ix.push(a,b,c,a,c,d)} g.setIndex(ix); g.computeVertexNormals();
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying vec3 n;varying vec3 p;void main(){n=normalMatrix*normal;p=(modelMatrix*vec4(position,1.)).xyz;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:mode=='n'?'varying vec3 n;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;gl_FragColor=vec4(N*.5+.5,1.);}':'varying vec3 p;void main(){gl_FragColor=vec4(p.x+.5,p.y,p.z*2.+.5,1.);}'});
+ const s=new T.Scene(); s.background=new T.Color(0,0,0); const G=new T.Group(); G.add(new T.Mesh(g,mat)); for(const e of M.eye){const b=new T.SphereGeometry(.0078,24,16);b.translate(e[0],e[1],e[2]);G.add(new T.Mesh(b,mat))} G.rotation.set(tilt,rot,0,'XYZ'); s.add(G);
+ const a=span*w/h/2, c=new T.OrthographicCamera(-a,a,top,top-span,-5,5); r.render(s,c); return true}
+window.ready=1
+</script></body>
