@@ -26,7 +26,7 @@ struct RecoverView: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let theme = app.theme, on = theme.on(.recover)
+        let theme = app.theme.washed(.recover), on = theme.on(.recover)
         let s = app.recoverModel(peek: peek)
         GeometryReader { geo in
             ScrollViewReader { proxy in
@@ -41,7 +41,7 @@ struct RecoverView: View {
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
             }
-            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.recover), height: topInset) }
+            .overlay(alignment: .top) { TabStrip(theme: theme, tab: .recover, height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
             // Pull down to read Apple Health now; the models follow the records it writes.
             .refreshable { await NativeBridge.pullRefresh(app) }
@@ -54,7 +54,7 @@ struct RecoverView: View {
             }
             }
         }
-        .background(theme.paper)
+        .background { PageGround(theme: theme, tab: .recover).ignoresSafeArea() }
         .onChange(of: app.recoverOpens) { open = nil; weekOpen = false; app.markFresh() }
         // A new day has its own bedtime: last night's drag does not carry over.
         .onChange(of: app.day.today) { bedBy = 0 }

@@ -321,9 +321,19 @@ final class TapCheckTests: XCTestCase {
         let app = launch(["-PMScreen", "train"])
         let charge = app.buttons["front-charge"].firstMatch
         XCTAssertTrue(charge.waitForExistence(timeout: 20), "no numbers on Train")
-        for n in ["front-sleep", "front-heart", "front-sessions", "front-start"] { XCTAssertTrue(app.buttons[n].firstMatch.exists, "\(n) is not on Train") }
+        for n in ["front-sleep", "front-heart", "front-sessions", "front-fuel", "front-protein", "front-water", "front-weight", "front-start"] { XCTAssertTrue(app.buttons[n].firstMatch.exists, "\(n) is not on Train") }
         press(charge)
         XCTAssertTrue(app.buttons["settings-recover"].waitForExistence(timeout: 10), "Charge does not open Recover")
+        app.buttons["Train"].firstMatch.tap()
+        sleep(1)
+        press(app.buttons["front-water"].firstMatch)
+        XCTAssertTrue(app.buttons["settings-fuel"].waitForExistence(timeout: 10), "water does not open Fuel")
+        app.buttons["Train"].firstMatch.tap()
+        sleep(1)
+        press(app.buttons["front-weight"].firstMatch)
+        XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 10), "weight does not open its page")
+        press(app.buttons["Back"].firstMatch)
+        sleep(1)
         app.buttons["Train"].firstMatch.tap()
         sleep(1)
         press(app.buttons["front-sessions"].firstMatch)

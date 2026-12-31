@@ -96,6 +96,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## Progress
 
+- 2026-12-31: Built, not shipped (owner: "do all of this the recolour gradients and 3"): in White, Train goes white to black with four numbers beside the figure and four under it (protein, water and weight are new there), the figure has the reference's warm tone, and Fuel, Recover, Plan and Progress are full gradients (`Wash.swift`). Studio Black shares Train's layout but keeps its grounds and its figure: its washes are to be drawn and shown first.
 - 2026-12-31: Leaning to number 3 for Train, white to black (the owner asked for it over 2): redrawn so the change to black falls between the labels and the row of numbers. The figure's tone now measures within a few steps of the reference from neck to foot (`train-tone.py`). Waiting for the word to build it with the four colour gradients.
 - 2026-12-31: The owner likes the full gradients for Fuel, Recover, Plan and Progress, and wants Train in black, grey or white. Three drawn (`tools/body/train-grey.py`): black to white, grey to white (recommended), white to black. Waiting for the pick.
 - 2026-12-31: The owner asked what full gradients like the reference picture's would look like in our colours. Drawn, not agreed (`tools/body/gradient-pages.py`): each tab from a deep shade through its own colour to a pale tint, edge to edge; Train both in violet and kept white.

@@ -16,7 +16,7 @@ struct BuildView: View {
     @State private var open: String? = MotionShots.screen == "planlow" ? "weight" : nil
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.washed(.build)
         let s = app.buildModel(peek: peek)
         Group {
             switch app.buildPage {
@@ -61,12 +61,12 @@ struct BuildView: View {
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
             }
-            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: topInset) }
+            .overlay(alignment: .top) { TabStrip(theme: theme, tab: .build, height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
         }
-        .background(theme.paper)
+        .background { PageGround(theme: theme, tab: .build).ignoresSafeArea() }
         .onAppear {
             guard !MotionShots.still && !peek else { return }
             app.checkGoals()

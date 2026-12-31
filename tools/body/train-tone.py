@@ -2,7 +2,8 @@
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-import os; R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../native/App/Resources/Body/')
+import sys
+R=sys.argv[1].rstrip('/')+'/'  # the folder app-front.py wrote its four pictures to
 FADE={'male':(.42,.57,.72,.94),'female':(.36,.50,.64,.84)}
 CHIN={'male':(412,280),'female':(None,None)}
 def lum(a): return a@np.array([.3,.59,.11])

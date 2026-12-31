@@ -5,7 +5,7 @@ The owner picked all of this from mock-ups. Show a picture before changing any o
 ## Colours
 
 Each tab has one of the owner's poster colours as its band, the same strength in both themes, White and
-Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (not on Train's own page, which is white: see Layout), Fuel orange FF5A1F (the
+Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (not on Train's own page, which is white to black: see Layout), Fuel orange FF5A1F (the
 studio's), Recover blue 3F8CF6, Plan lime A9FC4F, Progress magenta D739EE. A page keeps the colour of the tab it was opened from
 (everything in Trends is magenta, Charge too).
 
@@ -19,6 +19,9 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Words on a band are white, ink on Plan's lime and Fuel's orange (`theme.on(tab)`, `Tab.darkWords`).
 - Outlined buttons on a band are white, ink on lime and orange. Buttons on the paper are black pills.
 - The band fades out slowly; a short fade was tried and turned down.
+- In White the five tabs have no band but a wash (`Wash.swift`; owner, 31 December 2026): one gradient from edge to edge, a deep
+  shade of the tab's colour, the colour itself, then a pale tint the rest of the page stands on. Small dots on it have a thin
+  white ring, and Plan's main button is black. Studio Black still has the bands: draw its washes and show them first.
 - Settings has no colour. The paywall takes Train's.
 - The loud screens (New best, Fuel, Sleep, Session done, share card) are the poster itself: white words, the
   picture and the main button in the accent, the same in both themes (`Theme.moment`). The share
@@ -28,16 +31,17 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 
 - Inter at thin weights, a 22 pt side gutter, short labels, no icons on the cards.
 - Fuel, Recover, Plan and Progress open on one first screen, the same on each (owner, 31 December 2026): use `TabFirst`
-  (`TabFront.swift`, words in AppCore's `TabFront`), never a one-off layout. The tab's colour solid for the top third and
-  gone by the numbers, a headline in two rows, one line, one picture in white (Fuel's three tanks, Charge's week, the
+  (`TabFront.swift`, words in AppCore's `TabFront`), never a one-off layout. The tab's wash (in Black
+  its band, solid for the top third and gone by the numbers), a headline in two rows, one line, one picture in white (Fuel's three tanks, Charge's week, the
   block's tiles, a measure's 28 readings), up to four thin numbers and one action with an acid button. No cards there: a
   number opens in the picture's place, or its page. The cards are under the first screen.
 - On a chart the last value's dot is plain green, yellow or red (`Standing`), with its word in the number under it. Where there is
   nothing to judge it by (weight, too few days) there is no dot.
-- Train's page is white (owner, 31 December 2026): soft grey at the top fading out, ink words, no band
-  (`TrainFront.swift`, `theme.onTrain()`). Its first screen is a headline, a figure near black at the head and fading to
-  mist, up to four thin numbers in one row, the day's session with Start in acid, and the seven days. The contour lines are behind the
-  figure only, gone by the numbers and clear of the headline (`TrainLines`). Nothing else goes in the space round the figure.
+- Train is the neutral tab (owner, 31 December 2026): in White it goes from white, behind the figure, to black, from the row of
+  numbers down, and everything on the black is Studio Black's own (`theme.low`). The first screen shows everything at a glance
+  (`TrainFront.swift`): a headline, a figure warm black at the head and fading to mist, Charge, sleep, sessions and resting
+  beside it, each level with its yellow dot, then calories, protein, water and weight in a smaller row, the day's session with
+  Start in acid, and the seven days. The contour lines are behind the figure only, clear of every word (`TrainLines`).
 - The dots on the body are all one small flat yellow, FFD60A, with no glow (`BodyDot`; a glow went muddy on the dark body): they say where, never how well. Beside a number a
   plain dot in green, yellow or red always has its word (`Standing`, `StandingWord`).
 - The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the

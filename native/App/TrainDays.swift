@@ -46,7 +46,7 @@ extension AppModel {
     }
 }
 
-/// The seven days: each with a dot a session (full once done, violet today, an outline ahead) and its short name.
+/// The seven days: each with a dot a session (grey once done, full today, an outline ahead) and its short name.
 struct WeekStrip: View {
     @Environment(AppModel.self) private var app
     let week: TrainWeek
@@ -111,7 +111,7 @@ struct WeekStrip: View {
     @ViewBuilder private func dot(_ s: TrainWeek.Session.State) -> some View {
         switch s {
         case .done: Circle().fill(theme.ink.opacity(0.62)).frame(width: 7, height: 7)
-        case .now: Circle().fill(theme.mode == .white ? Tab.train.band : theme.accent(.train)).frame(width: 7, height: 7)
+        case .now: Circle().fill(app.theme.mode == .white ? theme.ink : theme.accent(.train)).frame(width: 7, height: 7)
         case .ahead: Circle().strokeBorder(theme.ink.opacity(0.62), lineWidth: 1).frame(width: 7, height: 7)
         case .missed: Circle().fill(Standing.Level.fair.color).frame(width: 7, height: 7)
         }

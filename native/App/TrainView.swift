@@ -3,7 +3,7 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Train: one white page. The first screen (TrainFront.swift) says how you are, names the day's session and
+/* Train: one page, white behind the figure and black under it. The first screen (TrainFront.swift) says how you are, names the day's session and
    shows the week; under it, what is in that session (TrainDays.swift), then what bears on today (the
    coach, bedtime, warm-up, cooldown). */
 struct TrainView: View {
@@ -31,7 +31,7 @@ struct TrainView: View {
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
     var body: some View {
-        let theme = firstRun ? app.theme : app.theme.onTrain(), on = app.theme.on(.train)
+        let theme = firstRun ? app.theme : app.theme.washed(.train), on = app.theme.on(.train)
         let s = TrainScreen(app.today)
         ScrollViewReader { proxy in
         ScrollView {
@@ -41,7 +41,7 @@ struct TrainView: View {
             }
             .padding(.top, topInset)
             // The page's place in the scroll, on every change (scrollTo included), for the sticky bar.
-            .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .named("trainScroll")).minY } action: { sc.y = $0 }
+            .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .named("trainScroll")).minY } action: { scrolled($0) }
         }
         .task(id: "\(stackKey)|\(peek)") { await buildStack() }
         // Eased off, or no gym for a few days: what it says is over the lifts, so back up to it.
@@ -70,23 +70,30 @@ struct TrainView: View {
         }
         }
         .coordinateSpace(name: "trainScroll")
-        .trainScrollOffset { sc.y = $0 }
+        .trainScrollOffset { scrolled($0) }
         .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
-        .overlay(alignment: .top) { if firstRun { StatusBarStrip(color: theme.band(.train), height: topInset) } else { TrainGroundStrip(mode: theme.mode, height: topInset, screen: screen.height) } }
+        .overlay(alignment: .top) { if firstRun { StatusBarStrip(color: theme.band(.train), height: topInset) } else { ScrollGated(sc: sc) { TrainGroundStrip(mode: theme.mode, height: topInset, screen: screen.height, scrolled: $0.y) } } }
         .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
         // Set-up is all on the band.
-        .background { if firstRun { theme.band(.train) } else { TrainGround(mode: theme.mode) } }
+        .background { if firstRun { theme.band(.train) } else if theme.mode == .white { WashFoot(tab: .train).ignoresSafeArea() } else { TrainGround() } }
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: on).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
-        .overlay(alignment: .bottom) { if !firstRun { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
+        .overlay(alignment: .bottom) { if !firstRun { ScrollGated(sc: sc) { fabLayer(theme.low, heroButtonY: $0.heroY) } } }
         // The very first screen, over the questions until Get started (OnboardingView.swift).
         .overlay { if firstRun && !app.firstRunStarted { FirstScreen() } }
         // A new day opens on itself.
         .onChange(of: app.day.today) { app.showDay(app.day.today) }
         .onChange(of: firstRun) { if !firstRun { app.firstRunEnded() } }
+    }
+
+    /// The page's place, and whether the black has come up under the clock.
+    private func scrolled(_ y: CGFloat) {
+        sc.y = y
+        let dark = app.theme.mode == .white && y + topInset / 2 > app.washTurn * 0.92
+        if app.trainDark != dark { app.trainDark = dark }
     }
 
     /// How many spells are running: eased off, no gym.
@@ -112,38 +119,37 @@ struct TrainView: View {
                     let items = DayItems(app: app, week: app.trainWeekModel) { logAsPlanned(app.liftToday) }
                     let back = app.shownDay == app.day.today ? s.welcome : nil
                     first(s, items, back, theme, toDay)
-                    DayPlan(week: app.trainWeekModel, items: items, theme: theme, led: back == nil).padding(.top, 14).rise(2)
+                    DayPlan(week: app.trainWeekModel, items: items, theme: theme.low, led: back == nil).padding(.top, 14).rise(2)
                     if app.shownDay == app.day.today {
-                        coachCard(theme)
-                        bedtimeNote(theme)
-                        trainRows(theme).rise(4)
+                        coachCard(theme.low)
+                        bedtimeNote(theme.low)
+                        trainRows(theme.low).rise(4)
                     }
                 }
     }
 
     /// The first screen: as tall as the space over the tab bar, the figure as large as that leaves.
     private func first(_ s: TrainScreen, _ items: DayItems, _ back: WelcomeBack?, _ theme: Theme, _ toDay: @escaping () -> Void) -> some View {
-        let tall = max(480, screen.height - topInset - 66), drawn = TrainFigure.drawn
-        let act: CGFloat = back == nil ? 60 : 142, days: CGFloat = 82, row: CGFloat = 74
-        let k = max(0.5, min(screen.width / drawn.width, (tall - act - days - row - 46) / drawn.height))
-        let spare = max(0, tall - drawn.height * k - row - act - days)
+        let tall = max(480, screen.height - topInset - 66), drawn = TrainFigure.drawn, low = theme.low
+        let act: CGFloat = back == nil ? 60 : 142, days: CGFloat = 82, row: CGFloat = TrainNumbers.any(front, app) ? 68 : 0
+        let k = max(0.5, min(screen.width / drawn.width, (tall - act - days - row - 40) / drawn.height))
+        let spare = max(0, tall - drawn.height * k - row - act - days), turn = topInset + drawn.height * k + spare * 0.1
         return VStack(alignment: .leading, spacing: 0) {
-            TrainFigure(theme: theme, page: front)
-                .scaleEffect(k, anchor: .top)
-                .frame(width: screen.width, height: drawn.height * k, alignment: .top)
-                .rise(1)
-            Color.clear.frame(height: spare * 0.12)
-            TrainNumbers(theme: theme, page: front).frame(height: row, alignment: .top).rise(1)
-            Color.clear.frame(height: spare * 0.44)
+            TrainFigure(theme: theme, page: front, width: screen.width, scale: k).rise(1)
+            Color.clear.frame(height: spare * 0.1)
+            TrainNumbers(theme: low, page: front).frame(height: row, alignment: .top).rise(1)
+            Color.clear.frame(height: spare * 0.5)
             Group {
-                if let back { welcome(back, theme) } else { DayLead(item: items.all[0], theme: theme, tap: toDay) }
+                if let back { welcome(back, low) } else { DayLead(item: items.all[0], theme: low, tap: toDay) }
             }
             .padding(.horizontal, gutter + 2).frame(height: act).rise(1)
-            Color.clear.frame(height: spare * 0.3)
-            WeekStrip(week: app.trainWeekModel, theme: theme).frame(minHeight: days, alignment: .top).id("train-days").rise(1)
+            Color.clear.frame(height: spare * 0.32)
+            WeekStrip(week: app.trainWeekModel, theme: low).frame(minHeight: days, alignment: .top).id("train-days").rise(1)
         }
         .frame(minHeight: tall, alignment: .top)
         .background(alignment: .top) { TrainLines(theme: theme, inset: topInset, width: screen.width, scale: k) }
+        .background(alignment: .top) { if theme.mode == .white { WashGround(tab: .train).fixedSize().offset(y: -topInset) } }
+        .onChange(of: turn, initial: true) { app.washTurn = turn }
         .dynamicTypeSize(.large)
         .overlay(alignment: .top) {
             TabHeader(theme: theme, tab: .train, height: 46, badge: CGPoint(x: gutter + 98, y: 16)) { DateWords(line: s.dateLine, theme: theme) }
@@ -155,10 +161,11 @@ struct TrainView: View {
     /// Scrolled past the header, a compact bar with the tab's name.
     @ViewBuilder private func stickyBar(_ theme: Theme, scrolled: CGFloat) -> some View {
         if scrolled > 90 {
-            HStack { Text("Train").studio(17, 500).foregroundStyle(theme.ink); Spacer() }
+            let over = scrolled + topInset + 22 > app.washTurn * 0.92 ? theme.low : theme
+            HStack { Text("Train").studio(17, 500).foregroundStyle(over.ink); Spacer() }
                 .padding(.horizontal, gutter).frame(height: 44).padding(.top, topInset)
-                .background { TrainGroundStrip(mode: theme.mode, height: topInset + 44, screen: screen.height) }
-                .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: 1) }
+                .background { TrainGroundStrip(mode: theme.mode, height: topInset + 44, screen: screen.height, scrolled: scrolled) }
+                .overlay(alignment: .bottom) { Rectangle().fill(over.ink.opacity(0.12)).frame(height: 1) }
                 .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
         }

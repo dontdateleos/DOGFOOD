@@ -41,7 +41,7 @@ struct RootView: View {
         let theme = app.theme
         return GeometryReader { geo in
             ZStack(alignment: .bottom) {
-                theme.paper.ignoresSafeArea()
+                PageGround(theme: theme.washed(app.tab), tab: app.tab).ignoresSafeArea()
                 // While a page is dragged the band stays where it is and turns from this tab's colour
                 // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
                 let blend = bandBlend(width: geo.size.width + 28)
@@ -49,6 +49,9 @@ struct RootView: View {
                     BandBackground(color: blend, paper: theme.paper, solidEnd: BandMetrics.band(theme, app.tab).solid, fadeEnd: BandMetrics.band(theme, app.tab).end)
                         .ignoresSafeArea(edges: .top).allowsHitTesting(false)
                 }
+                // In White the two washes, one over the other by how far the page has gone.
+                let mix = washMix(width: geo.size.width + 28)
+                if mix != nil { WashGround(tab: app.tab).ignoresSafeArea().environment(\.washMix, mix) }
                 // The open tab and, while a page is dragged or settling, the one beside it (.tab-peek):
                 // one width and the 28 pt gap away, taking no taps. Each page keeps its identity by
                 // tab, so the page you swipe in is the same view once it is open (nothing drawn
@@ -60,6 +63,7 @@ struct RootView: View {
                 pages(top: geo.safeAreaInsets.top)
                 .ignoresSafeArea(edges: .top)
                 .environment(\.bandOverride, blend)
+                .environment(\.washMix, mix)
                 .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
                 // A drag the system cancels never ends: the page goes back to its place.
                 .onChange(of: dragging) {
@@ -85,7 +89,7 @@ struct RootView: View {
                         .mask { LineMask(top: geo.safeAreaInsets.top + 44) }
                         .launchIn(.lines)
                 }
-                TabBar(theme: onTrain ? theme.onTrain() : theme, tab: app.tab, tabs: app.tabs) { pick($0) }.launchIn(.nav)
+                TabBar(theme: onTrain ? theme.washed(.train).low : theme.washed(app.tab), tab: app.tab, tabs: app.tabs) { pick($0) }.launchIn(.nav)
                     .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar).accessibilityHidden(covered)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -242,7 +246,7 @@ extension RootView {
         }
     }
 
-    /// Train is open and set up: its own white page, no band and no lines (set-up is still on the violet).
+    /// Train is open and set up: its own page, white to black, with its own lines (set-up is still on the violet).
     var onTrain: Bool { app.tab == .train && Onboarding.isSetUp(app.records) }
 
     /// Something lies over the tabs: VoiceOver stays on it.
@@ -260,7 +264,8 @@ extension RootView {
             }
             .padding(.bottom, 90)
         }
-        AppToast(app: app).padding(.bottom, 90)
+        // On Train's black a dark message would be lost.
+        AppToast(app: app, on: onTrain && !covered ? theme.washed(.train).low : nil).padding(.bottom, 90)
     }
 
     @ViewBuilder func tabPage(_ t: Tab, top: CGFloat) -> some View {
@@ -337,19 +342,28 @@ extension RootView {
     /// the page has gone (color-mix in sRGB, to the whole percent). Nil when nothing is dragged.
     /// While a swipe that went through settles, the new tab's colour (the mix has reached it).
     func bandBlend(width W: CGFloat) -> Color? {
-        guard !app.settingsOpen, W > 0 else { return nil }
+        guard app.theme.mode == .black, !app.settingsOpen, W > 0 else { return nil }
         if leftTab != nil { return app.theme.top(app.tab) }
         guard swipeX != 0, let n = peekTab else { return nil }
         return Color.mixed(app.theme.top(app.tab), app.theme.top(n), Double(min(1, abs(swipeX) / W)))
     }
 
-    /// The tab the drag is heading for, if there is one that way.
+    /// The same in White, for the washes: the tab left, the one coming, and how far it has come.
+    func washMix(width W: CGFloat) -> WashMix? {
+        guard app.theme.mode == .white, !app.settingsOpen, W > 0, paging else { return nil }
+        let gone = Double(min(1, abs(swipeX) / W))
+        if let was = leftTab { return WashMix(from: was, to: app.tab, f: 1 - gone) }
+        guard let n = held ?? (swipeX != 0 ? peekTab : nil) else { return nil }
+        return WashMix(from: app.tab, to: n, f: gone)
+    }
+
     /// The clock over what is at the very top: white on a colour, black on Plan's lime and Fuel's orange, the theme's own
-    /// on Settings' paper and on Train.
+    /// on Settings' paper and on Train (white there once its black is under it).
     var clockWords: UIStatusBarStyle {
         if let m = app.moment { return m.kind == .fuel ? .darkContent : .lightContent }
         if app.logOpen || app.sessionDone != nil || app.reviewOpen { return .lightContent }
-        if app.settingsOpen || onTrain { return .default }
+        if app.settingsOpen { return .default }
+        if onTrain { return app.theme.mode == .white && app.trainDark ? .lightContent : .default }
         return app.tab.darkWords ? .darkContent : .lightContent
     }
 
@@ -732,8 +746,10 @@ struct DisclaimerCard: View {
 /// The app's one-line message, with its Undo.
 struct AppToast: View {
     let app: AppModel
+    /// The theme of what it lies on, where that is not the app's own.
+    var on: Theme? = nil
     var body: some View {
-        let theme = app.theme
+        let theme = on ?? app.theme
         if let t = app.toast {
             ToastPill(text: t, theme: theme, speak: false) {
                 if let u = app.toastUndo {

@@ -17,7 +17,7 @@ struct TrackView: View {
     @State private var pick: TrackScreen.Metric = .charge
 
     var body: some View {
-        let theme = app.theme, on = theme.on(.track)
+        let theme = app.theme.washed(.track), on = theme.on(.track)
         let s = app.trackModel(peek: peek)
         let chip = app.trackView == "muscles" ? 1 : 0
         GeometryReader { geo in
@@ -39,14 +39,14 @@ struct TrackView: View {
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
             }
-            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.track), height: topInset) }
+            .overlay(alignment: .top) { TabStrip(theme: theme, tab: .track, height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
             // -PMScreen trendsmore, historymore: the foot of the page.
             .defaultScrollAnchor(MotionShots.screen == "trendsmore" ? .bottom : .top)
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
         }
-        .background(theme.paper)
+        .background { PageGround(theme: theme, tab: .track).ignoresSafeArea() }
         .onAppear { if !MotionShots.still && !peek { app.checkGoals() } }
         // A swiped-in page was the peek until it landed: the same view, now the open tab.
         .onChange(of: peek) { if !MotionShots.still && !peek { app.checkGoals() } }

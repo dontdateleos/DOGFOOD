@@ -18,7 +18,7 @@ struct FuelView: View {
     private static let cardHeight: CGFloat = 324
 
     var body: some View {
-        let theme = app.theme, on = theme.on(.fuel)
+        let theme = app.theme.washed(.fuel), on = theme.on(.fuel)
         let s = app.fuelModel(peek: peek)
         ScrollViewReader { proxy in
         ScrollView {
@@ -41,7 +41,7 @@ struct FuelView: View {
             }
             .padding(.top, topInset)
         }
-        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.fuel), height: topInset) }
+        .overlay(alignment: .top) { TabStrip(theme: theme, tab: .fuel, height: topInset) }
         .scrollIndicators(.hidden).contourScroll()
         // Pull down to read Apple Health now; the models follow the records it writes.
         .refreshable { await NativeBridge.pullRefresh(app) }
@@ -51,7 +51,7 @@ struct FuelView: View {
             proxy.scrollTo("week-card", anchor: UnitPoint(x: 0.5, y: 0.2))
         }
         }
-        .background(theme.paper)
+        .background { PageGround(theme: theme, tab: .fuel).ignoresSafeArea() }
     }
 
     // MARK: today

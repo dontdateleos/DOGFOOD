@@ -75,8 +75,10 @@ struct FrontAction: View {
             .accessibilityIdentifier("front-action")
             if let b = action.button {
                 Button { Haptics.play(.tap); press() } label: {
-                    Text(b.uppercased()).studio(12, 500, tracking: 1.2).fixedSize().foregroundStyle(Theme.onAcid)
-                        .padding(.horizontal, 26).frame(height: 48).background(Capsule().fill(Theme.acid).aboveLines())
+                    // Black on Plan's pale lime, where acid would be lost.
+                    let dark = theme.wash == .build && theme.mode == .white
+                    Text(b.uppercased()).studio(12, 500, tracking: 1.2).fixedSize().foregroundStyle(dark ? Color.white : Theme.onAcid)
+                        .padding(.horizontal, 26).frame(height: 48).background(Capsule().fill(dark ? Theme.onAcid : Theme.acid).aboveLines())
                 }
                 .buttonStyle(.studioPill)
                 .accessibilityLabel(action.buttonSpoken ?? b)
@@ -102,7 +104,7 @@ struct FrontNumbers: View {
                     VStack(alignment: side, spacing: 3) {
                         Text(n.figure).studio(26, 300, tracking: -0.9).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
                         Text(n.label).studio(12, 500).opacity(0.78).lineLimit(1).minimumScaleFactor(0.75)
-                        if let s = n.standing { StandingWord(standing: s).padding(.top, 5) }
+                        if let s = n.standing { StandingWord(standing: s, ring: theme.ringed).padding(.top, 5) }
                     }
                     .foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity, alignment: Alignment(horizontal: side, vertical: .top))
@@ -140,7 +142,7 @@ struct FrontArea: View {
                         SmoothLine(at: at, foot: g.size.height)
                             .fill(LinearGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))
                         SmoothLine(at: at, foot: nil).stroke(Color.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        if let s = line.standing, let end = at.last { Circle().fill(s.level.color).frame(width: 10, height: 10).position(end) }
+                        if let s = line.standing, let end = at.last { Circle().fill(s.level.color).frame(width: 10, height: 10).dotRing(theme.ringed).position(end) }
                     }
                 }
             }

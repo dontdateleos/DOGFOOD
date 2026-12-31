@@ -5,7 +5,7 @@ import StoreCore
 /* TRAIN'S FIRST SCREEN: a headline, a figure with the few numbers that matter beside the part of the body
    each belongs to, today's session and the week. The words here, the drawing in TrainFront. A number that is not known is left out, never shown as a dash. */
 public struct FrontPage: Equatable, Sendable {
-    public enum Part: String, Sendable { case charge, sleep, heart, sessions, fuel }
+    public enum Part: String, Sendable { case charge, sleep, heart, sessions, fuel, protein, water, weight }
     public struct Number: Equatable, Sendable {
         public var part: Part, figure: String, label: String, spoken: String
         /// How it is going; nil while there is nothing to judge it by.
@@ -15,6 +15,10 @@ public struct FrontPage: Equatable, Sendable {
     public var title: String
     public var numbers: [Number]
     public func number(_ p: Part) -> Number? { numbers.first { $0.part == p } }
+
+    /// What stands beside the figure, each level with its dot on the body, and the row under it.
+    public static let beside: [Part] = [.charge, .sleep, .sessions, .heart], under: [Part] = [.fuel, .protein, .water, .weight]
+    public func row(_ parts: [Part]) -> [Number] { parts.compactMap(number) }
 
     // MARK: whose body
 
@@ -47,6 +51,19 @@ public struct FrontPage: Equatable, Sendable {
             let more = JS.round(f.targets.cal) - JS.round(f.caloriesEaten), word = more < 0 ? "calories over" : "calories left"
             n.append(Number(part: .fuel, figure: groupedNumber(abs(more)), label: word, spoken: "\(groupedNumber(abs(more))) \(word)",
                             standing: f.caloriesEaten > 0 ? .food(f.scores.fuel, over: f.scores.over) : nil))
+        }
+        if let f = fuel {
+            for (k, part, unit) in [("protein", Part.protein, " g"), ("water", .water, " L")] {
+                guard let c = f.cards.first(where: { $0.key == k }) else { continue }
+                // Nothing in yet is a nought here, not a dash.
+                n.append(Number(part: part, figure: (c.figure == "\u{2013}" ? "0" : c.figure) + unit, label: k, spoken: c.spoken, standing: f.standing(k)))
+            }
+        }
+        // This week's average, as on Plan and the Weight page; an old weigh-in says when. Never judged.
+        let units = Units(records), points: [WeightTrend.Point] = Pillars.weighIns(records).points.map { (date: $0.date, weight: $0.weight) }
+        if let at = WeightTrend.now(points, on: t) {
+            let figure = WeightTrend.text(at.value, units) + " " + units.w, label = at.thisWeek ? "weight" : TrackFmt.trackDate(at.date)
+            n.append(Number(part: .weight, figure: figure, label: label, spoken: at.thisWeek ? "Weight \(figure)" : "Weight \(figure), \(label)"))
         }
         numbers = n
 

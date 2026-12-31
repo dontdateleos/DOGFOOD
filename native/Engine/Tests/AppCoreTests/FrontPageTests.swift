@@ -32,6 +32,21 @@ final class FrontPageTests: XCTestCase {
         XCTAssertLessThanOrEqual(p.title.split(separator: "\n").count, 2)
     }
 
+    func testTheRowUnderTheFigure() {
+        let r = TrainTests.records, p = page(r), f = FuelScreen(day: day, records: r, content: content)
+        XCTAssertEqual(p.row(FrontPage.beside).map(\.part), FrontPage.beside); XCTAssertEqual(p.row(FrontPage.under).map(\.part), FrontPage.under)
+        for k in ["protein", "water"] {
+            let c = f.cards.first { $0.key == k }!, n = p.number(k == "water" ? .water : .protein)!
+            XCTAssertTrue(n.figure.hasPrefix(c.figure == "\u{2013}" ? "0" : c.figure)); XCTAssertEqual(n.spoken, c.spoken); XCTAssertEqual(n.standing, f.standing(k))
+        }
+        XCTAssertNil(p.number(.weight)?.standing, "a weight is never judged")
+        // An old weigh-in says when; with none there is nothing to show.
+        let none = bag(r.keys(prefix: "bodymetrics:").map { ($0, nil) })
+        XCTAssertNil(page(none).number(.weight))
+        let old = page(bag([(key: "bodymetrics:2026-05-01", value: .object(JSONObject([("date", .string("2026-05-01")), ("weight", .number(70))])))], none)).number(.weight)
+        XCTAssertEqual(old?.figure, "70.0 kg"); XCTAssertNotEqual(old?.label, "weight")
+    }
+
     func testUnderWay() {
         let b = TodayCard(TrainTests.today), p = page(TrainTests.records, begun: b)
         XCTAssertEqual(p.title, "Under\nway")
@@ -39,7 +54,7 @@ final class FrontPageTests: XCTestCase {
 
     func testSectionsOff() {
         let p = page(bag([(Sections.fuelKey, .string("off")), (Sections.recoverKey, .string("off"))]))
-        XCTAssertEqual(p.numbers.map(\.part), [.sessions]); XCTAssertEqual(p.title, "Good\nmorning")
+        XCTAssertEqual(p.numbers.map(\.part), [.sessions, .weight]); XCTAssertEqual(p.title, "Good\nmorning")
     }
 
     func testRestAndNothingPlanned() {

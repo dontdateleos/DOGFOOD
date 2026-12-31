@@ -45,12 +45,14 @@ extension View {
     func bandTop(_ color: Color, paper: Color, inset: CGFloat = 0, foot: CGFloat = 8, fade: CGFloat = 150, bleed: CGFloat = 0) -> some View {
         modifier(BandTop(color: color, paper: paper, inset: inset, foot: foot, fade: fade, bleed: bleed))
     }
-    /// A tab's top: the band at the height every tab has it.
+    /// A tab's top: its wash in White, in Black the band at the height every tab has it.
     func tabBand(_ theme: Theme, _ tab: Tab, inset: CGFloat) -> some View {
         background(alignment: .top) {
-            let b = BandMetrics.band(theme, tab)
-            BandBackground(color: theme.band(tab), paper: theme.paper, solidEnd: b.solid, fadeEnd: b.end)
-                .frame(height: b.end, alignment: .top).offset(y: -inset).allowsHitTesting(false)
+            if theme.mode == .white { WashGround(tab: tab).fixedSize().offset(y: -inset) } else {
+                let b = BandMetrics.band(theme, tab)
+                BandBackground(color: theme.band(tab), paper: theme.paper, solidEnd: b.solid, fadeEnd: b.end)
+                    .frame(height: b.end, alignment: .top).offset(y: -inset).allowsHitTesting(false)
+            }
         }
     }
 }

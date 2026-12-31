@@ -117,6 +117,10 @@ final class AppModel {
     var trackPage: String? = nil
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
     var contourAmp = 1.0
+    /// How far down the phone Train's white has turned to black (the top of its row of numbers), and whether
+    /// the page has scrolled so far that the black is under the clock.
+    var washTurn: CGFloat = 0.61 * UIScreen.main.bounds.height
+    var trainDark = false
     /// Tonight's bedtime advice (bedtimeAdvice), for the note on Train.
     var bedtime: BedtimeAdvice?
     /// Today's Charge and what the score has learned (worked out with the bedtime): the ground
