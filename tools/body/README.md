@@ -8,17 +8,18 @@ mannequin on purpose: keep it so.
 2. `python3 mesh.py` poses the two bodies (`mesh.json`), `node ren.js` draws their surfaces (`r-*.png`).
 3. `python3 light.py` lights them and fades them to mist. Copy the four pictures over.
 
-## The new bust (shown to the owner, not in the app yet)
+## The new figures (shown to the owner, not in the app yet)
 
-`bust/` draws it from Blender Studio's Human Base Meshes, sculpted by artists and in the public domain (CC0), so there is
-nothing to credit: `human-base-meshes-bundle-v1.4.1.zip` from download.blender.org/demo/asset-bundles/human-base-meshes.
+The owner chose the real model for the man and kept our own body for the woman.
 
-1. `out.py <the .blend>` with Blender's Python (`pip install bpy`) takes the realistic man and woman out (`m.npz`, `f.npz`).
-2. `prep.py m` and `prep.py f` keep what shows and make the chest a plain mannequin's: keep it so.
-3. `node ren.js '[["m-prof","m",1.10,1500,1500,1.02,0.56,0.42],["f-prof","f",1.10,1500,1500,1.02,0.56,0.42]]'` draws the
-   surface (three.js 0.170 linked here as `three/`), face in profile and shoulders turned a little to us.
-4. `light.py m` and `light.py f` light it (`head-m.png`, `head-f.png`): the head almost black, polish just inside the edge of
-   the skull, a sweep down the nape, a curve for the ear, one catch at the eye; the body softer and paler as it falls.
+- Woman: `node turn.js`, then `head.py`. The body above with its face in true profile and the head lit almost black.
+- Man, in `bust/`: Blender Studio's Human Base Meshes, sculpted by artists and in the public domain (CC0), so there is nothing
+  to credit: `human-base-meshes-bundle-v1.4.1.zip` from download.blender.org/demo/asset-bundles/human-base-meshes.
+  1. `out.py <the .blend>` with Blender's Python (`pip install bpy`) takes the body out (`m.npz`).
+  2. `prep.py m` keeps what shows and makes the chest a plain mannequin's: keep it so.
+  3. `node ren.js '[["m-prof","m",1.18,1500,1500,1.02,0.56,0.34]]'` draws the surface (three.js 0.170 linked here as `three/`).
+     Turned any further to us, the far side of his chest swells out past his shoulder.
+  4. `light.py m` lights it (`head-m.png`): one calm outline down his back and far side, the shoulder and collarbone kept.
 
 ## The exercise figures
 

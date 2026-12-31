@@ -13,15 +13,25 @@ def curve(H,W,pts,w0,w1,soft,gain,n=140):
         dx,dy=X-q[0],Y-q[1]; al=dx*g[0]+dy*g[1]; ac=-dx*g[1]+dy*g[0]; ta=np.sin(np.pi*u)**.8; w=w0+(w1-w0)*u
         v=np.where(ac>0,np.exp(-(ac/w)**2),np.exp(-(ac/soft)**2)*.75)*np.exp(-(al/4)**2)*ta; np.maximum(o,v,out=o)
     return out*gain
-def stroke(who,H,W):
-    return sum(curve(H,W,*a) for a in STROKES.get(who,[]))
-STROKES={'m':[([(680,246),(702,312),(746,312),(768,430)],2.5,5,17,.36),([(784,224),(773,256),(786,292),(818,304)],1.8,2.2,7,.24),([(973,212),(964,226),(963,240),(969,256)],2,2.5,6,.62)],
- 'f':[([(692,250),(718,316),(760,318),(784,434)],2.5,5,17,.36),([(797,236),(786,267),(799,302),(831,314)],1.8,2.2,7,.24),([(985,214),(975,228),(974,242),(980,258)],2,2.5,6,.62)]}
+def stroke(who,H,W,dx=0):
+    return sum(curve(H,W,[(x+dx,y) for x,y in a[0]],*a[1:]) for a in STROKES.get(who,[]))
+NOSE={'m':1012}
+STROKES={'m':[([(680,246),(702,312),(746,312),(768,430)],2.5,5,17,.36),([(784,224),(773,256),(786,292),(818,304)],1.8,2.2,7,.24),([(973,212),(964,226),(963,240),(969,256)],2,2.5,6,.62)]}
 def bust(who,out,dark=(15,11,13),light=(229,226,231)):
     A=np.asarray(Image.open(who+'-prof.png').convert('RGB'),'f4'); h=(A.sum(-1)>30).astype('f4'); N=A/127.5-1; GB=globals(); H,W=h.shape; h0=h.copy()
-    R=150; op=(D(~(D(h>.5)>R))<=R).astype('f4'); y=np.linspace(0,1,H)[:,None]; xx=np.arange(W)[None]
-    if who=='f':
-        b=ss(.37,.45,y)*(1-ss(.62,.70,y)); NB=np.stack([G(N[...,i]*h,32)/np.maximum(G(h,32),1e-3) for i in range(3)],-1); N=N*(1-b[...,None])+NB*b[...,None]
+    DX=np.where(h[100:300].any(0))[0].max()-NOSE[who]; y=np.linspace(0,1,H)[:,None]; xx=np.arange(W)[None]
+    if who=='m':
+        # one calm outline: the notch behind the shoulder filled, the chest's far edge rounded off, the cleft and the seam under the arm gone; shoulder, collarbone and chest kept
+        rows=np.arange(H); L=np.argmax(h>.5,1).astype('f4'); Rr=(W-1-np.argmax(h[:,::-1]>.5,1)).astype('f4')
+        a0,a1=int(.352*H),int(.60*H); pts=[a0]                    # the back, drawn half way to a taut string from nape to upper arm
+        while pts[-1]<a1:
+            r0=pts[-1]; c=np.arange(r0+1,a1+1); pts.append(int(c[np.argmin((L[c]-L[r0])/(c-r0))]))
+        T=L.copy(); T[a0:a1+1]=np.interp(rows[a0:a1+1],pts,L[pts]); L=np.where((rows>a0)&(rows<a1),G(L*.3+T*.7,7),L)
+        sh=Rr[int(.425*H):int(.44*H)].max(); q=np.minimum(Rr,sh+30*(1-np.exp(-np.maximum(Rr-sh,0)/30)))      # the far chest, held in
+        k0=int(.525*H); q[k0:]=q[k0]-(rows[k0:]-k0)*.10; q2=G(q,26); w=ss(.385,.43,rows/H); Rr=Rr*(1-w)+q2*w
+        X=np.arange(W)[None]; c=np.clip(X-L[:,None]+.5,0,1)*np.clip(Rr[:,None]-X+.5,0,1); w=ss(.35,.352,y); h=h*(1-w)+c*w
+        fill=lambda s:np.stack([G(N[...,i]*h0,s)/np.maximum(G(h0,s),1e-3) for i in range(3)],-1)
+        N1,N2=fill(11),fill(24); b=ss(.29,.36,y)[...,None]; e=ss(.40,.52,y)[...,None]; N=np.where(h0[...,None]>.5,N,N1); N=N*(1-b)+(N1*(1-e)+N2*e)*b
     def nrm(s): M=np.stack([G(N[...,i]*h,s)/np.maximum(G(h,s),1e-3) for i in range(3)],-1); return M/(np.linalg.norm(M,axis=-1,keepdims=True)+1e-6)
     N=nrm(1.5); F2,S,B=nrm(3),nrm(9),nrm(16)
     t=np.clip((y-.30)/.54,0,1); d=D(h0>.5)
@@ -33,7 +43,7 @@ def bust(who,out,dark=(15,11,13),light=(229,226,231)):
     crown=pol(13,5)*up**4*.34+pol(2,1.6)*up**3*.18+pol(30,26)*up**3*.10          # polish, just inside the edge
     rear=pol(9,7)*back**3*.26+pol(34,30)*back**2*.07
     brow=np.clip(S@nz([.70,.42,.58]),0,1)**22*.10
-    k=.020+crown+rear+brow+stroke(who,H,W)
+    k=.020+crown+rear+brow+stroke(who,H,W,DX)
     k=np.clip(k,0,1)*np.clip(d/2.5,0,1)
     m=np.clip(.40+.42*diff**1.5+.55*fres**1.6,0,1)               # the body: as it was
     a=np.clip(t*1.45,0,1); a=a*a*(3-2*a)
