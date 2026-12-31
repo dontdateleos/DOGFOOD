@@ -28,7 +28,7 @@ def build(sex,mus,arm=38,elbow=8):
             w=np.zeros(len(P)); sel=np.isin(wB,ids); np.add.at(w,vid[sel],wV[sel]); R=rot(ax,np.radians(an)); Q=(P-c)@R.T+c; P=P+(Q-P)*w[:,None]
     F=a['faceVerts'].reshape(-1,4); body=a['regions']; return P,F
 
-FLAT={}
+FLAT={};FL=.72
 def smoothchest(Q,F,front,flat=None):
     # a fitted, featureless front: relax the chest between collarbone and ribs, eased in at the edges
     E=np.unique(np.sort(np.stack([F,np.roll(F,-1,1)],-1).reshape(-1,2),1),axis=0); E=E[E[:,0]!=E[:,1]]; n=len(Q)
@@ -37,7 +37,7 @@ def smoothchest(Q,F,front,flat=None):
     w=ss(.655,.70,Q[:,1])*(1-ss(.775,.815,Q[:,1]))*ss(-.005,.02,Q[:,2])*(1-ss(.075,.095,np.abs(Q[:,0])))
     if flat is not None:
         k=np.array([np.ptp(Q[:,0])/np.ptp(flat[:,0]),1,.95]); G=flat*k; nb=(w<.05)&(np.abs(Q[:,1]-.735)<.09)&(np.abs(Q[:,0])<.09)&(Q[:,2]>-.02)
-        G=G+(Q[nb]-G[nb]).mean(0)*[0,1,1]; P=Q*(1-.72*w[:,None])+G*.72*w[:,None]
+        G=G+(Q[nb]-G[nb]).mean(0)*[0,1,1]; P=Q*(1-FL*w[:,None])+G*FL*w[:,None]
     for _ in range(front):
         S=np.zeros((n,3)); np.add.at(S,E[:,0],P[E[:,1]]); np.add.at(S,E[:,1],P[E[:,0]]); P+= (w*.6)[:,None]*(S/np.maximum(d,1)[:,None]-P)
     return P

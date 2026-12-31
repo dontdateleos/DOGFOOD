@@ -1,0 +1,12 @@
+<body style="margin:0"><script type="module">
+import * as T from './three/build/three.module.js';
+window.go=async(who,rot,w,h,cx,top,span,mode,eq)=>{
+ window.C??={};const M=C[who]??=await (await fetch(`pose-${who}.json`)).json();
+ const r=window.R??=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(w,h); document.body.replaceChildren(r.domElement); r.outputColorSpace=T.LinearSRGBColorSpace;
+ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(M.p,3)); g.setAttribute('q',new T.Float32BufferAttribute(M.a,2)); const ix=[]; for(let i=0;i<M.f.length;i+=4){const[a,b,c,d]=M.f.slice(i,i+4);ix.push(a,b,c,a,c,d)} g.setIndex(ix); g.computeVertexNormals();
+ if(mode=='e'){const s=new T.Scene();s.background=new T.Color(0,0,0);const G=new T.Group();const mk=(c)=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide});G.add(new T.Mesh(g,mk(0x000000)));const cyl=(r,l,x,y,z,c,open)=>{const q=new T.CylinderGeometry(r,r,l,96,1,!!open);q.rotateZ(Math.PI/2);q.translate(x,y,z);G.add(new T.Mesh(q,mk(c)))};const[L,Rr]=M.hands;if(eq=='bar'){const y=(L[1]+Rr[1])/2,z=(L[2]+Rr[2])/2;window.E={y,z};cyl(.0075,1.16,0,y,z,0xff0000);cyl(.127,.03,.46,y,z,0x00ff00)}if(eq=='db'){for(const H of[L,Rr]){const b=(r,l,dz,c)=>{const q=new T.CylinderGeometry(r,r,l,64);q.rotateX(Math.PI/2);q.translate(H[0],H[1],H[2]+dz);G.add(new T.Mesh(q,mk(c)))};b(.009,.2,0,0xff0000);b(.036,.055,.085,0x00ff00);b(.036,.055,-.085,0x00ff00)}}G.rotation.set(0,rot,0);s.add(G);const a=span*w/h/2,c=new T.OrthographicCamera(-a+cx,a+cx,top,top-span,-5,5);r.render(s,c);return window.E}
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'attribute vec2 q;varying vec2 k;varying vec3 n;varying float d;void main(){k=q;n=normalMatrix*normal;vec4 v=modelViewMatrix*vec4(position,1.);d=v.z;gl_Position=projectionMatrix*v;}',fragmentShader:mode=='n'?'varying vec3 n;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;gl_FragColor=vec4(N*.5+.5,1.);}':'varying vec2 k;varying float d;void main(){gl_FragColor=vec4(k,clamp(d+.5,0.,1.),1.);}'});
+ const s=new T.Scene(); s.background=new T.Color(0,0,0); const G=new T.Group(); G.add(new T.Mesh(g,mat)); for(const e of M.eye){const b=new T.SphereGeometry(.0078,24,16);b.setAttribute('q',new T.Float32BufferAttribute(new Float32Array(b.attributes.position.count*2),2));b.translate(...e);G.add(new T.Mesh(b,mat))} G.rotation.set(0,rot,0); s.add(G);
+ const a=span*w/h/2, c=new T.OrthographicCamera(-a+cx,a+cx,top,top-span,-5,5); r.render(s,c); return true}
+window.ready=1
+</script></body>

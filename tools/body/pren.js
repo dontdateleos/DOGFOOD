@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const srv=http.createServer((q,r)=>{const f=path.join(__dirname,q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':'application/json'});fs.createReadStream(f).pipe(r)}).listen(8917,'127.0.0.1');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1500,height:1700},deviceScaleFactor:1});p.on('pageerror',e=>console.log(e.message));await p.goto('http://127.0.0.1:8917/pren.html');await p.waitForFunction('window.ready');
+const P=Math.PI,A={squat:[.4,'bar'],squat0:[.4,'bar'],dead:[.42,'bar'],press:[.34,'bar'],pushup:[.43],lunge:[.42,'db'],row:[.42,'bar'],standm:[.36],standf:[.36],muscm:[.93],lie:[.5]};const W=process.argv.slice(2);const J=(W.length?W:Object.keys(A)).map(n=>['pose-'+n,n,P*A[n][0],1500,1500,.0,1.36,1.42]);
+for(const[n,...a]of J)for(const m of(A[n.slice(5)][1]?'nae':'na')){await p.evaluate(x=>go(...x),[...a,m,A[n.slice(5)][1]]);await p.locator('canvas').screenshot({path:`${__dirname}/r-${n}-${m}.png`})}
+await b.close();srv.close()})()
