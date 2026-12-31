@@ -27,6 +27,9 @@ extension TrainWeek {
         /// session the coach wrote are stored as mobility too: they keep their own moves.
         public var flows = false
 
+        /// One figure for a row: how far a run is, else how long it takes.
+        public var brief: String { kind == "run" && !right.isEmpty ? right : left.isEmpty ? right : left }
+
         static func flows(_ b: JSONObject) -> Bool {
             guard SessionPlan.kind(b) == "mobility" else { return false }
             let d = b.object("details") ?? JSONObject()

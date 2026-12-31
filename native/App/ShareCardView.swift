@@ -44,21 +44,21 @@ enum ShareCardArt {
             }
             func fit(_ s: [String], _ from: CGFloat, _ least: CGFloat, _ tight: CGFloat) -> CGFloat {
                 var size = from
-                while size > least, !s.allSatisfy({ width($0, font("Inter-Light", size), kern: -size * tight) <= W - 128 }) { size -= 6 }
+                while size > least, !s.allSatisfy({ width($0, font("Urbanist-Regular", size), kern: -size * tight) <= W - 128 }) { size -= 6 }
                 return size
             }
             if let figure {
                 let name = head.count > 1 ? [head[0]] : [], tail = head.last ?? ""
-                let a = fit(name, 180, 64, 0.05), b = fit([figure], 400, 120, 0.06)
-                for t in name { text(t, font("Inter-Light", a), ink, kern: -a * 0.05, x: 60, baseline: 420) }
-                text(figure, font("Inter-Light", b), ink, kern: -b * 0.06, x: 46, baseline: 860)
+                let a = fit(name, 180, 64, 0.033), b = fit([figure], 400, 120, 0.04)
+                for t in name { text(t, font("Urbanist-Regular", a), ink, kern: -a * 0.033, x: 60, baseline: 420) }
+                text(figure, font("Urbanist-Regular", b), ink, kern: -b * 0.04, x: 46, baseline: 860)
                 var ts: CGFloat = 50
                 while ts > 28, width(tail, font("Inter-Medium", ts), kern: 0) > W - 128 { ts -= 2 }
                 text(tail, font("Inter-Medium", ts), ink, kern: 0, x: 64, baseline: 960)
             } else {
-                let a = fit(head, 230, 64, 0.05)
+                let a = fit(head, 230, 64, 0.033)
                 var y: CGFloat = 480
-                for t in head { text(t, font("Inter-Light", a), ink, kern: -a * 0.05, x: 60, baseline: y); y += a * 1.02 }
+                for t in head { text(t, font("Urbanist-Regular", a), ink, kern: -a * 0.033, x: 60, baseline: y); y += a * 1.02 }
             }
             var y: CGFloat = figure == nil ? 1130 - CGFloat(min(c.lines.count, 4) - 1) * 62 : 1040
             for t in c.lines.prefix(figure == nil ? 4 : 2) {

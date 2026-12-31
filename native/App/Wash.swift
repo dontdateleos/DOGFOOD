@@ -3,14 +3,15 @@ import AppCore
 
 /* THE WASHES (owner, 31 December 2026): in White a tab's first screen is one gradient from edge to edge, a deep
    shade of the tab's colour through the colour itself to a pale tint, and the page goes on in that tint. Train's is
-   white to black: white behind the figure and what is said beside it, black from the row of numbers down.
+   white to violet to a violet near black: white behind the figure's head, violet at its chest, dark from the day's
+   session down (tools/body/face/violet.py has the same stops: change both).
    Studio Black keeps the band (BandBackground) and Train's own dark ground (TrainGround). */
 
 extension Tab {
     /// Deep, the light one, the pale foot, and the soft light part way down.
     fileprivate var wash: (deep: Color, light: Color, foot: Color, bloom: Color) {
         switch self {
-        case .train: return (.white, Color(hex: 0xE2E0DF), Color(hex: 0x0B0B0B), .clear)
+        case .train: return (.white, Color(hex: 0xE4DAF9), Color(hex: 0x0A0414), .clear)
         case .fuel: return (Color(hex: 0xE2461D), Color(hex: 0xFFA05C), Color(hex: 0xFFE0BD), Color(hex: 0xFFC27A))
         case .recover: return (Color(hex: 0x1D49B8), Color(hex: 0x93C1F7), Color(hex: 0xDCE9F5), Color(hex: 0xA8D8FF))
         case .build: return (Color(hex: 0x5FAE2C), Color(hex: 0xCDF795), Color(hex: 0xF1F8D6), Color(hex: 0xF4FF9A))
@@ -34,7 +35,7 @@ extension EnvironmentValues {
 /// One tab's wash, as tall as the phone, its first colour carried on above it for a pull down.
 struct Wash: View {
     let tab: Tab
-    /// Train: how far down the black has come, the top of its row of numbers.
+    /// Train: where the day's session starts, on the violet's way to dark.
     let turn: CGFloat
     private static let over: CGFloat = 500
     var body: some View {
@@ -65,7 +66,8 @@ struct Wash: View {
     }
 
     private func trainStops(_ height: CGFloat) -> [Gradient.Stop] {
-        let at: [(CGFloat, UInt32)] = [(0, 0xFFFFFF), (0.49, 0xF6F5F4), (0.755, 0xE2E0DF), (0.87, 0xB3B0AE), (0.97, 0x5E5B5A), (1.05, 0x232222), (1.18, 0x0B0B0B)]
+        let at: [(CGFloat, UInt32)] = [
+            (0.000, 0xFFFFFF), (0.287, 0xFBFAFF), (0.478, 0xF3EEFD), (0.637, 0xE4DAF9), (0.764, 0xCDBBF3), (0.876, 0xAC90E6), (0.979, 0x8460D2), (1.067, 0x5C35AE), (1.155, 0x391B7A), (1.242, 0x210E4A), (1.338, 0x130829), (1.465, 0x0C0519), (1.592, 0x0A0414)]
         return at.map { .init(color: Color(hex: $0.1), location: min(1, $0.0 * turn / height)) }
     }
 }

@@ -25,7 +25,7 @@ struct RestView: View {
                     RoundIconButton(kind: .close, theme: theme, action: close)
                         .padding(.leading, 17).padding(.top, 17)
                     Text("REST").studio(12, 500, tracking: 1.68).lineBox(15).padding(.top, 52).padding(.leading, gutter).accessibilityHidden(true)
-                    Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956)
+                    Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956, steady: true)
                         .frame(height: 132.6).padding(.top, 4).padding(.leading, gutter - 1)
                         .accessibilityLabel("Rest, \(timer.clock(nowMs)) left")
                         .accessibilityAddTraits(.updatesFrequently)

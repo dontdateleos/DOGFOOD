@@ -1,7 +1,7 @@
 import SwiftUI
 
-/* The Studio look, from spec/tokens.json: White and Studio Black, Inter at the weights the
-   tokens give, a colour band per tab, black cards with one acid accent, black pill buttons, a 22 pt side gutter. Sizes are the
+/* The Studio look, from spec/tokens.json: White and Studio Black, Urbanist for headlines and big numbers and
+   Inter at the weights the tokens give for the rest, a colour band per tab, black cards with one acid accent, black pill buttons, a 22 pt side gutter. Sizes are the
    current app's CSS pixels, which are points on the phone. */
 enum StudioMode: String { case white, black }
 
@@ -14,8 +14,10 @@ struct Theme: Equatable {
     var wash: Tab? = nil
 
     func washed(_ tab: Tab) -> Theme { var t = self; t.wash = tab; return t }
-    /// Train from its row of numbers down: the ground is black in White too, so everything on it is Studio Black's.
-    var low: Theme { var t = self; if wash == .train { t.mode = .black }; return t }
+    /// Train from its session down: the ground is a violet near black in White too, so everything on it is Studio Black's.
+    var low: Theme { var t = self; if wash == .train, mode == .white { t.mode = .black; t.deep = true }; return t }
+    /// On the dark foot of White's Train.
+    private(set) var deep = false
     /// On a coloured wash a small dot has a white ring, so its colour reads.
     var ringed: Bool { mode == .white && ground == nil && wash != nil && wash != .train }
     /// The black Train's page starts on in Studio Black.
@@ -30,7 +32,7 @@ struct Theme: Equatable {
     // tokens.themes.<mode>.vars
     var paper: Color {
         if let g = ground { return darkWords ? g : g.mixed(with: Color(hex: 0x111111), amount: 0.12) }
-        if let wash, mode == .white { return wash.foot }
+        if let wash, mode == .white || deep { return wash.foot }
         return mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B)
     }
     var ink: Color {
@@ -114,7 +116,8 @@ enum Tab: String, CaseIterable, Identifiable {
     var onPop: Color { Theme.onAcid }
 }
 
-/// Inter at the weights the Studio look uses: 200, 300, 400 and 500.
+/// The app's type: Urbanist for a headline or a big number (owner, 31 December 2026), Inter for the words.
+/// Urbanist's digits differ in width, so a clock that ticks stays in Inter (`steady`).
 ///
 /// Text follows the phone's text size (Settings › Accessibility › Display & Text Size): at the
 /// default size every point size is exactly as written; bigger settings grow it, as far as
@@ -125,8 +128,10 @@ enum Inter {
     /// The biggest text size the app follows. Past this, rows and heroes would break.
     static let largestType: DynamicTypeSize = .accessibility1
 
-    static func font(_ size: CGFloat, _ weight: Int = 500) -> Font {
-        let name = weight <= 200 ? "Inter-ExtraLight" : weight <= 300 ? "Inter-Light" : weight <= 400 ? "Inter-Regular" : "Inter-Medium"
+    static func big(_ size: CGFloat, _ weight: Int) -> Bool { size >= 24 || size >= 20 && weight <= 300 }
+
+    static func font(_ size: CGFloat, _ weight: Int = 500, steady: Bool = false) -> Font {
+        let name = big(size, weight) && !steady ? (weight <= 400 ? "Urbanist-Regular" : "Urbanist-Medium") : weight <= 200 ? "Inter-ExtraLight" : weight <= 300 ? "Inter-Light" : weight <= 400 ? "Inter-Regular" : "Inter-Medium"
         if size >= 40 { return .custom(name, fixedSize: size) }
         return .custom(name, size: size, relativeTo: size >= 24 ? .largeTitle : .body)
     }
@@ -144,9 +149,14 @@ struct RootType: ViewModifier {
 }
 
 extension Text {
-    /// One line of Studio type: Inter at a size and weight, letter-spaced, optionally in capitals.
-    func studio(_ size: CGFloat, _ weight: Int = 500, tracking: CGFloat = 0) -> some View {
-        self.font(Inter.font(size, weight)).tracking(tracking)
+    /// One line of Studio type at a size and weight, letter-spaced. The spacing is written for Inter: Urbanist
+    /// is narrower and takes less of it.
+    func studio(_ size: CGFloat, _ weight: Int = 500, tracking: CGFloat = 0, steady: Bool = false) -> some View {
+        self.font(Inter.font(size, weight, steady: steady)).tracking(Inter.big(size, weight) && !steady && tracking < 0 ? tracking * 0.65 : tracking)
+    }
+    /// A small label in the headline's face: the names beside Train's figure.
+    func urbanist(_ size: CGFloat, medium: Bool = true) -> some View {
+        self.font(.custom(medium ? "Urbanist-Medium" : "Urbanist-Regular", size: size, relativeTo: .body))
     }
 }
 

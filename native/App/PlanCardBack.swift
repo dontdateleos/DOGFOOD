@@ -12,6 +12,8 @@ struct CardLines: View {
     let face: DayFace
     let words: Color
     let planned: (() -> Void)?
+    /// Only the first so many, without the foot (LeadMore has its own).
+    var limit: Int? = nil
     /// The lift being changed, by its place.
     @State private var open: Int? = MotionShots.screen == "trainwhy" ? 0 : nil
 
@@ -20,11 +22,12 @@ struct CardLines: View {
             if !face.said.isEmpty {
                 Text("Your coach: " + face.said).studio(13, 500).fixedSize(horizontal: false, vertical: true).padding(.bottom, 12).allowsHitTesting(false)
             }
-            ForEach(Array(face.lines.enumerated()), id: \.offset) { i, l in
+            ForEach(Array(face.lines.prefix(limit ?? .max).enumerated()), id: \.offset) { i, l in
                 Rectangle().fill(words.opacity(0.25)).frame(height: 1).still()
                 if face.lifts { lift(i, l) } else { plain(l) }
             }
-            if face.edits || planned != nil || !face.note.isEmpty {
+            if limit != nil { Rectangle().fill(words.opacity(0.25)).frame(height: 1).still() }
+            else if face.edits || planned != nil || !face.note.isEmpty {
                 Rectangle().fill(words.opacity(0.25)).frame(height: 1).still()
                 HStack {
                     if face.edits { word("Add a lift", underline: true) { app.trainSheet = .cardAdd } }

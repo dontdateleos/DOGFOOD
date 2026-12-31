@@ -115,6 +115,19 @@ public struct TrainWeek: Equatable {
         return "\(workouts)" + (of ? " of \(planned)" : "") + " session\((of ? planned : workouts) == 1 ? "" : "s") done this week."
     }
 
+    /// Train's line for the week: "1 of 4 done this week", and what was missed. Empty with nothing planned or done.
+    public var weekLine: String {
+        guard sessionsPlanned > 0 else { return "" }
+        let missed = cards.filter { $0.state == .missed }.count
+        return "\(workouts) of \(sessionsPlanned) done" + (missed > 0 ? " \u{00B7} \(missed) missed" : " this week")
+    }
+
+    /// What comes after the session Train leads with: the rest of today's (by their place in the day), then the days ahead.
+    public func upNext(today: String, lead: Int?, limit: Int = 2) -> [Session] {
+        let mine = sessions(on: today).enumerated().filter { $0.offset != lead && $0.element.state == .now }.map(\.element)
+        return Array((mine + cards.filter { $0.state == .ahead && $0.date > today }).prefix(limit))
+    }
+
     /// The totals line: "1 of 3 sessions · 52 min · 7 sets".
     public var statsLine: String {
         let planned = sessionsPlanned, of = planned > workouts

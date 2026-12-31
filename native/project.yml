@@ -99,6 +99,8 @@ targets:
           - Inter-Light.ttf
           - Inter-Regular.ttf
           - Inter-Medium.ttf
+          - Urbanist-Regular.ttf
+          - Urbanist-Medium.ttf
         # The launch screen: its Splash image (the mark over UPTEMPO) on ink, as the current app's.
         UILaunchStoryboardName: LaunchScreen
         UIStatusBarHidden: true

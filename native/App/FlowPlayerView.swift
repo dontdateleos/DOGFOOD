@@ -206,7 +206,7 @@ struct FlowPlayerView: View {
             Text(FlowDay.cue(s)).studio(17, 400).foregroundStyle(theme.dim).padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(m.ready ? m.left : (m.repsLeft ?? m.left))").studio(88, 300, tracking: -3).monospacedDigit()
+                Text("\(m.ready ? m.left : (m.repsLeft ?? m.left))").studio(88, 300, tracking: -3, steady: true).monospacedDigit()
                 Text(m.ready ? "get ready" : m.repsLeft != nil ? "reps left" : "s").studio(18, 400).opacity(0.7)
             }
             .foregroundStyle(theme.ink).padding(.top, 6)

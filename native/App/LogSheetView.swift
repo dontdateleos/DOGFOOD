@@ -1090,7 +1090,7 @@ struct LogSheetView: View {
                     Image(systemName: "timer").font(.system(size: 17, weight: .regular)).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text(r.clock(nowMs)).studio(22, 300).monospacedDigit()
+                            Text(r.clock(nowMs)).studio(22, 300, steady: true).monospacedDigit()
                         }
                         Text(restBarLine(s, n)).studio(10, 500, tracking: 0.8).opacity(0.65).lineLimit(2).minimumScaleFactor(0.8)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1189,7 +1189,7 @@ struct LogSheetView: View {
                 .buttonStyle(.studio)
                 .accessibilityLabel(running ? "Stop rest" : "Start rest")
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(rest.map { $0.clock(nowMs) } ?? RestTimer.clockText(chosen * 1000)).studio(28, 300).monospacedDigit().foregroundStyle(theme.ink)
+                    Text(rest.map { $0.clock(nowMs) } ?? RestTimer.clockText(chosen * 1000)).studio(28, 300, steady: true).monospacedDigit().foregroundStyle(theme.ink)
                 }
                 Spacer()
                 ForEach(RestTimer.presets, id: \.self) { sec in

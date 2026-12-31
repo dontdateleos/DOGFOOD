@@ -262,10 +262,10 @@ private struct TrendFigure: View {
     var spoken: String? = nil
     var body: some View {
         // The last digit goes without the tight spacing, which would shave its right edge; the gap
-        // before the unit gives those 7.2 back.
-        HStack(alignment: .firstTextBaseline, spacing: -3.2) {
+        // before the unit gives those 4.8 back.
+        HStack(alignment: .firstTextBaseline, spacing: -0.8) {
             // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
-            (Text(String(big.dropLast())).tracking(-7.2) + Text(String(big.suffix(1)))).font(Inter.font(96, 400)).lineLimit(1).fixedSize()
+            (Text(String(big.dropLast())).tracking(-4.8) + Text(String(big.suffix(1)))).font(Inter.font(96, 400)).lineLimit(1).fixedSize()
             if let unit { Text(unit).studio(24, 400).fixedSize() }
         }
         .foregroundStyle(theme.ink).frame(height: 81).padding(.leading, -4)

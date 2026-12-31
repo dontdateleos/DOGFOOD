@@ -2,8 +2,8 @@ import Foundation
 import Engine
 import StoreCore
 
-/* TRAIN'S FIRST SCREEN: a headline, a figure with the few numbers that matter beside the part of the body
-   each belongs to, today's session and the week. The words here, the drawing in TrainFront. A number that is not known is left out, never shown as a dash. */
+/* TRAIN'S FIRST SCREEN: a headline, a figure with the few numbers that matter beside it, each with its dot on the
+   body, today's session and what is next. The words here, the drawing in TrainFront. A number that is not known is left out, never shown as a dash. */
 public struct FrontPage: Equatable, Sendable {
     public enum Part: String, Sendable { case charge, sleep, heart, sessions, fuel, protein, water, weight }
     public struct Number: Equatable, Sendable {
@@ -16,8 +16,10 @@ public struct FrontPage: Equatable, Sendable {
     public var numbers: [Number]
     public func number(_ p: Part) -> Number? { numbers.first { $0.part == p } }
 
-    /// What stands beside the figure, each level with its dot on the body, and the row under it.
-    public static let beside: [Part] = [.charge, .sleep, .sessions, .heart], under: [Part] = [.fuel, .protein, .water, .weight]
+    /// What stands beside the figure, top to bottom, each with its dot on the body. With Recover off, or nothing read yet,
+    /// what is known instead: these belong to no part of the body, so they have no dot.
+    public static let beside: [Part] = [.sleep, .charge, .heart], instead: [Part] = [.fuel, .protein, .weight]
+    public var side: [Number] { let b = row(Self.beside); return b.isEmpty ? row(Self.instead) : b }
     public func row(_ parts: [Part]) -> [Number] { parts.compactMap(number) }
 
     // MARK: whose body

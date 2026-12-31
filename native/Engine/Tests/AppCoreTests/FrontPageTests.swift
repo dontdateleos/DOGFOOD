@@ -32,9 +32,11 @@ final class FrontPageTests: XCTestCase {
         XCTAssertLessThanOrEqual(p.title.split(separator: "\n").count, 2)
     }
 
-    func testTheRowUnderTheFigure() {
+    func testWhatStandsBesideTheFigure() {
         let r = TrainTests.records, p = page(r), f = FuelScreen(day: day, records: r, content: content)
-        XCTAssertEqual(p.row(FrontPage.beside).map(\.part), FrontPage.beside); XCTAssertEqual(p.row(FrontPage.under).map(\.part), FrontPage.under)
+        XCTAssertEqual(p.side.map(\.part), [.sleep, .charge, .heart])
+        // Recover off: what is known instead, never an empty side.
+        XCTAssertEqual(page(bag([(Sections.recoverKey, .string("off"))])).side.map(\.part), FrontPage.instead)
         for k in ["protein", "water"] {
             let c = f.cards.first { $0.key == k }!, n = p.number(k == "water" ? .water : .protein)!
             XCTAssertTrue(n.figure.hasPrefix(c.figure == "\u{2013}" ? "0" : c.figure)); XCTAssertEqual(n.spoken, c.spoken); XCTAssertEqual(n.standing, f.standing(k))
@@ -73,6 +75,26 @@ final class FrontPageTests: XCTestCase {
 
     func testRows() {
         XCTAssertEqual(FrontPage.rows("Back off today"), "Back off\ntoday"); XCTAssertEqual(FrontPage.rows("On track"), "On\ntrack"); XCTAssertEqual(FrontPage.rows("Ease into it"), "Ease\ninto it")
+    }
+
+    // MARK: what is next
+
+    func testWhatIsNext() throws {
+        let r = TrainTests.records, w = TrainWeek(day: day, records: r, content: content), t = day.today
+        let next = w.upNext(today: t, lead: 0)
+        XCTAssertLessThanOrEqual(next.count, 2); XCTAssertFalse(next.isEmpty)
+        XCTAssertTrue(next.allSatisfy { $0.state == .ahead ? $0.date > t : $0.state == .now })
+        XCTAssertEqual(next.map(\.date), next.map(\.date).sorted())
+        // Two today: the other one comes before the days ahead.
+        let two = TrainWeek(day: day, records: bag([(key: "weekplan:\(t):pm", value: r["weekplan:2026-06-19:am"] ?? r["weekplan:2026-06-19:pm"])]), content: content)
+        if two.sessions(on: t).filter({ $0.state == .now }).count == 2 { XCTAssertEqual(two.upNext(today: t, lead: 0).first?.date, t) }
+        for s in next { XCTAssertFalse(s.brief.isEmpty, s.title) }
+    }
+    func testTheWeeksLine() {
+        let r = TrainTests.records, w = TrainWeek(day: day, records: r, content: content), missed = w.cards.filter { $0.state == .missed }.count
+        XCTAssertEqual(w.weekLine, "\(w.workouts) of \(w.sessionsPlanned) done" + (missed > 0 ? " \u{00B7} \(missed) missed" : " this week"))
+        let none = TrainWeek(day: day, records: bag((r.keys(prefix: "weekplan:") + r.keys(prefix: "training:")).map { ($0, nil) }), content: content)
+        XCTAssertEqual(none.weekLine, ""); XCTAssertTrue(none.upNext(today: day.today, lead: nil).isEmpty)
     }
 
     // MARK: how a number is going
