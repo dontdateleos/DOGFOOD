@@ -96,6 +96,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## Progress
 
+- 2026-12-31: Train redrawn as the owner's pick, number 1: the contour lines are back, behind the figure; the figure sits right of the headline; the four numbers are one row under it, as on the other tabs. Built, not shipped. Male or female decides the figure and is never guessed: a phone that shows the woman has it set in Settings, Body metrics.
 - 2026-12-31: The owner wants the contour lines on Train and the page redrawn with the same feel. Three drawings shown, not agreed (`tools/body/train-page.py`): the app's lines behind, rings that follow the figure, a bigger figure with the numbers down the side.
 - 2026-12-31: TestFlight 2.0 (1326) uploaded (app code 8397577), to the team only: the five new pages, flat yellow dots, new exercise figures. Three Train tap tests failed on `isHittable`, which says no to buttons in plain sight there; the pictures showed the page right, so the tests now check the button is on screen.
 - 2026-12-31: First Mac run of the five new pages: all built. Fixed from its pictures: in Studio Black Plan's lime runs further down so its dark tiles show, no green dot beside a muscle under its range in an easy week, Charge's yellow word is Middling (a heart rate's green one is Normal), and after No gym? or Not feeling 100%? the page goes back up to the note. The owner said ship to TestFlight, the team only.

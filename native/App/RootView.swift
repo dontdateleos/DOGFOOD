@@ -74,7 +74,7 @@ struct RootView: View {
                         settle(at: index(app.tab), ms: 240)
                     }
                 }
-                // The contour lines over every screen but Train (#stContours): a landscape per tab, no taps.
+                // The contour lines over every screen (#stContours): a landscape per tab, no taps. Train has its own, behind the figure (TrainLines).
                 let lines = ContourRules.mode(app.records.string("studio:contours"))
                 if lines != "off", !onTrain || app.settingsOpen {
                     ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : linesTab.rawValue), amp: app.contourAmp, mode: lines,

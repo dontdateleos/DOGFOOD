@@ -34,9 +34,10 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   number opens in the picture's place, or its page. The cards are under the first screen.
 - On a chart the last value's dot is plain green, yellow or red (`Standing`), with its word in the number under it. Where there is
   nothing to judge it by (weight, too few days) there is no dot.
-- Train's page is white (owner, 31 December 2026): soft grey at the top fading out, ink words, no band and no contour lines
+- Train's page is white (owner, 31 December 2026): soft grey at the top fading out, ink words, no band
   (`TrainFront.swift`, `theme.onTrain()`). Its first screen is a headline, a figure near black at the head and fading to
-  mist, up to four thin numbers, the day's session with Start in acid, and the seven days. Keep the space round the figure empty.
+  mist, up to four thin numbers in one row, the day's session with Start in acid, and the seven days. The contour lines are behind the
+  figure only, gone by the numbers and clear of the headline (`TrainLines`). Nothing else goes in the space round the figure.
 - The dots on the body are all one small flat yellow, FFD60A, with no glow (`BodyDot`; a glow went muddy on the dark body): they say where, never how well. Beside a number a
   plain dot in green, yellow or red always has its word (`Standing`, `StandingWord`).
 - The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the

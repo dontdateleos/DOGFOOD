@@ -54,32 +54,21 @@ struct TrainFigure: View {
     let theme: Theme
     let page: FrontPage?
     @State private var shown = false
-    /// The space the owner's drawing gives it, which everything here is placed on.
-    static let drawn = CGSize(width: 390, height: 440)
+    /// The space the owner's drawing gives it, which everything here is placed on. The figure's foot fades out under the numbers.
+    static let drawn = CGSize(width: 390, height: 452)
 
-    private struct Place { var right: Bool, y: CGFloat }
-    private static let places: [FrontPage.Part: Place] = [
-        .charge: Place(right: false, y: 179), .sleep: Place(right: true, y: 111),
-        .sessions: Place(right: false, y: 363), .heart: Place(right: true, y: 363)]
     private struct Art { var picture: CGRect, dots: [FrontPage.Part: CGPoint] }
-    private static let man = Art(picture: CGRect(x: -85, y: 75, width: 546, height: 546),
-                                  dots: [.sleep: CGPoint(x: 237, y: 171), .heart: CGPoint(x: 241, y: 331), .sessions: CGPoint(x: 123, y: 319)])
-    private static let woman = Art(picture: CGRect(x: -68, y: 69, width: 504, height: 581),
-                                    dots: [.sleep: CGPoint(x: 238, y: 159), .heart: CGPoint(x: 236, y: 325), .sessions: CGPoint(x: 142, y: 309)])
-
-    /// Food stands in where there is no heart rate to show (Recover is off, or nothing worn).
-    private var numbers: [(n: FrontPage.Number, at: Place)] {
-        (page?.numbers ?? []).compactMap { n in
-            let slot = n.part == .fuel && page?.number(.heart) == nil ? .heart : n.part
-            return Self.places[slot].map { (n: n, at: $0) }
-        }
-    }
+    private static let man = Art(picture: CGRect(x: -34, y: 57, width: 524, height: 524),
+                                  dots: [.sleep: CGPoint(x: 275, y: 149), .heart: CGPoint(x: 279, y: 303), .sessions: CGPoint(x: 166, y: 291)])
+    private static let woman = Art(picture: CGRect(x: -10, y: 53, width: 474, height: 546),
+                                    dots: [.sleep: CGPoint(x: 278, y: 138), .heart: CGPoint(x: 276, y: 294), .sessions: CGPoint(x: 187, y: 279)])
 
     var body: some View {
         let who = FrontPage.body(app.records), b = who == "female" ? Self.woman : Self.man
         ZStack(alignment: .topLeading) {
             if let i = UIImage(named: "front-\(who ?? "male")-\(theme.mode.rawValue)") {
                 Image(uiImage: i).resizable().frame(width: b.picture.width, height: b.picture.height).offset(x: b.picture.minX, y: b.picture.minY)
+                    .mask(alignment: .top) { LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom).frame(width: 700, height: 490) }
                     .opacity(shown ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true)
             }
             // A line each: Text's own line spacing can't go under the font's.
@@ -89,11 +78,9 @@ struct TrainFigure: View {
             .foregroundStyle(theme.ink).offset(x: gutter + 2, y: 53)
             .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
             .accessibilityLabel((page?.title ?? "").replacingOccurrences(of: "\n", with: " "))
-            ForEach(numbers, id: \.n.part) { n, p in
+            ForEach(page?.numbers ?? [], id: \.part) { n in
                 if let d = b.dots[n.part] { BodyDot().position(d).opacity(shown ? 1 : 0) }
-                number(n, p)
             }
-            if who == nil { ask.frame(width: Self.drawn.width).offset(y: 440) }
         }
         .frame(width: Self.drawn.width, height: Self.drawn.height, alignment: .topLeading)
         .onAppear { if reduce || MotionShots.still { shown = true } else { withAnimation(.easeOut(duration: 0.7)) { shown = true } } }
@@ -104,12 +91,38 @@ struct TrainFigure: View {
         let rows = (page?.title ?? " ").components(separatedBy: "\n")
         guard rows.count > 1, let f = UIFont(name: "Inter-Light", size: 42) else { return rows }
         let wide = (rows[1] as NSString).size(withAttributes: [.font: f, .kern: -1.9]).width
-        return wide > 128 ? [rows.joined(separator: " ")] : rows
+        return wide > 196 ? [rows.joined(separator: " ")] : rows
+    }
+}
+
+/// The numbers under the figure, one row as on the other tabs. Until male or female has been answered, that is asked here.
+struct TrainNumbers: View {
+    @Environment(AppModel.self) private var app
+    let theme: Theme
+    let page: FrontPage?
+
+    /// Food stands in where there is no heart rate to show (Recover is off, or nothing worn).
+    private var numbers: [FrontPage.Number] {
+        let all = page?.numbers ?? []
+        return [FrontPage.Part.charge, .sleep, all.contains { $0.part == .heart } ? .heart : .fuel, .sessions].compactMap { p in all.first { $0.part == p } }
     }
 
-    private func number(_ n: FrontPage.Number, _ p: Place) -> some View {
+    var body: some View {
+        if FrontPage.body(app.records) == nil { ask.frame(maxWidth: .infinity) } else {
+            let all = numbers
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(Array(all.enumerated()), id: \.element.part) { i, n in
+                    if i > 0 { Spacer(minLength: 0) }
+                    number(n, last: i == all.count - 1 && i > 0)
+                }
+            }
+            .padding(.horizontal, gutter + 2)
+        }
+    }
+
+    private func number(_ n: FrontPage.Number, last: Bool) -> some View {
         Button { open(n.part) } label: {
-            VStack(alignment: p.right ? .trailing : .leading, spacing: 3) {
+            VStack(alignment: last ? .trailing : .leading, spacing: 3) {
                 Text(n.figure).studio(26, 300, tracking: -0.8).monospacedDigit()
                 Text(n.label).studio(12, 500).foregroundStyle(theme.ink.opacity(0.72))
                 if let s = n.standing { StandingWord(standing: s).padding(.top, 5) }
@@ -120,8 +133,6 @@ struct TrainFigure: View {
         .accessibilityLabel(voice(n.spoken, n.standing?.word))
         .accessibilityHint(n.part == .sessions ? "Opens this week and history" : n.part == .fuel ? "Opens Fuel" : "Opens Recover")
         .accessibilityIdentifier("front-" + n.part.rawValue)
-        .frame(width: Self.drawn.width - (gutter + 4) * 2, alignment: p.right ? .trailing : .leading)
-        .offset(x: gutter + 4, y: p.y)
     }
 
     private func open(_ p: FrontPage.Part) {
@@ -147,6 +158,33 @@ struct TrainFigure: View {
                 }
             }
             Text("Sets this figure, your calories and your strength score.").studio(12, 500).foregroundStyle(theme.ink)
+        }
+    }
+}
+
+/// The contour lines behind Train's first screen: under the figure, gone by the numbers, and clear of the date and the headline.
+struct TrainLines: View {
+    @Environment(AppModel.self) private var app
+    let theme: Theme, inset: CGFloat, width: CGFloat, scale: CGFloat
+    var body: some View {
+        let mode = ContourRules.mode(app.records.string("studio:contours")), tall = inset + 463 * scale
+        if mode != "off" {
+            ContourLayer(theme: theme, seed: ContourRules.seed("train"), amp: app.contourAmp, mode: mode, opacity: mode == "subtle" ? 0.1 : 0.2)
+                .frame(width: width, height: tall)
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.74), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
+                        .overlay(alignment: .topLeading) {
+                            ZStack(alignment: .topLeading) {
+                                RoundedRectangle(cornerRadius: 16).frame(width: 120, height: 34).offset(x: 10, y: inset + 5)
+                                RoundedRectangle(cornerRadius: 16).frame(width: 166 * scale, height: 100 * scale).offset(x: (width - 390 * scale) / 2 + 6 * scale, y: inset + 47 * scale)
+                            }
+                            .blur(radius: 9).blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                }
+                .launchIn(.lines)
+                .offset(y: -inset)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }

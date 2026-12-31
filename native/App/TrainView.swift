@@ -124,23 +124,26 @@ struct TrainView: View {
     /// The first screen: as tall as the space over the tab bar, the figure as large as that leaves.
     private func first(_ s: TrainScreen, _ items: DayItems, _ back: WelcomeBack?, _ theme: Theme, _ toDay: @escaping () -> Void) -> some View {
         let tall = max(480, screen.height - topInset - 66), drawn = TrainFigure.drawn
-        let act: CGFloat = back == nil ? 60 : 142, days: CGFloat = 82
-        let k = max(0.6, min(screen.width / drawn.width, (tall - act - days - 34) / drawn.height))
-        let spare = max(0, tall - drawn.height * k - act - days)
+        let act: CGFloat = back == nil ? 60 : 142, days: CGFloat = 82, row: CGFloat = 74
+        let k = max(0.5, min(screen.width / drawn.width, (tall - act - days - row - 46) / drawn.height))
+        let spare = max(0, tall - drawn.height * k - row - act - days)
         return VStack(alignment: .leading, spacing: 0) {
             TrainFigure(theme: theme, page: front)
                 .scaleEffect(k, anchor: .top)
                 .frame(width: screen.width, height: drawn.height * k, alignment: .top)
                 .rise(1)
-            Color.clear.frame(height: spare * 0.62)
+            Color.clear.frame(height: spare * 0.12)
+            TrainNumbers(theme: theme, page: front).frame(height: row, alignment: .top).rise(1)
+            Color.clear.frame(height: spare * 0.44)
             Group {
                 if let back { welcome(back, theme) } else { DayLead(item: items.all[0], theme: theme, tap: toDay) }
             }
             .padding(.horizontal, gutter + 2).frame(height: act).rise(1)
-            Color.clear.frame(height: spare * 0.26)
+            Color.clear.frame(height: spare * 0.3)
             WeekStrip(week: app.trainWeekModel, theme: theme).frame(minHeight: days, alignment: .top).id("train-days").rise(1)
         }
         .frame(minHeight: tall, alignment: .top)
+        .background(alignment: .top) { TrainLines(theme: theme, inset: topInset, width: screen.width, scale: k) }
         .dynamicTypeSize(.large)
         .overlay(alignment: .top) {
             TabHeader(theme: theme, tab: .train, height: 46, badge: CGPoint(x: gutter + 98, y: 16)) { DateWords(line: s.dateLine, theme: theme) }

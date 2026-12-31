@@ -468,7 +468,7 @@ final class AppModel {
             // Train's first screen: a man's figure, a woman's, and before that has been answered.
             case "front", "frontwoman", "frontask":
                 tab = .train
-                write([(FrontPage.bodyKey, s == "frontask" ? nil : .string(s == "front" ? "male" : "female"))], quiet: true)
+                write([(FrontPage.bodyKey, s == "frontask" ? nil : .string(s == "front" ? "male" : "female")), ("studio:contours", nil)], quiet: true)
             case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
             default: if !openSectionsShot(s) { tab = Tab(rawValue: s) ?? .train }
             }
