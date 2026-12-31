@@ -9,6 +9,8 @@ public struct FrontPage: Equatable, Sendable {
     public enum Part: String, Sendable { case charge, sleep, heart, sessions, fuel }
     public struct Number: Equatable, Sendable {
         public var part: Part, figure: String, label: String, spoken: String
+        /// How it is going; nil while there is nothing to judge it by.
+        public var standing: Standing? = nil
     }
     public enum Do: String, Sendable { case start, plan }
     public struct Card: Equatable, Sendable {
@@ -50,19 +52,22 @@ public struct FrontPage: Equatable, Sendable {
         let trained = r.readings.sessionDone || (!today.isEmpty && left.isEmpty)
 
         var n: [Number] = []
-        if let c = charge { n.append(Number(part: .charge, figure: JS.str(c), label: "Charge", spoken: "Charge \(JS.str(c)) out of 100")) }
+        if let c = charge { n.append(Number(part: .charge, figure: JS.str(c), label: "Charge", spoken: "Charge \(JS.str(c)) out of 100", standing: .charge(c, early: r.readings.early))) }
         if hasRecover, r.last > 0 {
-            n.append(Number(part: .sleep, figure: r.hm(r.last), label: "sleep", spoken: "\(r.hm(r.last)) of sleep"))
+            n.append(Number(part: .sleep, figure: r.hm(r.last), label: "sleep", spoken: "\(r.hm(r.last)) of sleep",
+                            standing: .sleep(score: r.pillars.sleep, hours: r.last, need: r.plan.need)))
         }
-        if hasRecover, let h = r.rhr { n.append(Number(part: .heart, figure: JS.str(h), label: "resting\nheart rate", spoken: "Resting heart rate \(JS.str(h))")) }
+        if hasRecover, let h = r.rhr { n.append(Number(part: .heart, figure: JS.str(h), label: "resting\nheart rate", spoken: "Resting heart rate \(JS.str(h))",
+                                                               standing: .heart(records: records, today: t, now: h))) }
         let of = w.sessionsPlanned
         if of > 0 {
             n.append(Number(part: .sessions, figure: "\(w.workouts) of \(of)", label: (of == 1 ? "session" : "sessions") + "\nthis week",
-                            spoken: "\(w.workouts) of \(of) \(of == 1 ? "session" : "sessions") this week"))
+                            spoken: "\(w.workouts) of \(of) \(of == 1 ? "session" : "sessions") this week", standing: .sessions(w)))
         }
         if let f = fuel, f.targets.cal > 0 {
             let more = JS.round(f.targets.cal) - JS.round(f.caloriesEaten), word = more < 0 ? "calories over" : "calories left"
-            n.append(Number(part: .fuel, figure: groupedNumber(abs(more)), label: word, spoken: "\(groupedNumber(abs(more))) \(word)"))
+            n.append(Number(part: .fuel, figure: groupedNumber(abs(more)), label: word, spoken: "\(groupedNumber(abs(more))) \(word)",
+                            standing: f.caloriesEaten > 0 ? .food(f.scores.fuel, over: f.scores.over) : nil))
         }
         numbers = n
 

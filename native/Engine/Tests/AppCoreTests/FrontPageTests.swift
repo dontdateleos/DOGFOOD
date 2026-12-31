@@ -69,4 +69,33 @@ final class FrontPageTests: XCTestCase {
     func testRows() {
         XCTAssertEqual(FrontPage.rows("Back off today"), "Back off\ntoday"); XCTAssertEqual(FrontPage.rows("On track"), "On\ntrack"); XCTAssertEqual(FrontPage.rows("Ease into it"), "Ease\ninto it")
     }
+
+    // MARK: how a number is going
+
+    func testChargeStandsAsItsBandSays() {
+        for v in stride(from: 0.0, through: 100, by: 1) {
+            let k = Band.of(v, early: false, target: false)!.k, s = Standing.charge(v)!
+            XCTAssertEqual(s.level, ["strong", "good"].contains(k) ? .good : k == "low" ? .poor : .fair, "\(v)")
+            XCTAssertFalse(s.word.isEmpty)
+        }
+        XCTAssertNil(Standing.charge(80, early: true), "still learning your normal"); XCTAssertNil(Standing.charge(nil))
+    }
+    func testSleepFoodAndHeart() {
+        XCTAssertEqual(Standing.sleep(score: nil, hours: 8, need: 8)?.level, .good)
+        XCTAssertEqual(Standing.sleep(score: nil, hours: 6, need: 8)?.level, .fair)
+        XCTAssertEqual(Standing.sleep(score: 40, hours: 7.5, need: 8)?.level, .poor, "the score leads")
+        XCTAssertNil(Standing.sleep(score: nil, hours: 0, need: 8))
+        XCTAssertEqual(Standing.food(96)?.word, "On track"); XCTAssertEqual(Standing.food(75)?.level, .fair); XCTAssertEqual(Standing.food(30)?.level, .poor)
+        XCTAssertEqual(Standing.food(100, over: true)?.word, "Over"); XCTAssertNil(Standing.food(nil))
+        let usual = [Double](repeating: 52, count: 14)
+        XCTAssertEqual(Standing.heart(53, before: usual)?.level, .good); XCTAssertEqual(Standing.heart(40, before: usual)?.level, .good, "lower is not worse")
+        XCTAssertEqual(Standing.heart(57, before: usual)?.level, .fair); XCTAssertEqual(Standing.heart(62, before: usual)?.level, .poor)
+        XCTAssertNil(Standing.heart(62, before: [52, 52]), "too few to know your usual"); XCTAssertNil(Standing.heart(nil, before: usual))
+    }
+    func testSessionsStand() {
+        let r = TrainTests.records, w = TrainWeek(day: day, records: r, content: content)
+        let missed = w.cards.filter { $0.state == .missed }.count
+        XCTAssertEqual(Standing.sessions(w)?.level, missed == 0 ? .good : missed == 1 ? .fair : .poor)
+        for n in page(r).numbers { if let s = n.standing { XCTAssertFalse(s.word.isEmpty, n.label) } }
+    }
 }
