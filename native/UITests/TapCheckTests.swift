@@ -42,7 +42,7 @@ final class TapCheckTests: XCTestCase {
         let app = launch(["-PMScreen", "train"])
         let card = app.buttons["card-0"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8), "no card for today on Train")
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
+        let row = app.buttons.matching(identifier: "back-lift-0").firstMatch  // Plan's goal says Back Squat too
         XCTAssertFalse(row.isHittable, "the lifts crowd the first screen")
         press(card)
         sleep(1)
@@ -191,7 +191,7 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "eased")
         let better = app.buttons["I\u{2019}m better"].firstMatch
-        XCTAssertTrue(better.exists, "nothing says the plan has eased")
+        XCTAssertTrue(better.exists && better.isHittable, "nothing in sight says the plan has eased")
         XCTAssertFalse(fri.label.contains("Easy run"), "Friday did not become rest: \(fri.label)")
         press(better)
         sleep(1)

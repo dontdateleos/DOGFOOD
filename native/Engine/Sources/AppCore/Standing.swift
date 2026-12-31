@@ -16,6 +16,8 @@ public struct Standing: Equatable, Sendable {
         switch b.k {
         case "strong", "good": return Standing(.good, b.label)
         case "low": return Standing(.poor, b.label)
+        // Beside a heart rate's green "Normal", a yellow one would read as two answers.
+        case "normal": return Standing(.fair, "Middling")
         default: return Standing(.fair, b.label)
         }
     }

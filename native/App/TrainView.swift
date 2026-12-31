@@ -44,6 +44,8 @@ struct TrainView: View {
             .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .named("trainScroll")).minY } action: { sc.y = $0 }
         }
         .task(id: "\(stackKey)|\(peek)") { await buildStack() }
+        // Eased off, or no gym for a few days: what it says is over the lifts, so back up to it.
+        .onChange(of: spells) { was, now in if now > was, app.shownDay == app.day.today { toDay(proxy) } }
         .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.keyboardDone().environment(app) }
         .fullScreenCover(isPresented: Binding(get: { app.flowOpen }, set: { app.flowOpen = $0 })) { FlowPlayerView { app.flowOpen = false }.environment(app) }
         .task(id: "\(app.recordsVersion)|\(app.day.today)|\(tabOpen)|\(firstRun)") {
@@ -85,6 +87,11 @@ struct TrainView: View {
         // A new day opens on itself.
         .onChange(of: app.day.today) { app.showDay(app.day.today) }
         .onChange(of: firstRun) { if !firstRun { app.firstRunEnded() } }
+    }
+
+    /// How many spells are running: eased off, no gym.
+    private var spells: Int {
+        (EaseOff.spell(day: app.day, records: app.records) == nil ? 0 : 1) + (NoGym.spell(day: app.day, records: app.records) == nil ? 0 : 1)
     }
 
     /// Down to what is in the day's session, the days still in view over it.

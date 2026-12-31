@@ -46,7 +46,7 @@ struct RootView: View {
                 // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
                 let blend = bandBlend(width: geo.size.width + 28)
                 if let blend {
-                    BandBackground(color: blend, paper: theme.paper, solidEnd: BandMetrics.band.solid, fadeEnd: BandMetrics.band.end)
+                    BandBackground(color: blend, paper: theme.paper, solidEnd: BandMetrics.band(theme, app.tab).solid, fadeEnd: BandMetrics.band(theme, app.tab).end)
                         .ignoresSafeArea(edges: .top).allowsHitTesting(false)
                 }
                 // The open tab and, while a page is dragged or settling, the one beside it (.tab-peek):

@@ -10,7 +10,11 @@ enum BandMetrics {
     /// A tab's header, under the status bar.
     static let header: CGFloat = 94
     /// The colour behind a tab's first screen, from the top of the phone: solid, then gone.
-    static var band: (solid: CGFloat, end: CGFloat) { let h = UIScreen.main.bounds.height; return (h * 0.3, h * 0.72) }
+    /// In Studio Black, Plan's lime stays solid further down: its dark tiles stand on it and would be lost on the black.
+    @MainActor static func band(_ theme: Theme, _ tab: Tab) -> (solid: CGFloat, end: CGFloat) {
+        let h = UIScreen.main.bounds.height
+        return tab == .build && theme.mode == .black ? (h * 0.55, h * 0.78) : (h * 0.3, h * 0.72)
+    }
 }
 
 private struct BandTop: ViewModifier {
@@ -44,7 +48,7 @@ extension View {
     /// A tab's top: the band at the height every tab has it.
     func tabBand(_ theme: Theme, _ tab: Tab, inset: CGFloat) -> some View {
         background(alignment: .top) {
-            let b = BandMetrics.band
+            let b = BandMetrics.band(theme, tab)
             BandBackground(color: theme.band(tab), paper: theme.paper, solidEnd: b.solid, fadeEnd: b.end)
                 .frame(height: b.end, alignment: .top).offset(y: -inset).allowsHitTesting(false)
         }

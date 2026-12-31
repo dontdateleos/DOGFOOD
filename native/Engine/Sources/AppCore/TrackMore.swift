@@ -177,8 +177,10 @@ public struct MusclesScreen {
         public var aim: ClosedRange<Double>? = nil
         /// On target, or how far under: the dot by its sets. Nil where there is no range, or in an easy week.
         public var standing: Standing? {
-            guard aim != nil, lifted else { return nil }
-            return word == "sets" ? Standing(.good, "On target") : word.hasSuffix("low") ? Standing(setsValue * 2 < (aim?.lowerBound ?? 0) ? .poor : .fair, "Low") : Standing(.fair, word)
+            guard let low = aim?.lowerBound, lifted else { return nil }
+            // An easy week is under its range on purpose: nothing to judge.
+            if word == "sets", setsValue < low { return nil }
+            return word == "sets" ? Standing(.good, "On target") : word.hasSuffix("low") ? Standing(setsValue * 2 < low ? .poor : .fair, "Low") : Standing(.fair, word)
         }
         /// Lifted at all (not only stretched).
         public var lifted = false
