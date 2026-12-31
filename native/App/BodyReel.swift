@@ -1,0 +1,156 @@
+import SwiftUI
+import AppCore
+
+/* THE FIGURES' PICTURES. A body takes a moment to light, so its move is cut into steps, each drawn once off
+   the main thread and kept: at rest a figure needs one, moving it needs them all. While they arrive it shows
+   the nearest one it has, so it is never blank after the first. */
+
+/// The two bodies (Resources/Body, made by tools/body/app-mesh.py), read on first use.
+enum BodyModels {
+    static let man = load("body-male"), woman = load("body-female")
+    private static func load(_ n: String) -> BodyMesh? {
+        Bundle.main.url(forResource: n, withExtension: "bin").flatMap { try? Data(contentsOf: $0) }.flatMap { BodyMesh($0) }
+    }
+}
+
+/// One step of a figure's move, drawn.
+final class BodyFrame: @unchecked Sendable {
+    let image: CGImage, back: SVGNode, front: SVGNode
+    init(image: CGImage, back: SVGNode, front: SVGNode) { self.image = image; self.back = back; self.front = front }
+}
+
+/// Which figure, from where, on whom and how large.
+struct BodyShot: Hashable, Sendable {
+    let id: String, view: Figures.View, form: Figures.Form, woman: Bool, black: Bool, px: Int, small: Bool
+
+    static let steps = 20
+    static func step(_ k: Double) -> Int { Int((min(1, max(0, k)) * Double(steps)).rounded()) }
+    static func k(_ step: Int) -> Double { Double(step) / Double(steps) }
+
+    func draw(_ step: Int) -> BodyFrame? {
+        guard let mesh = woman ? BodyModels.woman : BodyModels.man,
+              let b = Figures.bundled?.body(id, Self.k(step), view: view, form: form) else { return nil }
+        let im = b.image(mesh, px: px, black: black, small: small)
+        guard let p = CGDataProvider(data: Data(im.rgba) as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let cg = CGImage(width: im.side, height: im.side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: im.side * 4, space: space,
+                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        return BodyFrame(image: cg, back: b.back, front: b.front)
+    }
+}
+
+/// Draws two at a time, the first step a screen needs before anyone's loop, and keeps what it drew.
+final class BodyStudio: @unchecked Sendable {
+    static let shared = BodyStudio()
+    private let kept = NSCache<NSString, BodyFrame>()
+    private let queue = OperationQueue()
+    private init() {
+        kept.totalCostLimit = 96 << 20
+        queue.maxConcurrentOperationCount = 2
+        queue.qualityOfService = .userInitiated
+    }
+    private func key(_ s: BodyShot, _ step: Int) -> NSString {
+        "\(s.id)|\(s.view.rawValue)|\(s.form.rawValue)|\(s.woman)|\(s.black)|\(s.px)|\(s.small)|\(step)" as NSString
+    }
+    func have(_ s: BodyShot, _ step: Int) -> BodyFrame? { kept.object(forKey: key(s, step)) }
+
+    func frame(_ s: BodyShot, _ step: Int, first: Bool) async -> BodyFrame? {
+        if let f = have(s, step) { return f }
+        let stop = Flag()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { c in
+                let op = BlockOperation { [self] in
+                    if stop.on { c.resume(returning: nil); return }
+                    if let f = have(s, step) { c.resume(returning: f); return }
+                    let f = s.draw(step)
+                    if let f { kept.setObject(f, forKey: key(s, step), cost: s.px * s.px * 4) }
+                    c.resume(returning: f)
+                }
+                op.queuePriority = first ? .high : .normal
+                queue.addOperation(op)
+            }
+        } onCancel: { stop.set() }
+    }
+
+    private final class Flag: @unchecked Sendable {
+        private let lock = NSLock(); private var v = false
+        var on: Bool { lock.lock(); defer { lock.unlock() }; return v }
+        func set() { lock.lock(); v = true; lock.unlock() }
+    }
+}
+
+/// The steps one figure on screen has so far.
+@MainActor @Observable
+final class BodyReel {
+    private var frames: [Int: BodyFrame] = [:]
+    @ObservationIgnored private var shot: BodyShot? = nil
+
+    func nearest(_ id: String, _ step: Int) -> BodyFrame? {
+        // Another figure's picture is never shown under this one's name.
+        guard let shot, shot.id == id else { return nil }
+        if let f = frames[step] { return f }
+        return frames.min { abs($0.key - step) < abs($1.key - step) }?.value
+    }
+
+    /// The step needed now, then, for a moving figure, the rest: far apart first, then those between.
+    func load(_ s: BodyShot, at step: Int, whole: Bool) async {
+        if shot != s, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { shot = s; frames = [step: f] }
+        guard !Task.isCancelled, shot == s else { return }
+        if frames[step] == nil, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { frames[step] = f }
+        guard whole else { return }
+        var order: [Int] = []
+        for gap in [BodyShot.steps, 5, 2, 1] { for i in stride(from: 0, through: BodyShot.steps, by: gap) where !order.contains(i) { order.append(i) } }
+        for i in order where frames[i] == nil {
+            guard !Task.isCancelled else { return }
+            if let f = await BodyStudio.shared.frame(s, i, first: false), !Task.isCancelled, shot == s { frames[i] = f }
+        }
+    }
+}
+
+/// A figure at k, from the steps drawn so far.
+struct BodyPicture: View {
+    let id: String, view: Figures.View, form: Figures.Form, woman: Bool, black: Bool, small: Bool
+    let k: Double
+    /// It moves, or is moved by hand: every step is wanted.
+    let whole: Bool
+    let theme: Theme
+    @Environment(\.displayScale) private var scale
+    @State private var reel = BodyReel()
+
+    var body: some View {
+        GeometryReader { g in
+            let shot = BodyShot(id: id, view: view, form: form, woman: woman, black: black, px: pixels(min(g.size.width, g.size.height)), small: small)
+            let step = BodyShot.step(k)
+            BodyStill(frame: reel.nearest(id, step), theme: theme)
+                .task(id: Want(shot: shot, step: whole ? nil : step)) {
+                    guard shot.px > 0 else { return }
+                    await reel.load(shot, at: step, whole: whole)
+                }
+        }
+    }
+    private struct Want: Hashable { let shot: BodyShot, step: Int? }
+
+    /// Sharp enough for its size, in steps of 32 so a layout that settles does not draw it twice.
+    private func pixels(_ side: CGFloat) -> Int {
+        guard side > 8 else { return 0 }
+        let want = Int((side * scale / 32).rounded(.up)) * 32
+        return small ? min(256, max(128, want)) : min(640, max(256, want))
+    }
+}
+
+/// One drawn step: the lines behind, the body, the lines in front, fitted and centred alike.
+struct BodyStill: View {
+    let frame: BodyFrame?
+    let theme: Theme
+    var body: some View {
+        ZStack {
+            if let frame {
+                FigureCanvas(node: frame.back, theme: theme)
+                Image(decorative: frame.image, scale: 1).resizable().interpolation(.high).aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                FigureCanvas(node: frame.front, theme: theme)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

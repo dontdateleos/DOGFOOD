@@ -420,7 +420,7 @@ private struct HowToFigure: View {
     }
 
     private func marks(_ k: Double) -> some View {
-        HowToMarks(id: id, theme: theme, view: view, form: form, k: k, ring: ring, guides: guides, callouts: callouts)
+        HowToMarks(id: id, theme: theme, view: view, form: form, k: BodyShot.k(BodyShot.step(k)), ring: ring, guides: guides, callouts: callouts)
     }
 }
 
@@ -436,7 +436,7 @@ private struct HowToMarks: View {
 
     var body: some View {
         Canvas { ctx, size in
-            guard let t = Figures.bundled, let box = t.box(id, view: view), box.width > 0, box.height > 0 else { return }
+            guard let t = Figures.bundled, let box = t.bodyBox(id, view: view), box.width > 0, box.height > 0 else { return }
             // The figure's own placing (SVGPainter): fitted and centred.
             let s: CGFloat = min(size.width / box.width, size.height / box.height)
             let ox: CGFloat = (size.width - box.width * s) / 2 - box.minX * s
@@ -445,13 +445,13 @@ private struct HowToMarks: View {
             let red: Color = theme.bad
 
             if guides {
-                for g in t.guides(id, k: k, view: view, form: form) {
+                for g in t.bodyGuides(id, k: k, view: view, form: form) {
                     var line = Path()
                     line.move(to: place(g.0)); line.addLine(to: place(g.1))
                     ctx.stroke(line, with: .color(red), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
                 }
             }
-            if let ring, let p = t.point(id, ring, k: k, view: view, form: form) {
+            if let ring, let p = t.bodyPoint(id, ring, k: k, view: view, form: form) {
                 let c: CGPoint = place(p)
                 let r: CGFloat = 17
                 ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(red), lineWidth: 1.6)
@@ -461,7 +461,7 @@ private struct HowToMarks: View {
             var lastLeft: CGFloat = -100, lastRight: CGFloat = -100
             let colW: CGFloat = min(118, size.width * 0.34)
             for (i, c) in callouts.prefix(3).enumerated() {
-                guard let j = Figures.Joint(rawValue: c.joint), let p0 = t.point(id, j, k: k, view: view, form: form) else { continue }
+                guard let j = Figures.Joint(rawValue: c.joint), let p0 = t.bodyPoint(id, j, k: k, view: view, form: form) else { continue }
                 let p: CGPoint = place(p0)
                 let left: Bool = i == 0
                 let text = ctx.resolve(Text(c.text).font(Inter.font(12, 500)).foregroundStyle(theme.ink))

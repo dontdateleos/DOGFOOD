@@ -32,6 +32,8 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - The front page (`FrontPageView.swift`) is the one page with no band and no contour lines: paper, a figure near black at the
   head and fading to mist, a few thin numbers each with an acid dot where it belongs on the body, and one lit card. Keep the
   space round the figure empty.
+- The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the
+  working muscle in acid. A smooth mannequin in shorts, always.
 - Train is one page, with no Today or Week and nothing to swipe through. The seven days sit under the logo, each
   with its session's short name; the day you are on is a black tile and its card is under it (`TrainDays.swift`).
   A card has its own buttons (`PlanCard.swift`): Start in acid, then Quick log and Change outlined; a day ahead has Swap,

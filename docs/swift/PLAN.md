@@ -47,7 +47,6 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
   and exercise names switches make that untrue. New wording is with the owner; settle it first.
 - The policy is in two places with the same words, `docs/privacy.html` and `SettingsModel.swift`. The website's copy is
   updated when a build with the new wording ships, not before.
-- One branch from here: work on `claude/voice`. `claude/hopeful-lovelace-kjcn27` is in it up to 5858c58f.
 
 ## In progress
 
@@ -97,6 +96,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## Progress
 
+- 2026-12-31: Every exercise figure (529, over 364 poses) is now the front page's body in place of the dotted one, a man's or a woman's by the same setting, built and not shipped. The engine draws it (`AppCore/Body`: the pose from the old rigs, skin, light, bars and bells as solids); the app draws a move in 21 steps off the main thread and keeps them (`BodyReel.swift`). The working muscle stays lime, the owner's call. The old line drawing stays in the engine: it still gives the benches, cables and floor. Owner: the front page becomes the Train tab, and dots everywhere say good, middling or poor (green, yellow, red) with a word beside them.
 - 2026-12-31: Front page: the first set of numbers now shows even if the records change while the app opens (some screenshots caught it blank); title closer together, tab names inside the edge, today's dot marked on black, no dot under the Male and Female buttons.
 - 2026-12-31: Drawn for the owner, not agreed: the five tabs in the front page's style (a figure each, few numbers, one black card), on paper and on the tab colours, and the exercise figures as the same bodies, posed from `spec/figures.json` (`tools/body`).
 - 2026-12-31: The front page, agreed and built (not shipped): `FrontPage` in AppCore, `FrontPageView`. It opens the first time the app is used each day (a switch in Appearance), and Train's logo opens it again. A soft-lit figure with Charge, sleep, resting heart rate, sessions and calories left beside it, over today's session, the week and the tabs' names. The figure is a man's or a woman's, from the setting that used to be called Strength standard, now Male or female; until it is answered the page asks. In the morning, tapping sleep opens the Sleep screen, which no longer opens by itself after the front page. The pictures come from `tools/body` (MakeHuman's body, public domain).

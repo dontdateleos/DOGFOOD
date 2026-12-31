@@ -2,7 +2,7 @@ import SwiftUI
 import AppCore
 
 /* FIGURE CONTACT SHEETS (debug builds; launch argument -PMScreen figures, with -PMTheme).
-   Every figure, in the order spec/figures.json lists them, at the end of its move, large and in
+   The bodies alternate, a man's then a woman's. Every figure, in the order spec/figures.json lists them, at the end of its move, large and in
    full, 9 across and 9 down a page (120 x 120, the id under it): the same pages
    tools/figures-web.mjs shoots from the current app. Each page is drawn at 1x with ImageRenderer
    into Documents/figures/native-<page>-<theme>.png (the screens job copies them out of the
@@ -24,7 +24,6 @@ struct FigurePage: View {
     let theme: Theme
     var detail = false
     var body: some View {
-        let t = Figures.bundled
         let cols = detail ? 3 : FigureSheet.cols, rows = detail ? 3 : FigureSheet.rows, cell: CGFloat = detail ? 360 : FigureSheet.cell
         VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<rows, id: \.self) { r in
@@ -33,7 +32,7 @@ struct FigurePage: View {
                         let i = r * cols + c
                         VStack(spacing: 0) {
                             if i < ids.count {
-                                FigureCanvas(node: t?.svg(ids[i], detail ? 0.5 : 1, uid: "c\(i)"), theme: theme)
+                                BodyStill(frame: BodyShot(id: ids[i], view: .side, form: .right, woman: i % 2 == 1, black: theme.mode == .black, px: detail ? 360 : 128, small: !detail).draw(detail ? BodyShot.steps / 2 : BodyShot.steps), theme: theme)
                                     .frame(width: cell, height: cell)
                                 // Centred when it fits; cut on the right when it does not, as the web's line is.
                                 Text(ids[i]).font(Inter.font(10, 500)).foregroundStyle(theme.ink.opacity(0.62))

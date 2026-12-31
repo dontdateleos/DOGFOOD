@@ -1,11 +1,10 @@
 import SwiftUI
 import AppCore
 
-/* THE EXERCISE FIGURES on screen. AppCore draws a figure as the web's SVG (Figures.Tables.svg);
-   this paints that tree with SwiftUI's Canvas: the body's outline as a clip, its three tones of
-   dots as patterns, the rim of finer dots through a mask (the outline minus itself nudged up and
-   back), the worked muscle in red dots, the implement in ink and card. A moving figure is redrawn
-   at most every 66 ms, as on the web, and stands at the end of its move with Reduce Motion on. */
+/* THE EXERCISE FIGURES on screen. The body and what it holds are a picture made off the main thread
+   (BodyReel.swift); the floor, benches, cables and bands are line drawings AppCore gives as SVG, which
+   SVGPainter paints behind and in front of it. A moving figure is redrawn at most every 66 ms and
+   stands at the end of its move with Reduce Motion on. */
 extension Figures {
     /// spec/figures.json, bundled with the app, read on first use.
     static let bundled: Tables? = {
@@ -14,15 +13,16 @@ extension Figures {
     }()
 }
 
-/// One exercise figure. `small`: drawn as the drill rows draw it (heavier lines, wider dots, no
-/// shading); otherwise large and in full, as the log sheet and How-to draw it.
+/// One exercise figure: the lit body (AppCore Body/), a man's or a woman's as the front page's is.
+/// `small`: drawn plainer, for a row.
 struct FigureView: View {
+    @Environment(AppModel.self) private var app: AppModel?
     let id: String
     var small = false
     var animate = true
     /// Kept for callers; the stagger now comes from the figure's place among the three that move.
     var offset: Double = 0
-    /// Seen from the side (the web's drawing) or the front (only figures with `hasFront`).
+    /// Seen from the side or the front (only figures with `hasFront`).
     var view: Figures.View = .side
     /// Done right, or with the lift's common fault.
     var form: Figures.Form = .right
@@ -49,47 +49,41 @@ struct FigureView: View {
 
     @State private var token: Int? = nil
 
-    /// The drawing at k, in this view and form.
-    func node(_ t: Figures.Tables, _ k: Double) -> SVGNode? {
-        if view == .side && form == .right { return t.svg(id, k, sm: small, lite: small) }
-        return t.svg(id, k, sm: small, lite: small, view: view, form: form)
-    }
-
     var body: some View {
-        if let t = Figures.bundled {
+        if Figures.bundled != nil {
             let moving = animate && !reduceMotion && !Self.heldForShots
             if let manualK {
-                FigureCanvas(node: node(t, min(1, max(0, manualK))), theme: theme)
+                // Held by a finger, it needs its whole move ready.
+                picture(min(1, max(0, manualK)), whole: epoch != nil && !Self.heldForShots)
             } else if let epoch {
-                timed(t, epoch, moving)
+                timed(epoch, moving)
             } else {
-                staggered(t, moving)
+                staggered(moving)
             }
         }
     }
 
+    private func picture(_ k: Double, whole: Bool) -> some View {
+        BodyPicture(id: id, view: view, form: form, woman: app.map { FrontPage.body($0.records) == "female" } ?? false, black: theme.mode == .black,
+                    small: small, k: k, whole: whole, theme: theme)
+    }
+
     /// A loop timed from the caller's own start.
-    @ViewBuilder func timed(_ t: Figures.Tables, _ epoch: Date, _ moving: Bool) -> some View {
+    @ViewBuilder func timed(_ epoch: Date, _ moving: Bool) -> some View {
         if moving {
             TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
-                FigureCanvas(node: node(t, Figures.loop(at: tl.date.timeIntervalSince(epoch), speed: speed).k), theme: theme)
+                picture(Figures.loop(at: tl.date.timeIntervalSince(epoch), speed: speed).k, whole: true)
             }
         } else {
-            FigureCanvas(node: node(t, 1), theme: theme)
+            picture(1, whole: false)
         }
     }
 
     /// One of a screen's figures: only the three nearest the middle move, 0.4 s apart (FigureStage).
-    func staggered(_ t: Figures.Tables, _ moving: Bool) -> some View {
+    func staggered(_ moving: Bool) -> some View {
         let rank = moving ? token.flatMap { FigureRegistry.shared.live[$0] } : nil
-        return Group {
-            if let rank {
-                TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
-                    FigureCanvas(node: node(t, Figures.k(at: tl.date.timeIntervalSinceReferenceDate * speed, offset: Double(rank) * FigureStage.staggerS)), theme: theme)
-                }
-            } else {
-                FigureCanvas(node: node(t, 1), theme: theme)
-            }
+        return TimelineView(.periodic(from: .now, by: rank == nil ? 3600 : Figures.frame)) { tl in
+            picture(rank.map { Figures.k(at: tl.date.timeIntervalSinceReferenceDate * speed, offset: Double($0) * FigureStage.staggerS) } ?? 1, whole: rank != nil)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in
             guard moving else { return }
