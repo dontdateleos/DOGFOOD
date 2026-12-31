@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Settings (the gear) in its Studio look: five rows, each a page of rows, each row a page with
+/* Settings (the gear) in its Studio look: seven rows, each a page of rows, each row a page with
    its controls (MENUS.settings, __stSet). The cut items are left out: Banner, calm mode, own text
    size and high contrast (CUTS 1, 17), the paste-in and copy boxes (15), the changelog (19), the
    Subscriptions clause (18). Each line says what it is set to, from the records
@@ -15,7 +15,8 @@ public struct SettingsScreen {
     }
 
     public static let main: [Row] = [
-        Row("devices", "Devices & recovery", "Apple Health \u{00B7} how hard to push \u{00B7} body"),
+        Row("bodymetrics", "Body metrics", "Male or female \u{00B7} height \u{00B7} year born"),
+        Row("devices", "Devices & recovery", "Apple Health \u{00B7} how hard to push"),
         Row("display", "Display", "Theme \u{00B7} text size \u{00B7} units"),
         Row("notifications", "Notifications", "Session reminders \u{00B7} low Charge"),
         Row("backup", "Backup & data", "Back up \u{00B7} restore \u{00B7} report a problem"),
@@ -54,8 +55,7 @@ public struct SettingsScreen {
         case "devices":
             return [Row("health", "Devices", healthConnected ? "Apple Health connected" : "none connected"),
                     Row("push", "How hard to push", Self.goalProfiles.first { $0.key == goalProfile }?.label ?? "Balanced"),
-                    Row("cycle", "Your normal", CycleNormal.rowSub(records)),
-                    Row("bodymetrics", "Body metrics", "Height \u{00B7} year born \u{00B7} body fat")]
+                    Row("cycle", "Your normal", CycleNormal.rowSub(records))]
         case "display":
             return [Row("appearance", "Appearance", theme),
                     Row("units", "Units", "\(units.w) \u{00B7} \(units.d)")]

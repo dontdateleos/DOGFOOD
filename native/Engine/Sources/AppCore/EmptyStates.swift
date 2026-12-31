@@ -92,7 +92,7 @@ extension TrackScreen {
         case .sleepHrs: return "From Apple Health or your check-in each morning."
         case .sleepDebt: return "Fills in after a few nights of sleep."
         case .weight: return "Fills in as you weigh in, here or in Apple Health."
-        case .bodyFat: return "Fills in from Apple Health or Settings \u{203A} Devices & recovery \u{203A} Body metrics."
+        case .bodyFat: return "Fills in from Apple Health or Settings \u{203A} Body metrics."
         }
     }
 }

@@ -259,7 +259,7 @@ struct BuildView: View {
     private func more(_ key: String) {
         switch key {
         case "skill": withAnimation(Motion.collapse.animation) { app.planTab = app.planTab == 1 ? 0 : 1 }
-        case "weight": app.settingsPath = ["devices", "bodymetrics"]; app.settingsOpen = true
+        case "weight": app.settingsPath = ["bodymetrics"]; app.settingsOpen = true
         default: app.buildPage = .goal
         }
     }

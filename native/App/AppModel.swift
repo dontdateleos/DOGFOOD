@@ -436,7 +436,7 @@ final class AppModel {
             case "watchmatch": tab = .train; trainScrollDemo = true; write(TrainDemo.watch(records: records, day: day), quiet: true)
             case "testdue": tab = .train; trainScrollDemo = true; write(TrainDemo.testDue(records: records, day: day), quiet: true)
             case "lasttime": logOpen = true; logStage = .lifts
-            case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
+            case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
             // Settings › Devices & recovery › Your normal: Follow my cycle on, with made-up cycles (AppCore RecoverDemo).
             case "cyclesetting":

@@ -39,12 +39,12 @@ final class SectionsTests: XCTestCase {
 
     func testSettingsRows() {
         let on = Sections.mainRows(RecordBag())
-        XCTAssertEqual(on.map(\.id), ["devices", "display", "sections", "notifications", "backup", "coach", "about"])
-        XCTAssertEqual(on[2].title, "Sections"); XCTAssertEqual(on[2].sub, "Fuel \u{00B7} Recover")
+        XCTAssertEqual(on.map(\.id), ["bodymetrics", "devices", "display", "sections", "notifications", "backup", "coach", "about"])
+        XCTAssertEqual(on[3].title, "Sections"); XCTAssertEqual(on[3].sub, "Fuel \u{00B7} Recover")
         XCTAssertEqual(on.filter { $0.id != "sections" }, SettingsScreen.main)
         let off = Sections.mainRows(Self.noRecover)
-        XCTAssertEqual(off[2].sub, "Recover off")
-        XCTAssertEqual(off[3].sub, "Session reminders \u{00B7} Sunday recap")
+        XCTAssertEqual(off[3].sub, "Recover off")
+        XCTAssertEqual(off[4].sub, "Session reminders \u{00B7} Sunday recap")
         XCTAssertEqual(Sections.sub(Self.noFuel), "Fuel off")
         XCTAssertEqual(Sections.sub(Self.bag(Sections.setFuel(false), Self.noRecover)), "Fuel and Recover off")
         XCTAssertEqual(Sections.momentsLabel(RecordBag()), "Sleep in the morning, Fuel at night \u{2014} full screen")
