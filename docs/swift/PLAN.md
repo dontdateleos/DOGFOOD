@@ -96,6 +96,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## Progress
 
+- 2026-12-31: Leaning to number 3 for Train, white to black (the owner asked for it over 2): redrawn so the change to black falls between the labels and the row of numbers. The figure's tone now measures within a few steps of the reference from neck to foot (`train-tone.py`). Waiting for the word to build it with the four colour gradients.
 - 2026-12-31: The owner likes the full gradients for Fuel, Recover, Plan and Progress, and wants Train in black, grey or white. Three drawn (`tools/body/train-grey.py`): black to white, grey to white (recommended), white to black. Waiting for the pick.
 - 2026-12-31: The owner asked what full gradients like the reference picture's would look like in our colours. Drawn, not agreed (`tools/body/gradient-pages.py`): each tab from a deep shade through its own colour to a pale tint, edge to edge; Train both in violet and kept white.
 - 2026-12-31: The owner, with the reference picture again: the figure's colour is not the same, the labels belong beside the body next to its yellow dots, and the page should show everything at a glance, some of it below. Drawn, not agreed (`tools/body/train-tone.py`, `train-page.py`): a warm brown-black head and taupe body, solid further down; Charge, sleep, sessions and resting beside a dot each; calories, protein, water and weight in a row under them; contour lines behind. The one-row version just built is superseded if this is agreed.

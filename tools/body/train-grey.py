@@ -1,4 +1,4 @@
-# Drawings of Train as a black, grey or white gradient. Run train-tone.py first, in the same folder; writes n.html there.
+# Drawings of Train as a white, black or grey gradient. Run train-tone.py first, in the same folder; writes n3.html there.
 import os; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'train-page.py')).read().split("if __name__")[0])
 import re
 def page(grad,fig_mode,light,fade=None):
@@ -18,8 +18,13 @@ def page(grad,fig_mode,light,fade=None):
     s=re.sub(r'<div class="x" style="[^"]*"',ink,s)
     if light(740): s=re.sub(r'(border:[^;"]*?)#111',r'\1#fff',s)
     return s
-bw=page('radial-gradient(75% 26% at 62% 34%,#8d8b8c 0,#8d8b8c00 100%),linear-gradient(172deg,#050505 0,#1d1c1d 22%,#6f6d6e 46%,#cfcdcd 64%,#fafafa 86%)','black',lambda y:y<440,(44,72))
 gw=page('radial-gradient(110% 32% at 80% 46%,#ffffffb0 0,#ffffff00 100%),linear-gradient(172deg,#767574 0,#a3a2a0 22%,#d0cfcd 46%,#efeeee 66%,#fdfdfc 88%)','white',lambda y:False)
-wb=page('linear-gradient(176deg,#ffffff 0,#f3f2f2 26%,#c4c2c3 44%,#6b696a 58%,#1f1e1f 70%,#070707 84%)','white',lambda y:y>=470,(44,68))
-bw=re.sub(r'stroke="#111"','stroke="#fff"',bw,count=1); 
-sheet([('1  Black to white',bw),('2  Grey to white',gw),('3  White to black',wb)],'n.html')
+# White holds behind the figure and its labels; the turn to black happens in the empty space, before the row of numbers.
+wb=page('linear-gradient(177deg,#fff 0,#f6f5f4 30%,#e2e0df 46%,#b3b0ae 53%,#5e5b5a 59%,#232222 64%,#0b0b0b 72%,#050505 100%)','white',lambda y:y>=500,(58,84))
+_=page('linear-gradient(177deg,#fff 0,#f6f5f4 30%,#e2e0df 46%,#b3b0ae 53%,#5e5b5a 59%,#232222 64%,#0b0b0b 72%,#050505 100%)','white',lambda y:y>=500,(58,84))
+_=re.findall(r'data:image/png;base64,[^"\')]+',P('white','male'))[0]
+x,y,k=B['male']; X,Y,K=B['female']
+g=P
+P=lambda m,w:g(m,'female')
+fem=page('linear-gradient(177deg,#fff 0,#f6f5f4 30%,#e2e0df 46%,#b3b0ae 53%,#5e5b5a 59%,#232222 64%,#0b0b0b 72%,#050505 100%)','white',lambda y:y>=500,(56,82))
+sheet([('3  For you',wb),('3  For her',fem),('2  To compare',gw)],'n3.html')
