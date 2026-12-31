@@ -8,6 +8,11 @@ mannequin on purpose: keep it so.
 2. `python3 mesh.py` poses the two bodies (`mesh.json`), `node ren.js` draws their surfaces (`r-*.png`).
 3. `python3 light.py` lights them and fades them to mist. Copy the four pictures over.
 
+A newer light, shown to the owner and not in the app yet: `node turn.js` draws the bodies with the head in profile
+and the shoulders turned a little to us (`r-*-turn-n.png`), then `python3 fog.py m` and `python3 fog.py f` light them from
+behind, in fog (`fog-m.png`, `fog-f.png`). They are dark ink with a varying opacity, so one picture works on any colour,
+with a soft white glow behind it.
+
 ## The exercise figures
 
 `python3 app-mesh.py` writes the two bodies the app bends itself, `native/App/Resources/Body/body-{male,female}.bin`:
