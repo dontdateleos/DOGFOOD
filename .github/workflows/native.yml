@@ -63,13 +63,14 @@ jobs:
       - name: Generate the project
         working-directory: native
         run: xcodegen generate
+      # At full speed (-O), as on a phone: the exercise figures are worked out as they are shown, ten times slower without it.
       - name: Build for the simulator
         working-directory: native
         run: |
           set -o pipefail
           xcodebuild -project Uptempo.xcodeproj -scheme Uptempo -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|warning: .*(App/|AppCore)|BUILD" | tail -80
+            -derivedDataPath build SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|warning: .*(App/|AppCore)|BUILD" | tail -80
       - name: Open each screen on an iPhone 14 and take a picture
         run: |
           APP=$(find native/build/Build/Products -name "Uptempo.app" -path "*iphonesimulator*" | head -1)
@@ -189,7 +190,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Uptempo.xcodeproj -scheme Uptempo -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|BUILD" | tail -40
+            -derivedDataPath build SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|BUILD" | tail -40
       - name: Record the tab switches
         run: |
           APP=$(find native/build/Build/Products -name "Uptempo.app" -path "*iphonesimulator*" | head -1)
@@ -359,7 +360,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Uptempo.xcodeproj -scheme Uptempo -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|BUILD" | tail -40
+            -derivedDataPath build SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../native-build.log | grep -E "error:|BUILD" | tail -40
       - name: Film the launch curtain
         run: |
           APP=$(find native/build/Build/Products -name "Uptempo.app" -path "*iphonesimulator*" | head -1)

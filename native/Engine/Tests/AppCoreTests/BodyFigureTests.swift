@@ -83,7 +83,12 @@ final class BodyFigureTests: XCTestCase {
                 let covered = stride(from: 3, to: im.rgba.count, by: 4).filter { im.rgba[$0] > 200 }.count
                 XCTAssert(covered > px * px / 50 && covered < px * px * 6 / 10, "\(id) covers \(covered)")
                 // Premultiplied: no colour is brighter than the light it is seen by.
-                XCTAssert(stride(from: 0, to: im.rgba.count, by: 4).allSatisfy { max(im.rgba[$0], im.rgba[$0 + 1], im.rgba[$0 + 2]) <= im.rgba[$0 + 3] &+ 2 || im.rgba[$0 + 3] > 253 }, id)
+                var tooBright = 0
+                for i in stride(from: 0, to: im.rgba.count, by: 4) {
+                    let colour: UInt8 = max(im.rgba[i], im.rgba[i + 1], im.rgba[i + 2]), a: UInt8 = im.rgba[i + 3]
+                    if a <= 253, colour > a + 2 { tooBright += 1 }
+                }
+                XCTAssertEqual(tooBright, 0, id)
             }
         }
     }
