@@ -15,6 +15,13 @@ final class TapCheckTests: XCTestCase {
     /// A finger on the middle of it, whatever the test runner thinks lies over it: what happens is checked.
     private func press(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
 
+    /// Its middle is on screen, clear of the bar at the top and the tab bar. (isHittable says no to buttons in plain sight on Train.)
+    private func inSight(_ e: XCUIElement, _ app: XCUIApplication) -> Bool {
+        guard e.exists else { return false }
+        let y = e.frame.midY, h = app.frame.height
+        return e.frame.height > 0 && y > 100 && y < h - 90
+    }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
     }
@@ -43,11 +50,11 @@ final class TapCheckTests: XCTestCase {
         let card = app.buttons["card-0"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8), "no card for today on Train")
         let row = app.buttons.matching(identifier: "back-lift-0").firstMatch  // Plan's goal says Back Squat too
-        XCTAssertFalse(row.isHittable, "the lifts crowd the first screen")
+        XCTAssertFalse(inSight(row, app), "the lifts crowd the first screen")
         press(card)
         sleep(1)
         shot(app, "plan-open")
-        XCTAssertTrue(row.isHittable, "a tap did not go down to its lifts")
+        XCTAssertTrue(inSight(row, app), "a tap did not go down to its lifts")
         let third = app.buttons["back-lift-2"].firstMatch
         press(third)
         sleep(1)
@@ -76,7 +83,7 @@ final class TapCheckTests: XCTestCase {
         sleep(2)
         shot(app, "plan-added")
         XCTAssertTrue(app.buttons["back-lift-4"].firstMatch.label.hasPrefix("Plank"), "the lift was not added to the card")
-        for _ in 0..<4 where !app.buttons["front-start"].firstMatch.isHittable { app.swipeDown() }
+        for _ in 0..<4 where !inSight(app.buttons["front-start"].firstMatch, app) { app.swipeDown() }
         sleep(1)
         press(app.buttons["Resume, Full body"].firstMatch)
         sleep(2)
@@ -155,7 +162,7 @@ final class TapCheckTests: XCTestCase {
         let row = app.buttons["No gym?"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 8), "no way in on Train")
         // Under today's lifts: scrolled well clear of the tab bar.
-        for _ in 0..<5 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<5 where !inSight(row, app) { app.swipeUp(velocity: .slow) }
         app.swipeUp(velocity: .slow)
         sleep(1)
         press(row)
@@ -170,7 +177,7 @@ final class TapCheckTests: XCTestCase {
         let note = app.staticTexts["nogym-note"].firstMatch, back = app.buttons["Back at the gym"].firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 3), "nothing says there is no gym")
         XCTAssertFalse(row.exists, "still asked while it lasts")
-        for _ in 0..<4 where !back.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<4 where !inSight(back, app) { app.swipeUp(velocity: .slow) }
         press(back)
         sleep(1)
         XCTAssertFalse(note.exists, "Back at the gym did not end it")
@@ -181,7 +188,7 @@ final class TapCheckTests: XCTestCase {
         let app = launch(["-PMScreen", "train"])
         let row = app.buttons["Not feeling 100%?"].firstMatch, fri = app.buttons["day-fri"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 8), "no way in on Train")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !inSight(row, app) { app.swipeUp() }
         press(row)
         sleep(1)
         shot(app, "ease-sheet")
@@ -191,7 +198,7 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "eased")
         let better = app.buttons["I\u{2019}m better"].firstMatch
-        XCTAssertTrue(better.exists && better.isHittable, "nothing in sight says the plan has eased")
+        XCTAssertTrue(inSight(better, app), "nothing in sight says the plan has eased")
         XCTAssertFalse(fri.label.contains("Easy run"), "Friday did not become rest: \(fri.label)")
         press(better)
         sleep(1)
