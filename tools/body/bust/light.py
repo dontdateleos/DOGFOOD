@@ -1,7 +1,7 @@
 import numpy as np, sys
 from PIL import Image
 from scipy.ndimage import gaussian_filter as G, distance_transform_edt as D
-exec(open('light.py').read().split("def bust")[0])
+def nz(v): v=np.array(v,'f4'); return v/np.linalg.norm(v)
 ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 def curve(H,W,pts,w0,w1,soft,gain,n=140):
     # a lick of light along a curve: sharp on one side, trailing off on the other, tapering at both ends
@@ -15,14 +15,13 @@ def curve(H,W,pts,w0,w1,soft,gain,n=140):
     return out*gain
 def stroke(who,H,W):
     return sum(curve(H,W,*a) for a in STROKES.get(who,[]))
-STROKES={'m':[([(584,226),(606,292),(650,292),(668,410)],2.5,5,17,.40),([(694,226),(685,258),(696,286),(722,298)],1.8,2.2,7,.24),([(874,210),(867,222),(868,236),(873,252)],2,2.5,6,.62)],
- 'f':[([(589,244),(614,306),(658,306),(676,414)],2.5,5,17,.40),([(694,238),(685,270),(696,298),(722,310)],1.8,2.2,7,.24),([(863,214),(856,226),(857,240),(862,254)],2,2.5,6,.62)]}
+STROKES={'m':[([(680,246),(702,312),(746,312),(768,430)],2.5,5,17,.36),([(784,224),(773,256),(786,292),(818,304)],1.8,2.2,7,.24),([(973,212),(964,226),(963,240),(969,256)],2,2.5,6,.62)],
+ 'f':[([(692,250),(718,316),(760,318),(784,434)],2.5,5,17,.36),([(797,236),(786,267),(799,302),(831,314)],1.8,2.2,7,.24),([(985,214),(975,228),(974,242),(980,258)],2,2.5,6,.62)]}
 def bust(who,out,dark=(15,11,13),light=(229,226,231)):
-    N,P,h=get(who+'-prof'); H,W=h.shape; h0=h.copy()
+    A=np.asarray(Image.open(who+'-prof.png').convert('RGB'),'f4'); h=(A.sum(-1)>30).astype('f4'); N=A/127.5-1; GB=globals(); H,W=h.shape; h0=h.copy()
     R=150; op=(D(~(D(h>.5)>R))<=R).astype('f4'); y=np.linspace(0,1,H)[:,None]; xx=np.arange(W)[None]
-    b=ss(.38,.46,y)*(1-ss(.60,.68,y))*ss(.50*W,.58*W,xx)
-    NB=np.stack([G(N[...,i]*h,30)/np.maximum(G(h,30),1e-3) for i in range(3)],-1); N=N*(1-b[...,None])+NB*b[...,None]
-    h=np.clip(h*(1-b)+G(op,6)*b,0,1)
+    if who=='f':
+        b=ss(.37,.45,y)*(1-ss(.62,.70,y)); NB=np.stack([G(N[...,i]*h,32)/np.maximum(G(h,32),1e-3) for i in range(3)],-1); N=N*(1-b[...,None])+NB*b[...,None]
     def nrm(s): M=np.stack([G(N[...,i]*h,s)/np.maximum(G(h,s),1e-3) for i in range(3)],-1); return M/(np.linalg.norm(M,axis=-1,keepdims=True)+1e-6)
     N=nrm(1.5); F2,S,B=nrm(3),nrm(9),nrm(16)
     t=np.clip((y-.30)/.54,0,1); d=D(h0>.5)

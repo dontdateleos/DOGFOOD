@@ -8,14 +8,17 @@ mannequin on purpose: keep it so.
 2. `python3 mesh.py` poses the two bodies (`mesh.json`), `node ren.js` draws their surfaces (`r-*.png`).
 3. `python3 light.py` lights them and fades them to mist. Copy the four pictures over.
 
-A newer light on the head, shown to the owner and not in the app yet: `node turn.js` draws the bodies with the face in
-true profile (`r-*-prof-n.png`), then `python3 head.py m` and `python3 head.py f` light them (`head-m.png`, `head-f.png`).
-The body is lit as `light.py` has it; the head is almost black, with polish just inside the edge of the skull, one long
-sweep down the nape, a curve for the ear and one catch of light at the eye. A version with the whole body as fog was turned down.
+## The new bust (shown to the owner, not in the app yet)
 
-`strong.py` and `strong.js` do the same for a more muscular man at three builds (a as he is, b stronger, c biggest), for the
-owner to pick from: `head.py`'s light, with each build's head a little smaller (its strokes scale with it, 5.5% a step).
-The chest stays flat: a bigger one reads wrong from the side.
+`bust/` draws it from Blender Studio's Human Base Meshes, sculpted by artists and in the public domain (CC0), so there is
+nothing to credit: `human-base-meshes-bundle-v1.4.1.zip` from download.blender.org/demo/asset-bundles/human-base-meshes.
+
+1. `out.py <the .blend>` with Blender's Python (`pip install bpy`) takes the realistic man and woman out (`m.npz`, `f.npz`).
+2. `prep.py m` and `prep.py f` keep what shows and make the chest a plain mannequin's: keep it so.
+3. `node ren.js '[["m-prof","m",1.10,1500,1500,1.02,0.56,0.42],["f-prof","f",1.10,1500,1500,1.02,0.56,0.42]]'` draws the
+   surface (three.js 0.170 linked here as `three/`), face in profile and shoulders turned a little to us.
+4. `light.py m` and `light.py f` light it (`head-m.png`, `head-f.png`): the head almost black, polish just inside the edge of
+   the skull, a sweep down the nape, a curve for the ear, one catch at the eye; the body softer and paler as it falls.
 
 ## The exercise figures
 

@@ -1,0 +1,15 @@
+<body style="margin:0"><script type="module">
+import * as T from './three/build/three.module.js';
+const buf=async f=>(await fetch(f)).arrayBuffer(), C={};
+window.go=async(who,rot,w,h,top,span,tw,nod=0)=>{
+ if(!C[who])C[who]={p:new Float32Array(await buf(who+'.pos')),i:new Uint32Array(await buf(who+'.idx')),e:await(await fetch(who+'.json')).json()};
+ const M=C[who],p=M.p.slice(),z0=-.01;
+ const tn=(x,y,z)=>{let t=Math.min(1,Math.max(0,(y-.825)/.075));t=t*t*(3-2*t)*tw;z-=z0;return[x*Math.cos(t)+z*Math.sin(t),z*Math.cos(t)-x*Math.sin(t)+z0]};
+ for(let i=0;i<p.length;i+=3){const q=tn(p[i],p[i+1],p[i+2]);p[i]=q[0];p[i+2]=q[1]}
+ const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(w,h);document.body.replaceChildren(r.domElement);r.outputColorSpace=T.LinearSRGBColorSpace;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(new T.BufferAttribute(M.i,1));g.computeVertexNormals();
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying vec3 n;void main(){n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 n;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;gl_FragColor=vec4(N*.5+.5,1.);}'});
+ const s=new T.Scene();s.background=new T.Color(0,0,0);const G=new T.Group();G.add(new T.Mesh(g,mat));for(const e of M.e){const q=tn(e[0],e[1],e[2]),b=new T.SphereGeometry(e[3],32,24);b.translate(q[0],e[1],q[1]);G.add(new T.Mesh(b,mat))}G.rotation.y=rot;s.add(G);
+ const a=span*w/h/2,c=new T.OrthographicCamera(-a,a,top,top-span,-5,5);r.render(s,c);return true}
+window.ready=1
+</script></body>
