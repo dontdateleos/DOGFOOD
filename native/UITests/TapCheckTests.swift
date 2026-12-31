@@ -322,6 +322,11 @@ final class TapCheckTests: XCTestCase {
         let charge = app.buttons["front-charge"].firstMatch
         XCTAssertTrue(charge.waitForExistence(timeout: 20), "no numbers on Train")
         for n in ["front-sleep", "front-heart", "front-sessions", "front-fuel", "front-protein", "front-water", "front-weight", "front-start"] { XCTAssertTrue(app.buttons[n].firstMatch.exists, "\(n) is not on Train") }
+        // All of it on the phone, nothing off the side (the figure's picture is wider than the screen).
+        for n in ["front-charge", "front-sleep", "front-heart", "front-sessions", "front-fuel", "front-protein", "front-water", "front-weight", "front-start"] {
+            let f = app.buttons[n].firstMatch.frame
+            XCTAssertTrue(f.minX >= 0 && f.maxX <= app.frame.width, "\(n) runs off the side: \(f)")
+        }
         press(charge)
         XCTAssertTrue(app.buttons["settings-recover"].waitForExistence(timeout: 10), "Charge does not open Recover")
         app.buttons["Train"].firstMatch.tap()

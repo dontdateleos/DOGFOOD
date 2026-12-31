@@ -83,6 +83,8 @@ struct TrainFigure: View {
                 Image(uiImage: i).resizable().frame(width: b.picture.width * k, height: b.picture.height * k)
                     .mask { LinearGradient(stops: [.init(color: .black, location: 0.56), .init(color: .clear, location: 0.82)], startPoint: .top, endPoint: .bottom) }
                     .offset(x: left + b.picture.minX * k, y: b.picture.minY * k)
+                    // The picture is wider than the phone: held to it, or it would push what is on the right off the side.
+                    .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
                     .opacity(shown ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true)
             }
             // A line each: Text's own line spacing can't go under the font's.
