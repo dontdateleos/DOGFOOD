@@ -27,8 +27,13 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 ## Layout
 
 - Inter at thin weights, a 22 pt side gutter, short labels, no icons on the cards.
-- Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
-  (`BandTop.swift`), never a one-off layout.
+- Fuel, Recover, Plan and Progress open on one first screen, the same on each (owner, 31 December 2026): use `TabFirst`
+  (`TabFront.swift`, words in AppCore's `TabFront`), never a one-off layout. The tab's colour solid for the top third and
+  gone by the numbers, a headline in two rows, one line, one picture in white (Fuel's three tanks, Charge's week, the
+  block's tiles, a measure's 28 readings), up to four thin numbers and one action with an acid button. No cards there: a
+  number opens in the picture's place, or its page. The cards are under the first screen.
+- On a chart the last value's dot is plain green, yellow or red (`Standing`), with its word in the number under it. Where there is
+  nothing to judge it by (weight, too few days) there is no dot.
 - Train's page is white (owner, 31 December 2026): soft grey at the top fading out, ink words, no band and no contour lines
   (`TrainFront.swift`, `theme.onTrain()`). Its first screen is a headline, a figure near black at the head and fading to
   mist, up to four thin numbers, the day's session with Start in acid, and the seven days. Keep the space round the figure empty.
@@ -48,8 +53,8 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   target, an outline where a night was short.
 - Plan › Block is a card a week (`BlockPageView`, words in `BlockWeeks.swift`): the logo tiles say what is done,
   this week is open and lit with each session named, and a tap on another opens that one instead.
-- The contour lines drift slowly behind the page. They stop at the cards and filled buttons, and never run
-  through a tab's big figure (`aboveLines`, `LineHoles.swift`).
+- The contour lines drift slowly behind the page. They are faint behind the tabs, and stop at the cards
+  and filled buttons (`aboveLines`, `LineHoles.swift`).
 
 ## Name and logo
 

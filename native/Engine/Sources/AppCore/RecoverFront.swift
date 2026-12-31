@@ -3,8 +3,8 @@ import Engine
 import StoreCore
 
 /* RECOVER'S FRONT: one page in place of the Charge and Sleep chips. Charge on the band with what
-   took most of it as three bars; Sleep as a lit card with its score; Tonight, Heart and Tomorrow
-   as small cards that open in place. The words here, the drawing in RecoverView. */
+   took most of it as three bars; Sleep as a lit card with its score; what Tonight, Heart
+   and Tomorrow say in full. The words here, the drawing in RecoverView. */
 extension RecoverScreen {
     public struct WhyBar: Equatable {
         public var label: String, pts: String
@@ -51,25 +51,13 @@ extension RecoverScreen {
                          spoken: "Sleep" + (score.map { ", score \($0)" } ?? "") + ", " + note)
     }
 
-    public struct Small: Equatable { public var key: String, label: String, figure: String, of: String, spoken: String }
-
-    /// Tonight's bedtime, resting heart rate and tomorrow's Charge: a dash where one is not known yet.
-    public var smalls: [Small] {
-        let t = Self.tomorrowRow(plan: plan, hm: hm)
-        let bed = flight?.tonightBed ?? plan.bed
-        return [
-            Small(key: "tonight", label: "Tonight", figure: bed ?? "\u{2013}", of: "Bed by", spoken: bed.map { "Tonight, bed by \($0)" } ?? "Tonight, no bedtime yet"),
-            Small(key: "heart", label: "Heart", figure: rhr.map(JS.str) ?? "\u{2013}", of: "bpm, resting", spoken: rhr.map { "Resting heart rate \(JS.str($0))" } ?? "Resting heart rate, not known yet"),
-            Small(key: "tomorrow", label: "Tomorrow", figure: (t.value ?? "").isEmpty ? "\u{2013}" : (t.value ?? ""), of: "Charge", spoken: "Charge tomorrow, " + ((t.value ?? "").isEmpty ? t.sub : (t.value ?? "").replacingOccurrences(of: "~", with: "about ")))]
-    }
-
     public struct Opened: Equatable {
         public var label: String, headline: String
         public var lines: [String]
         public var button: String?
     }
 
-    /// One of the small cards opened in place.
+    /// Tonight, the heart rate or tomorrow, in full.
     public func opened(_ key: String) -> Opened {
         switch key {
         case "heart":

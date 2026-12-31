@@ -11,7 +11,6 @@ final class PlanFrontTests: XCTestCase {
         XCTAssertEqual(p.tiles.filter(\.now).count, 1)
         XCTAssertEqual(p.tiles.first { $0.now }?.foot, "Now")
         XCTAssertTrue(p.tilesNote.hasSuffix("sessions"))
-        XCTAssertEqual(BlockPage.across(6), 2); XCTAssertEqual(BlockPage.across(7), 3)
     }
 
     func testSmallCardsAndWhatTheyOpen() {

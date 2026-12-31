@@ -386,22 +386,6 @@ struct RaceWeeksChart: View {
     private func number(_ km: Double) -> String { JS.str(JS.round(app.units.mi ? km / Units.kmPerMi : km)) }
 }
 
-/// The week after a race, on the band: "Done", and a way out for a race that was not run.
-struct RaceAskHero: View {
-    @Environment(AppModel.self) private var app
-    let ask: RaceAsk
-    let theme: Theme
-    var body: some View {
-        BandHero(theme: theme, label: ask.label, figure: "Done", words: true, line: "How did it go? One line sets up what comes next.") {
-            OutlinePill(title: "Did not race", theme: theme) {
-                let r = RaceAsk.save(time: "", felt: nil, day: app.day, records: app.records, content: app.content)
-                if r.refused { Haptics.play(.error) } else { Haptics.play(.tap); app.write(r.goalWrites) }
-                app.showToast(r.message)
-            }
-        }
-    }
-}
-
 /// Your time (filled in from a run logged that day) and how it felt, then Save and plan: the
 /// result goes on the goal, the days ahead are planned again (read first), and Hurt opens Log an injury.
 struct RaceAskForm: View {

@@ -1,9 +1,9 @@
 import SwiftUI
 import AppCore
 
-/* Recover: one page. Charge on the band with what took most of it as three bars (a tap shows why);
-   last night as a lit card with its score; Tonight, Heart and Tomorrow as small cards that open in
-   place; the week as a card (its sentence; a tap opens its days); then injuries, what would help and the rows.
+/* Recover: one page. The first screen (TabFront.swift): Charge over the week as a line, Charge, sleep and
+   resting heart rate under it, and tonight's bedtime, which opens in the picture's place. Then what took
+   most of Charge as three bars (a tap shows why); last night as a lit card with its score; tomorrow; the week as a card (its sentence; a tap opens its days); then injuries, what would help and the rows.
    The numbers and words come from AppCore's RecoverScreen (RecoverFront.swift). */
 struct RecoverView: View {
     @Environment(AppModel.self) private var app
@@ -13,13 +13,15 @@ struct RecoverView: View {
     private static let shot = MotionShots.screen
     /// Tonight's bedtime, dragged this many minutes from the app's own.
     @State private var bedBy = 0
-    /// The small card opened in place: tonight, heart or tomorrow.
+    /// What is open in the picture's place: tonight or heart.
     @State private var open: String? = ["recoversleep", "flightplan", "flightsheet"].contains(RecoverView.shot ?? "") ? "tonight" : nil
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0
     private var bedSet: String? { bedTick >= 0 ? Reminders.tonightSet(app.day.today) : nil }
     /// The week's card is open.
     @State private var weekOpen = RecoverView.shot == "recoverweek" || RecoverView.shot == "sleepweek"
+    /// Counted up to go back to the first screen (what would help opens tonight there).
+    @State private var toTop = 0
     static let cardHeight: CGFloat = 196
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -30,11 +32,7 @@ struct RecoverView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .recover) { DateWords(line: app.day.dateLine, theme: on) }
-                        hero(s, on).rise(1)
-                    }
-                    .tabTop(theme, .recover, inset: topInset)
+                    first(s, theme).id("rec-top")
                     // Split out: one long body is slow for the compiler to check.
                     todayPart(s, theme)
                     Spacer(minLength: 28)
@@ -47,6 +45,7 @@ struct RecoverView: View {
             .scrollIndicators(.hidden).contourScroll()
             // Pull down to read Apple Health now; the models follow the records it writes.
             .refreshable { await NativeBridge.pullRefresh(app) }
+            .onChange(of: toTop) { withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo("rec-top", anchor: .top) } }
             .task {
                 let toWeek = Self.shot == "recoverweek" || Self.shot == "sleepweek"
                 guard Self.shot == "recovermore" || toWeek else { return }
@@ -71,29 +70,45 @@ struct RecoverView: View {
         }
     }
 
-    /// Charge on the band, and under its line what took most of it.
-    private func hero(_ s: RecoverScreen, _ theme: Theme) -> some View {
+    /// The first screen: how you are, Charge over the week, the three numbers, tonight.
+    private func first(_ s: RecoverScreen, _ theme: Theme) -> some View {
         let health = HealthReader.shared.connected || MotionShots.screen == "recovernonight"
-        let h = s.hero(.charge, health: health)
-        let day = splitFigure(h.figure)
-        let isWords = !day.figure.contains { $0.isNumber }
-        let bars = RecoverScreen.whyBars(ChargeWhy(app.readings))
-        return BandHero(theme: theme, label: h.title, figure: day.figure, beside: day.beside, words: isWords,
-                        line: s.insight(.charge, health: health), spoken: voice(h.title, h.figure, h.band?.label)) {
-            if !bars.isEmpty && h.button == "See why" {
-                whyBars(bars, theme)
-            } else if h.button != "See why", isWords || s.noNight(health: health) == "Not logged" {
-                PillButton(title: h.button, theme: theme) {
-                    switch h.button {
-                    case "Check in", "Done today": app.sheet = .checkin(editNight: false)
-                    // The Health permission sheet, then a first read.
-                    case "Connect": Task { await HealthReader.shared.connectAndRead(app) }
-                    default: break
+        let bed = (s.flight?.tonightBed ?? s.plan.bed).map { RecoverScreen.bedMoved($0, by: bedBy, wake: s.plan.wake).bed }
+        var f = s.front(health: health, bed: bed, set: bedSet)
+        // Tonight opened has the button itself.
+        if open == "tonight", f.action.kicker == "Tonight" { f.action.button = nil }
+        let button = f.action.button, tonight = f.action.kicker == "Tonight", numbers = f.numbers
+        return TabFirst(theme: theme, tab: .recover, front: f, topInset: topInset, opened: open != nil,
+                        actionTap: { if tonight { show(open == "tonight" ? nil : "tonight") } else { app.sheet = .checkin(editNight: false) } },
+                        actionButton: {
+                            switch button {
+                            case "Check in": app.sheet = .checkin(editNight: false)
+                            // The Health permission sheet, then a first read.
+                            case "Connect": Task { await HealthReader.shared.connectAndRead(app) }
+                            default: act("tonight", s)
+                            }
+                        }) {
+            DateWords(line: app.day.dateLine, theme: theme.on(.recover))
+        } middle: {
+            if let k = open { opened(k, s, theme).padding(.horizontal, gutter).transition(.opacity) } else {
+                VStack(spacing: 22) {
+                    Button { Haptics.play(.tap); app.sheet = .why } label: { FrontArea(line: s.frontLine, theme: theme, tab: .recover, wait: "Charge fills in each morning.").contentShape(Rectangle()) }
+                        .buttonStyle(.studio).accessibilityHint("Shows why")
+                        .frame(minHeight: 120, maxHeight: 300)
+                    FrontNumbers(numbers: numbers, theme: theme) { k in
+                        switch k {
+                        case "charge": app.sheet = s.charge == nil ? .checkin(editNight: false) : .why
+                        case "sleep": app.sheet = .checkin(editNight: s.sleepCard != nil)
+                        default: show("heart")
+                        }
                     }
                 }
+                .transition(.opacity)
             }
         }
     }
+
+    private func show(_ key: String?) { withAnimation(Motion.collapse.animation) { open = key } }
 
     /// Three bars, the longest in full white: a tap shows all of why.
     private func whyBars(_ bars: [RecoverScreen.WhyBar], _ theme: Theme) -> some View {
@@ -114,9 +129,6 @@ struct RecoverView: View {
                 }
             }
             .foregroundStyle(theme.ink)
-            // The full width said outright: the row of buttons it sits in asks for its smallest size at larger text.
-            .frame(width: UIScreen.main.bounds.width - 2 * gutter)
-            .padding(.top, 6).padding(.bottom, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
@@ -168,19 +180,21 @@ struct RecoverView: View {
         .foregroundStyle(ink).padding(.top, 18)
     }
 
-    /// Under the band: last night, the three small cards, the week, then injuries, what would help and the rows.
+    /// Under the first screen: what took most of Charge, last night, tomorrow, the week, then injuries, what would help and the rows.
     @ViewBuilder private func todayPart(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        sleepCard(s, theme).padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16).rise(2)
+        let bars = RecoverScreen.whyBars(ChargeWhy(app.readings))
+        if !bars.isEmpty, s.charge != nil {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("WHAT TOOK MOST").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).accessibilityHidden(true)
+                whyBars(bars, theme)
+            }
+            .padding(.horizontal, gutter).padding(.top, 6).padding(.bottom, 26).rise(2)
+        }
+        sleepCard(s, theme).padding(.horizontal, gutter).rise(2)
         if let f = s.flight {
             FlightNightsView(theme: theme, plan: f).padding(.horizontal, gutter).padding(.top, 22).rise(2)
         }
-        Group {
-            if let k = open { opened(k, s, theme) } else {
-                // One height for the three, whatever each one's words shrink to.
-                HStack(spacing: 8) { ForEach(s.smalls, id: \.key) { small($0, theme) } }.fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, gutter).padding(.top, 8).rise(2)
+        tomorrow(s, theme).padding(.horizontal, gutter).padding(.top, 8).rise(2)
         weekCard(s, theme).padding(.horizontal, gutter).padding(.top, 8).rise(3)
         more(s, theme).rise(3)
     }
@@ -256,28 +270,23 @@ struct RecoverView: View {
         .frame(height: 34)
     }
 
-    /// Tonight, Heart or Tomorrow: its figure; a tap opens it in place.
-    private func small(_ c: RecoverScreen.Small, _ theme: Theme) -> some View {
-        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { open = c.key } } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.6)
-                Text(c.figure).studio(30, 300, tracking: -1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14)
-                Text(c.of).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
+    /// Tomorrow's Charge, and what it stands on.
+    private func tomorrow(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        let o = s.opened("tomorrow")
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(o.label.uppercased()).studio(11, 500, tracking: 0.99)
+            Text(o.headline).studio(30, 300, tracking: -1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 10)
+            ForEach(Array(o.lines.enumerated()), id: \.offset) { _, t in
+                Text(t).studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.top, 5)
             }
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, 14).padding(.top, 18).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .modifier(TileGround(theme: theme))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(c.spoken)
-        .accessibilityHint("Shows more")
+        .foregroundStyle(theme.ink)
+        .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)
+        .modifier(TileGround(theme: theme))
+        .accessibilityElement(children: .combine)
     }
 
-    /// A small card opened in place: its headline, a line or two and one button.
+    /// Tonight or the heart rate opened in the picture's place: its headline, a line or two and one button.
     private func opened(_ key: String, _ s: RecoverScreen, _ theme: Theme) -> some View {
         let o = s.opened(key), l = theme.lit
         let set = key == "tonight" ? bedSet : nil
@@ -428,7 +437,7 @@ struct RecoverView: View {
 
     private func go(_ l: RecoverScreen.Link) {
         switch l {
-        case .sleep: withAnimation(Motion.collapse.animation) { open = "tonight"; weekOpen = false }
+        case .sleep: withAnimation(Motion.collapse.animation) { open = "tonight"; weekOpen = false }; toTop += 1
         case .water: app.sheet = .water
         case .train: app.switchTab(.train)
         case .mobility: app.trainType = "mobility"; app.switchTab(.train)

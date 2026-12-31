@@ -175,6 +175,11 @@ public struct MusclesScreen {
         /// The week's sets and the productive range in sets (what Plan reads for the weekly aim).
         public var setsValue: Double = 0
         public var aim: ClosedRange<Double>? = nil
+        /// On target, or how far under: the dot by its sets. Nil where there is no range, or in an easy week.
+        public var standing: Standing? {
+            guard aim != nil, lifted else { return nil }
+            return word == "sets" ? Standing(.good, "On target") : word.hasSuffix("low") ? Standing(setsValue * 2 < (aim?.lowerBound ?? 0) ? .poor : .fair, "Low") : Standing(.fair, word)
+        }
         /// Lifted at all (not only stretched).
         public var lifted = false
         /// The lifts that counted toward the week's sets, most sets first: the same credit the

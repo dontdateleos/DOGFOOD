@@ -3,11 +3,10 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Plan (Tab.build; the tab was called Build): one page. The block on the band (the week you are in,
-   what is next, Plan my week), every session of the block as a tile, and Goal, Skill and Weight as
-   small cards that open in place; every skill and the mobility test open under them. Injuries live
-   on Recover, muscles and bests on Progress. Numbers and words come from AppCore's BuildScreen,
-   PlanBoard, PlanTiles and BlockPage (PlanFront.swift). */
+/* Plan (Tab.build; the tab was called Build): one page. The first screen (TabFront.swift): the week of the
+   block, every session of it as a tile, and Goal, Skill and Weight, which open in the picture's place; every
+   skill and the mobility test open under them. Injuries live on Recover, muscles and bests on Progress.
+   Numbers and words come from AppCore's BuildScreen, PlanBoard, PlanTiles and BlockPage (PlanFront.swift). */
 struct BuildView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
@@ -49,17 +48,12 @@ struct BuildView: View {
     }
 
     private func main(_ s: BuildScreen, _ theme: Theme) -> some View {
-        let b = s.board, on = theme.on(.build)
-        let mainGoal = b.goals.first
+        let mainGoal = s.board.goals.first
         return GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     let pt = PlanTiles(screen: s, records: app.records)
-                    VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .build) { DateWords(line: app.day.dateLine, theme: on) }
-                        planHero(s, on).rise(1)
-                    }
-                    .tabTop(theme, .build, inset: topInset)
+                    first(s, pt, theme)
                     front(s, pt, theme).rise(2)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
@@ -85,70 +79,51 @@ struct BuildView: View {
 
     // MARK: the front
 
-    /// On the band: a dated race (the question the week after it, the countdown before it), else the block.
-    @ViewBuilder private func planHero(_ s: BuildScreen, _ theme: Theme) -> some View {
-        let race = planRace
-        if let ask = race.ask {
-            RaceAskHero(ask: ask, theme: theme)
-        } else if let rc = race.countdown {
-            raceHero(rc, s.board, theme)
-        } else {
-            blockHero(s, theme)
+    /// The first screen: the week of the block (or the days to the race), every session as a tile, Goal,
+    /// Skill and Weight, and Plan my week. The week after a race it asks how that went.
+    private func first(_ s: BuildScreen, _ pt: PlanTiles, _ theme: Theme) -> some View {
+        let race = planRace, p = blockPage
+        let f = PlanTiles.front(screen: s, tiles: pt, block: p, week: app.trainWeekModel, race: race.countdown, ask: race.ask)
+        return TabFirst(theme: theme, tab: .build, front: f, topInset: topInset, opened: open != nil || race.ask != nil,
+                        tapTitle: race.ask != nil ? nil : { app.buildPage = race.countdown != nil ? .goal : .block },
+                        actionTap: { if race.ask == nil { app.buildPage = .block } },
+                        actionButton: { if race.ask != nil { didNotRace() } else { app.sheet = .planWeek } }) {
+            DateWords(line: app.day.dateLine, theme: theme.on(.build))
+        } middle: {
+            if let ask = race.ask {
+                RaceAskForm(ask: ask, theme: theme).padding(18).modifier(TileGround(theme: theme)).padding(.horizontal, gutter)
+            } else if let k = open {
+                opened(k, s.board, pt, theme).padding(.horizontal, gutter).transition(.opacity)
+            } else {
+                VStack(spacing: 22) {
+                    blockTiles(p, theme).frame(minHeight: 130, maxHeight: 290)
+                    FrontNumbers(numbers: f.numbers.map(shown), theme: theme) { k in withAnimation(Motion.collapse.animation) { open = k } }
+                }
+                .transition(.opacity)
+            }
         }
     }
 
-    /// The race, the days to go, the day and the estimate. A tap opens the goal.
-    private func raceHero(_ rc: RaceCountdown, _ b: PlanBoard, _ theme: Theme) -> some View {
-        BandHero(theme: theme, label: rc.name, figure: rc.figure, beside: rc.beside, words: rc.days == 0, line: rc.line,
-                 spoken: rc.days == 0 ? "\(rc.name), today" : "\(rc.name), \(rc.days) \(rc.beside ?? "days") to go") { overviewActions(b, theme) }
-            .contentShape(Rectangle())
-            .onTapGesture { Haptics.play(.tap); app.buildPage = .goal }
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Open the goal") { app.buildPage = .goal }
+    /// In your units.
+    private func shown(_ n: TabFront.Number) -> TabFront.Number { var x = n; x.figure = app.units.dose(n.figure); x.label = app.units.dose(n.label); return x }
+
+    private func didNotRace() {
+        let r = RaceAsk.save(time: "", felt: nil, day: app.day, records: app.records, content: app.content)
+        if r.refused { Haptics.play(.error) } else { app.write(r.goalWrites) }
+        app.showToast(r.message)
     }
 
     /// The race and the long run, worked out once for the hero, the chart and the goal's page.
     private var planRace: PlanRace { app.model("planrace", peek: peek) { PlanRace(day: $0.day, records: $0.records, content: $0.content) } }
     private var blockPage: BlockPage { app.model("blockpage", peek: peek) { BlockPage(day: $0.day, records: $0.records, content: $0.content) } }
 
-    /// The week of the block as the figure, and what is next (no race ahead).
-    @ViewBuilder private func blockHero(_ s: BuildScreen, _ theme: Theme) -> some View {
-        let b = s.board, p = blockPage
-        let name = s.block.map { $0.name.isEmpty ? "Block" : $0.type == "coach" || $0.name.lowercased().hasSuffix("block") ? $0.name : $0.name + " block" }
-        Group {
-            if let bl = s.block, let name {
-                BandHero(theme: theme, label: name + " \u{00B7} week", figure: "\(bl.week)", beside: "/ \(bl.length)",
-                         line: p.ring.next.map { "Next: \($0.title), \(Self.dayWord($0.day))." } ?? "The sessions show once the week is planned.",
-                         spoken: "\(name), week \(bl.week) of \(bl.length)") { overviewActions(b, theme) }
-            } else {
-                BandHero(theme: theme, label: "Block", figure: "Not started", words: true, line: "Set a goal and Plan builds the weeks.") { overviewActions(b, theme) }
-            }
-        }
-        // The figure opens the block's page; the pills keep their own taps.
-        .contentShape(Rectangle())
-        .onTapGesture { Haptics.play(.tap); app.buildPage = .block }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Open the block") { app.buildPage = .block }
-    }
-
-    @ViewBuilder private func overviewActions(_ b: PlanBoard, _ theme: Theme) -> some View {
-        PillButton(title: "Plan my week", theme: theme) { app.sheet = .planWeek }
-        if b.goals.isEmpty { OutlinePill(title: "Set a goal", theme: theme) { app.buildPage = .goals } }
-    }
-
-    /// "Today" and "Tomorrow" small inside a sentence; a weekday keeps its capital.
-    static func dayWord(_ d: String) -> String { d == "Today" || d == "Tomorrow" ? d.lowercased() : d }
-    /// "−0.3 in 30 days" as a sentence.
-    static func sentence(_ s: String) -> String { (s.prefix(1).uppercased() + s.dropFirst()) + "." }
 
     /// Under the band: the race's weeks when one leads, the block session by session, Goal, Skill
     /// and Weight as small cards that open in place, every skill when asked for, the body guide.
     @ViewBuilder private func front(_ s: BuildScreen, _ pt: PlanTiles, _ theme: Theme) -> some View {
         let race = planRace, p = blockPage, b = s.board
         VStack(alignment: .leading, spacing: 8) {
-            if let ask = race.ask {
-                RaceAskForm(ask: ask, theme: theme).padding(.bottom, 14)
-            } else if let rc = race.countdown, !rc.weeks.isEmpty {
+            if race.ask == nil, let rc = race.countdown, !rc.weeks.isEmpty {
                 RaceWeeksChart(rc: rc, theme: theme).padding(.bottom, 14)
             }
             if let t = race.soon {
@@ -158,11 +133,7 @@ struct BuildView: View {
                 }
                 .padding(.bottom, 14)
             }
-            if !p.ring.marks.isEmpty { blockCard(p, theme) }
-            if let k = open { opened(k, b, pt, theme) } else {
-                HStack(spacing: 8) { ForEach(PlanTiles.smalls(board: b, tiles: pt), id: \.key) { small($0, theme) } }.fixedSize(horizontal: false, vertical: true)
-            }
-            if let n = p.next, open == nil { nextBlock(n, theme) }
+            if let n = p.next { nextBlock(n, theme) }
             if app.planTab == 1 { allSkills(b, theme).padding(.top, 14) }
             VStack(spacing: 0) {
                 ChevronRow(theme: theme, title: "Body guide", sub: "Every muscle, and how to train it", subOpacity: 0.85) { app.buildPage = .guide }
@@ -170,7 +141,7 @@ struct BuildView: View {
             }
             .padding(.top, 14)
         }
-        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16)
+        .padding(.horizontal, gutter).padding(.top, 6)
     }
 
     /// What follows this block: its name, when it starts, what it trains. Nothing to tap.
@@ -191,61 +162,37 @@ struct BuildView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Every session of the block as a tile, week by week: done in ink, the next one in the accent,
-    /// a missed one as an outline, the ones ahead grey. A tap opens the block.
-    private func blockCard(_ p: BlockPage, _ theme: Theme) -> some View {
-        let weeks = p.tiles
-        let across = BlockPage.across(weeks.map { $0.marks.count }.max() ?? 0)
-        let gap: CGFloat = 3
+    /// Every session of the block as a tile, a column a week: done in ink, the next one white, a missed one an
+    /// outline, the ones ahead faint. As large as the weeks leave room for. A tap opens the block.
+    private func blockTiles(_ p: BlockPage, _ theme: Theme) -> some View {
+        let none = p.ring.marks.isEmpty
+        let weeks: [(foot: String, now: Bool, marks: [BlockRing.Mark])] = none
+            ? (1...4).map { (foot: "Week \($0)", now: false, marks: [.open, .open, .open]) } : p.tiles.map { (foot: $0.foot, now: $0.now, marks: $0.marks) }
+        let between: CGFloat = weeks.count > 6 ? 8 : 14, gap: CGFloat = 4
         return Button { Haptics.play(.tap); app.buildPage = .block } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("YOUR BLOCK").studio(11, 500, tracking: 0.99)
-                    Spacer(minLength: 8)
-                    Text(p.tilesNote.uppercased()).studio(11, 500, tracking: 0.99).opacity(0.7)
-                }
-                GeometryReader { g in
-                    let n = CGFloat(max(weeks.count, 1))
-                    let colGap: CGFloat = weeks.count > 5 ? 6 : 10
-                    let w = (g.size.width - colGap * (n - 1)) / n
-                    let side = max(6, (w - gap * CGFloat(across - 1)) / CGFloat(across))
-                    HStack(alignment: .top, spacing: colGap) {
-                        ForEach(Array(weeks.enumerated()), id: \.offset) { _, wk in
-                            VStack(alignment: .leading, spacing: 0) {
-                                tiles(wk.marks, across: across, side: side, gap: gap, theme)
-                                    .frame(height: Self.tilesHeight(weeks, across: across, side: side, gap: gap), alignment: .top)
-                                Text(wk.top).studio(11.5, 500).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 10)
-                                Text(wk.foot).studio(10.5, wk.now ? 500 : 400).opacity(wk.now ? 1 : 0.6).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 2)
-                            }
-                            .frame(width: w, alignment: .leading)
+            GeometryReader { g in
+                let grid = BlockPage.grid(weeks: weeks.count, most: weeks.map { $0.marks.count }.max() ?? 0, width: Double(g.size.width), height: Double(g.size.height) - 26, gap: Double(gap), between: Double(between))
+                let n = CGFloat(max(1, weeks.count)), w = (g.size.width - between * (n - 1)) / n
+                HStack(alignment: .top, spacing: between) {
+                    ForEach(weeks.indices, id: \.self) { i in
+                        let wk = weeks[i]
+                        VStack(alignment: .leading, spacing: 0) {
+                            tiles(wk.marks, across: grid.across, side: CGFloat(grid.side), gap: gap, theme.on(.build))
+                            Spacer(minLength: 8)
+                            Text(wk.foot).studio(12, 500).foregroundStyle(theme.ink).opacity(wk.now ? 1 : 0.7).lineLimit(1).minimumScaleFactor(0.5)
                         }
+                        .frame(width: w, alignment: .leading)
                     }
                 }
-                .frame(height: Self.blockHeight(weeks, across: across))
-                .padding(.top, 14)
             }
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 16)
-            .modifier(TileGround(theme: theme))
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .padding(.horizontal, gutter + 2)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Your block, \(p.tilesNote). " + weeks.map(\.spoken).joined(separator: ". "))
+        .accessibilityLabel(none ? "Your block, nothing planned yet" : "Your block, \(p.tilesNote). " + p.tiles.map(\.spoken).joined(separator: ". "))
         .accessibilityHint("Opens the block")
-    }
-
-    /// The tallest week's tiles, for a card whose width is not known yet (a 346 pt card is the guide).
-    private static func blockHeight(_ weeks: [BlockPage.WeekTiles], across: Int) -> CGFloat {
-        let n = CGFloat(max(weeks.count, 1)), colGap: CGFloat = weeks.count > 5 ? 6 : 10
-        let w = (UIScreen.main.bounds.width - 2 * gutter - 36 - colGap * (n - 1)) / n
-        let side = max(6, (w - 3 * CGFloat(across - 1)) / CGFloat(across))
-        return tilesHeight(weeks, across: across, side: side, gap: 3) + 10 + 15 + 2 + 14
-    }
-    private static func tilesHeight(_ weeks: [BlockPage.WeekTiles], across: Int, side: CGFloat, gap: CGFloat) -> CGFloat {
-        let rows = CGFloat(((weeks.map { $0.marks.count }.max() ?? 0) + across - 1) / across)
-        return max(side, rows * side + max(0, rows - 1) * gap)
     }
 
     private func tiles(_ marks: [BlockRing.Mark], across: Int, side: CGFloat, gap: CGFloat, _ theme: Theme) -> some View {
@@ -259,27 +206,6 @@ struct BuildView: View {
                 }
             }
         }
-    }
-
-    /// Goal, Skill or Weight: one figure; a tap opens it in place.
-    private func small(_ c: PlanTiles.Small, _ theme: Theme) -> some View {
-        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { open = c.key } } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(c.label.uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.6)
-                Text(c.figure).studio(27, 300, tracking: -1.2).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 14)
-                Text(app.units.dose(c.of)).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
-            }
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, 14).padding(.top, 18).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .modifier(TileGround(theme: theme))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(c.spoken)
-        .accessibilityHint("Shows more")
     }
 
     /// One of the three opened in place: a headline, a line or two, one button and one more way on.
@@ -1748,9 +1674,11 @@ struct SessionTile: View {
                                                bottomTrailingRadius: 1.5, topTrailingRadius: k == 1 ? s : 1.5, style: .continuous)
             switch mark {
             case .done: shape.fill(theme.ink)
+            // On Plan's lime the accent would not show: the next one is white.
+            case .next where theme.ground != nil: shape.fill(Color.white)
             case .next: shape.fill(Theme.acid).overlay(shape.strokeBorder(theme.mode == .white ? theme.ink : Color.clear, lineWidth: 1.5))
             case .missed: shape.strokeBorder(theme.ink.opacity(0.55), lineWidth: 1.2)
-            case .ahead, .open: shape.fill(theme.ink.opacity(0.1))
+            case .ahead, .open: shape.fill(theme.ink.opacity(theme.ground != nil ? 0.15 : 0.1))
             }
         }
         .accessibilityHidden(true)

@@ -16,10 +16,8 @@ final class RecoverFrontTests: XCTestCase {
 
     func testSmallCardsAndWhatTheyOpen() {
         let s = RecoverScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
-        XCTAssertEqual(s.smalls.map(\.key), ["tonight", "heart", "tomorrow"])
-        for c in s.smalls {
-            XCTAssertFalse(c.figure.isEmpty)
-            let o = s.opened(c.key)
+        for c in ["tonight", "heart", "tomorrow"] {
+            let o = s.opened(c)
             XCTAssertFalse(o.headline.isEmpty)
             XCTAssertFalse(o.lines.contains { $0.isEmpty || $0.hasSuffix("..") })
         }

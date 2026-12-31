@@ -2,9 +2,9 @@ import SwiftUI
 import AppCore
 import Engine
 
-/* Fuel, one page: calories on the band with Log meal and a glass of water; Protein, Carbs and Water
-   as three cards that fill, each opening in place to what is left and what would cover it (Water to
-   glasses to tap); then today's meals, the week as a card (its sentence; a tap opens its days), the
+/* Fuel, one page. The first screen (TabFront.swift): the calories left, Protein, Carbs and Water as three
+   tanks that fill, each opening in place to what is left and what would cover it (Water to glasses to
+   tap; its plus adds one), and Log. Under it today's meals, the week as a card (its sentence; a tap opens its days), the
    tips for before and after the session, and two rows. The numbers come from AppCore's FuelScreen. */
 struct FuelView: View {
     @Environment(AppModel.self) private var app
@@ -23,20 +23,19 @@ struct FuelView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(theme: on, tab: .fuel) {
-                        HStack(alignment: .center, spacing: 12) {
-                            DateWords(line: app.day.dateLine, theme: on)
-                            // Nutrition is still being worked out: a small flag says so.
-                            Text("BETA").studio(10, 500, tracking: 1.2).foregroundStyle(on.ink)
-                                .padding(.horizontal, 7).frame(height: 18)
-                                .overlay(Capsule().strokeBorder(on.ink, lineWidth: 1))
-                                .fixedSize().accessibilityLabel("Beta")
-                        }
+                TabFirst(theme: theme, tab: .fuel, front: s.front, topInset: topInset, opened: app.fuelOpen != nil,
+                         actionTap: { app.sheet = .meal }, actionButton: { app.sheet = .meal }) {
+                    HStack(alignment: .center, spacing: 12) {
+                        DateWords(line: app.day.dateLine, theme: on)
+                        // Nutrition is still being worked out: a small flag says so.
+                        Text("BETA").studio(10, 500, tracking: 1.2).foregroundStyle(on.ink)
+                            .padding(.horizontal, 7).frame(height: 18)
+                            .overlay(Capsule().strokeBorder(on.ink, lineWidth: 1))
+                            .fixedSize().accessibilityLabel("Beta")
                     }
-                    hero(s, on).rise(1)
+                } middle: {
+                    if let k = app.fuelOpen { opened(k, s, theme).padding(.horizontal, gutter).transition(.opacity) } else { tanks(s, theme).transition(.opacity) }
                 }
-                .tabTop(theme, .fuel, inset: topInset)
                 dayPage(s, theme)
                 Spacer(minLength: 140)
             }
@@ -58,17 +57,6 @@ struct FuelView: View {
     // MARK: today
 
     @ViewBuilder private func dayPage(_ s: FuelScreen, _ theme: Theme) -> some View {
-        // Your own target under the safe floor: the warning under it.
-        if let w = s.floorNote {
-            Text(w).studio(13, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
-                .calloutRule(theme).padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 16)
-        }
-        Group {
-            if let k = app.fuelOpen { opened(k, s, theme).transition(.opacity) }
-            else { HStack(spacing: 11) { ForEach(s.cards, id: \.key) { fillCard($0, theme) } }.transition(.opacity) }
-        }
-        .frame(height: Self.cardHeight)
-        .padding(.horizontal, gutter).padding(.top, s.floorNote != nil ? 18 : BandMetrics.gap - 16).rise(2)
         mealsCard(theme).padding(.horizontal, gutter).padding(.top, 11).rise(3)
         weekCard(s, theme).padding(.horizontal, gutter).padding(.top, 11).rise(3)
         if !s.tips.isEmpty {
@@ -100,40 +88,57 @@ struct FuelView: View {
         .padding(.horizontal, gutter).padding(.top, 14).rise(4)
     }
 
-    /// One of the three: its figure at the top, and the accent rising from the foot as it fills.
-    private func fillCard(_ c: FuelScreen.Card, _ theme: Theme) -> some View {
-        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { app.fuelOpen = c.key } } label: {
-            // The words twice, the second on the colour and seen only where it has risen: each line
-            // is in the ink of what is behind it, however full the card.
-            fillWords(c).foregroundStyle(theme.ink)
-                .overlay {
-                    FreshTimeline(ms: Motion.sparkDraw.ms) { k in
-                        fillWords(c).foregroundStyle(Tab.fuel.onPop).background(Tab.fuel.pop)
-                            .mask(alignment: .bottom) {
-                                Rectangle().frame(height: Self.cardHeight * c.fraction * Motion.sparkDraw.curve(k))
-                            }
+    /// Protein, carbs and water as three tanks filling, a dot at each one's level, their numbers under them.
+    /// A tap opens one; the plus on Water adds a glass.
+    private func tanks(_ s: FuelScreen, _ theme: Theme) -> some View {
+        let front = s.front
+        return VStack(spacing: 20) {
+            HStack(spacing: 12) {
+                ForEach(s.cards, id: \.key) { c in
+                    tank(c, front.numbers.first { $0.key == c.key }?.standing)
+                        .overlay(alignment: .top) { if c.key == "water" { glassButton } }
+                }
+            }
+            .frame(minHeight: 120, maxHeight: 290)
+            .padding(.horizontal, gutter)
+            // The tanks say the numbers to VoiceOver.
+            FrontNumbers(numbers: front.numbers, theme: theme, leading: true, gap: 12) { open($0) }.accessibilityHidden(true)
+        }
+    }
+
+    private func open(_ key: String) { withAnimation(Motion.collapse.animation) { app.fuelOpen = key } }
+
+    private func tank(_ c: FuelScreen.Card, _ standing: Standing?) -> some View {
+        Button { Haptics.play(.tap); open(c.key) } label: {
+            GeometryReader { g in
+                FreshTimeline(ms: Motion.sparkDraw.ms) { k in
+                    let level: CGFloat = g.size.height * c.fraction * Motion.sparkDraw.curve(k)
+                    ZStack(alignment: .bottom) {
+                        Color.white.opacity(0.25)
+                        LinearGradient(colors: [.white, .white.opacity(0.6)], startPoint: .top, endPoint: .bottom).frame(height: level)
+                        // Just under the level, on the white, where all three colours read.
+                        if let standing, level > 30 { Circle().fill(standing.level.color).frame(width: 9, height: 9).offset(y: -(level - 20)) }
                     }
                 }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .modifier(TileGround(theme: theme))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(Color.clear.aboveLines(corner: 26))
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(c.spoken)
+        .accessibilityLabel(voice(c.spoken, standing?.word))
         .accessibilityHint("Shows what is left")
     }
 
-    private func fillWords(_ c: FuelScreen.Card) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(c.label.uppercased()).studio(11, 500, tracking: 0.99)
-            Text(c.figure).studio(33, 300, tracking: -1.6).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14)
-            Text(c.of).studio(12, 500).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 3)
-            Spacer(minLength: 0)
+    /// A glass of water in one tap.
+    private var glassButton: some View {
+        Button { addWater(250) } label: {
+            Text("+").studio(19, 400).foregroundStyle(.white).offset(y: -1)
+                .frame(width: 34, height: 34).background(Circle().fill(Theme.onAcid)).tapArea(6)
         }
-        .padding(.horizontal, 14).padding(.top, 18)
-        .frame(maxWidth: .infinity, alignment: .leading).frame(height: Self.cardHeight)
+        .buttonStyle(.studioPill).padding(.top, 6).accessibilityLabel("Add 250 ml of water")
     }
 
     /// A card opened in place: what is left, then what would cover it (Water: glasses to tap).
@@ -321,19 +326,6 @@ struct FuelView: View {
         return DayBars(theme: theme, tab: .fuel, title: b.title, note: aim + " a day", bars: bars, full: b.target)
     }
 
-    // MARK: the band
-
-    /// Calories on the band: the figure over the day's target, what is left, then Log meal and a glass
-    /// of water.
-    private func hero(_ s: FuelScreen, _ theme: Theme) -> some View {
-        let h = s.dayHero(hydration: false)
-        return BandHero(theme: theme, label: h.label, figure: h.figure, beside: h.beside, line: h.line,
-                        spoken: Self.figureSpoken(label: h.label, big: h.figure, of: h.beside, sub: nil)) {
-            PillButton(title: "Log meal", theme: theme) { app.sheet = .meal }.fixedSize().layoutPriority(1)
-            QuickChip(label: "+250 ml", theme: theme) { addWater(250) }
-        }
-    }
-
     // MARK: one tap
 
     /// Writes to today's food, and gives back the Undo for just that.
@@ -376,18 +368,6 @@ struct FuelView: View {
             .buttonStyle(.studio).padding(.top, 6)
             .accessibilityAddTraits(foodNames ? .isSelected : [])
         }
-    }
-
-    static func figureSpoken(label: String, big: String, of: String?, sub: String?) -> String {
-        var s: String = label + ", " + big
-        if let of { s += " of " + spoken(of) }
-        if let sub { s += ". " + sub }
-        return s
-    }
-
-    /// "/ 2,600" or " / 140 g" as VoiceOver should say it after "of": "2,600", "140 g".
-    static func spoken(_ target: String) -> String {
-        target.replacingOccurrences(of: "/", with: "").trimmingCharacters(in: .whitespaces)
     }
 }
 

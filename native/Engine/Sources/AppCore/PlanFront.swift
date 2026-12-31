@@ -29,9 +29,6 @@ extension BlockPage {
         }
     }
 
-    /// How many tiles sit side by side in a week: two up to six sessions, three beyond.
-    public static func across(_ most: Int) -> Int { most > 6 ? 3 : 2 }
-
     /// "Your block · 13 of 28 sessions".
     public var tilesNote: String { ring.marks.isEmpty ? "" : "\(ring.done) of \(ring.marks.count) sessions" }
 }

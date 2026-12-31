@@ -3,12 +3,11 @@ import AppCore
 import Engine
 
 /* Progress (Tab.track; the tab was called Track): long-term trends and history. Today's numbers
-   live on Recover, so the hero leads with Charge, resting HR and sleep as a 28-day average against
-   the 28 days before (weight and body fat as the latest); goals and how close you are live on Plan.
-   Below, a measure's figure on the band with how it moved (swipe or tap a row to change it; the
-   dots count the measures with data), its last 28 readings as bars in a white card, then one list
-   of every measure, each against last month, mint when that is better (the owner's pick,
-   2026-12-24). From AppCore's TrackScreen. History (TrackHistory) and Muscles
+   live on Recover, so the first screen (TabFront.swift) leads with which way
+   a measure went over 28 days, its line, and the muscle furthest under its week's sets; goals and how close
+   you are live on Plan. Swipe the line for the next measure (the dots count those with data). Below, the
+   week and history, then one list of every measure, each against last month, in the accent when that is
+   better. From AppCore's TrackScreen. History (TrackHistory) and Muscles
    (MusclesScreen) as the old app's Studio look has them. A Trends row opens its page, History's
    rows open the workout, Lifts and Blocks (TrackPages.swift). */
 struct TrackView: View {
@@ -24,16 +23,11 @@ struct TrackView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .track) { chips(chip, on) }
-                        top(chip, s, on).rise(1)
-                    }
-                    .tabTop(theme, .track, inset: topInset)
+                    if chip == 1 { musclesTop(on).tabBand(theme, .track, inset: topInset) } else { first(s, theme) }
                     Group {
                         switch chip {
                         case 1: MusclesView(m: app.musclesModel(peek: peek))
                         default:
-                            if !s.isEmpty { chart(s, theme) }
                             weekRow(theme)
                             if !s.isEmpty || !s.performance.isEmpty { groups(s, theme) }
                         }
@@ -67,37 +61,57 @@ struct TrackView: View {
         app.trackView = views[i]; app.markFresh()
     }
 
-    /// What each view leads with, on the band.
-    @ViewBuilder private func top(_ chip: Int, _ s: TrackScreen, _ theme: Theme) -> some View {
-        if chip == 1 {
-            let m = app.musclesModel(peek: peek), aimed = m.rows.filter { $0.aim != nil && $0.lifted }
-            let good = aimed.filter { $0.word == "sets" }.count, low = aimed.filter { $0.word.hasSuffix("low") }.map(\.name)
-            BandHero(theme: theme, label: "Muscles on target \u{00B7} 7 days", figure: m.easyWeek && !aimed.isEmpty ? "Easy week" : "\(good)", beside: aimed.isEmpty || m.easyWeek ? nil : "/ \(aimed.count)", words: m.easyWeek && !aimed.isEmpty,
-                     line: aimed.isEmpty ? "Fills in as you log lifts." : m.easyWeek ? "Fewer sets on purpose." : low.isEmpty ? "None short on sets." : "Low: " + low.prefix(3).joined(separator: ", ") + (low.count > 3 ? " and \(low.count - 3) more." : ".")) {
-                PillButton(title: "Body guide", theme: theme) { app.switchTab(.build); app.buildPage = .guide }
+    /// Muscles leads with how many are at their week's sets; the muscles themselves are the picture under it.
+    private func musclesTop(_ on: Theme) -> some View {
+        let f = app.musclesModel(peek: peek).front
+        return VStack(alignment: .leading, spacing: 0) {
+            TabHeader(theme: on, tab: .track, height: 46) { chips(1, on) }
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: -8) {
+                    ForEach(f.title.components(separatedBy: "\n"), id: \.self) { Text($0).studio(42, 300, tracking: -1.9).lineLimit(1) }
+                }
+                .padding(.top, 5)
+                .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
+                .accessibilityLabel("Muscles, the last 7 days. " + f.title.replacingOccurrences(of: "\n", with: " "))
+                Text(f.line).studio(13.5, 500).opacity(0.9).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 2)
+                PillButton(title: "Body guide", theme: on) { app.switchTab(.build); app.buildPage = .guide }.padding(.top, 20)
             }
-        } else if s.isEmpty {
-            BandHero(theme: theme, label: "Trends", figure: s.performance.isEmpty ? EmptyText.trends.title : "Training", words: true, line: s.performance.isEmpty ? Sections.trendsWait(app.records) : "What you have logged so far is below.") { EmptyView() }
-        } else { hero(s, theme) }
+            .padding(.horizontal, gutter)
+        }
+        .foregroundStyle(on.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func hero(_ s: TrackScreen, _ theme: Theme) -> some View {
-        let h = s.hero(pick), fig = splitFigure(h.figure)
-        // VoiceOver: "Charge, 72" as one; swipe up or down for the next measure (the drag's job).
-        return BandHero(theme: theme, label: h.kicker, figure: fig.figure, beside: fig.beside ?? h.unit, line: h.caption,
-                        spoken: voice(h.kicker, [h.figure, h.unit].compactMap { $0 }.joined(separator: " "))) {
-            if h.dots > 1 {
-                HStack(spacing: 8) {
-                    ForEach(0..<h.dots, id: \.self) { i in
-                        Circle().fill(theme.ink).frame(width: 7, height: 7).opacity(i == h.dot ? 1 : 0.5)
+    /// The first screen of Trends: which way a measure is going, its line, the numbers, and the muscle to look at.
+    private func first(_ s: TrackScreen, _ theme: Theme) -> some View {
+        let f = s.front(pick, week: app.trainWeekModel, muscles: app.musclesModel(peek: peek), records: app.records)
+        let h = s.hero(pick)
+        return TabFirst(theme: theme, tab: .track, front: f, topInset: topInset,
+                        tapTitle: s.isEmpty ? nil : { open(s.shown(pick).rawValue) },
+                        actionTap: { pickChip(1) }, actionButton: {}) {
+            chips(0, theme.on(.track))
+        } middle: {
+            VStack(spacing: 22) {
+                if s.isEmpty { Color.clear } else {
+                    VStack(spacing: 12) {
+                        FrontArea(line: s.frontLine(pick, spoken: Self.chartSummary(h.label, h.bars), end: f.numbers.first { $0.key == "latest" }?.standing),
+                                  theme: theme, tab: .track, wait: "The line starts with a second reading.")
+                        // The measures there are: swipe for the next.
+                        if h.dots > 1 {
+                            HStack(spacing: 7) {
+                                ForEach(0..<h.dots, id: \.self) { i in Circle().fill(theme.ink).frame(width: 5, height: 5).opacity(i == h.dot ? 1 : 0.3) }
+                            }
+                            .accessibilityHidden(true)
+                        }
                     }
+                    .frame(minHeight: 120, maxHeight: 320)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAdjustableAction { dir in step(s, dir == .increment ? 1 : -1) }
+                    .modifier(MeasureSwipe(peek: peek) { step(s, $0) })
                 }
-                .accessibilityHidden(true)
+                FrontNumbers(numbers: f.numbers, theme: theme) { k in if k == "week" { app.pushTrack("week") } else { open(s.shown(pick).rawValue) } }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityAdjustableAction { dir in step(s, dir == .increment ? 1 : -1) }
-        .modifier(MeasureSwipe(peek: peek) { step(s, $0) })
     }
 
     /// The next measure with data (or the one before).
@@ -107,38 +121,11 @@ struct TrackView: View {
         pick = all[max(0, min(all.count - 1, i + by))]; app.markFresh()
     }
 
-    /// The measure's last 28 readings, in their card.
-    private func chart(_ s: TrackScreen, _ theme: Theme) -> some View {
-        let h = s.hero(pick)
-        // "Charge · last 28 days": the measure is named above.
-        return ChartCard(theme: theme, title: h.label.components(separatedBy: " \u{00B7} ").last ?? h.label, from: h.from, to: h.to,
-                         spoken: Self.chartSummary(h.label, h.bars)) {
-            bars(h.bars, fromZero: ![.weight, .bodyFat, .restingHR].contains(s.shown(pick)), theme)
-        }
-        .heroIntro(3).padding(.horizontal, gutter).padding(.top, BandMetrics.gap - 14)
-    }
-
     /// A chart as VoiceOver says it: "Last 28 days, 28 readings, low 41, high 88, latest 72."
     static func chartSummary(_ label: String, _ v: [Double]) -> String {
         guard let lo = v.min(), let hi = v.max(), let last = v.last else { return label + ", no readings yet" }
         func n(_ x: Double) -> String { JS.str((x * 10).rounded() / 10) }
         return "\(label), \(v.count) readings, low \(n(lo)), high \(n(hi)), latest \(n(last))"
-    }
-
-    /// The readings: from 0, or for a figure that never comes near it (weight, resting HR) from just
-    /// under the lowest, so a change shows. The last in the band's colour.
-    private func bars(_ v: [Double], fromZero: Bool, _ theme: Theme) -> some View {
-        let least = v.min() ?? 0, most = v.max() ?? 1
-        let lo = fromZero ? min(0, least) : least - max((most - least) * 0.3, 0.5)
-        let hi = max(lo + 1, most), H: CGFloat = 104
-        return HStack(alignment: .bottom, spacing: 2.6) {
-            ForEach(v.indices, id: \.self) { i in
-                ChartBar(theme: theme, now: i == v.count - 1)
-                    .frame(height: max(3, CGFloat((v[i] - lo) / (hi - lo)) * H)).frame(maxWidth: .infinity)
-                    .growBar(i, of: v.count)
-            }
-        }
-        .frame(height: H, alignment: .bottom)
     }
 
     /// The week and everything logged (WeekPage): the only way in, so it shows with no trends yet too.
@@ -153,7 +140,7 @@ struct TrackView: View {
         }
         .buttonStyle(.studio)
         .overlay(alignment: .bottom) { Rule(theme: theme) }
-        .padding(.horizontal, gutter).padding(.top, 12)
+        .padding(.horizontal, gutter)
     }
 
     private func groups(_ s: TrackScreen, _ theme: Theme) -> some View {
@@ -243,7 +230,7 @@ struct MusclesView: View {
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            Rule(theme: theme).padding(.top, BandMetrics.gap)
+            Rule(theme: theme).padding(.top, 30)
             ForEach(m.rows, id: \.area) { r in
                 muscle(r, theme)
                 Rule(theme: theme)
@@ -334,6 +321,7 @@ struct MusclesView: View {
                 Spacer()
                 Text(r.sets).studio(20, 400)
                 Text(r.word.uppercased()).studio(9, 500, tracking: 1.1).opacity(0.62)
+                if let s = r.standing { Circle().fill(s.level.color).frame(width: 6, height: 6) }
             }
             .foregroundStyle(theme.ink)
             if let b = r.band {

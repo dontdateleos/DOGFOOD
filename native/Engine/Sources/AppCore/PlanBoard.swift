@@ -27,6 +27,8 @@ public struct PlanBoard {
         public var reached: Bool
         /// The main goal reached: what to say, the next targets on offer and the celebration.
         public var finish: Finish? = nil
+        /// How it is going, from the same projection as the line; nil with too little to say.
+        public var standing: Standing? = nil
     }
     /// A next target on offer once a goal is reached: "127.5 kg" (+5 kg), "58:48" (−2 %).
     public struct Next: Equatable {
@@ -292,7 +294,7 @@ public struct PlanBoard {
             let toGo = target - now
             let line = p == .reached ? "Reached. Time to set the next target." : "\(TrackScreen.one(toGo)) kg to go. " + p.words(deadline: g.targetDate)
             return Goal(role: role, title: title, figure: TrackScreen.one(now), unit: "kg", what: "Est. max \u{00B7} goal \(JS.str(target)) kg",
-                        fill: min(1, now / target), line: line, history: pts.suffix(12).map(\.v), target: target, reached: p == .reached)
+                        fill: min(1, now / target), line: line, history: pts.suffix(12).map(\.v), target: target, reached: p == .reached, standing: p.standing(deadline: g.targetDate))
         }
         // No lift named: the main lift you do most, and how it moved over eight weeks.
         let recent = sessions.filter { Day.between($0.string("date") ?? today, today) < 56 }
@@ -337,7 +339,7 @@ public struct PlanBoard {
             let p = project(pts, now: now, target: T, rising: false, today: today)
             let line = p == .reached ? "On pace for it now." : "\(Goals.timeText(now - T)) to find. " + p.words(deadline: g.targetDate) + (easy ? " Judged from easy runs, so race day should be faster." : "")
             return Goal(role: role, title: title, figure: Goals.timeText(now), unit: nil, what: what, fill: min(1, T / now), line: line,
-                        history: [], target: nil, reached: p == .reached)
+                        history: [], target: nil, reached: p == .reached, standing: p.standing(deadline: g.targetDate))
         }
         if let D = g.targetDistance, D > 0 {
             let title = "Run \(JS.str(D)) km"
@@ -350,7 +352,7 @@ public struct PlanBoard {
             let p = project(pts, now: now, target: D, rising: true, today: today)
             let line = p == .reached ? "Done in the last four weeks." : "\(TrackScreen.one(D - now)) km to go. " + p.words(deadline: g.targetDate)
             return Goal(role: role, title: title, figure: TrackScreen.one(now), unit: "km", what: "Longest run, 4 weeks \u{00B7} goal \(JS.str(D)) km",
-                        fill: min(1, now / D), line: line, history: pts.map(\.v), target: D, reached: p == .reached)
+                        fill: min(1, now / D), line: line, history: pts.map(\.v), target: D, reached: p == .reached, standing: p.standing(deadline: g.targetDate))
         }
         let four = runs.filter { Day.between($0.date, today) < 28 }
         let km = four.reduce(0) { $0 + $1.km }
@@ -496,6 +498,19 @@ public struct PlanBoard {
         /// Moving, but more than a year away.
         case far
         case on(String)
+
+        /// The same, as a word and a dot.
+        public func standing(deadline: String?) -> Standing? {
+            switch self {
+            case .reached: return Standing(.good, "Reached")
+            case .notEnough: return nil
+            case .flat: return Standing(.poor, "Not moving")
+            case .far: return Standing(.fair, "Slow")
+            case .on(let d):
+                guard let dl = deadline, !dl.isEmpty, d > dl else { return Standing(.good, "On track") }
+                return Standing(.fair, "A bit behind")
+            }
+        }
 
         /// What the goal's line says after "x to go."
         public func words(deadline: String?) -> String {

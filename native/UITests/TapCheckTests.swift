@@ -329,6 +329,36 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.waitForExistence(timeout: 10), "Start does not open the session")
     }
 
+    /// The first screens of the other tabs: a number opens in the picture's place or on its page, and the button does its job.
+    func testTabFirstScreens() throws {
+        var app = launch(["-PMScreen", "fuel"])
+        let glass = app.buttons["Add 250 ml of water"].firstMatch
+        XCTAssertTrue(glass.waitForExistence(timeout: 15), "no plus on Fuel's water")
+        press(glass)
+        XCTAssertTrue(app.staticTexts["250 ml added"].firstMatch.waitForExistence(timeout: 4), "the plus added no water")
+        press(app.buttons["Log meal"].firstMatch)
+        sleep(2); shot(app, "fuel-log")
+        app.terminate()
+
+        app = launch(["-PMScreen", "recover"])
+        let heart = app.buttons["front-heart"].firstMatch
+        XCTAssertTrue(heart.waitForExistence(timeout: 15), "no resting heart rate on Recover")
+        press(heart); sleep(1)
+        XCTAssertTrue(app.buttons["See the trend"].firstMatch.exists, "the heart rate did not open")
+        press(app.buttons["Back"].firstMatch); sleep(1)
+        XCTAssertTrue(app.buttons["front-charge"].firstMatch.exists, "Back did not bring the numbers back")
+        app.terminate()
+
+        app = launch(["-PMScreen", "track"])
+        let muscles = app.buttons["front-action"].firstMatch
+        XCTAssertTrue(muscles.waitForExistence(timeout: 15), "no muscle line on Progress")
+        press(muscles); sleep(1)
+        XCTAssertTrue(app.buttons["Body guide"].firstMatch.exists, "the muscle line did not open Muscles")
+        press(app.buttons["Trends"].firstMatch); sleep(1)
+        press(app.buttons["front-week"].firstMatch)
+        XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 6), "the sessions did not open the week")
+    }
+
     /// Recover's Tonight: it opens in place, and the bedtime follows a drag on its rail.
     func testBedtime() throws {
         let app = launch(["-PMScreen", "recover"])

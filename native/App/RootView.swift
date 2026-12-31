@@ -46,7 +46,7 @@ struct RootView: View {
                 // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
                 let blend = bandBlend(width: geo.size.width + 28)
                 if let blend {
-                    BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + BandMetrics.solidEnd, fadeEnd: geo.safeAreaInsets.top + BandMetrics.fadeEnd)
+                    BandBackground(color: blend, paper: theme.paper, solidEnd: BandMetrics.band.solid, fadeEnd: BandMetrics.band.end)
                         .ignoresSafeArea(edges: .top).allowsHitTesting(false)
                 }
                 // The open tab and, while a page is dragged or settling, the one beside it (.tab-peek):
@@ -80,6 +80,8 @@ struct RootView: View {
                     ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : linesTab.rawValue), amp: app.contourAmp, mode: lines,
                                  shift: CGSize(width: 0, height: app.settingsOpen ? 0 : ContourScroll.shared.y))
                         .offset(x: contourX)
+                        // Faint behind the first screens, as the owner's drawing has them.
+                        .opacity(app.settingsOpen ? 1 : 0.45)
                         .mask { LineMask(top: geo.safeAreaInsets.top + 44) }
                         .launchIn(.lines)
                 }
@@ -641,7 +643,7 @@ struct TabBar: View {
         Button { pick(t) } label: {
             VStack(spacing: 0) {
                 Text(t.label).studio(12, 500, tracking: 0.24)
-                    .foregroundStyle(t == tab ? (theme.train ? theme.ink : theme.accent(t)) : theme.dim)
+                    .foregroundStyle(t == tab ? theme.ink : theme.dim)
                     .animation(Motion.navLabel.animation, value: tab)
                     .modifier(NavPop(on: t == tab, tab: tab))
                     .fixedSize()
