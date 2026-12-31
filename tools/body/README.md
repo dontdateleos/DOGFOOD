@@ -10,7 +10,7 @@ going to mist. Both are smooth mannequins on purpose: keep them so.
   to credit: `human-base-meshes-bundle-v1.4.1.zip` from download.blender.org/demo/asset-bundles/human-base-meshes.
   1. `out.py <the .blend>` with Blender's Python (`pip install bpy`) takes the body out (`m.npz`).
   2. `prep.py m` keeps what shows and makes the chest a plain mannequin's.
-  3. `node ren.js '[["m-prof","m",1.18,1500,1500,1.02,0.56,0.34]]'` draws the surface (three.js 0.170 linked here as `three/`).
+  3. `node ren.js '[["m-prof","m",1.33,1500,1500,1.02,0.56,0.19]]'` draws the surface (three.js 0.170 linked here as `three/`).
      Turned any further to us, the far side of his chest swells out past his shoulder.
   4. `light.py m` lights it: one calm outline down his back and far side, the shoulder and collarbone kept.
 - `python3 app-front.py <the man's folder> <the woman's folder> <out>` lights both for both themes, fades the bottom away and
@@ -20,10 +20,13 @@ going to mist. Both are smooth mannequins on purpose: keep them so.
 
 ## The new face (drawn, not in the app yet)
 
-`face/`: closed eyelids, brow, nose, lips and ear, lit from the bodies' own shape. In one folder with the man's `m.*` and
-`m-prof.png`, the woman's `mesh.json` and `r-f-prof-*.png`, `light.py` and `three/`:
-- `LID=1.22,.0008,0,0 node renl.js '[["m-face","m",1.18,3000,3000,1.02,0.56,0.34]]'`
-- `node turnl.js '[["f-face",[1.25,0.0025,0.0012,0],"f",1.2566,2600,3000,1.02,0.56,"n",0,0.2356]]'`
+`face/`: the eyes shut and the head bowed 7 degrees, so the figure looks at rest; brow, nose, lips and ear lit from the
+bodies' own shape. `face.py` closes the lids in the picture of the surface (pulling the sculpture's own lids down made him
+frown). In one folder with `light.py` and `three/`; `<from>` holds the man's `m.pos`, `m.idx`, `m.json` and the woman's `mesh.json`:
+- `python3 bow.py m 7 <from>/`, `python3 bow.py f 7 <from>/`
+- `LID=1,0,0,0 node renl.js '[["m-face","m",1.33,3000,3000,1.02,0.56,0.19],["m-prof","m",1.33,1500,1500,1.02,0.56,0.19]]'`
+- `node turnl.js` with `f-face` (2600 by 3000, `n`) and `r-f-prof-n`, `r-f-prof-p` (1300 by 1500, `n` and `p`), each
+  `[name,[1,0,0,0],"f",1.2566,w,h,1.02,0.56,mode,0,0.2356]`
 - `python3 bake.py male`, `python3 bake.py female` (into `o/`), then `train-tone.py o`. `pages.py` draws the three simpler
   first screens for Train; `now.png` there is a screenshot of the app.
 

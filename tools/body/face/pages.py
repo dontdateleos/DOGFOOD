@@ -21,23 +21,23 @@ FM='-webkit-mask-image:linear-gradient(#000 0,#000 56%,#0000 82%)'
 def f(who,x,y,k): return fig(who,'white',x,y,k,FM)
 # 1: all of it, but a word only where something is off, and each dot on the body's edge beside its number
 def one(who='male'):
-    x,y,k=B[who]; D_=[(238,176),(192,246),(142 if who=='male' else 153,346),(226,346)]
+    x,y,k=B[who]; x-=8; D_=[(222,170),(192,246),(142 if who=='male' else 153,346),(226,346)]
     m=ground([(12,232,80,50),(300,162,90,62),(12,332,86,50),(320,332,70,50)])+f(who,x,y,k)+''.join(dot(*q) for q in D_)+head('Ready','to train')
     m+=numq(24,231,'72','Charge')+numq(366,161,'5 h 50','sleep','A bit short',right=True)+numq(24,331,'1 of 4','sessions')+numq(366,331,'53','resting',right=True)
     return page(who,m,numq(24,530,'1,160','calories left',big=21)+numq(172,530,'82 g','protein',big=21)+numq(366,530,'1.4 L','water',big=21,right=True))
 # 2: three about the body; food is one line; sessions are the week row's
 def two(who='male',sh=0):
-    x,y,k=(-80,96,.98) if who=='male' else (-52,94,.96)
-    m=ground([(272,238,110,66),(12,262,80,50),(300,372,84,50)])+f(who,x,y,k)+head('Ready','to train')
-    D_=[(238,182),(150 if who=='male' else 158,290),(238 if who=='male' else 236,388)]
+    x,y,k=(-90,96,.98) if who=='male' else (-62,94,.96)
+    m=ground([(272,248,110,66),(12,262,80,50),(300,372,84,50)])+f(who,x,y,k)+head('Ready','to train')
+    D_=[(228,166),(150 if who=='male' else 158,290),(238 if who=='male' else 236,388)]
     m+=''.join(dot(*q) for q in D_)
-    m+=numq(24,272,'72','Charge',big=30)+numq(366,236,'5 h 50','sleep','A bit short',right=True,big=30)+numq(366,372,'53','resting',right=True,big=30)
+    m+=numq(24,272,'72','Charge',big=30)+numq(366,246,'5 h 50','sleep','A bit short',right=True,big=30)+numq(366,372,'53','resting',right=True,big=30)
     return page(who,m,t(24,548,'1,160 calories left · 82 g protein',13,500,.8))
 # 3: one number and why; tap a dot for the others
 def three(who='male'):
-    x,y,k=(-52,92,1.04) if who=='male' else (-20,90,1.02)
+    x,y,k=(-56,92,1.04) if who=='male' else (-24,90,1.02)
     m=ground([(12,262,110,90)])+f(who,x,y,k)+head('Ready','to train')
-    D_=[(278,186),(222,282),(275,376)] if who=='male' else [(278,186),(222,282),(276,376)]
+    D_=[(274,168),(222,282),(275,376)] if who=='male' else [(274,168),(222,282),(276,376)]
     m+=''.join(dot(*q) for q in D_)
     m+=numq(24,258,'72','Charge','Good','g',big=52)
     return page(who,m,t(24,548,'A short night, but you’re recovered.',13,500,.8))
@@ -47,7 +47,7 @@ sheet([('1  Tidied',one()),('2  Three',two()),('3  One',three())],'p1.html')
 sheet([('Now',now()),('1  Tidied, for her',one('female')),('2  Three, for her',two('female'))],'p2.html')
 def face(src,who,lab):
     # the head alone, large
-    a={'male':(632,36),'female':(592,38)}[who]; k=.72
+    a={'male':(640,36),'female':(604,38)}[who]; k=.72
     return f'<div class="ph" style="height:390px;background:linear-gradient(#fff,#efeeec)"><img class="x" src="{src}" style="left:{-a[0]*k*1.25+20}px;top:{-a[1]*k*1.25+24}px;width:{(1500 if who=="male" else 1300)*k*1.25}px"></div>'
 old=lambda w:'data:image/png;base64,'+b64(f'{R0}/../../native/App/Resources/Body/front-{w}-white.png')
 sheet([('Face now',face(old('male'),'male','')),('New face',face(IM['male','white'],'male','')),('New face, for her',face(IM['female','white'],'female',''))],'fc.html')
