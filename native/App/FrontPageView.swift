@@ -24,7 +24,7 @@ struct FrontPageView: View {
             let k = max(0.6, min(geo.size.width / drawn.width, (cardTop - topInset) / drawn.height))
             ZStack(alignment: .topLeading) {
                 ground(theme).contentShape(Rectangle())
-                figure(theme, who ?? "male").scaleEffect(k, anchor: .top)
+                figure(theme, who ?? "male", asking: who == nil).scaleEffect(k, anchor: .top)
                     .frame(width: geo.size.width).offset(y: topInset)
                 VStack(spacing: 0) {
                     card(theme, short: short).frame(height: cardH).padding(.horizontal, 14)
@@ -51,10 +51,14 @@ struct FrontPageView: View {
     private func read() async {
         let input = app.momentInputs(), begun = app.todayCards.first { $0.status == "In progress" }
         let p = await Task.detached(priority: .userInitiated) {
-            FrontPage(day: input.day, records: input.records, recover: AppModel.buildRecover(input),
-                      fuel: Sections.fuelOn(input.records) ? AppModel.buildFuel(input) : nil, week: AppModel.buildTrainWeek(input), begun: begun)
+            async let recover = AppModel.buildRecover(input)
+            async let fuel = Sections.fuelOn(input.records) ? AppModel.buildFuel(input) : nil
+            async let week = AppModel.buildTrainWeek(input)
+            return await FrontPage(day: input.day, records: input.records, recover: recover, fuel: fuel, week: week, begun: begun)
         }.value
-        guard !Task.isCancelled else { return }
+        // The records can change while the app opens. The first answer still shows, so the page is never
+        // left blank waiting for the newer one, which then takes its place.
+        guard !Task.isCancelled || page == nil else { return }
         withAnimation(still || page != nil ? nil : .easeOut(duration: 0.35)) { page = p }
         app.frontShowsSleep = p.number(.sleep) != nil
     }
@@ -77,7 +81,7 @@ struct FrontPageView: View {
         .sessions: Place(right: false, y: 271, dot: CGPoint(x: 140, y: 295)),
         .fuel: Place(right: false, y: 405, dot: CGPoint(x: 216, y: 427))]
 
-    private func figure(_ theme: Theme, _ body: String) -> some View {
+    private func figure(_ theme: Theme, _ body: String, asking: Bool) -> some View {
         ZStack(alignment: .topLeading) {
             if let i = UIImage(named: "front-\(body)-\(theme.mode.rawValue)") {
                 Image(uiImage: i).resizable().frame(width: 560, height: 646).offset(x: -89, y: 31)
@@ -85,13 +89,17 @@ struct FrontPageView: View {
             }
             VStack(alignment: .leading, spacing: 17) {
                 DateWords(line: app.day.dateLine, theme: theme)
-                Text(page?.title ?? " ").studio(38, 300, tracking: -1.6).lineSpacing(-6).accessibilityAddTraits(.isHeader)
-                    .accessibilityLabel((page?.title ?? "").replacingOccurrences(of: "\n", with: " "))
+                // A line each: Text's own line spacing can't go under the font's.
+                VStack(alignment: .leading, spacing: -7) {
+                    ForEach((page?.title ?? " ").components(separatedBy: "\n"), id: \.self) { Text($0).studio(38, 300, tracking: -1.6) }
+                }
+                .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
+                .accessibilityLabel((page?.title ?? "").replacingOccurrences(of: "\n", with: " "))
             }
             .foregroundStyle(theme.ink).offset(x: gutter, y: 17)
             ForEach(page?.numbers ?? [], id: \.part) { n in
                 if let p = Self.places[n.part] {
-                    if let d = p.dot { dot.position(d).allowsHitTesting(false) }
+                    if let d = p.dot, !(asking && n.part == .fuel) { dot.position(d).allowsHitTesting(false) }
                     Button { open(n.part) } label: {
                         VStack(alignment: p.right ? .trailing : .leading, spacing: 3) {
                             Text(n.figure).studio(25, 300, tracking: -0.8).monospacedDigit()
@@ -159,14 +167,14 @@ struct FrontPageView: View {
                     }
                     .padding(.top, 10)
                     Spacer(minLength: 0)
-                    if !short { week(lit) }
+                    if !short { week(lit, theme) }
                 }
                 .foregroundStyle(lit.words).padding(18)
             }
         }
     }
 
-    private func week(_ lit: (ground: Color, words: Color, button: Color, onButton: Color)) -> some View {
+    private func week(_ lit: (ground: Color, words: Color, button: Color, onButton: Color), _ theme: Theme) -> some View {
         VStack(spacing: 14) {
             Rectangle().fill(lit.words.opacity(0.18)).frame(height: 1)
             HStack(spacing: 0) {
@@ -176,7 +184,7 @@ struct FrontPageView: View {
                         Group {
                             switch d.mark {
                             case .done: Circle().fill(lit.words)
-                            case .today: Circle().fill(lit.button)
+                            case .today: Circle().fill(Theme.acid).overlay { if theme.mode != .white { Circle().strokeBorder(lit.words, lineWidth: 1) } }
                             case .ahead: Circle().strokeBorder(lit.words.opacity(0.8), lineWidth: 1)
                             case .none: Color.clear
                             }
@@ -212,7 +220,7 @@ struct FrontPageView: View {
                 if t != app.tabs.last { Spacer(minLength: 0) }
             }
         }
-        .padding(.horizontal, gutter - 6).padding(.top, 5)
+        .padding(.leading, gutter - 6).padding(.trailing, gutter).padding(.top, 5)
     }
 
     private func ask(_ theme: Theme) -> some View {
