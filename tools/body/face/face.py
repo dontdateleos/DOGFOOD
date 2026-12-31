@@ -18,6 +18,7 @@ def face(A,u,eye=None,gloss=1.0):
     k+=soft*(1+1.2*np.clip(c2,-.8,1))*(1-.8*np.clip(-c1,0,1))
     k+=.055*np.clip(c1,0,1)*(ff**2+.25)                # rims: ear, lids, wing of the nose, lips
     k-=.05*np.clip(-c1,0,1)
+    jaw=np.clip(m@nz([.42,-.42,.80]),0,1)**9*(np.clip(f@nz([.3,-.75,.58]),0,1)**2+.35); k+=.10*jaw*(1+.8*np.clip(c2,-.8,1))   # and a little back up from below, along the jaw
     if eye:                                            # the closed lid catches the light, in the dark under the brow
         yy,xx=np.mgrid[0:h.shape[0],0:h.shape[1]].astype('f4'); x,y,r=eye; w=np.exp(-(((xx-x)/r)**2+((yy-y)/r)**2)**2)
         so=np.exp(-(((xx-x)/(r*2.6))**2+((yy-y)/(r*2.2))**2)); k*=1-.45*so*(1-w)

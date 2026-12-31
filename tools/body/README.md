@@ -20,10 +20,10 @@ going to mist. Both are smooth mannequins on purpose: keep them so.
 
 ## The new face (drawn, not in the app yet)
 
-`face/`: the eyes shut and the head bowed 7 degrees, so the figure looks at rest; brow, nose, lips and ear lit from the
+`face/`: the eyes shut and the head up (4 degrees), the jaw and chin made stronger (`bow.py`'s millimetres); brow, nose, lips and ear lit from the
 bodies' own shape. `face.py` closes the lids in the picture of the surface (pulling the sculpture's own lids down made him
 frown). In one folder with `light.py` and `three/`; `<from>` holds the man's `m.pos`, `m.idx`, `m.json` and the woman's `mesh.json`:
-- `python3 bow.py m 7 <from>/`, `python3 bow.py f 7 <from>/`
+- `python3 bow.py m -4 3.5 <from>/` (B) or `-4 6` (C), `python3 bow.py f -4 1.6 <from>/`
 - `LID=1,0,0,0 node renl.js '[["m-face","m",1.33,3000,3000,1.02,0.56,0.19],["m-prof","m",1.33,1500,1500,1.02,0.56,0.19]]'`
 - `node turnl.js` with `f-face` (2600 by 3000, `n`) and `r-f-prof-n`, `r-f-prof-p` (1300 by 1500, `n` and `p`), each
   `[name,[1,0,0,0],"f",1.2566,w,h,1.02,0.56,mode,0,0.2356]`
