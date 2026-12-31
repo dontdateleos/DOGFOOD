@@ -13,6 +13,10 @@ true profile (`r-*-prof-n.png`), then `python3 head.py m` and `python3 head.py f
 The body is lit as `light.py` has it; the head is almost black, with polish just inside the edge of the skull, one long
 sweep down the nape, a curve for the ear and one catch of light at the eye. A version with the whole body as fog was turned down.
 
+`strong.py` and `strong.js` do the same for a more muscular man at three builds (a as he is, b stronger, c biggest), for the
+owner to pick from: `head.py`'s light, with each build's head a little smaller (its strokes scale with it, 5.5% a step).
+The chest stays flat: a bigger one reads wrong from the side.
+
 ## The exercise figures
 
 `python3 app-mesh.py` writes the two bodies the app bends itself, `native/App/Resources/Body/body-{male,female}.bin`:
