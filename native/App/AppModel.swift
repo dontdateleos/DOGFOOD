@@ -141,6 +141,8 @@ final class AppModel {
     var cardioMachine: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
+    /// Train's first screen: the session open to what is in it; the seven days open.
+    var trainLead = false, trainWeekOpen = false
     /// The flow player, open over Train (FlowPlayerView). `flowDemo` is a screenshot's page: "", "play", "night", "nightplay", "back" (upper back, at night), "backplay" (upper back, morning, playing).
     var flowOpen = false
     var flowDemo: String? = nil
@@ -244,13 +246,14 @@ final class AppModel {
             // The lift card with its line saying where today's weight came from.
             case "loglifts", "logwhy": logOpen = true; logStage = .lifts
             // Train's card open, its first lift open with its why line (trainback: none open).
-            case "trainwhy": tab = .train
+            case "trainwhy": tab = .train; trainLead = true
             // Back after 24 days off: the sample without its last lifting sessions (made-up data).
             case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
             case "trainlines", "trainback", "trainbackmore", "tracklines", "buildlines":
                 tab = s == "trainlines" || s.hasPrefix("trainback") ? .train : s == "tracklines" ? .track : .build
+                trainLead = s.hasPrefix("trainback")
                 write([(key: "studio:contours", value: .string("on"))], quiet: true)
                 // Six lifts: the open card grows with them.
                 if s == "trainbackmore" {
@@ -394,9 +397,9 @@ final class AppModel {
             case "trainday", "trainswap", "trainrest", "weekdone":
                 tab = .train
                 let d = day.weekDates[s == "weekdone" ? 0 : s == "trainrest" ? 3 : 4]
-                trainDay = d
+                trainDay = d; trainLead = true
                 if s == "trainswap" { trainSwap = TrainMore.swapDays(d, day: day, records: records, content: content) }
-            case "trainadd", "trainmore": tab = .train
+            case "trainadd", "trainmore": tab = .train; trainSheet = .add
             // Monday's session missed; Not feeling 100%, and Train once the plan has eased.
             case "trainmissed": tab = .train; write(EaseDemo.missed(records: records, day: day), quiet: true)
             case "trainease": tab = .train; trainSheet = .ease

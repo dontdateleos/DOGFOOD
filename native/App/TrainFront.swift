@@ -1,11 +1,11 @@
 import SwiftUI
 import AppCore
 
-/* TRAIN'S FIRST SCREEN (AppCore FrontPage), everything at a glance: one headline, a figure dark at the head and
-   going to mist with four numbers beside it, each level with its yellow dot on the body, four more in a row under
-   it, the day's session with its button, and the seven days. In White the page is white behind the figure and black
-   from the row down (Wash.swift), so what is down there is drawn in `theme.low`. The figure is the man's or the
-   woman's, from Settings › Body metrics; until that is answered it asks. The pictures (Resources/Body) are drawn by
+/* TRAIN'S FIRST SCREEN (AppCore FrontPage), how you are at a glance: one headline, a figure dark at the head and
+   melting at the chest, and up to three numbers down the left, each with its yellow dot on the body. Under it are the
+   day's session, what is next and the week's line (TrainView, TrainDays). In White the page goes from white through
+   violet to near black (Wash.swift), so what is down there is drawn in `theme.low`. The figure is the man's or the
+   woman's, from Settings › Body metrics; until that is answered Train asks. The pictures (Resources/Body) are drawn by
    tools/body. Laid out to the point, so it stays at the default text size (VoiceOver reads it). */
 
 /// The ground behind Train in Studio Black, as tall as the screen: it stays put while the page scrolls over it.
@@ -63,25 +63,27 @@ struct TrainFigure: View {
     let page: FrontPage?
     let width: CGFloat, scale: CGFloat
     @State private var shown = false
-    /// The space the owner's drawing gives it, which everything here is placed on. The figure's foot fades out over the row.
-    static let drawn = CGSize(width: 390, height: 467)
-    /// Where each number beside the figure starts, down the drawing, and which side it is on.
-    static let places: [(part: FrontPage.Part, y: CGFloat, right: Bool)] = [(.charge, 184, false), (.sleep, 121, true), (.sessions, 286, false), (.heart, 286, true)]
+    /// The space the owner's drawing gives it, which everything here is placed on.
+    static let drawn = CGSize(width: 390, height: 483)
+    /// Where the numbers start, down the drawing: closed up and centred when there are fewer than three.
+    static func places(_ n: Int) -> [CGFloat] { n > 2 ? [161, 261, 361] : n == 2 ? [201, 311] : [253] }
 
     private struct Art { var picture: CGRect, dots: [FrontPage.Part: CGPoint] }
-    private static let man = Art(picture: CGRect(x: -57, y: 51, width: 491, height: 491),
-                                 dots: [.charge: CGPoint(x: 192, y: 199), .sleep: CGPoint(x: 238, y: 136), .sessions: CGPoint(x: 140, y: 301), .heart: CGPoint(x: 228, y: 301)])
-    private static let woman = Art(picture: CGRect(x: -34, y: 49, width: 443.5, height: 511),
-                                   dots: [.charge: CGPoint(x: 192, y: 199), .sleep: CGPoint(x: 238, y: 133), .sessions: CGPoint(x: 152, y: 301), .heart: CGPoint(x: 230, y: 301)])
+    private static let man = Art(picture: CGRect(x: -40, y: 57, width: 611.5, height: 611.5),
+                                 dots: [.sleep: CGPoint(x: 300, y: 137), .charge: CGPoint(x: 236, y: 281), .heart: CGPoint(x: 330, y: 383)])
+    private static let woman = Art(picture: CGRect(x: -14, y: 55, width: 554.4, height: 639.1),
+                                   dots: [.sleep: CGPoint(x: 302, y: 137), .charge: CGPoint(x: 240, y: 281), .heart: CGPoint(x: 328, y: 383)])
 
     var body: some View {
         let who = FrontPage.body(app.records), b = who == "female" ? Self.woman : Self.man
         let k = scale, left = (width - Self.drawn.width * k) / 2, words = min(1.1, max(0.85, k))
+        let side = page?.side ?? [], places = Self.places(side.count)
         ZStack(alignment: .topLeading) {
             Color.clear
             if let i = UIImage(named: "front-\(who ?? "male")-\(theme.mode.rawValue)") {
                 Image(uiImage: i).resizable().frame(width: b.picture.width * k, height: b.picture.height * k)
-                    .mask { LinearGradient(stops: [.init(color: .black, location: 0.56), .init(color: .clear, location: 0.82)], startPoint: .top, endPoint: .bottom) }
+                    // The White pictures already melt from the chest (tools/body/face/violet.py).
+                    .mask { LinearGradient(stops: [.init(color: .black, location: theme.mode == .white ? 1 : 0.46), .init(color: theme.mode == .white ? .black : .clear, location: theme.mode == .white ? 1 : 0.72)], startPoint: .top, endPoint: .bottom) }
                     .offset(x: left + b.picture.minX * k, y: b.picture.minY * k)
                     // The picture is wider than the phone: held to it, or it would push what is on the right off the side.
                     .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
@@ -92,18 +94,22 @@ struct TrainFigure: View {
             VStack(alignment: .leading, spacing: -8 * size / 42) {
                 ForEach(rows, id: \.self) { Text($0).studio(size, 300, tracking: -0.045 * size).lineLimit(1).fixedSize() }
             }
-            .foregroundStyle(theme.ink).scaleEffect(words, anchor: .topLeading).offset(x: gutter, y: 53 * k)
+            .foregroundStyle(theme.ink).scaleEffect(words, anchor: .topLeading).offset(x: gutter + 1, y: 53 * k)
             .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
             .accessibilityLabel((page?.title ?? "").replacingOccurrences(of: "\n", with: " "))
-            ForEach(Self.places, id: \.part) { p in
-                if let n = page?.number(p.part) {
-                    if let d = b.dots[p.part] { BodyDot().position(x: left + d.x * k, y: d.y * k).opacity(shown ? 1 : 0) }
-                    FrontStat(number: n, theme: theme, size: 26, trailing: p.right)
-                        .scaleEffect(words, anchor: p.right ? .topTrailing : .topLeading)
-                        .frame(maxWidth: .infinity, alignment: p.right ? .trailing : .leading)
-                        .padding(.horizontal, gutter + 2)
-                        .offset(y: p.y * k)
+            if let note = page?.note {
+                Button { Haptics.play(.tap); app.settingsPath = ["devices"]; app.settingsShortcut = true; app.settingsOpen = true } label: {
+                    Text(note).studio(14, 500).lineSpacing(3).multilineTextAlignment(.leading).foregroundStyle(theme.ink.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true).frame(width: 156, alignment: .leading).contentShape(Rectangle())
                 }
+                    .buttonStyle(.studio).accessibilityHint("Opens Devices")
+                    .scaleEffect(words, anchor: .topLeading).offset(x: gutter + 2, y: 160 * k)
+                    .accessibilityIdentifier("front-note")
+            }
+            ForEach(Array(side.enumerated()), id: \.element.part) { i, n in
+                if let d = b.dots[n.part] { BodyDot().position(x: left + d.x * k, y: d.y * k).opacity(shown ? 1 : 0) }
+                FrontStat(number: n, theme: theme)
+                    .scaleEffect(words, anchor: .topLeading).offset(x: gutter + 2, y: places[i] * k)
             }
         }
         .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
@@ -112,29 +118,27 @@ struct TrainFigure: View {
 
     /// As large as leaves the back of the head clear: 42, less for a long word ("afternoon").
     private static func size(_ rows: [String]) -> CGFloat {
-        guard let f = UIFont(name: "Inter-Light", size: 42) else { return 42 }
-        let wide = rows.map { ($0 as NSString).size(withAttributes: [.font: f, .kern: -1.9]).width }.max() ?? 0
-        return wide > 134 ? max(28, 42 * 134 / wide) : 42
+        guard let f = UIFont(name: "Urbanist-Regular", size: 42) else { return 42 }
+        let wide = rows.map { ($0 as NSString).size(withAttributes: [.font: f, .kern: -1.23]).width }.max() ?? 0
+        return wide > 188 ? max(28, 42 * 188 / wide) : 42
     }
 }
 
-/// A number, what it is, and a word for how it is going; a tap opens where it lives.
+/// A number, what it is, and a quiet word for how it is going; a tap opens where it lives.
 struct FrontStat: View {
     @Environment(AppModel.self) private var app
     let number: FrontPage.Number
     let theme: Theme
-    let size: CGFloat
-    var trailing = false
     var body: some View {
         let n = number
         Button { open(n.part) } label: {
-            VStack(alignment: trailing ? .trailing : .leading, spacing: 3) {
-                Text(n.figure).studio(size, 300, tracking: -0.03 * size).monospacedDigit().lineLimit(1)
-                Text(n.label).studio(12, 500).foregroundStyle(theme.ink.opacity(0.72)).lineLimit(1)
-                if let s = n.standing { StandingWord(standing: s).padding(.top, 5) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(n.figure).studio(32, 300, tracking: -0.03 * 32).lineLimit(1)
+                Text(n.label).urbanist(14).lineLimit(1)
+                if let s = n.standing { Text(s.word).studio(12, 500).opacity(0.72).lineLimit(1).padding(.top, 3) }
             }
             .fixedSize()
-            .foregroundStyle(theme.ink).tapArea(8)
+            .foregroundStyle(theme.ink).tapArea(6)
         }
         .buttonStyle(.studio)
         .accessibilityLabel(voice(n.spoken, n.standing?.word))
@@ -163,30 +167,12 @@ struct FrontStat: View {
     }
 }
 
-/// The row under the figure: food, water and weight. Until male or female has been answered, that is asked here.
-struct TrainNumbers: View {
+/// Whose figure it is, asked once in place of what is next: the answer is the one in Settings.
+struct BodyAsk: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
-    let page: FrontPage?
-    /// Whether there is anything to give the room to.
-    static func any(_ page: FrontPage?, _ app: AppModel) -> Bool { page == nil || FrontPage.body(app.records) == nil || !page!.row(FrontPage.under).isEmpty }
-
     var body: some View {
-        if FrontPage.body(app.records) == nil { ask.frame(maxWidth: .infinity) } else {
-            let all = page?.row(FrontPage.under) ?? []
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(Array(all.enumerated()), id: \.element.part) { i, n in
-                    if i > 0 { Spacer(minLength: 0) }
-                    FrontStat(number: n, theme: theme, size: 21, trailing: i == all.count - 1 && i > 0)
-                }
-            }
-            .padding(.horizontal, gutter + 2)
-        }
-    }
-
-    /// Asked once: the answer is the one in Settings.
-    private var ask: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 ForEach([("male", "Male"), ("female", "Female")], id: \.0) { v, word in
                     Button { Haptics.play(.tap); app.write([(FrontPage.bodyKey, .string(v))]) } label: {
@@ -195,28 +181,36 @@ struct TrainNumbers: View {
                     .buttonStyle(.studioPill)
                 }
             }
-            Text("Sets this figure, your calories and your strength score.").studio(12, 500).foregroundStyle(theme.ink)
+            Text("Sets this figure, your calories and your strength score.").studio(12, 500).foregroundStyle(theme.ink.opacity(0.8))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// The contour lines behind Train's first screen: under the figure, gone by the row, and clear of every word.
+/// The contour lines behind Train's first screen: very light, all the way down, under the figure and clear of the
+/// words. One set of lines used as a stencil, dark on the light half and white on the dark.
 struct TrainLines: View {
     @Environment(AppModel.self) private var app
     let theme: Theme, inset: CGFloat, width: CGFloat, scale: CGFloat
+    /// How many numbers stand beside the figure, or the note in their place.
+    let numbers: Int, note: Bool
     var body: some View {
-        let mode = ContourRules.mode(app.records.string("studio:contours")), tall = inset + TrainFigure.drawn.height * scale
+        let mode = ContourRules.mode(app.records.string("studio:contours")), tall = UIScreen.main.bounds.height
         if mode != "off" {
-            ContourLayer(theme: theme, seed: ContourRules.seed("train"), amp: app.contourAmp, mode: mode, opacity: mode == "subtle" ? 0.1 : 0.2)
+            let turn = (inset + TrainFigure.drawn.height * scale) / tall, half = mode == "subtle" ? 0.5 : 1, white = theme.mode == .white
+            LinearGradient(stops: [.init(color: white ? Color(hex: 0x2A1454).opacity(0.1 * half) : .white.opacity(0.09 * half), location: turn * 0.72),
+                                   .init(color: .white.opacity(0.09 * half), location: min(1, turn * 0.96))], startPoint: .top, endPoint: .bottom)
+                .mask { ContourLayer(theme: theme, seed: ContourRules.seed("train"), amp: app.contourAmp, mode: mode, ink: .black, opacity: 1) }
                 .frame(width: width, height: tall)
                 .mask {
-                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
                         .overlay(alignment: .topLeading) {
                             ZStack(alignment: .topLeading) {
                                 hole(CGRect(x: 10, y: inset + 5, width: 120, height: 34))
-                                hole(CGRect(x: 6, y: inset + 47 * scale, width: 160, height: 96))
-                                ForEach(TrainFigure.places, id: \.part) { p in
-                                    hole(CGRect(x: p.right ? width - 100 : 12, y: inset + p.y * scale + 2, width: 88, height: 64))
+                                hole(CGRect(x: 6, y: inset + 47 * scale, width: 190, height: 96))
+                                if note { hole(CGRect(x: 10, y: inset + 152 * scale, width: 176, height: 110)) }
+                                ForEach(numbers > 0 ? TrainFigure.places(numbers) : [], id: \.self) { y in
+                                    hole(CGRect(x: 12, y: inset + y * scale, width: 108, height: 78))
                                 }
                             }
                             .blur(radius: 9).blendMode(.destinationOut)

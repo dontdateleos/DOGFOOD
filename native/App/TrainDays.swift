@@ -2,8 +2,8 @@ import SwiftUI
 import AppCore
 import Engine
 
-/* Train's days: the week as seven days (WeekStrip), the day you are on's main session over them on the
-   first screen (DayLead), and the rest of that day under them (DayPlan; the pieces are in PlanCard.swift).
+/* Train's days: the day you are on's main session on the first screen (DayLead), what is next (NextRows) or the
+   week as seven days (WeekStrip) under it, and the rest of that day below (DayPlan; the pieces are in PlanCard.swift).
    Tap a day and its session shows; Swap asks which day to trade with, on the days themselves; a day held
    and dragged onto another trades too. */
 
@@ -151,6 +151,11 @@ struct WeekStrip: View {
         return out
     }
 
+    /// What comes after the one the first screen leads with.
+    func next(limit: Int) -> [TrainWeek.Session] {
+        week.upNext(today: app.day.today, lead: Int(all[0].face.id), limit: limit)
+    }
+
     // MARK: a planned or logged session
 
     private func item(_ id: String, _ c: TrainWeek.Session) -> DayItem {
@@ -270,16 +275,17 @@ struct WeekStrip: View {
     }
 }
 
-/// The day's main session on the first screen; a tap on its name goes down to what is in it.
+/// The day's main session on the first screen, with a plus beside its button; a tap on its name opens what is in it.
 struct DayLead: View {
     @Environment(AppModel.self) private var app
     let item: DayItem
     let theme: Theme
+    let open: Bool
     let tap: () -> Void
     var body: some View {
         let at = app.day.weekDates.firstIndex(of: app.shownDay)
         DayHead(item: item, theme: theme, asks: app.trainSwap.isEmpty ? nil : at.map { "Swap \(TrainMore.dayFull[$0]) with which day?" },
-                hint: "Shows what is in it", tap: tap)
+                hint: open ? "Closes it" : "Shows what is in it", lead: true, add: app.trainSwap.isEmpty ? { app.trainSheet = .add } : nil, tap: tap)
             .background(buttonFoot)
     }
     /// The floating button shows once this has scrolled away.
@@ -288,7 +294,61 @@ struct DayLead: View {
     }
 }
 
-/// Under the days: what is in the main session, the day's others, and Add.
+/// What comes after the lead: the rest of today's, then the days ahead, a row each.
+struct NextRows: View {
+    let next: [TrainWeek.Session]
+    let theme: Theme
+    let tap: (TrainWeek.Session) -> Void
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(next.enumerated()), id: \.offset) { i, c in
+                Button { tap(c) } label: {
+                    HStack(spacing: 0) {
+                        Text(c.state == .now ? "Today" : c.day.capitalized).studio(13, 500).opacity(0.72).frame(width: 50, alignment: .leading)
+                        Text(c.title).studio(17, 500, tracking: -0.2).lineLimit(1).minimumScaleFactor(0.8)
+                        Spacer(minLength: 10)
+                        Text(c.brief).studio(13, 500).opacity(0.72).lineLimit(1).fixedSize()
+                    }
+                    .foregroundStyle(theme.ink).frame(height: 45).contentShape(Rectangle())
+                    .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.18)).frame(height: 1) }
+                }
+                .buttonStyle(.studio)
+                .accessibilityLabel(voice(c.state == .now ? "Today" : c.day.capitalized, c.title, c.brief))
+                .accessibilityHint(c.state == .now ? "Goes down to it" : "Shows this day")
+                .accessibilityIdentifier("next-\(i)")
+            }
+        }
+        .padding(.horizontal, gutter + 2)
+    }
+}
+
+/// How far the week has come, and the way into its seven days and back.
+struct WeekFoot: View {
+    @Environment(AppModel.self) private var app
+    let week: TrainWeek
+    let theme: Theme
+    let open: Bool, closes: Bool
+    let toggle: () -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            if !week.weekLine.isEmpty {
+                Button { Haptics.play(.tap); app.switchTab(.track); app.pushTrack("week") } label: { words(week.weekLine, 0.72) }
+                    .buttonStyle(.studio).accessibilityHint("Opens this week and history").accessibilityIdentifier("front-sessions")
+            }
+            Spacer(minLength: 0)
+            if !open || closes {
+                Button(action: toggle) { words(open ? "Close" : "See the week", 1) }
+                    .buttonStyle(.studio).accessibilityLabel(open ? "Close the week" : "See the week").accessibilityIdentifier("train-week")
+            }
+        }
+        .foregroundStyle(theme.ink)
+        .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.18)).frame(height: 1) }
+        .padding(.horizontal, gutter + 2)
+    }
+    private func words(_ s: String, _ op: Double) -> some View { Text(s).studio(13, 500).opacity(op).fixedSize().frame(height: 46).contentShape(Rectangle()) }
+}
+
+/// Under the first screen: what bears on the day, and its other sessions.
 struct DayPlan: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -299,28 +359,23 @@ struct DayPlan: View {
     var led = true
     /// Another session opened to what is in it.
     @State private var open: String? = nil
-    @State private var adding = MotionShots.screen == "trainadd"
 
     var body: some View {
         let date = app.shownDay, all = items.all, others = led ? Array(all.dropFirst()) : all
         VStack(alignment: .leading, spacing: 18) {
             // What bears on today first: a session missed, a spell off, race week.
             if date == app.day.today, app.trainSwap.isEmpty { TodayNotes(theme: theme) }
-            if led { DayMore(item: all[0], theme: theme) }
             ForEach(others, id: \.face.id) { x in other(x) }
             if app.trainSwap.isEmpty, date >= app.day.today {
                 let list = week.sessions(on: date)
                 VStack(spacing: 0) {
-                    add(date, list)
                     if WatchRuns.shared.supported, list.contains(where: { $0.kind == "run" && ($0.state == .now || $0.state == .ahead) }), Day.between(app.day.today, date) < 7 { WatchRunRow(date: date, theme: theme) }
-                    if date == app.day.today, EaseOff.spell(day: app.day, records: app.records) == nil { easeRow }
-                    if date == app.day.today, NoGym.offered(day: app.day, records: app.records) { noGymRow }
                     if HeatReader.shared.offered, list.contains(where: { $0.kind == "run" && $0.state == .now }) { HeatRow(theme: theme) }
                 }
             }
         }
         .padding(.horizontal, gutter)
-        .onChange(of: date) { open = nil; adding = false }
+        .onChange(of: date) { open = nil }
     }
 
     private func other(_ x: DayItem) -> some View {
@@ -334,65 +389,5 @@ struct DayPlan: View {
             .padding(.vertical, 16)
             DayMore(item: x, theme: theme, lines: on)
         }
-    }
-
-    /// Unwell, run down, hurt or away: the days ahead ease off.
-    private var easeRow: some View { sheetRow("Not feeling 100%?", "Eases the days ahead", .ease) }
-    /// Away from the gym for a few days: the lift days made from what you have.
-    private var noGymRow: some View { sheetRow("No gym?", "Changes your lift days to what you have", .noGym) }
-    private func sheetRow(_ title: String, _ hint: String, _ sheet: TrainSheet) -> some View {
-        VStack(spacing: 0) {
-            Button { Haptics.play(.tap); app.trainSheet = sheet } label: {
-                HStack {
-                    Text(title).studio(16, 500)
-                    Spacer()
-                    RowChevron(theme: theme)
-                }
-                .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio).accessibilityLabel(title).accessibilityHint(hint)
-            Rule(theme: theme)
-        }
-    }
-
-    // MARK: one more on this day
-
-    /// Today it opens to what you can log now; a day ahead opens its options at Add a session.
-    @ViewBuilder private func add(_ date: String, _ list: [TrainWeek.Session]) -> some View {
-        let today = date == app.day.today, lifts = list.contains { $0.kind == "strength" }
-        if today || list.count < 2 {
-            VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    Haptics.play(.tap)
-                    if today { withAnimation(Motion.collapse.animation) { adding.toggle() } } else { app.trainSheet = .dayAdd(date) }
-                } label: {
-                    HStack {
-                        Text(today && lifts ? "Add cardio or mobility" : "Add a session").studio(16, 500)
-                        Spacer()
-                        Text(adding ? "\u{2212}" : "+").studio(20, 400)
-                    }
-                    .foregroundStyle(theme.ink).lineBox(56).contentShape(Rectangle())
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel(today && lifts ? "Add cardio or mobility" : "Add a session")
-                if adding {
-                    ChipFlow(spacing: 8) {
-                        if !lifts {
-                            chip("Lift") { items.begin("strength") }
-                            chip("Quick log") { app.trainSheet = .quickLog }
-                        }
-                        chip("Run") { app.trainType = "run"; app.openLog() }
-                        ForEach(CardioKind.all, id: \.key) { k in chip(k.label) { app.openCardio(k.key) } }
-                        chip("Mobility") { Haptics.play(.tap); app.flowOpen = true }
-                    }
-                    .padding(.bottom, 16)
-                }
-                Rule(theme: theme)
-            }
-            .padding(.top, 4)
-        }
-    }
-    private func chip(_ s: String, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) { ChipLabel(label: s, on: false, theme: theme) }.buttonStyle(.studio).accessibilityLabel(s)
     }
 }

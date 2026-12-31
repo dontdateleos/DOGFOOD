@@ -49,6 +49,17 @@ final class FrontPageTests: XCTestCase {
         XCTAssertEqual(old?.figure, "70.0 kg"); XCTAssertNotEqual(old?.label, "weight")
     }
 
+    func testBeforeTheFirstNight() {
+        // Nothing of Recover's has come in: when it does, in place of the numbers.
+        let r = bag([("settings:nativeHealth", .string("on")), ("weekplan:2026-06-19:am", .object(JSONObject([("type", .string("run"))])))], RecordBag())
+        let p = page(r)
+        XCTAssertEqual(p.title, "Your first\nweek"); XCTAssertTrue(p.side.isEmpty)
+        XCTAssertEqual(p.note, "Sleep shows here after your first night with a watch, Charge after three.")
+        XCTAssertEqual(page(bag([("settings:nativeHealth", nil)], r)).note, "Connect Apple Health in Settings and your sleep shows here.")
+        XCTAssertNil(page(bag([(Sections.recoverKey, .string("off"))], r)).note)
+        XCTAssertNil(page(TrainTests.records).note)
+    }
+
     func testUnderWay() {
         let b = TodayCard(TrainTests.today), p = page(TrainTests.records, begun: b)
         XCTAssertEqual(p.title, "Under\nway")

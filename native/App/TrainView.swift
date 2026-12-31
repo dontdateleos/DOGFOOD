@@ -3,9 +3,9 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Train: one page, white behind the figure and black under it. The first screen (TrainFront.swift) says how you are, names the day's session and
-   shows the week; under it, what is in that session (TrainDays.swift), then what bears on today (the
-   coach, bedtime, warm-up, cooldown). */
+/* Train: one page, white behind the figure and dark under it. The first screen (TrainFront.swift) says how you are, names the
+   day's session with its button and a plus, and what is next; the session opens to what is in it and See the week to the
+   seven days, both in place (TrainDays.swift). Under it, what bears on today (a note, the coach, bedtime, warm-up, cooldown). */
 struct TrainView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
@@ -36,7 +36,7 @@ struct TrainView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                pageTop(s, theme, on) { toDay(proxy) }
+                pageTop(s, theme, on, proxy)
                 Spacer(minLength: footRoom)
             }
             .padding(.top, topInset)
@@ -58,8 +58,11 @@ struct TrainView: View {
         }
         .task {
             #if DEBUG
-            // -PMScreen trainback and the like: down at what is in the session.
-            if ["trainback", "trainbackmore", "trainwhy", "weekdone", "trainadd", "trainmore", "trainresting", "trainnogym", "trainmissed", "hotrun"].contains(MotionShots.screen ?? "") {
+            // -PMScreen trainback and the like: the session open; trainresting and the like: down at the day's note.
+            if ["trainback", "trainbackmore", "trainwhy", "weekdone"].contains(MotionShots.screen ?? "") {
+                try? await Task.sleep(for: .milliseconds(1200)); toFoot(proxy)
+            }
+            if ["trainresting", "trainnogym", "trainmissed", "hotrun"].contains(MotionShots.screen ?? "") {
                 try? await Task.sleep(for: .milliseconds(1200)); toDay(proxy)
             }
             // -PMScreen trainrows: the card on top of the stack near the top of the screen.
@@ -101,14 +104,18 @@ struct TrainView: View {
         (EaseOff.spell(day: app.day, records: app.records) == nil ? 0 : 1) + (NoGym.spell(day: app.day, records: app.records) == nil ? 0 : 1)
     }
 
-    /// Down to what is in the day's session, the days still in view over it.
+    /// Down to what is under the first screen: the day's note, its other sessions.
     private func toDay(_ proxy: ScrollViewProxy) {
         let y = (topInset + 52) / max(1, screen.height)
-        withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-days", anchor: UnitPoint(x: 0.5, y: y)) }
+        withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-foot", anchor: UnitPoint(x: 0.5, y: y)) }
+    }
+    /// Down as far as the first screen's last line, just over the tab bar, once something on it has opened.
+    private func toFoot(_ proxy: ScrollViewProxy) {
+        withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-foot", anchor: UnitPoint(x: 0.5, y: 1 - 84 / max(1, screen.height))) }
     }
 
     /// The page above its foot room: set-up, or the first screen and the day under it.
-    @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme, toDay: @escaping () -> Void) -> some View {
+    @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme, _ proxy: ScrollViewProxy) -> some View {
                 // Set-up first: no settings, no days and no tab bar until it is done (RootView).
                 if firstRun {
                     TabHeader(theme: on, tab: .train, settings: false, height: 58) {
@@ -118,7 +125,7 @@ struct TrainView: View {
                 } else {
                     let items = DayItems(app: app, week: app.trainWeekModel) { logAsPlanned(app.liftToday) }
                     let back = app.shownDay == app.day.today ? s.welcome : nil
-                    first(s, items, back, theme, toDay)
+                    first(s, items, back, theme, proxy)
                     DayPlan(week: app.trainWeekModel, items: items, theme: theme.low, led: back == nil).padding(.top, 14).rise(2)
                     if app.shownDay == app.day.today {
                         coachCard(theme.low)
@@ -128,26 +135,51 @@ struct TrainView: View {
                 }
     }
 
-    /// The first screen: as tall as the space over the tab bar, the figure as large as that leaves.
-    private func first(_ s: TrainScreen, _ items: DayItems, _ back: WelcomeBack?, _ theme: Theme, _ toDay: @escaping () -> Void) -> some View {
-        let tall = max(480, screen.height - topInset - 66), drawn = TrainFigure.drawn, low = theme.low
-        let act: CGFloat = back == nil ? 60 : 142, days: CGFloat = 82, row: CGFloat = TrainNumbers.any(front, app) ? 68 : 0
-        let k = max(0.5, min(screen.width / drawn.width, (tall - act - days - row - 40) / drawn.height))
-        let spare = max(0, tall - drawn.height * k - row - act - days), turn = topInset + drawn.height * k + spare * 0.1
+    /// The first screen: as tall as the space over the tab bar, the figure as large as that leaves. The session opens
+    /// to what is in it, and what is next gives way to the seven days; either makes it taller.
+    private func first(_ s: TrainScreen, _ items: DayItems, _ back: WelcomeBack?, _ theme: Theme, _ proxy: ScrollViewProxy) -> some View {
+        let tall = max(480, screen.height - topInset - 66), drawn = TrainFigure.drawn, low = theme.low, week = app.trainWeekModel
+        let few = back != nil || tall < 640, act: CGFloat = back == nil ? 66 : 142, rows: CGFloat = few ? 46 : 92, under = act + 26 + rows + 46
+        let k = max(0.5, min(screen.width / drawn.width, (tall - under - 18) / drawn.height))
+        let turn = topInset + drawn.height * k, item = items.all[0]
+        let next = app.day.today == app.shownDay ? items.next(limit: few ? 1 : 2) : []
+        let ask = FrontPage.body(app.records) == nil, forced = app.shownDay != app.day.today || !app.trainSwap.isEmpty || (next.isEmpty && !ask)
+        let days = app.trainWeekOpen || forced, inside = back == nil && app.trainLead && app.trainSwap.isEmpty
         return VStack(alignment: .leading, spacing: 0) {
             TrainFigure(theme: theme, page: front, width: screen.width, scale: k).rise(1)
-            Color.clear.frame(height: spare * 0.1)
-            TrainNumbers(theme: low, page: front).frame(height: row, alignment: .top).rise(1)
-            Color.clear.frame(height: spare * 0.5)
             Group {
-                if let back { welcome(back, low) } else { DayLead(item: items.all[0], theme: low, tap: toDay) }
+                if let back { welcome(back, low) } else {
+                    DayLead(item: item, theme: low, open: inside) {
+                        Haptics.play(.tap)
+                        withAnimation(Motion.collapse.animation) { app.trainLead.toggle() }
+                        if app.trainLead { Task { try? await Task.sleep(for: .milliseconds(60)); toFoot(proxy) } }
+                    }
+                }
             }
-            .padding(.horizontal, gutter + 2).frame(height: act).rise(1)
-            Color.clear.frame(height: spare * 0.32)
-            WeekStrip(week: app.trainWeekModel, theme: low).frame(minHeight: days, alignment: .top).id("train-days").rise(1)
+            .padding(.horizontal, gutter + 2).frame(minHeight: act, alignment: .top).rise(1)
+            if inside { LeadMore(item: item, theme: low).padding(.horizontal, gutter + 2).padding(.top, 16).transition(.opacity) }
+            Color.clear.frame(height: 26)
+            Group {
+                if days { WeekStrip(week: week, theme: low).padding(.top, 2) }
+                else if ask { BodyAsk(theme: low).padding(.horizontal, gutter + 2) }
+                else {
+                    NextRows(next: next, theme: low) { c in
+                        Haptics.play(.tap)
+                        if c.date == app.day.today { toDay(proxy) } else { withAnimation(Motion.collapse.animation) { app.trainWeekOpen = true; app.showDay(c.date) } }
+                    }
+                }
+            }
+            .frame(minHeight: rows, alignment: .top).rise(1)
+            WeekFoot(week: week, theme: low, open: days, closes: days && (app.trainWeekOpen || app.shownDay != app.day.today || !app.trainSwap.isEmpty)) {
+                Haptics.play(.tap)
+                withAnimation(Motion.collapse.animation) { app.trainWeekOpen = !days; if days { app.showDay(app.day.today) } }
+            }
+            .id("train-foot").rise(1)
         }
         .frame(minHeight: tall, alignment: .top)
-        .background(alignment: .top) { TrainLines(theme: theme, inset: topInset, width: screen.width, scale: k) }
+        // Another day shows what is in it; back on today it is closed again.
+        .onChange(of: app.shownDay) { app.trainLead = app.shownDay != app.day.today }
+        .background(alignment: .top) { TrainLines(theme: theme, inset: topInset, width: screen.width, scale: k, numbers: front?.side.count ?? 0, note: front?.note != nil) }
         .background(alignment: .top) { if theme.mode == .white { WashGround(tab: .train).fixedSize().offset(y: -topInset) } }
         .onChange(of: turn, initial: true) { app.washTurn = turn }
         .dynamicTypeSize(.large)
@@ -532,6 +564,8 @@ struct TrainView: View {
                     OutlinePill(title: "As planned", theme: theme, armed: w.asBefore) { startBack(w, asPlanned: true) }
                         .accessibilityHint("Starts at the weights from before the break")
                 }
+                Spacer(minLength: 0)
+                AddRound(theme: theme) { app.trainSheet = .add }
             }
             .padding(.top, 14)
         }

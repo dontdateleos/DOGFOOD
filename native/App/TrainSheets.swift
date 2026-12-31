@@ -349,8 +349,6 @@ struct DayOptionsSheet: View {
     @Environment(AppModel.self) private var app
     let date: String
     let close: () -> Void
-    /// Opened from Add a session: at its choices.
-    var adding = false
     @State private var open: String? = nil
     /// "Add a session": the slot waiting for a type, picked in place as the web's "What did you do?".
     @State private var addSlot: String? = nil
@@ -422,10 +420,6 @@ struct DayOptionsSheet: View {
             }
             .frame(maxHeight: 520)
         }
-        .onAppear {
-            guard adding, let s = o.rows.first(where: { $0.key == "edit" })?.subs.first(where: { $0.act == .add }) else { return }
-            open = "edit"; addSlot = s.slot ?? "am"
-        }
     }
 
     private func moveStrip(_ o: TrainMore.DayOptions, _ theme: Theme) -> some View {
@@ -451,7 +445,7 @@ struct DayOptionsSheet: View {
                     .disabled(c.disabled)
                 }
             }
-            Text("Quicker: hold a day at the top of Train and drag it onto another.").studio(12, 400).foregroundStyle(theme.dim)
+            Text("Quicker: tap See the week on Train, hold a day and drag it onto another.").studio(12, 400).foregroundStyle(theme.dim)
         }
         .padding(.bottom, 12)
     }
@@ -478,21 +472,10 @@ struct DayOptionsSheet: View {
         .padding(.leading, 16).padding(.bottom, 14)
     }
 
-    /// placeBlock, then the editor: today opens the log sheet on the new session.
     private func place(_ type: String) {
         guard let slot = addSlot else { return }
-        // Cardio other than a run is not planned: its form, on that day.
-        if type == "cardio" { Haptics.play(.tick); close(); app.openLog(date: date, slot: slot, type: "cardio"); return }
-        let w = LogSheet.withMirrors(PlanKeep.marking([TrainMore.placeBlock(date: date, slot: slot, type: type)]), records: app.records)
-        let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
-        app.write(w)
-        app.showToast(TrainMore.scheduledToast(type), undo: { app.logOpen = false; app.write(before) })
-        Haptics.play(.tick)
         close()
-        // placeBlock then openBlockEditor(date, slot, block): the sheet on the session just placed,
-        // in its own slot (a second session does not open the first).
-        app.openLog(date: date, slot: slot)
-        if type == "strength" { app.logStage = .lifts }
+        app.placeSession(type, on: date, slot: slot)
     }
 
     /// The first session planned that day and not yet logged.
@@ -540,7 +523,96 @@ enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
 }
 
-enum TrainSheet: Equatable { case dayOptions(String), dayAdd(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog, ease, noGym
+extension AppModel {
+    /// placeBlock, then the editor: the log sheet on the session just placed, in its own slot (a second session does
+    /// not open the first).
+    func placeSession(_ type: String, on date: String, slot: String) {
+        // Cardio other than a run is not planned: its form, on that day.
+        if type == "cardio" { Haptics.play(.tick); openLog(date: date, slot: slot, type: "cardio"); return }
+        let w = LogSheet.withMirrors(PlanKeep.marking([TrainMore.placeBlock(date: date, slot: slot, type: type)]), records: records)
+        let before: [RecordWrite] = w.map { (key: $0.key, value: records[$0.key]) }
+        write(w)
+        showToast(TrainMore.scheduledToast(type), undo: { [self] in logOpen = false; write(before) })
+        Haptics.play(.tick)
+        openLog(date: date, slot: slot)
+        if type == "strength" { logStage = .lifts }
+    }
+}
+
+/// Everything the plus on Train can do: one more session on a day, or a change to the week.
+struct AddSheet: View {
+    @Environment(AppModel.self) private var app
+    let close: () -> Void
+    @State private var day: String? = nil
+    @State private var more = MotionShots.screen == "trainmore"
+    /// Under More: the machines fewer people use.
+    private static let rare: Set<String> = ["elliptical", "incline", "other"]
+
+    var body: some View {
+        let theme = app.theme, today = app.day.today, week = app.trainWeekModel
+        // Two sessions fill a day; today always takes what you have just done.
+        let days = week.days.map(\.date).filter { $0 == today || ($0 > today && week.sessions(on: $0).count < 2) }
+        let d = day ?? (days.contains(app.shownDay) ? app.shownDay : today)
+        StudioSheetFrame(title: "Add", gap: 105, close: close) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ChipFlow(spacing: 8) {
+                        ForEach(days, id: \.self) { x in
+                            Button { Haptics.play(.tick); day = x } label: { ChipLabel(label: name(x), on: x == d, theme: theme) }
+                                .buttonStyle(.studio).accessibilityLabel(name(x)).accessibilityAddTraits(x == d ? .isSelected : []).accessibilityIdentifier("add-day-" + name(x).lowercased())
+                        }
+                    }
+                    Rule(theme: theme).padding(.vertical, 20)
+                    ChipFlow(spacing: 8) {
+                        if d == today {
+                            if !week.sessions(on: d).contains(where: { $0.kind == "strength" }) { chip("Lift") { begin("strength") } }
+                            chip("Run") { app.trainType = "run"; app.openLog() }
+                            chip("Mobility") { app.flowOpen = true }
+                            ForEach(CardioKind.all.filter { more || !Self.rare.contains($0.key) }, id: \.key) { k in chip(k.label) { app.openCardio(k.key) } }
+                            if !more { Button { Haptics.play(.tick); withAnimation(Motion.collapse.animation) { more = true } } label: { ChipLabel(label: "More", on: false, theme: theme) }.buttonStyle(.studio).accessibilityLabel("More") }
+                        } else {
+                            chip("Lift") { plan("strength", d) }
+                            chip("Run") { plan("run", d) }
+                            chip("Mobility") { plan("mobility", d) }
+                        }
+                    }
+                    if d == today {
+                        row("Already done it? Quick log", "Type your lifts as a note", theme) { app.trainSheet = .quickLog }.padding(.top, 14)
+                    }
+                    Text("Or change the week").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 26).padding(.bottom, 6)
+                    Rule(theme: theme)
+                    row("Swap days", "Trades this day with another", theme) { app.trainSheet = nil; if app.shownDay < today { app.showDay(today) }; app.startSwap(app.shownDay) }
+                    if EaseOff.spell(day: app.day, records: app.records) == nil { row("Not feeling 100%?", "Eases the days ahead", theme) { app.trainSheet = .ease } }
+                    if NoGym.offered(day: app.day, records: app.records) { row("No gym?", "Changes your lift days to what you have", theme) { app.trainSheet = .noGym } }
+                }
+                .padding(.bottom, 30)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func name(_ d: String) -> String { d == app.day.today ? "Today" : app.trainWeekModel.days.first { $0.date == d }?.name.capitalized ?? "" }
+    private func begin(_ kind: String) { app.trainType = kind; app.openLog() }
+    private func plan(_ type: String, _ d: String) {
+        let slot = ["am", "pm"].first { app.records["weekplan:\(d):\($0)"] == nil } ?? "am"
+        app.placeSession(type, on: d, slot: slot)
+    }
+    /// Closes the sheet, then does it.
+    private func chip(_ s: String, _ tap: @escaping () -> Void) -> some View {
+        Button { Haptics.play(.tap); close(); tap() } label: { ChipLabel(label: s, on: false, theme: app.theme) }.buttonStyle(.studio).accessibilityLabel(s)
+    }
+    private func row(_ title: String, _ hint: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+        VStack(spacing: 0) {
+            Button { Haptics.play(.tap); tap() } label: {
+                HStack { Text(title).studio(16, 500); Spacer(); RowChevron(theme: theme) }.foregroundStyle(theme.ink).lineBox(54).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio).accessibilityLabel(title).accessibilityHint(hint)
+            Rule(theme: theme)
+        }
+    }
+}
+
+enum TrainSheet: Equatable { case dayOptions(String), add, injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog, ease, noGym
     /// Today's lifts, from the back of Train's card: another in place of one, or one more.
     case cardSwap(Int, String), cardAdd
 }
@@ -551,7 +623,7 @@ struct TrainSheetHost: View {
     var body: some View {
         switch sheet {
         case .dayOptions(let d): DayOptionsSheet(date: d) { app.trainSheet = nil }
-        case .dayAdd(let d): DayOptionsSheet(date: d, close: { app.trainSheet = nil }, adding: true)
+        case .add: AddSheet { app.trainSheet = nil }
         case .injuryCheck: InjuryCheckSheet(items: TrainMore.injuryItems(app.records)) { app.trainSheet = nil }
         case .injuryLog: InjuryLogSheet { app.trainSheet = nil }
         case .injuryPlan(let o): InjuryPlanSheet(offer: o) { app.trainSheet = nil }

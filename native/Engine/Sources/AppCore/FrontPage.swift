@@ -14,12 +14,14 @@ public struct FrontPage: Equatable, Sendable {
     /// One line, in up to two rows.
     public var title: String
     public var numbers: [Number]
+    /// Before the first night's sleep: when the numbers beside the figure begin.
+    public private(set) var note: String? = nil
     public func number(_ p: Part) -> Number? { numbers.first { $0.part == p } }
 
     /// What stands beside the figure, top to bottom, each with its dot on the body. With Recover off, or nothing read yet,
     /// what is known instead: these belong to no part of the body, so they have no dot.
     public static let beside: [Part] = [.sleep, .charge, .heart], instead: [Part] = [.fuel, .protein, .weight]
-    public var side: [Number] { let b = row(Self.beside); return b.isEmpty ? row(Self.instead) : b }
+    public var side: [Number] { let b = row(Self.beside); return b.isEmpty && note == nil ? row(Self.instead) : b }
     public func row(_ parts: [Part]) -> [Number] { parts.compactMap(number) }
 
     // MARK: whose body
@@ -76,6 +78,12 @@ public struct FrontPage: Equatable, Sendable {
         else if !left.isEmpty, !r.readings.early, let c = charge, let s = Band.say("charge", c) {
             title = ["strong", "good"].contains(s.key) ? "Ready\nto train" : Self.rows(s.t)
         } else { title = day.hour < 12 ? "Good\nmorning" : day.hour < 17 ? "Good\nafternoon" : "Good\nevening" }
+
+        // Nothing of Recover's has ever come in: say when it does, and on a first week say so.
+        if hasRecover, records.keys(prefix: "entry:").isEmpty, row(Self.beside).isEmpty {
+            note = records.string("settings:nativeHealth") == "on" ? "Sleep shows here after your first night with a watch, Charge after three." : "Connect Apple Health in Settings and your sleep shows here."
+            if begun == nil, !trained, records.keys(prefix: "training:").isEmpty, !w.cards.isEmpty { title = "Your first\nweek" }
+        }
     }
 
     /// Two short rows rather than one long one.
