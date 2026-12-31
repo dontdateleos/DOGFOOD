@@ -96,6 +96,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## Progress
 
+- 2026-12-31: The owner asked what full gradients like the reference picture's would look like in our colours. Drawn, not agreed (`tools/body/gradient-pages.py`): each tab from a deep shade through its own colour to a pale tint, edge to edge; Train both in violet and kept white.
 - 2026-12-31: The owner, with the reference picture again: the figure's colour is not the same, the labels belong beside the body next to its yellow dots, and the page should show everything at a glance, some of it below. Drawn, not agreed (`tools/body/train-tone.py`, `train-page.py`): a warm brown-black head and taupe body, solid further down; Charge, sleep, sessions and resting beside a dot each; calories, protein, water and weight in a row under them; contour lines behind. The one-row version just built is superseded if this is agreed.
 - 2026-12-31: Train redrawn as the owner's pick, number 1: the contour lines are back, behind the figure; the figure sits right of the headline; the four numbers are one row under it, as on the other tabs. Built, not shipped. Male or female decides the figure and is never guessed: a phone that shows the woman has it set in Settings, Body metrics.
 - 2026-12-31: The owner wants the contour lines on Train and the page redrawn with the same feel. Three drawings shown, not agreed (`tools/body/train-page.py`): the app's lines behind, rings that follow the figure, a bigger figure with the numbers down the side.
