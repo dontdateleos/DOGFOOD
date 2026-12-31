@@ -3,12 +3,14 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Train: one page. The logo, a line on the week and its seven days on the colour; under them the card
-   of the day you are on (TrainDays.swift), then what bears on today (the coach, bedtime, warm-up,
-   cooldown) and the way to the week's numbers and history (WeekPage). */
+/* Train: one white page. The first screen (TrainFront.swift) says how you are, names the day's session and
+   shows the week; under it, what is in that session (TrainDays.swift), then what bears on today (the
+   coach, bedtime, warm-up, cooldown). */
 struct TrainView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
+    @Environment(\.tabOpen) private var tabOpen
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let topInset: CGFloat
     /// How far the page has scrolled, and where the hero's button is: the sticky bar and the
     /// floating button read them.
@@ -19,6 +21,9 @@ struct TrainView: View {
     /// Week and block reviews closed with Done: gone for the rest of the week.
     @State private var doneReviews: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "train:doneReviews") ?? [])
     @State private var retesting = false
+    /// The first screen's words and numbers, read again when the records or the day change.
+    @State private var front: FrontPage? = nil
+    @State private var screen: CGSize = UIScreen.main.bounds.size
     /// The card stack, built off the main thread once per change to the records (it reads the whole
     /// history). Kept on the app, so coming back to Train shows it at once.
     private var stackCards: [TrainMore.Card] { app.stackCards }
@@ -26,12 +31,12 @@ struct TrainView: View {
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
     var body: some View {
-        let theme = app.theme, on = theme.on(.train)
+        let theme = firstRun ? app.theme : app.theme.onTrain(), on = app.theme.on(.train)
         let s = TrainScreen(app.today)
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                pageTop(s, theme, on)
+                pageTop(s, theme, on) { toDay(proxy) }
                 Spacer(minLength: footRoom)
             }
             .padding(.top, topInset)
@@ -41,8 +46,20 @@ struct TrainView: View {
         .task(id: "\(stackKey)|\(peek)") { await buildStack() }
         .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.keyboardDone().environment(app) }
         .fullScreenCover(isPresented: Binding(get: { app.flowOpen }, set: { app.flowOpen = $0 })) { FlowPlayerView { app.flowOpen = false }.environment(app) }
+        .task(id: "\(app.recordsVersion)|\(app.day.today)|\(tabOpen)|\(firstRun)") {
+            guard !firstRun, tabOpen || front == nil else { return }
+            let p = await app.readFront()
+            // The records can change while the app opens. The first answer still shows, so the page is
+            // never left blank waiting for the newer one, which then takes its place.
+            guard !Task.isCancelled || front == nil else { return }
+            withAnimation(reduce || MotionShots.still || front != nil ? nil : .easeOut(duration: 0.35)) { front = p }
+        }
         .task {
             #if DEBUG
+            // -PMScreen trainback and the like: down at what is in the session.
+            if ["trainback", "trainbackmore", "trainwhy", "weekdone", "trainadd", "trainmore", "trainresting", "trainnogym", "trainmissed", "hotrun"].contains(MotionShots.screen ?? "") {
+                try? await Task.sleep(for: .milliseconds(1200)); toDay(proxy)
+            }
             // -PMScreen trainrows: the card on top of the stack near the top of the screen.
             guard app.trainScrollDemo else { return }
             try? await Task.sleep(for: .milliseconds(1500))
@@ -53,12 +70,13 @@ struct TrainView: View {
         .coordinateSpace(name: "trainScroll")
         .trainScrollOffset { sc.y = $0 }
         .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
-        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: topInset) }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
+        .overlay(alignment: .top) { if firstRun { StatusBarStrip(color: theme.band(.train), height: topInset) } else { TrainGroundStrip(mode: theme.mode, height: topInset, screen: screen.height) } }
         .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
         // Set-up is all on the band.
-        .background(firstRun ? theme.band(.train) : theme.paper)
+        .background { if firstRun { theme.band(.train) } else { TrainGround(mode: theme.mode) } }
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: on).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
         .overlay(alignment: .bottom) { if !firstRun { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
@@ -69,8 +87,14 @@ struct TrainView: View {
         .onChange(of: firstRun) { if !firstRun { app.firstRunEnded() } }
     }
 
-    /// The page above its foot room: set-up, or the band and the day under it.
-    @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme) -> some View {
+    /// Down to what is in the day's session, the days still in view over it.
+    private func toDay(_ proxy: ScrollViewProxy) {
+        let y = (topInset + 52) / max(1, screen.height)
+        withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-days", anchor: UnitPoint(x: 0.5, y: y)) }
+    }
+
+    /// The page above its foot room: set-up, or the first screen and the day under it.
+    @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme, toDay: @escaping () -> Void) -> some View {
                 // Set-up first: no settings, no days and no tab bar until it is done (RootView).
                 if firstRun {
                     TabHeader(theme: on, tab: .train, settings: false, height: 58) {
@@ -78,34 +102,52 @@ struct TrainView: View {
                     }
                     OnboardingPanel()
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .train) { dateWords(s.dateLine, on) }
-                        hero(s, on).rise(1)
-                        WeekStrip(week: app.trainWeekModel, on: on).padding(.top, s.welcome == nil || app.shownDay != app.day.today ? 0 : 18).rise(1)
+                    let items = DayItems(app: app, week: app.trainWeekModel) { logAsPlanned(app.liftToday) }
+                    let back = app.shownDay == app.day.today ? s.welcome : nil
+                    first(s, items, back, theme, toDay)
+                    DayPlan(week: app.trainWeekModel, items: items, theme: theme, led: back == nil).padding(.top, 14).rise(2)
+                    if app.shownDay == app.day.today {
+                        coachCard(theme)
+                        bedtimeNote(theme)
+                        trainRows(theme).rise(4)
                     }
-                    .tabTop(theme, .train, inset: topInset)
-                    dayPage(s, theme)
                 }
     }
 
-    /// The day's cards; on today, the coach's card, tonight's note and the rows; then the week's numbers.
-    @ViewBuilder private func dayPage(_ s: TrainScreen, _ theme: Theme) -> some View {
-        DayPlan(week: app.trainWeekModel, theme: theme) { logAsPlanned(app.liftToday) }.padding(.top, 18).rise(2)
-        if app.shownDay == app.day.today {
-            coachCard(theme)
-            bedtimeNote(theme)
-            trainRows(theme).rise(4)
+    /// The first screen: as tall as the space over the tab bar, the figure as large as that leaves.
+    private func first(_ s: TrainScreen, _ items: DayItems, _ back: WelcomeBack?, _ theme: Theme, _ toDay: @escaping () -> Void) -> some View {
+        let tall = max(480, screen.height - topInset - 66), drawn = TrainFigure.drawn
+        let act: CGFloat = back == nil ? 60 : 142, days: CGFloat = 82
+        let k = max(0.6, min(screen.width / drawn.width, (tall - act - days - 34) / drawn.height))
+        let spare = max(0, tall - drawn.height * k - act - days)
+        return VStack(alignment: .leading, spacing: 0) {
+            TrainFigure(theme: theme, page: front)
+                .scaleEffect(k, anchor: .top)
+                .frame(width: screen.width, height: drawn.height * k, alignment: .top)
+                .rise(1)
+            Color.clear.frame(height: spare * 0.62)
+            Group {
+                if let back { welcome(back, theme) } else { DayLead(item: items.all[0], theme: theme, tap: toDay) }
+            }
+            .padding(.horizontal, gutter + 2).frame(height: act).rise(1)
+            Color.clear.frame(height: spare * 0.26)
+            WeekStrip(week: app.trainWeekModel, theme: theme).frame(minHeight: days, alignment: .top).id("train-days").rise(1)
+        }
+        .frame(minHeight: tall, alignment: .top)
+        .dynamicTypeSize(.large)
+        .overlay(alignment: .top) {
+            TabHeader(theme: theme, tab: .train, height: 46, badge: CGPoint(x: gutter + 98, y: 16)) { DateWords(line: s.dateLine, theme: theme) }
         }
     }
 
     // MARK: the sticky bar, the floating button and the strip
 
-    /// Scrolled past the header, the tab's band stays as a compact bar with its name.
+    /// Scrolled past the header, a compact bar with the tab's name.
     @ViewBuilder private func stickyBar(_ theme: Theme, scrolled: CGFloat) -> some View {
         if scrolled > 90 {
-            HStack { Text("Train").studio(17, 500).foregroundStyle(theme.on(.train).ink); Spacer() }
+            HStack { Text("Train").studio(17, 500).foregroundStyle(theme.ink); Spacer() }
                 .padding(.horizontal, gutter).frame(height: 44).padding(.top, topInset)
-                .background(theme.band(.train).ignoresSafeArea(edges: .top))
+                .background { TrainGroundStrip(mode: theme.mode, height: topInset + 44, screen: screen.height) }
                 .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: 1) }
                 .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
@@ -135,9 +177,9 @@ struct TrainView: View {
             if show {
                 let armed = TrainMore.holdArmed(t)
                 // .log-fab: 44 high, 20 each side, 12 pt spaced 1.2.
-                Text(TrainMore.fabWord(t).uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.paper)
+                Text(TrainMore.fabWord(t).uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(Theme.onAcid)
                     .padding(.horizontal, 20).frame(height: 44)
-                    .background(Capsule().fill(theme.ink).aboveLines())
+                    .background(Capsule().fill(Theme.acid))
                     .scaleEffect(holding ? 0.94 : 1)
                     .animation(.easeOut(duration: 0.65), value: holding)
                     .contentShape(Capsule())
@@ -458,53 +500,38 @@ struct TrainView: View {
         "\(app.recordsVersion)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
     }
 
-    /// The logo and a line on the week; back from a long break, that and its two ways in.
-    @ViewBuilder private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
-        if let w = s.welcome, app.shownDay == app.day.today { welcomeHero(w, theme) } else { weekHero(s, theme) }
-    }
-
     /// Back after three weeks or more with a lift planned (AppCore WelcomeBack): how long it has been
     /// and what the break rule does about it. Start lighter opens the session at the weights the rule
     /// gives; As planned opens it at the ones from before the break, for this session only.
-    private func welcomeHero(_ w: WelcomeBack, _ theme: Theme) -> some View {
-        BandHero(theme: theme, label: w.label, figure: w.figure, words: true, line: w.line, spoken: w.label + ", " + w.figure) {
-            if w.started {
-                PillButton(title: "Resume", theme: theme) { app.openLog() }
-                    .background(buttonFoot)
-            } else {
-                PillButton(title: "Start lighter", theme: theme) { startBack(w, asPlanned: false) }
-                    .background(buttonFoot)
-                    .accessibilityHint("Starts at the lighter weights")
-                OutlinePill(title: "As planned", theme: theme, armed: w.asBefore) { startBack(w, asPlanned: true) }
-                    .accessibilityLabel("As planned")
-                    .accessibilityHint("Starts at the weights from before the break")
+    private func welcome(_ w: WelcomeBack, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(w.label + " \u{00B7} " + w.figure).studio(13, 500).foregroundStyle(theme.ink.opacity(0.72))
+            Text(w.line).studio(17, 400, tracking: -0.3).foregroundStyle(theme.ink).lineLimit(3).minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            HStack(spacing: 8) {
+                acid(w.started ? "Resume" : "Start lighter") { if w.started { app.openLog() } else { startBack(w, asPlanned: false) } }
+                    .accessibilityHint(w.started ? "" : "Starts at the lighter weights")
+                if !w.started {
+                    OutlinePill(title: "As planned", theme: theme, armed: w.asBefore) { startBack(w, asPlanned: true) }
+                        .accessibilityHint("Starts at the weights from before the break")
+                }
             }
+            .padding(.top, 14)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) })
+    }
+    private func acid(_ title: String, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            Text(title.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(Theme.onAcid).fixedSize()
+                .padding(.horizontal, 24).frame(height: 44).background(Capsule().fill(Theme.acid))
+        }
+        .buttonStyle(.studioPill).accessibilityLabel(title)
     }
     private func startBack(_ w: WelcomeBack, asPlanned: Bool) {
         let writes = w.choose(asPlanned: asPlanned, records: app.records)
         if !writes.isEmpty { app.write(writes) }
         app.openLog()
-    }
-
-    private func weekHero(_ s: TrainScreen, _ theme: Theme) -> some View {
-        let w = app.trainWeekModel, line = heroSays(s, w)
-        return BandHero(theme: theme, label: "Uptempo", figure: "Uptempo", words: true, logo: true, onLogo: { withAnimation(.easeOut(duration: 0.28)) { app.openFront() } }, bare: true, line: line, spoken: "Train") { EmptyView() }
-    }
-
-    /// "Wednesday 17 Jun" as "Wed" and, softer, "17 Jun".
-    private func dateWords(_ line: String, _ theme: Theme) -> some View { DateWords(line: line, theme: theme) }
-
-    /// How far down what starts the session ends: the floating button shows once it has scrolled away.
-    private var buttonFoot: some View {
-        GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) }
-    }
-
-    /// While a day is swapped, the question; under way, how far in ("4 of 13 sets done."); else the week.
-    private func heroSays(_ s: TrainScreen, _ w: TrainWeek) -> String {
-        if !app.trainSwap.isEmpty, let at = app.day.weekDates.firstIndex(of: app.shownDay) { return "Swap \(TrainMore.dayFull[at]) with which day?" }
-        if let p = app.todayCards.first(where: { $0.kind == "strength" })?.progress { return p }
-        return w.say(today: app.day.today, off: app.isDayOff(app.day.today))
     }
 
     // MARK: Bedtime

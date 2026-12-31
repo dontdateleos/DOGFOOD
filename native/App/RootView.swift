@@ -74,16 +74,16 @@ struct RootView: View {
                         settle(at: index(app.tab), ms: 240)
                     }
                 }
-                // The contour lines over every screen (#stContours): a landscape per tab, no taps.
+                // The contour lines over every screen but Train (#stContours): a landscape per tab, no taps.
                 let lines = ContourRules.mode(app.records.string("studio:contours"))
-                if lines != "off" {
+                if lines != "off", !onTrain || app.settingsOpen {
                     ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : linesTab.rawValue), amp: app.contourAmp, mode: lines,
                                  shift: CGSize(width: 0, height: app.settingsOpen ? 0 : ContourScroll.shared.y))
                         .offset(x: contourX)
                         .mask { LineMask(top: geo.safeAreaInsets.top + 44) }
                         .launchIn(.lines)
                 }
-                TabBar(theme: theme, tab: app.tab, tabs: app.tabs) { pick($0) }.launchIn(.nav)
+                TabBar(theme: onTrain ? theme.onTrain() : theme, tab: app.tab, tabs: app.tabs) { pick($0) }.launchIn(.nav)
                     .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar).accessibilityHidden(covered)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -97,12 +97,6 @@ struct RootView: View {
     /// The layers over the whole frame, lowest first.
     private func over(_ v: some View) -> some View {
         v
-        // The front page, first thing each day and behind Train's logo (FrontPageView.swift).
-        .overlay {
-            GeometryReader { geo in
-                if app.frontOpen { FrontPageView(topInset: geo.safeAreaInsets.top).transition(.opacity) }
-            }
-        }
         // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
         // the whole frame (the tab bar too) with the safe areas a full-screen page has.
         .overlay {
@@ -246,9 +240,12 @@ extension RootView {
         }
     }
 
+    /// Train is open and set up: its own white page, no band and no lines (set-up is still on the violet).
+    var onTrain: Bool { app.tab == .train && Onboarding.isSetUp(app.records) }
+
     /// Something lies over the tabs: VoiceOver stays on it.
     var covered: Bool {
-        app.frontOpen || app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
+        app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
     }
 
     @ViewBuilder func toasts(_ theme: Theme) -> some View {
@@ -339,18 +336,18 @@ extension RootView {
     /// While a swipe that went through settles, the new tab's colour (the mix has reached it).
     func bandBlend(width W: CGFloat) -> Color? {
         guard !app.settingsOpen, W > 0 else { return nil }
-        if leftTab != nil { return app.theme.band(app.tab) }
+        if leftTab != nil { return app.theme.top(app.tab) }
         guard swipeX != 0, let n = peekTab else { return nil }
-        return Color.mixed(app.theme.band(app.tab), app.theme.band(n), Double(min(1, abs(swipeX) / W)))
+        return Color.mixed(app.theme.top(app.tab), app.theme.top(n), Double(min(1, abs(swipeX) / W)))
     }
 
     /// The tab the drag is heading for, if there is one that way.
     /// The clock over what is at the very top: white on a colour, black on Plan's lime and Fuel's orange, the theme's own
-    /// on Settings' paper.
+    /// on Settings' paper and on Train.
     var clockWords: UIStatusBarStyle {
         if let m = app.moment { return m.kind == .fuel ? .darkContent : .lightContent }
         if app.logOpen || app.sessionDone != nil || app.reviewOpen { return .lightContent }
-        if app.frontOpen || app.settingsOpen { return .default }
+        if app.settingsOpen || onTrain { return .default }
         return app.tab.darkWords ? .darkContent : .lightContent
     }
 
@@ -538,12 +535,14 @@ struct TabHeader<Left: View>: View {
     /// The settings button; hidden while setting up (onboarding), so the first run stays on its questions.
     var settings = true
     var height: CGFloat = BandMetrics.header
+    /// Where "Sample data · Clear" goes while it is on: under the header's line, or beside the date (Train).
+    var badge = CGPoint(x: gutter, y: 50)
     @ViewBuilder let left: () -> Left
     var body: some View {
         ZStack(alignment: .topLeading) {
             left().offset(x: gutter, y: 16)
             // Sample data on: "Sample data · Clear" under the header's line, on every tab.
-            if app.sampleOn { SampleBadge(words: theme.ink).offset(x: gutter, y: 50) }
+            if app.sampleOn { SampleBadge(words: theme.ink).offset(x: badge.x, y: badge.y) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .overlay(alignment: .topTrailing) { if settings { button } }
@@ -554,16 +553,14 @@ struct TabHeader<Left: View>: View {
 
     private var button: some View {
         Button { app.settingsPath = []; app.settingsOpen = true } label: {
-            // Two lines in the back button's hairline circle (sliders are Change today's plan's).
-            Circle().strokeBorder(theme.ink, lineWidth: 1).frame(width: 38, height: 38)
-                .overlay(TwoLines().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 17, height: 6))
-                // A 44 pt target round it.
-                .frame(width: 44, height: 44).contentShape(Rectangle())
+            // Two lines, ending on the gutter, in a 44 pt target.
+            TwoLines().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 20, height: 7)
+                .frame(width: 44, height: 44, alignment: .trailing).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityLabel("Settings")
         .accessibilityIdentifier("settings-" + tab.label.lowercased())   // the tap check finds the page by it
-        .padding(.trailing, gutter - 3).offset(y: 1)
+        .padding(.trailing, gutter).offset(y: 1)
     }
 }
 
@@ -644,7 +641,7 @@ struct TabBar: View {
         Button { pick(t) } label: {
             VStack(spacing: 0) {
                 Text(t.label).studio(12, 500, tracking: 0.24)
-                    .foregroundStyle(t == tab ? theme.accent(t) : theme.dim)
+                    .foregroundStyle(t == tab ? (theme.train ? theme.ink : theme.accent(t)) : theme.dim)
                     .animation(Motion.navLabel.animation, value: tab)
                     .modifier(NavPop(on: t == tab, tab: tab))
                     .fixedSize()

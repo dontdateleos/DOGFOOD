@@ -13,7 +13,7 @@ extension Figures {
     }()
 }
 
-/// One exercise figure: the lit body (AppCore Body/), a man's or a woman's as the front page's is.
+/// One exercise figure: the lit body (AppCore Body/), a man's or a woman's as Train's is.
 /// `small`: drawn plainer, for a row.
 struct FigureView: View {
     @Environment(AppModel.self) private var app: AppModel?

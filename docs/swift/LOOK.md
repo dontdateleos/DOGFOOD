@@ -5,7 +5,7 @@ The owner picked all of this from mock-ups. Show a picture before changing any o
 ## Colours
 
 Each tab has one of the owner's poster colours as its band, the same strength in both themes, White and
-Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5, Fuel orange FF5A1F (the
+Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (not on Train's own page, which is white: see Layout), Fuel orange FF5A1F (the
 studio's), Recover blue 3F8CF6, Plan lime A9FC4F, Progress magenta D739EE. A page keeps the colour of the tab it was opened from
 (everything in Trends is magenta, Charge too).
 
@@ -29,17 +29,18 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Inter at thin weights, a 22 pt side gutter, short labels, no icons on the cards.
 - Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
   (`BandTop.swift`), never a one-off layout.
-- The front page (`FrontPageView.swift`) is the one page with no band and no contour lines: paper, a figure near black at the
-  head and fading to mist, a few thin numbers each with an acid dot where it belongs on the body, and one lit card. Keep the
-  space round the figure empty.
+- Train's page is white (owner, 31 December 2026): soft grey at the top fading out, ink words, no band and no contour lines
+  (`TrainFront.swift`, `theme.onTrain()`). Its first screen is a headline, a figure near black at the head and fading to
+  mist, up to four thin numbers, the day's session with Start in acid, and the seven days. Keep the space round the figure empty.
+- The dots on the body are all one small soft yellow light (`BodyDot`): they say where, never how well. Beside a number a
+  plain dot in green, yellow or red always has its word (`Standing`, `StandingWord`).
 - The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the
   working muscle in acid. A smooth mannequin in shorts, always.
-- Train is one page, with no Today or Week and nothing to swipe through. The seven days sit under the logo, each
-  with its session's short name; the day you are on is a black tile and its card is under it (`TrainDays.swift`).
-  A card has its own buttons (`PlanCard.swift`): Start in acid, then Quick log and Change outlined; a day ahead has Swap,
-  Remove and Change. Under today's: a session missed and the day it fits on, a spell off, a few days without a gym, or a hot run (`EaseViews.swift`, `HeatReader.swift`). A tap opens it
-  where it sits (`PlanCardBack.swift`): today's lifts are changed there, a done session shows what you
-  logged and how it compares with last time. Swap asks which day on the days themselves. The week's numbers and
+- Train has no Today or Week and nothing to swipe through. A tap on a day puts its session on the first screen
+  (`TrainDays.swift`): Start in acid today, Open, Swap or Change outlined on other days. A tap on the session's name goes down to
+  what is in it, under the days: the smaller buttons (Quick log, Change, Remove), then the lifts, changed there, or what you
+  logged and how it compares (`PlanCardBack.swift`). A session missed, a spell off, a few days without a gym or a hot
+  run comes first there (`EaseViews.swift`, `HeatReader.swift`). Swap asks which day on the days themselves. The week's numbers and
   History are a page on Progress, behind "This week and history" (`WeekPage.swift`): the week said once ("3 of 4
   sessions"), its minutes a day on one lit card (solid done, outline planned), then a row for each thing kept.
 - No tab has a Today / Week switch. On Fuel and Recover the week is one lit card under today (`WeekCard.swift`):
@@ -48,12 +49,12 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Plan › Block is a card a week (`BlockPageView`, words in `BlockWeeks.swift`): the logo tiles say what is done,
   this week is open and lit with each session named, and a tap on another opens that one instead.
 - The contour lines drift slowly behind the page. They stop at the cards and filled buttons, and never run
-  through UPTEMPO or a tab's big figure (`aboveLines`, `LineHoles.swift`).
+  through a tab's big figure (`aboveLines`, `LineHoles.swift`).
 
 ## Name and logo
 
 - Uptempo in text, UPTEMPO as the wordmark: Archivo ExtraBold, narrow and upright (the same lettering as the website), kept as outlines
-  (`tools/uptempo-word.py`). Cream on the launch screen, white beside the mark at the top of Train.
+  (`tools/uptempo-word.py`). Cream on the launch screen, white beside the mark on the first screen of set-up.
 - The mark is the app icon's four tiles, two squares and two quarter-rounds, for training blocks: one drawing,
   `tools/art/uptempo-icon.svg`, and one shape for the headers, share card, widgets and curtain (`native/Shared/TileMarkShape.swift`).
   The opening animation brings the four tiles in, one a beat, sliding round (`LaunchCurtain.swift`).

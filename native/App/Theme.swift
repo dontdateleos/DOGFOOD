@@ -10,6 +10,14 @@ struct Theme: Equatable {
     /// The band this copy of the theme draws on (`on`): words are white (ink on Plan's lime and Fuel's orange)
     /// and the buttons are acid. Nil on the paper.
     var ground: Color? = nil
+    /// Train's page: white rather than oat.
+    var train = false
+
+    func onTrain() -> Theme { var t = self; t.train = true; return t }
+    /// The soft grey (or black) Train's page starts on.
+    static func trainTop(_ m: StudioMode) -> Color { m == .white ? Color(hex: 0xEBEBEA) : Color(hex: 0x050505) }
+    /// The colour at the top of a tab: its band, and on Train the page itself.
+    func top(_ tab: Tab) -> Color { tab == .train ? Self.trainTop(mode) : band(tab) }
 
     /// The same theme for what sits on a band.
     func on(_ band: Color?) -> Theme { var t = self; t.ground = band; return t }
@@ -18,6 +26,7 @@ struct Theme: Equatable {
     // tokens.themes.<mode>.vars
     var paper: Color {
         if let g = ground { return darkWords ? g : g.mixed(with: Color(hex: 0x111111), amount: 0.12) }
+        if train, mode == .white { return Color(hex: 0xFDFDFC) }
         return mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B)
     }
     var ink: Color {
@@ -69,16 +78,7 @@ struct Theme: Equatable {
 
     /// A session card (the week's, the stack in History): the one that matters now in ink, the rest plain tiles.
     func card(lead: Bool) -> (ground: Color, words: Color) {
-        lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
-    }
-    /// Train's session cards: the one you are on is lit.
-    func planCard(lit: Bool) -> (ground: Color, words: Color) {
-        lit ? (self.lit.ground, self.lit.words) : card(lead: false)
-    }
-    /// The theme for chips drawn on such a card.
-    func planCardTheme(lit: Bool) -> Theme {
-        if !lit { return self }
-        return Theme(mode: mode == .black ? .white : .black)
+        lead ? (ink, paper) : (mode == .white ? (train ? Color(hex: 0xF0F0EE) : Color.white) : Color(hex: 0x1A1A1A), ink)
     }
     /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
     /// same in both themes. White words (ink on lime and orange); the picture and the main button in the accent.

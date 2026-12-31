@@ -1,7 +1,7 @@
 import Foundation
 
 /* LIGHTING THE BODY: near black, a soft light from above and in front, the far side going to mist, the muscle
-   at work lit acid. The same look as the front page's figure (tools/body/light.py), drawn as the app runs. */
+   at work lit acid. The same look as Train's figure (tools/body), drawn as the app runs. */
 
 /// A drawing in premultiplied RGBA, 8 bits each, row by row from the top.
 public struct BodyImage {

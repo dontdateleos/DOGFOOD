@@ -109,9 +109,6 @@ final class AppModel {
     /// A moment screen (MomentView.swift), and the Session done page that follows a new best.
     var moment: Moment? = nil
     var momentDone: SessionDone? = nil
-    /// The front page is up (FrontPageView.swift), and has last night's sleep on it.
-    var frontOpen = false
-    @ObservationIgnored var frontShowsSleep = false
     /// Week in review, over everything.
     var reviewOpen = false
     /// A sheet drawn inside a tab that covers the tab bar too (Body's skill sheet).
@@ -395,7 +392,7 @@ final class AppModel {
                 let d = day.weekDates[s == "weekdone" ? 0 : s == "trainrest" ? 3 : 4]
                 trainDay = d
                 if s == "trainswap" { trainSwap = TrainMore.swapDays(d, day: day, records: records, content: content) }
-            case "trainadd": tab = .train
+            case "trainadd", "trainmore": tab = .train
             // Monday's session missed; Not feeling 100%, and Train once the plan has eased.
             case "trainmissed": tab = .train; write(EaseDemo.missed(records: records, day: day), quiet: true)
             case "trainease": tab = .train; trainSheet = .ease
@@ -468,11 +465,10 @@ final class AppModel {
                 tab = .fuel
                 write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
                 moment = Moment(fuel: FuelScreen(day: MomentDemo.evening(day), records: records, content: content))
-            // The front page: a man's figure, a woman's, and before that has been answered.
+            // Train's first screen: a man's figure, a woman's, and before that has been answered.
             case "front", "frontwoman", "frontask":
                 tab = .train
                 write([(FrontPage.bodyKey, s == "frontask" ? nil : .string(s == "front" ? "male" : "female"))], quiet: true)
-                frontOpen = true
             case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
             default: if !openSectionsShot(s) { tab = Tab(rawValue: s) ?? .train }
             }

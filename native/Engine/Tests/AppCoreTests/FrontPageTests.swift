@@ -4,7 +4,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* The front page: when it opens, whose body, and what it says. Made-up data. */
+/* Train's first screen: whose body, and what it says. Made-up data. */
 final class FrontPageTests: XCTestCase {
     let day = TrainTests.day, content = TrainTests.content
     func bag(_ w: [RecordWrite], _ from: RecordBag = TrainTests.records) -> RecordBag { var b = from; for x in w { b.set(x.key, x.value) }; return b }
@@ -12,14 +12,6 @@ final class FrontPageTests: XCTestCase {
         FrontPage(day: day, records: r, recover: RecoverScreen(day: day, records: r, content: content),
                   fuel: Sections.fuelOn(r) ? FuelScreen(day: day, records: r, content: content) : nil,
                   week: TrainWeek(day: day, records: r, content: content), begun: begun)
-    }
-
-    func testDue() {
-        XCTAssertTrue(FrontPage.due(today: "2026-06-17", seen: nil, on: true, setUp: true))
-        XCTAssertTrue(FrontPage.due(today: "2026-06-17", seen: "2026-06-16", on: true, setUp: true))
-        XCTAssertFalse(FrontPage.due(today: "2026-06-17", seen: "2026-06-17", on: true, setUp: true), "once a day")
-        XCTAssertFalse(FrontPage.due(today: "2026-06-17", seen: nil, on: false, setUp: true))
-        XCTAssertFalse(FrontPage.due(today: "2026-06-17", seen: nil, on: true, setUp: false))
     }
 
     func testBody() {
@@ -37,14 +29,12 @@ final class FrontPageTests: XCTestCase {
         XCTAssertEqual(p.number(.sessions)?.figure, "\(week.workouts) of \(week.sessionsPlanned)")
         let f = FuelScreen(day: day, records: r, content: content)
         XCTAssertEqual(p.number(.fuel)?.figure, groupedNumber(abs(JS.round(f.targets.cal) - JS.round(f.caloriesEaten))))
-        XCTAssertEqual(p.card.title, "Full body"); XCTAssertEqual(p.card.button, "Start"); XCTAssertEqual(p.card.act, .start)
-        XCTAssertEqual(p.week.count, 7); XCTAssertEqual(p.week.filter(\.today).map(\.name), ["Wed"])
         XCTAssertLessThanOrEqual(p.title.split(separator: "\n").count, 2)
     }
 
     func testUnderWay() {
         let b = TodayCard(TrainTests.today), p = page(TrainTests.records, begun: b)
-        XCTAssertEqual(p.title, "Under\nway"); XCTAssertEqual(p.card.button, "Resume"); XCTAssertEqual(p.card.line, b.foot)
+        XCTAssertEqual(p.title, "Under\nway")
     }
 
     func testSectionsOff() {
@@ -56,9 +46,9 @@ final class FrontPageTests: XCTestCase {
         let r = TrainTests.records
         let today = ["am", "pm"].map { (key: "weekplan:2026-06-17:\($0)", value: JSONValue?.none) }
         let rest = page(bag(today + r.keys(prefix: "training:2026-06-17").map { ($0, nil) }))
-        XCTAssertEqual(rest.card.title, "Rest day"); XCTAssertNil(rest.card.button); XCTAssertTrue(rest.card.line.hasPrefix("Next: ") || rest.card.line.isEmpty)
+        XCTAssertEqual(rest.title, "Rest day")
         let none = page(bag((r.keys(prefix: "weekplan:") + r.keys(prefix: "training:")).map { ($0, nil) }))
-        XCTAssertEqual(none.card.title, "Nothing planned"); XCTAssertEqual(none.card.act, .plan); XCTAssertNil(none.number(.sessions))
+        XCTAssertNil(none.number(.sessions))
     }
 
     func testNothingLoggedLeavesNumbersOut() {

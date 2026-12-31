@@ -5,14 +5,12 @@ import SwiftUI
    the big figures at the top of a tab do the same, letter by letter, so no line runs through them.
    Only the mask reads the register: a scroll redraws nothing else. */
 
-/// Words drawn over the lines: UPTEMPO with its mark, or a tab's figure as BandHero sets it.
+/// Words drawn over the lines: a tab's figure as BandHero sets it.
 enum LineWords: Equatable {
-    case logo
     case figure(String, beside: String?)
     case title(String)
     @MainActor @ViewBuilder var view: some View {
         switch self {
-        case .logo: UptempoLogo()
         case .figure(let f, let b): BandFigure(figure: f, beside: b, still: true)
         case .title(let t): BandTitle(text: t)
         }

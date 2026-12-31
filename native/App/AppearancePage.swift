@@ -8,7 +8,6 @@ import AppCore
 struct AppearancePage: View {
     @Environment(AppModel.self) private var app
     @AppStorage(StudioIntro.key) private var intro = true
-    @AppStorage(FrontPage.onKey) private var front = true
     let topInset: CGFloat
     let back: () -> Void
 
@@ -53,17 +52,6 @@ struct AppearancePage: View {
                 }
                 .buttonStyle(.studio).padding(.top, 6)
                 .accessibilityAddTraits(intro ? .isSelected : [])
-                // The front page on a new day (FrontPageView.swift); the logo on Train opens it either way.
-                Button { front.toggle() } label: {
-                    HStack(spacing: 18) {
-                        TickCircle(on: front, theme: theme)
-                        Text("Front page \u{2014} first thing each day").studio(15, 500, tracking: -0.3).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.studio).padding(.top, 4)
-                .accessibilityAddTraits(front ? .isSelected : [])
                 // Only the moments whose section is on (Settings › Sections); with neither, no switch.
                 if let label = Sections.momentsLabel(app.records) {
                 Button {

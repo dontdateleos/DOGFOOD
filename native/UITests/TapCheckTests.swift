@@ -37,17 +37,17 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.buttons["Make my week"].firstMatch.waitForExistence(timeout: 3), "page button did nothing")
     }
 
-    /// Train's day: a tap opens today's card to its lifts, which are changed there, and Resume opens the session.
+    /// Train's day: a tap on the session goes down to its lifts, which are changed there, and Resume opens the session.
     func testTodayPlan() throws {
         let app = launch(["-PMScreen", "train"])
         let card = app.buttons["card-0"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8), "no card for today on Train")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
-        XCTAssertFalse(row.exists, "the lifts show before the card is opened")
+        XCTAssertFalse(row.isHittable, "the lifts crowd the first screen")
         press(card)
         sleep(1)
         shot(app, "plan-open")
-        XCTAssertTrue(row.exists, "a tap did not open the card to its lifts")
+        XCTAssertTrue(row.isHittable, "a tap did not go down to its lifts")
         let third = app.buttons["back-lift-2"].firstMatch
         press(third)
         sleep(1)
@@ -76,7 +76,7 @@ final class TapCheckTests: XCTestCase {
         sleep(2)
         shot(app, "plan-added")
         XCTAssertTrue(app.buttons["back-lift-4"].firstMatch.label.hasPrefix("Plank"), "the lift was not added to the card")
-        app.swipeUp(velocity: .slow)
+        for _ in 0..<4 where !app.buttons["front-start"].firstMatch.isHittable { app.swipeDown() }
         sleep(1)
         press(app.buttons["Resume, Full body"].firstMatch)
         sleep(2)
@@ -109,6 +109,9 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(fri.label.contains("Easy run"), "Undo did not swap them back: \(fri.label)")
         press(fri)
         sleep(1)
+        // Its smaller buttons are under the days: a tap on its name goes down to them.
+        press(app.buttons["card-0"].firstMatch)
+        sleep(1)
         press(app.buttons["Remove, Easy run"].firstMatch)
         sleep(1)
         shot(app, "days-removed")
@@ -118,8 +121,6 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(fri.label.contains("Easy run"), "Undo did not bring it back")
         // Monday, done: what was logged. Change opens a day's options.
         press(app.buttons["day-mon"].firstMatch)
-        sleep(1)
-        press(app.buttons["card-0"].firstMatch)
         sleep(1)
         shot(app, "days-done")
         let did = app.buttons["back-lift-0"].firstMatch
@@ -153,8 +154,9 @@ final class TapCheckTests: XCTestCase {
         let app = launch(["-PMScreen", "train"])
         let row = app.buttons["No gym?"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 8), "no way in on Train")
-        // Its edge shows over the tab bar at first: scrolled well clear of it.
-        app.swipeUp()
+        // Under today's lifts: scrolled well clear of the tab bar.
+        for _ in 0..<5 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        app.swipeUp(velocity: .slow)
         sleep(1)
         press(row)
         XCTAssertTrue(app.buttons["Bands"].firstMatch.waitForExistence(timeout: 4), "the sheet did not open")
@@ -168,7 +170,7 @@ final class TapCheckTests: XCTestCase {
         let note = app.staticTexts["nogym-note"].firstMatch, back = app.buttons["Back at the gym"].firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 3), "nothing says there is no gym")
         XCTAssertFalse(row.exists, "still asked while it lasts")
-        for _ in 0..<4 where !back.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !back.isHittable { app.swipeUp(velocity: .slow) }
         press(back)
         sleep(1)
         XCTAssertFalse(note.exists, "Back at the gym did not end it")
@@ -307,24 +309,27 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Back"].firstMatch.exists, "Back did not close the card")
     }
 
-    /// Recover's Tonight: it opens in place, and the bedtime follows a drag on its rail.
-    /// The front page: its numbers, a tab from it, and Train's logo bringing it back.
-    func testFrontPage() throws {
-        let app = launch(["-PMScreen", "front"])
-        let sleep = app.buttons["front-sleep"]
-        XCTAssertTrue(sleep.waitForExistence(timeout: 20), "the front page's numbers")
-        XCTAssertTrue(app.buttons["front-start"].exists, "today's session")
-        app.buttons["front-fuel"].tap()
-        XCTAssertTrue(app.buttons["settings-fuel"].waitForExistence(timeout: 10), "calories open Fuel")
-        XCTAssertFalse(sleep.exists, "and the front page has gone")
+    /// Train's first screen: its numbers open their pages, and Start opens the session.
+    func testFirstScreen() throws {
+        let app = launch(["-PMScreen", "train"])
+        let charge = app.buttons["front-charge"].firstMatch
+        XCTAssertTrue(charge.waitForExistence(timeout: 20), "no numbers on Train")
+        for n in ["front-sleep", "front-heart", "front-sessions", "front-start"] { XCTAssertTrue(app.buttons[n].firstMatch.exists, "\(n) is not on Train") }
+        press(charge)
+        XCTAssertTrue(app.buttons["settings-recover"].waitForExistence(timeout: 10), "Charge does not open Recover")
         app.buttons["Train"].firstMatch.tap()
-        let logo = app.buttons["train-logo"]
-        XCTAssertTrue(logo.waitForExistence(timeout: 10)); logo.tap()
-        XCTAssertTrue(app.buttons["front-start"].waitForExistence(timeout: 10), "the logo opens it again")
-        app.buttons["front-start"].tap()
-        XCTAssertTrue(app.buttons["front-start"].waitForNonExistence(timeout: 10), "Start leaves it for the session")
+        sleep(1)
+        press(app.buttons["front-sessions"].firstMatch)
+        XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 10), "the sessions do not open the week")
+        press(app.buttons["Back"].firstMatch)
+        sleep(1)
+        app.buttons["Train"].firstMatch.tap()
+        sleep(1)
+        press(app.buttons["front-start"].firstMatch)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.waitForExistence(timeout: 10), "Start does not open the session")
     }
 
+    /// Recover's Tonight: it opens in place, and the bedtime follows a drag on its rail.
     func testBedtime() throws {
         let app = launch(["-PMScreen", "recover"])
         let card = button(app, "Tonight, bed by")
@@ -477,7 +482,7 @@ final class TapCheckTests: XCTestCase {
     /// contrast, cut-off text. Every finding is printed as "AUDIT page theme | kind | label | frame", for the job's log.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        let pages = ["front", "frontask", "train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "nogym", "trainnogym", "hotrun", "bringhistory", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
+        let pages = ["frontwoman", "frontask", "train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "nogym", "trainnogym", "hotrun", "bringhistory", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
                      "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "blockweek", "track", "muscles", "metric",
                      "lift", "settings", "sections", "coach", "paywall"]
         for theme in ["black", "white"] {

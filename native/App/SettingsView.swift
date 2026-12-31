@@ -528,7 +528,7 @@ struct SettingsView: View {
                     .accessibilityLabel("Male or female").accessibilityValue(std == "female" ? "Female" : "Male")
                 }
                 .padding(.top, 4)
-                Text("Sets the figure on the front page, your calories, your strength score, and a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                Text("Sets the figure on Train, your calories, your strength score, and a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 formRow("Body fat %", theme) {
                     TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35))).accessibilityLabel("Body fat, percent")
                         .keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)

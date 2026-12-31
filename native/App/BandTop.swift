@@ -61,13 +61,7 @@ struct BandHero<Actions: View>: View {
     var beside: String? = nil
     /// The figure is words (a session's name), not a number.
     var words = false
-    /// The mark and UPTEMPO in the figure's place (Train).
-    var logo = false
-    /// A tap on the logo (Train: the front page).
-    var onLogo: (() -> Void)? = nil
     var mark: Band.Mark? = nil
-    /// No row of buttons: what follows sits right under the line (Train's days).
-    var bare = false
     let line: String
     /// What VoiceOver reads for the label and the figure.
     var spoken: String? = nil
@@ -76,13 +70,12 @@ struct BandHero<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Over the logo the label is only spoken: the card names the session.
-            Text(logo ? " " : label.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8)
+            Text(label.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(height: 11).padding(.top, 31).heroIntro(0)
                 .accessibilityLabel(spoken ?? voice(label, [figure, beside].compactMap { $0 }.joined(separator: " ")))
                 .accessibilityAddTraits(.isHeader)
             number.frame(height: 78, alignment: .bottomLeading).offset(y: words ? 6 : 8).padding(.top, 7).heroIntro(1)
-                .accessibilityHidden(onLogo == nil)
+                .accessibilityHidden(true)
             HStack(alignment: .center, spacing: 13) {
                 if let m = mark { BandPill(mark: m, theme: theme) }
                 Text(line).studio(14, 500).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
@@ -91,23 +84,15 @@ struct BandHero<Actions: View>: View {
             .padding(.vertical, textSize > .large ? 7 : 0).frame(minHeight: 58).heroIntro(2)
             .accessibilityElement(children: .combine)
             // Larger text: the buttons go on to a second row rather than squeeze.
-            if !bare {
-                Group { if textSize > .large { ChipFlow(spacing: 8) { actions() } } else { HStack(spacing: 8) { actions() } } }
-                    .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).heroIntro(3)
-            }
+            Group { if textSize > .large { ChipFlow(spacing: 8) { actions() } } else { HStack(spacing: 8) { actions() } } }
+                .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).heroIntro(3)
         }
         .foregroundStyle(theme.ink)
         .padding(.horizontal, gutter)
     }
 
     @ViewBuilder private var number: some View {
-        if logo {
-            Button { Haptics.play(.tap); onLogo?() } label: {
-                UptempoLogo().aboveLines(words: .logo).padding(.leading, -1).padding(.bottom, 14).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio).disabled(onLogo == nil)
-            .accessibilityLabel("Uptempo").accessibilityHint("Opens the front page").accessibilityIdentifier("train-logo")
-        } else if words {
+        if words {
             BandTitle(text: figure).aboveLines(words: .title(figure)).padding(.leading, -3)
         } else {
             BandFigure(figure: figure, beside: beside).aboveLines(words: .figure(figure, beside: beside)).padding(.leading, -4)
