@@ -56,7 +56,7 @@ struct CoachPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(CoachKey.signedOut + ".").studio(15, 500).fixedSize(horizontal: false, vertical: true)
             Text(CoachKey.intro).studio(14, 400).opacity(0.8).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            OutlinePill(title: "Account", theme: theme) { app.settingsPath = ["backup", "account"] }.padding(.top, 14)
+            OutlinePill(title: "Account", theme: theme) { app.settingsPath = ["about", "account"] }.padding(.top, 14)
         }
     }
 

@@ -5,10 +5,11 @@ import Engine
 import Store
 import StoreCore
 
-/* Settings: the old app's Studio settings (the gear), minus cut features (CUTS.md). The list,
-   then a page per row: Devices & recovery, Display, Notifications, Backup & data (Export all
-   data through the share sheet, Restore from a file, Account, Report a problem, Start
-   fresh), Coach (CoachPage.swift: personal sync with an outside coach, back 2026-12-20), About.
+/* Settings (the gear): five rows that say what is inside, and two quiet links (owner, 1 January 2027).
+   You (bodymetrics), Phone and watch (devices: Apple Health, notifications, the coach, your normal), Look
+   (display: theme, lines, haptics, the tabs shown), Your data (backup: export, restore, bring your
+   history, clear) and Account (about: subscription, sign in, legal, version). The page ids are older than
+   the names, so every link still lands.
    Words from AppCore's SettingsScreen. The score readouts and the Smart rest switch here were cut
    or moved (CUTS.md); Smart rest is in the rest timer. */
 struct SettingsView: View {
@@ -21,6 +22,8 @@ struct SettingsView: View {
     @State private var confirmFresh = false
     /// Clear the plan (it was Clear everything under Plan the week), asked first.
     @State private var confirmClear = false
+    /// Report a problem: says what is copied before it is.
+    @State private var askReport = false
     @State private var email = ""
     @State private var password = ""
     @State private var bmHeight = ""
@@ -52,7 +55,9 @@ struct SettingsView: View {
         Group {
             switch page {
             case "": mainPage(theme)
-            case "devices", "display", "about": rowsPage(page, s, theme)
+            case "devices": rowsPage(page, s, theme)
+            case "display": look(s, theme)
+            case "about": accountPage(s, theme)
             case "notifications": notifications(s, theme)
             case "sections": sectionsPage(theme)
             case "backup": backup(s, theme)
@@ -165,57 +170,98 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).
                 if app.sampleOn {
-                    ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.askClear = true }
+                    PlainRow(theme: theme, title: "Sample data", sub: Self.sampleSub, big: true) { app.askClear = true }
                 }
-                ForEach(Sections.mainRows(app.records)) { r in
-                    ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
+                ForEach(SettingsScreen.main) { r in
+                    PlainRow(theme: theme, title: r.title, sub: r.sub, big: true) { open(r.id) }
                 }
-                // The tour of Train again (TourView.swift).
-                if Onboarding.isSetUp(app.records) {
-                    ChevronRow(theme: theme, title: "How it works", sub: "A short tour", height: 64, subWeight: 500, lift: 4) {
-                        app.settingsPath = []; app.settingsOpen = false; app.switchTab(.train); app.startTour(after: 0.7)
+                Rule(theme: theme)
+                HStack {
+                    // The tour of Train again (TourView.swift).
+                    if Onboarding.isSetUp(app.records) {
+                        QuietLink(title: "How it works", color: theme.ink) {
+                            app.settingsPath = []; app.settingsOpen = false; app.switchTab(.train); app.startTour(after: 0.7)
+                        }
                     }
+                    Spacer(minLength: 8)
+                    QuietLink(title: "Report a problem", color: theme.ink) { askReport = true }
                 }
-                // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
-                ChevronRow(theme: theme, title: "Subscription", sub: SubscriptionPage.line(SubStore.shared, timeZone: app.day.timeZone), height: 64, subWeight: 500, lift: 4) { open("subscription") }
+                .padding(.top, 10)
+                .confirmationDialog("Report a problem", isPresented: $askReport, titleVisibility: .visible) {
+                    Button("Copy the summary") { copyReport(SettingsScreen(records: app.records)) }
+                    Button("Cancel", role: .cancel) {}
+                } message: { Text(SettingsScreen.report) }
                 // The foot: the studio's crest, who made the app, the version (StudioSplash.swift).
-                StudioFoot(theme: theme, version: app.version).padding(.top, 56).padding(.bottom, 8).id("studio-foot")
+                StudioFoot(theme: theme, version: app.version).padding(.top, 44).padding(.bottom, 8).id("studio-foot")
             }
-            .padding(.horizontal, gutter).padding(.top, 65)
+            .padding(.horizontal, gutter).padding(.top, 40)
         }
+    }
+
+    private func copyReport(_ s: SettingsScreen) {
+        // This phone only (no Universal Clipboard), gone after ten minutes.
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: s.diagnostics(version: app.version, day: app.day)]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+        show("Summary copied")
+    }
+
+    private func rows(_ id: String, _ s: SettingsScreen, _ theme: Theme) -> some View {
+        ForEach(s.rows(id)) { r in PlainRow(theme: theme, title: r.title, sub: r.sub) { open(r.id) } }
     }
 
     private func rowsPage(_ id: String, _ s: SettingsScreen, _ theme: Theme) -> some View {
         page(SettingsScreen.title(id), theme) {
             VStack(spacing: 0) {
-                // The old app's .group-head: 12 pt capitals spaced 1.44, the line under in 15 pt at 78 %;
-                // 73 pt tall, 53 without a line under.
-                ForEach(s.rows(id).filter { !Self.inlined.contains($0.id) }) { r in
-                    let sub: String? = rowSub(r)
-                    let hasSub: Bool = !(sub ?? "").isEmpty
-                    ChevronRow(theme: theme, title: r.title, sub: sub, height: hasSub ? 73 : 53, subSize: 15, subOpacity: 0.78,
-                               lift: hasSub ? 0 : 2.5, titleSize: 12, titleTracking: 1.44, gap: 5) { open(r.id) }
+                rows(id, s, theme)
+                Rule(theme: theme)
+            }
+            .padding(.horizontal, gutter).padding(.top, 48)
+        }
+    }
+
+    private func look(_ s: SettingsScreen, _ theme: Theme) -> some View {
+        page(SettingsScreen.title("display"), theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                AppearanceRows(theme: theme)
+                rows("display", s, theme).padding(.top, 14)
+                Rule(theme: theme)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Text size").studio(17, 500)
+                    Text(SettingsScreen.textSize).studio(13.5, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
                 }
-                // The common choices sit on the page itself (Units on Display, How hard to push on Devices).
-                if id == "display" { unitsInline(s, theme).padding(.top, 34) }
-                if id == "devices" { pushInline(s, theme).padding(.top, 34) }
+                .foregroundStyle(theme.ink).padding(.vertical, 14)
+                .accessibilityElement(children: .combine)
+            }
+            .padding(.horizontal, gutter).padding(.top, 48)
+        }
+    }
+
+    private func accountPage(_ s: SettingsScreen, _ theme: Theme) -> some View {
+        page(SettingsScreen.title("about"), theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
+                PlainRow(theme: theme, title: "Subscription", sub: SubscriptionPage.line(SubStore.shared, timeZone: app.day.timeZone)) { open("subscription") }
+                accountRow(theme)
+                rows("about", s, theme)
+                Rule(theme: theme)
+                Text("Version " + app.versionLine).studio(13.5, 500).foregroundStyle(theme.dim).padding(.top, 18)
                 // The credit the food list's licence asks for.
-                if id == "about", !FoodStore.list.foods.isEmpty, let licence = URL(string: FoodList.licence) {
+                if !FoodStore.list.foods.isEmpty, let licence = URL(string: FoodList.licence) {
                     Link(destination: licence) {
                         Text(FoodList.credit).studio(12, 400).foregroundStyle(theme.ink).opacity(0.7).multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.top, 28)
+                    .padding(.top, 18)
                 }
             }
             .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
 
-    /// A row's line: About › Version shows the version and build.
-    private func rowSub(_ r: SettingsScreen.Row) -> String? {
-        if r.id == "version" { return app.versionLine }
-        return r.sub
+    /// Sign in, or the account once you have: on Account, and on Your data (where its backup is).
+    private func accountRow(_ theme: Theme) -> some View {
+        let r = SettingsScreen.accountRow(email: SyncClient.shared.session?.email, dropped: SyncClient.shared.dropped)
+        return PlainRow(theme: theme, title: r.title, sub: r.sub) { open("account") }
     }
 
     private func notifications(_ s: SettingsScreen, _ theme: Theme) -> some View {
@@ -237,7 +283,7 @@ struct SettingsView: View {
                         NativeBridge.refresh(app, now: true)
                     }
                 }
-                // Charge's two notes only while Recover is on (Settings › Sections).
+                // Charge's two notes only while Recover is on (Tabs shown).
                 if recoverOn {
                     Rule(theme: theme).padding(.top, 22)
                     toggle("Low Charge mornings", "Only on low mornings.", s.lowChargeMornings, theme) {
@@ -369,7 +415,7 @@ struct SettingsView: View {
     }
 
     private func backup(_ s: SettingsScreen, _ theme: Theme) -> some View {
-        page("Backup & data", theme) {
+        page(SettingsScreen.title("backup"), theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Copies all your data, to move or keep.").studio(14, 500).foregroundStyle(theme.ink)
                 PillButton(title: "Export all data", theme: theme) {
@@ -383,31 +429,26 @@ struct SettingsView: View {
                 }
                 .padding(.top, 16)
                 Text(sentenceCase(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs))).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
-                ChevronRow(theme: theme, title: "Restore", sub: "Choose a backup file", height: 73, subSize: 13.5, subOpacity: 0.8) { importing = true }
+                PlainRow(theme: theme, title: "Restore", sub: "Choose a backup file") { importing = true }
                     .padding(.top, 4)
-                ChevronRow(theme: theme, title: "Bring your history", sub: "From Hevy or Strong", height: 73, subSize: 13.5, subOpacity: 0.8) { open("bringhistory") }
+                PlainRow(theme: theme, title: "Bring your history", sub: "From Hevy or Strong") { open("bringhistory") }
                 if app.canUndoRestore {
-                    ChevronRow(theme: theme, title: "Undo last restore", sub: "Put back what was here before it", height: 73, subSize: 13.5, subOpacity: 0.8) {
+                    PlainRow(theme: theme, title: "Undo last restore", sub: "Put back what was here before it") {
                         askUndoRestore = true
                     }
                     .confirmationDialog(RestoreUndo.undoTitle, isPresented: $askUndoRestore, titleVisibility: .visible) {
                         Button("Undo the restore", role: .destructive) { show(app.undoRestore()) }
                     } message: { Text(RestoreUndo.undoMessage) }
                 }
-                ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? (SyncClient.shared.dropped ? "Signed out \u{00B7} sign in to keep backing up" : "Optional \u{00B7} not signed in"), height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                accountRow(theme)
+                Rule(theme: theme)
                 // Off unless switched on: the names of foods typed by hand that the list lacks (AppCore FoodWanted).
                 if !FoodStore.list.foods.isEmpty {
                     growRow("Help grow the food list", "Sends only the names of foods it doesn\u{2019}t have yet", $foodNames, theme)
                 }
                 // The same for lifts added by typing a name the app does not know (AppCore LiftWanted).
                 growRow("Help grow the exercise list", "Sends only the names of lifts it doesn\u{2019}t have yet", $liftNames, theme)
-                ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
-                    // This phone only (no Universal Clipboard), gone after ten minutes.
-                    UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: s.diagnostics(version: app.version, day: app.day)]],
-                                                  options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
-                    show("Diagnostics copied")
-                }
-                ChevronRow(theme: theme, title: "Clear the plan", sub: "Every session from today on \u{00B7} you can undo it", height: 73, subSize: 13.5, subOpacity: 0.8) {
+                PlainRow(theme: theme, title: "Clear the plan", sub: "Every session from today on \u{00B7} you can undo it") {
                     confirmClear = true
                 }
                 Rule(theme: theme)
@@ -435,13 +476,14 @@ struct SettingsView: View {
             .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
-    /// Rows whose choices are on their page, not a page of their own (the pages stay for links).
-    static let inlined: Set<String> = ["units", "push"]
-
+    /// The common choices sit on You itself (the pages stay for links).
     private func inlineHead(_ t: String, _ theme: Theme) -> some View {
         Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 10)
             .accessibilityAddTraits(.isHeader)
+    }
+    private func youChoices(_ s: SettingsScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 40) { unitsInline(s, theme); pushInline(s, theme) }.padding(.top, 44)
     }
     private func unitsInline(_ s: SettingsScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -493,7 +535,7 @@ struct SettingsView: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
-    // MARK: Body metrics, Apple Health, Account
+    // MARK: You, Apple Health, Account
 
     /// A label in capitals on the left, the value on a hairline to the right.
     private func formRow<C: View>(_ label: String, _ theme: Theme, @ViewBuilder _ field: () -> C) -> some View {
@@ -511,7 +553,7 @@ struct SettingsView: View {
         let r = app.records
         let today = app.day.today
         let std = r.string("settings:strengthStandardSex") ?? "male"
-        return page("Body metrics", theme) {
+        return page(SettingsScreen.title("bodymetrics"), theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 formRow("Height (cm)", theme) {
@@ -545,9 +587,10 @@ struct SettingsView: View {
                     guard let w = BodyMetrics.save(height: bmHeight, bodyFat: bmFat, records: r, today: today) else { show("Enter your height"); return }
                     let y = bmYear.trimmingCharacters(in: .whitespaces), now = Int(today.prefix(4)) ?? 2026
                     if !y.isEmpty, !(1900...(now - 10)).contains(Int(y) ?? 0) { show("Enter a year from 1900 to \(now - 10)"); return }
-                    app.write([w]); show("Body metrics updated")
+                    app.write([w]); show("Saved")
                 }
                 .padding(.top, 18)
+                youChoices(SettingsScreen(records: r), theme)
             }
             .padding(.horizontal, gutter).padding(.top, 48)
             .onAppear {
@@ -578,7 +621,7 @@ struct SettingsView: View {
         let lastMs: Double? = h.lastSync ?? (Self.healthShot ? app.day.nowMs - 88 * 60_000 : nil)
         let last = lastMs.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.verbatim("\(weekday: .abbreviated) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)", timeZone: .current, calendar: .current)) }
         let connected = h.connected || Self.healthShot
-        return page("Devices", theme) {
+        return page("Apple Health", theme) {
             VStack(alignment: .leading, spacing: 12) {
                 Rule(theme: theme).padding(.bottom, 10)
                 // The device: its name, whether it is connected and when it was last read, then what is read.
@@ -667,7 +710,7 @@ struct SettingsView: View {
 
     private func account(_ theme: Theme) -> some View {
         let c = SyncClient.shared
-        return page("Account", theme) {
+        return page(c.session == nil ? "Sign in" : "Account & backup", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 if let s = c.session {
                     line("Signed in", s.email ?? "", theme)
@@ -956,7 +999,7 @@ struct BusyOverlay: View {
     }
 }
 
-/* Settings › Sections: Fuel and Recover, each switched off by someone who does not plan to use it
+/* Settings › Look › Tabs shown: Fuel and Recover, each switched off by someone who does not plan to use it
    (AppCore Sections; SectionsApp.swift does the flip). Train, Plan and Progress have no switch. */
 extension SettingsView {
     func sectionsPage(_ theme: Theme) -> some View {

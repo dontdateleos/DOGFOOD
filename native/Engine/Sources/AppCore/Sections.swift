@@ -55,7 +55,7 @@ public enum Sections {
 
     // MARK: Settings
 
-    public static let title = "Sections"
+    public static let title = "Tabs shown"
     public static let fuelNote = "Meals, water and targets. Off hides the tab and its reminders."
     public static let recoverNote = "Charge and sleep. Off hides the tab, sessions stop changing with Charge, and the app stops reading your sleep, resting heart rate and other overnight readings from Apple Health. Heart rate during workouts is still read."
     public static let keepNote = "Nothing is deleted. Turn one back on and it picks up where it left off."
@@ -69,23 +69,12 @@ public enum Sections {
         case (false, false): return "Fuel and Recover off"
         }
     }
-    /// Settings' main rows: Sections after Display, and Notifications without Low Charge when Recover is off.
-    public static func mainRows(_ r: RecordBag) -> [SettingsScreen.Row] {
-        var out: [SettingsScreen.Row] = []
-        for row in SettingsScreen.main {
-            var row = row
-            if row.id == "notifications", !recoverOn(r) { row.sub = "Session reminders \u{00B7} Sunday recap" }
-            out.append(row)
-            if row.id == "display" { out.append(SettingsScreen.Row("sections", title, sub(r))) }
-        }
-        return out
-    }
-    /// Appearance's full-screen moments switch: only the ones whose section is on; nil with neither.
+    /// Under Look's Full-screen moments: only the ones whose section is on; nil with neither.
     public static func momentsLabel(_ r: RecordBag) -> String? {
         switch (fuelOn(r), recoverOn(r)) {
-        case (true, true): return "Sleep in the morning, Fuel at night \u{2014} full screen"
-        case (false, true): return "Sleep in the morning, full screen"
-        case (true, false): return "Fuel at night, full screen"
+        case (true, true): return "Sleep in the morning, Fuel at night"
+        case (false, true): return "Sleep in the morning"
+        case (true, false): return "Fuel at night"
         case (false, false): return nil
         }
     }

@@ -2,11 +2,10 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Settings (the gear) in its Studio look: seven rows, each a page of rows, each row a page with
-   its controls (MENUS.settings, __stSet). The cut items are left out: Banner, calm mode, own text
-   size and high contrast (CUTS 1, 17), the paste-in and copy boxes (15), the changelog (19), the
-   Subscriptions clause (18). Each line says what it is set to, from the records
-   (renderSettingsSummaries). */
+/* Settings (the gear): five rows that say what is inside (owner, 1 January 2027), each a page of plain
+   rows. The page ids are older than the names (links and the pictures use them): bodymetrics is You,
+   devices is Phone and watch, display is Look, backup is Your data, about is Account. Each line on a
+   page says what it is set to, from the records. */
 public struct SettingsScreen {
     public struct Row: Equatable, Identifiable {
         public var id: String
@@ -15,13 +14,11 @@ public struct SettingsScreen {
     }
 
     public static let main: [Row] = [
-        Row("bodymetrics", "Body metrics", "Male or female \u{00B7} height \u{00B7} year born"),
-        Row("devices", "Devices & recovery", "Apple Health \u{00B7} how hard to push"),
-        Row("display", "Display", "Theme \u{00B7} text size \u{00B7} units"),
-        Row("notifications", "Notifications", "Session reminders \u{00B7} low Charge"),
-        Row("backup", "Backup & data", "Back up \u{00B7} restore \u{00B7} report a problem"),
-        Row("coach", "Coach", CoachKey.mainSub),
-        Row("about", "About", "Version \u{00B7} your data \u{00B7} terms"),
+        Row("bodymetrics", "You", "Male or female, height, year born, units"),
+        Row("devices", "Phone and watch", "Apple Health, notifications, coach"),
+        Row("display", "Look", "Theme, text size, tabs shown"),
+        Row("backup", "Your data", "Back up, restore, bring your history"),
+        Row("about", "Account", "Subscription, sign in, about"),
     ]
     public static func title(_ page: String) -> String { main.first { $0.id == page }?.title ?? page }
 
@@ -53,15 +50,14 @@ public struct SettingsScreen {
     public func rows(_ page: String) -> [Row] {
         switch page {
         case "devices":
-            return [Row("health", "Devices", healthConnected ? "Apple Health connected" : "none connected"),
-                    Row("push", "How hard to push", Self.goalProfiles.first { $0.key == goalProfile }?.label ?? "Balanced"),
+            return [Row("health", "Apple Health", healthConnected ? "Connected" : "Not connected"),
+                    Row("notifications", "Notifications", Sections.recoverOn(records) ? "Session reminders, low Charge, bedtime" : "Session reminders, Sunday recap"),
+                    Row("coach", "Coach", CoachKey.mainSub),
                     Row("cycle", "Your normal", CycleNormal.rowSub(records))]
         case "display":
-            return [Row("appearance", "Appearance", theme),
-                    Row("units", "Units", "\(units.w) \u{00B7} \(units.d)")]
+            return [Row("sections", Sections.title, Sections.sub(records))]
         case "about":
-            return [Row("version", "Version", nil),
-                    Row("datagoes", "Where your data goes", "This phone \u{00B7} optional backup"),
+            return [Row("datagoes", "Where your data goes", "This phone \u{00B7} optional backup"),
                     Row("legal", "Legal", "Terms \u{00B7} privacy")]
         default: return []
         }
@@ -92,6 +88,16 @@ public struct SettingsScreen {
     }
 
     // MARK: words
+
+    /// Look: there is no text size of the app's own.
+    public static let textSize = "Follows your iPhone. Change it in the iPhone\u{2019}s Settings \u{203A} Accessibility \u{203A} Display & Text Size."
+    /// Report a problem: what is copied and where to send it.
+    public static let report = "This copies the app\u{2019}s version, the date, your time zone and how many records it holds, not what is in them. Nothing is sent. Paste it in an email to \(supportEmail) and say what went wrong."
+    /// The account's row: "Sign in" until you have.
+    public static func accountRow(email: String?, dropped: Bool) -> Row {
+        if let email { return Row("account", "Account & backup", "Signed in as " + email) }
+        return Row("account", "Sign in", dropped ? "Signed out \u{00B7} sign in to keep backing up" : "Optional \u{00B7} keeps an encrypted backup")
+    }
 
     public static let dataGoes = [
         "Everything you log stays on this device. You don\u{2019}t need an account, and nothing is copied online unless you sign in to an account. Nobody else can see it.",

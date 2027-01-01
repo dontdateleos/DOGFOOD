@@ -283,7 +283,7 @@ public struct MetricDetail {
         let agg = Self.aggregate(pts, period)
         points = agg
         let body = k == .weight || k == .bodyFat
-        empty = agg.count >= 2 ? nil : (body && agg.isEmpty ? "Fills in when you log your \((Self.labels[k] ?? "").lowercased()): Settings \u{203A} Body metrics, or Apple Health."
+        empty = agg.count >= 2 ? nil : (body && agg.isEmpty ? "Fills in when you log your \((Self.labels[k] ?? "").lowercased()): Settings \u{203A} You, or Apple Health."
             : agg.count == 1 ? "One reading so far. A second gives it a direction." : "Fills in after 2 readings.")
         func round(_ y: Double) -> String { JS.str(abs(y) >= 100 ? JS.round(y) : JS.round(y * 10) / 10) }
         // Short: where it started, where it is, and how far it went.

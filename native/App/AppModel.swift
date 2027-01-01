@@ -326,7 +326,12 @@ final class AppModel {
             case "settings", "settingsfoot": tab = .build; settingsOpen = true
             // The locked paywall over Train, as after the trial (SubStore shuts the gate for it; made-up prices).
             case "paywall": tab = .train
-            case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]
+            case "backup", "setdata": tab = .build; settingsOpen = true; settingsPath = ["backup"]
+            // Settings' other pages (the front's five rows): You, Phone and watch, Look, Account.
+            case "setyou": tab = .build; settingsOpen = true; settingsPath = ["bodymetrics"]
+            case "setphone": tab = .build; settingsOpen = true; settingsPath = ["devices"]
+            case "setlook": tab = .build; settingsOpen = true; settingsPath = ["display"]
+            case "setaccount": tab = .build; settingsOpen = true; settingsPath = ["about"]
             case "program": tab = .build; buildPage = .program
             // Plan's second group, on made-up records (AppCore PlanDemo): a length for each day and a
             // locked day on Program, a replan held to be read, a half marathon 47 days off (the
@@ -349,18 +354,21 @@ final class AppModel {
             case "programwhat": tab = .build; buildPage = .program; programWhat = true
             case "sportdays": write(PlanDemo.sport(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program; programSport = true
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
-            // Settings › About › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).
+            // Settings › Account › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).
             case "legal", "privacy": tab = .build; settingsOpen = true; settingsPath = ["about", "legal"]
             case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
             case "block": tab = .build; buildPage = .block
             case "weight": tab = .build; trackPage = "metric:weight"
             // Block with its first week open (BlockPageView reads PMScreen).
             case "blockweek": tab = .build; buildPage = .block
-            case "goaledit": tab = .build; buildPage = .goals
+            case "goaledit", "goalwant": tab = .build; buildPage = .goals
+            // A running goal with a race day: a half marathon 47 days off.
+            case "goalrun": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .goals
             case "runstart": tab = .build; buildPage = .goals
-            // Body's skill boards (SkillViews.swift): Strength, Mobility, and Deep Squat's sheet.
+            // Body's skill boards (SkillViews.swift): Strength, Mobility, and Deep Squat's page, closed and with every level open.
             case "strength": tab = .build; buildPage = .skills("exercise")
-            case "mobility", "skillsheet": tab = .build; buildPage = .skills("mobility")
+            case "skillsheet", "skilllevels": write(SkillDemo.writes(day: day), quiet: true); tab = .build; buildPage = .skills("mobility")
+            case "mobility": tab = .build; buildPage = .skills("mobility")
             case "assessment": tab = .build; planAssessing = true
             case "review", "sharecard": tab = .train; reviewOpen = true
             case "allworkouts": tab = .train; trackPage = "all"
@@ -481,11 +489,11 @@ final class AppModel {
             case "lasttime": logOpen = true; logStage = .lifts
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
-            // Settings › Devices & recovery › Your normal: Follow my cycle on, with made-up cycles (AppCore RecoverDemo).
+            // Settings › Phone and watch › Your normal: Follow my cycle on, with made-up cycles (AppCore RecoverDemo).
             case "cyclesetting":
                 tab = .build; settingsOpen = true; settingsPath = ["devices", "cycle"]
                 write(RecoverDemo.cycle(records: records, day: day), quiet: true)
-            case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
+            case "account": tab = .build; settingsOpen = true; settingsPath = ["about", "account"]
             case "coach": tab = .build; settingsOpen = true; settingsPath = ["coach"]
             // The celebration rain on Train, seeded by the fixed clock as the web's is, held at
             // 600 ms (confetti) and 1,300 ms (confettilate).

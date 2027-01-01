@@ -121,9 +121,17 @@ final class BuildTrackTests: XCTestCase {
 
     func testSettings() {
         let s = SettingsScreen(records: Self.records)
-        XCTAssertEqual(SettingsScreen.main.map(\.title), ["Body metrics", "Devices & recovery", "Display", "Notifications", "Backup & data", "Coach", "About"])
-        XCTAssertEqual(s.rows("devices").map(\.sub), ["Apple Health connected", "Balanced", "One normal \u{00B7} can follow your cycle"])
-        XCTAssertEqual(s.rows("display").map(\.sub), ["white", "kg \u{00B7} km"])
+        XCTAssertEqual(SettingsScreen.main.map(\.title), ["You", "Phone and watch", "Look", "Your data", "Account"])
+        XCTAssertEqual(SettingsScreen.title("backup"), "Your data")
+        // Every page the old list had keeps its id, so a link to it still lands.
+        XCTAssertEqual(SettingsScreen.main.map(\.id), ["bodymetrics", "devices", "display", "backup", "about"])
+        XCTAssertEqual(s.rows("devices").map(\.id), ["health", "notifications", "coach", "cycle"])
+        XCTAssertEqual(s.rows("devices").map(\.sub), ["Connected", "Session reminders, low Charge, bedtime", CoachKey.mainSub, "One normal \u{00B7} can follow your cycle"])
+        XCTAssertEqual(s.rows("display").map(\.id), ["sections"])
+        XCTAssertEqual(s.rows("about").map(\.id), ["datagoes", "legal"])
+        XCTAssertEqual(SettingsScreen.accountRow(email: nil, dropped: false).title, "Sign in")
+        XCTAssertEqual(SettingsScreen.accountRow(email: nil, dropped: true).sub, "Signed out \u{00B7} sign in to keep backing up")
+        XCTAssertEqual(SettingsScreen.accountRow(email: "sam@example.com", dropped: false).sub, "Signed in as sam@example.com")
         XCTAssertTrue(s.workoutReminders); XCTAssertFalse(s.smartRest)
         XCTAssertEqual(s.counts, "28 mornings \u{00B7} 24 sessions \u{00B7} 2 injuries")
         XCTAssertEqual(SettingsScreen.lastExport(Self.day.nowMs - 1000, nowMs: Self.day.nowMs), "last export today")

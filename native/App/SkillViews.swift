@@ -4,14 +4,15 @@ import Engine
 import StoreCore
 
 /* Build › Body › Strength and Mobility: every ladder as a lane (renderSkillBoard), easiest to
-   hardest, and a lane's sheet (openSkillSheet) with the whole ladder, the line under it and the
-   progress box. Ticking a rung and "Work on …" edit the picker's draft (skillPickerState), which
-   is written with the goals (saveGoalsFromForm) once, when the sheet closes. "Advance to …"
+   hardest, and a skill's own page (SkillNow: the level you are on, this week, what is next, one
+   button) with the whole ladder, the line under it and the progress box behind All five levels. Ticking a rung and "Work on …" edit the picker's draft (skillPickerState), which
+   is written with the goals (saveGoalsFromForm) once, when the page closes. "Advance to …"
    (advanceSkillLevel) moves the saved level up one, says "Level advanced" and celebrates the new
    level once (skill:<category>:<skill>:<level>). The mobility test lives on Plan (Skills & tests). What
    every line says comes from AppCore's SkillBoard, GoalSave and MobilityAssessment. */
 struct SkillPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let category: String
     let topInset: CGFloat
     @State private var open = false
@@ -57,30 +58,28 @@ struct SkillPageView: View {
                 }
                 .padding(.horizontal, gutter).padding(.top, category == "mobility" ? 52 : 74)
             }
-            .blur(radius: open ? 6 : 0)
-            if open, let k = b.current, let s = b.sheet(k) {
-                SkillSheet(sheet: s, category: category,
+            .accessibilityHidden(open)
+            if open, let k = b.current, let sheet = b.sheet(k), let now = b.now(k) {
+                SkillSheet(sheet: sheet, now: now, category: category, topInset: topInset,
                            tick: { level in draft = b.tick(k, level: level); dirty = true },
-                           toggle: {
-                               if let d = b.toggleActive(k) { draft = d; dirty = true }
-                               else { Haptics.play(.error); app.showToast("Two skills at a time \u{2014} untick one first") }
-                           },
+                           toggle: { toggle(k, b) },
                            advanced: {
                                // The draft follows the saved level up, so a later save keeps the advance.
                                var d = draft ?? b.draft
                                if let li = d.entries[k]?.levelIndex { d.entries[k]?.levelIndex = li + 1; draft = d }
                            },
+                           practise: { slot, type in practise(k, slot, type) },
                            close: {
-                               withAnimation(Motion.sheetOut.animation) { open = false }
+                               withAnimation(reduce ? nil : Motion.sheetOut.animation) { open = false }
                                saveIfChanged()
                            })
-                    .transition(.move(edge: .bottom)).zIndex(2)
+                    .transition(reduce ? AnyTransition.opacity : AnyTransition.move(edge: .trailing)).zIndex(2)
             }
         }
         .onChange(of: open) { _, o in app.barCovered = o }
         .onDisappear { app.barCovered = false; saveIfChanged() }
         .onAppear {
-            // A ladder tapped on Plan opens straight on its sheet.
+            // A ladder tapped on Plan opens straight on its page.
             if let k = app.skillOpen {
                 app.skillOpen = nil
                 let b0 = SkillBoard(category: category, day: app.day, records: app.records, content: app.content)
@@ -89,28 +88,46 @@ struct SkillPageView: View {
         }
         #if DEBUG
         .onAppear {
-            // -PMScreen skillsheet: Deep Squat's sheet open on Mobility.
-            if UserDefaults.standard.string(forKey: "PMScreen") == "skillsheet" { draft = b.pick("deepsquat"); open = true }
+            // -PMScreen skillsheet: Deep Squat's page open on Mobility.
+            // skilllevels: the same with every level open.
+            if ["skillsheet", "skilllevels"].contains(UserDefaults.standard.string(forKey: "PMScreen") ?? "") { draft = b.pick("deepsquat"); open = true }
         }
         #endif
     }
 
-    /// The draft as it stands now, saved once (the goals and both pickers together).
-    private func saveIfChanged() {
-        guard dirty else { return }
-        dirty = false
-        save(SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft))
+    private func toggle(_ k: String, _ b: SkillBoard) {
+        if let d = b.toggleActive(k) { draft = d; dirty = true }
+        else { Haptics.play(.error); app.showToast("Two skills at a time. Untick one first.") }
     }
 
-    private func save(_ b: SkillBoard) {
+    /// Do it now: what was ticked is saved first, then the log opens with the skill in it. Waits where the
+    /// save has a new week to show.
+    private func practise(_ k: String, _ slot: String, _ type: String) {
+        if saveIfChanged() { return }
+        let today: String = app.day.today
+        if type == "mobility" {
+            app.stretchSeed = SkillPractice.row(skill: k, category: category, records: app.records, today: today, content: app.content)
+        }
+        app.openLog(date: today, slot: slot, type: type)
+    }
+
+    /// The draft as it stands now, saved once (the goals and both pickers together). True when a replan
+    /// is up to be read.
+    @discardableResult private func saveIfChanged() -> Bool {
+        guard dirty else { return false }
+        dirty = false
+        return save(SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft))
+    }
+
+    private func save(_ b: SkillBoard) -> Bool {
         let other = SkillBoard.Draft.seed(category: category == "exercise" ? "mobility" : "exercise", records: app.records, today: app.day.today, content: app.content)
         let ex = category == "exercise" ? b.draft : other, mob = category == "exercise" ? other : b.draft
         let sg = SkillBoard.goals(ex, content: app.content) + SkillBoard.goals(mob, content: app.content)
         let r = GoalSave.save(Goals.board(day: app.day, records: app.records), skillGoals: sg, day: app.day, records: app.records, content: app.content)
-        if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); dirty = true; return }
+        if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); dirty = true; return true }
         result = r.result
         Haptics.play(.success)
-        app.saveGoals(r)
+        return app.saveGoals(r)
     }
 
     private func lane(_ b: SkillBoard, _ l: SkillBoard.Lane, _ theme: Theme) -> some View {
@@ -143,64 +160,131 @@ struct SkillPageView: View {
     }
 }
 
-/// One ladder: the title and its tier, Working on, every rung, the line under them, Progress.
+/// One skill: its level, what to do now, this week, what is next and one button; then every level, opening
+/// in place to the whole ladder (its tier, Working on, every rung, the lines under them, Progress).
 struct SkillSheet: View {
     @Environment(AppModel.self) private var app
     let sheet: SkillBoard.Sheet
+    let now: SkillNow
     let category: String
+    let topInset: CGFloat
     /// A rung tapped (its index on the ladder), the Work on box, a level advanced.
     let tick: (Int) -> Void
     let toggle: () -> Void
     let advanced: () -> Void
+    /// The slot and the kind of log that holds it today.
+    let practise: (String, String) -> Void
     let close: () -> Void
+    @State private var all = false
+
+    #if DEBUG
+    private static let allShot = UserDefaults.standard.string(forKey: "PMScreen") == "skilllevels"
+    #else
+    private static let allShot = false
+    #endif
 
     var body: some View {
-        let theme = app.theme
-        GeometryReader { geo in
-            ZStack(alignment: .bottom) {
-                // The scrim (#skillSheet::before): rgba(12,13,11,.35) over the page, which is blurred 6 pt.
-                Color(red: 12 / 255, green: 13 / 255, blue: 11 / 255).opacity(0.35).ignoresSafeArea().onTapGesture(perform: close)
-                    .accessibilityElement().accessibilityLabel("Close").accessibilityAddTraits(.isButton).accessibilityAction { close() }
-                VStack(spacing: 0) {
-                    HStack(spacing: 14) {
-                        Text(sheet.title).studio(30, 300, tracking: -1.5).lineLimit(1).minimumScaleFactor(0.7)
-                        if !sheet.tier.isEmpty {
-                            Text(sheet.tier).studio(13, 500).padding(.horizontal, 10).lineBox(24)
-                                .overlay(Capsule().strokeBorder(theme.on(.build).line, lineWidth: 1))
-                        }
-                        Spacer(minLength: 8)
-                        CloseButton(theme: theme.on(.build), action: close).accessibilityLabel("Close")
-                    }
-                    .foregroundStyle(theme.on(.build).ink).padding(.horizontal, gutter).frame(height: 80)
-                    .background(theme.bandOf(Tab.build.band))
-                    ScrollView {
-                        content(theme).padding(.horizontal, gutter).padding(.bottom, 40)
-                    }
-                    .scrollIndicators(.hidden)
-                    .background(alignment: .top) {
-                        LinearGradient(colors: [theme.bandOf(Tab.build.band), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 90)
-                    }
+        WashPage(topInset: topInset, back: close, scrollTo: Self.allShot ? "skill-foot" : nil) { top in
+            head(top)
+        } content: { theme in
+            VStack(alignment: .leading, spacing: 0) {
+                front(theme)
+                FoldRow(theme: theme, title: now.allTitle, open: all) {
+                    withAnimation(Motion.collapse.animation) { all.toggle() }
                 }
-                .frame(height: geo.size.height - 217 + geo.safeAreaInsets.bottom)
-                .background(theme.paper)
+                if all { content(theme).padding(.bottom, 26).transition(.opacity) }
+                Rule(theme: theme)
+                button(theme).padding(.top, 28)
+                Color.clear.frame(height: 1).id("skill-foot")
             }
-            .ignoresSafeArea(edges: .bottom)
+            .padding(.horizontal, gutter)
+        }
+        .onAppear { if Self.allShot { all = true } }
+    }
+
+    private func head(_ top: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(now.title).studio(46, 300, tracking: -1.9).lineLimit(2).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+            Text(now.levelLine).studio(14, 500).opacity(0.78).padding(.top, 4)
+            bars(top).padding(.top, 20)
+        }
+        .foregroundStyle(top.ink).padding(.horizontal, gutter).padding(.top, 14)
+    }
+
+    /// A bar a level: done, the one you are on, and the rest.
+    private func bars(_ top: Theme) -> some View {
+        HStack(spacing: now.levels > 7 ? 5 : 8) {
+            ForEach(0..<now.levels, id: \.self) { i in
+                Capsule().fill(top.ink.opacity(barOpacity(i))).frame(height: 6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+    private func barOpacity(_ i: Int) -> Double { i < now.level - 1 ? 1 : i == now.level - 1 ? 0.55 : 0.16 }
+
+    private func front(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(now.nowLabel).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 34)
+            Text(now.now.text).studio(31, 300, tracking: -0.9).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
+            if let d = now.now.dose { Text(app.units.dose(d)).studio(15, 500).foregroundStyle(theme.ink.opacity(0.78)).padding(.top, 5) }
+            week(theme).padding(.top, 26)
+            if let n = now.next { nextRow(n, theme).padding(.top, 18) } else { Color.clear.frame(height: 22) }
+        }
+        .foregroundStyle(theme.ink)
+    }
+
+    private func week(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("This week").studio(13, 500).foregroundStyle(theme.dim)
+            Text(now.week).studio(34, 300, tracking: -1).padding(.top, 2)
+            Text(now.need).studio(13, 500).foregroundStyle(theme.ink.opacity(0.78)).lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 17)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.ink.opacity(0.05)))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func nextRow(_ n: SkillNow.Move, _ theme: Theme) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Next").studio(13, 500).foregroundStyle(theme.dim)
+                Text(n.text).studio(16, 500).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let d = n.dose { Text(app.units.dose(d)).studio(13, 500).foregroundStyle(theme.dim).multilineTextAlignment(.trailing) }
+        }
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func button(_ theme: Theme) -> some View {
+        if let t = now.button {
+            PillButton(title: t, theme: theme, size: .wide) {
+                switch now.act {
+                case .advance: advance()
+                case .doIt(let slot, let type): practise(slot, type)
+                case .workOn: toggle()
+                case .none: break
+                }
+            }
         }
     }
 
     private func content(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            if !sheet.tier.isEmpty { Text("Difficulty: " + sheet.tier.lowercased()).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
             Button {
-                Haptics.play(.tick); toggle()
+                toggle()
             } label: {
                 HStack(spacing: 20) {
                     TickCircle(on: sheet.active, theme: theme)
                     Text(sheet.activeLabel.uppercased()).kicker()
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(theme.ink).contentShape(Rectangle())
+                .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.studioTick).padding(.top, 44)
+            .buttonStyle(.studioTick).padding(.top, 14)
             .accessibilityAddTraits(sheet.active ? .isSelected : [])
             // The level you are on: the last rung done, its number in an ink circle.
             let current: Int? = sheet.rungs.lastIndex { $0.done && !$0.gate }
@@ -209,13 +293,13 @@ struct SkillSheet: View {
                     let r = sheet.rungs[i]
                     if r.gate { rung(r, theme) }
                     else {
-                        Button { Haptics.play(.tick); tick(i) } label: { rung(r, theme, current: current == i).contentShape(Rectangle()) }
+                        Button { tick(i) } label: { rung(r, theme, current: current == i).contentShape(Rectangle()) }
                             .buttonStyle(.studioTick)
                             .accessibilityAddTraits(current == i ? [.isSelected] : [])
                     }
                 }
             }
-            .padding(.top, 26)
+            .padding(.top, 14)
             // "Tick the hardest level you can do" and "1 of 2 skills active": two facts, two lines.
             ForEach(Array(sheet.note.components(separatedBy: " \u{00B7} ").enumerated()), id: \.offset) { i, line in
                 note(line, theme).padding(.top, i == 0 ? 9 : 4)
@@ -292,7 +376,7 @@ struct SkillSheet: View {
 
     private func advance() {
         guard let a = SkillBoard.advance(skill: sheet.key, category: category, day: app.day, records: app.records) else {
-            Haptics.play(.error); app.showToast("Could not update \u{2014} try again"); return
+            Haptics.play(.error); app.showToast("Could not update. Try again."); return
         }
         app.write([a.write])
         advanced()

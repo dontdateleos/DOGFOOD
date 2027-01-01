@@ -16,7 +16,7 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(CoachKey.Scope.write.rawValue, "write")
         XCTAssertEqual(CoachKey.pasteLine(.read), "Paste this into your coach. Anyone with it can read your summary.")
         XCTAssertTrue(CoachKey.notEncrypted.contains("unencrypted"))
-        XCTAssertEqual(SettingsScreen.main.first { $0.id == "coach" }?.title, "Coach")
+        XCTAssertEqual(SettingsScreen(records: RecordBag()).rows("devices").first { $0.id == "coach" }?.title, "Coach")
     }
 
     func testKeysListAndRaw() throws {

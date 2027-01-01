@@ -38,18 +38,14 @@ final class SectionsTests: XCTestCase {
     }
 
     func testSettingsRows() {
-        let on = Sections.mainRows(RecordBag())
-        XCTAssertEqual(on.map(\.id), ["bodymetrics", "devices", "display", "sections", "notifications", "backup", "coach", "about"])
-        XCTAssertEqual(on[3].title, "Sections"); XCTAssertEqual(on[3].sub, "Fuel \u{00B7} Recover")
-        XCTAssertEqual(on.filter { $0.id != "sections" }, SettingsScreen.main)
-        let off = Sections.mainRows(Self.noRecover)
-        XCTAssertEqual(off[3].sub, "Recover off")
-        XCTAssertEqual(off[4].sub, "Session reminders \u{00B7} Sunday recap")
+        XCTAssertEqual(SettingsScreen(records: RecordBag()).rows("display").map(\.sub), ["Fuel \u{00B7} Recover"])
+        XCTAssertEqual(SettingsScreen(records: Self.noRecover).rows("display").map(\.sub), ["Recover off"])
+        XCTAssertEqual(SettingsScreen(records: Self.noRecover).rows("devices").first { $0.id == "notifications" }?.sub, "Session reminders, Sunday recap")
         XCTAssertEqual(Sections.sub(Self.noFuel), "Fuel off")
         XCTAssertEqual(Sections.sub(Self.bag(Sections.setFuel(false), Self.noRecover)), "Fuel and Recover off")
-        XCTAssertEqual(Sections.momentsLabel(RecordBag()), "Sleep in the morning, Fuel at night \u{2014} full screen")
-        XCTAssertEqual(Sections.momentsLabel(Self.noFuel), "Sleep in the morning, full screen")
-        XCTAssertEqual(Sections.momentsLabel(Self.noRecover), "Fuel at night, full screen")
+        XCTAssertEqual(Sections.momentsLabel(RecordBag()), "Sleep in the morning, Fuel at night")
+        XCTAssertEqual(Sections.momentsLabel(Self.noFuel), "Sleep in the morning")
+        XCTAssertEqual(Sections.momentsLabel(Self.noRecover), "Fuel at night")
         XCTAssertNil(Sections.momentsLabel(Self.bag(Sections.setFuel(false), Self.noRecover)))
         for s in [Sections.fuelNote, Sections.recoverNote, Sections.keepNote] { XCTAssertFalse(s.contains("!")); XCTAssertFalse(s.contains("\u{2014}")) }
     }

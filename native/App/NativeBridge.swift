@@ -126,7 +126,7 @@ enum NativeBridge {
         // The spinner can sit under a tab's band, so the pull always says it finished.
         app.showToast(said ?? (h.connected && h.lastFailed ? "Apple Health could not be read. Try again in a moment."
                                : !backed && app.backupOffline ? "Up to date. No connection for the backup."
-                               : !backed && !app.backupMessage.isEmpty ? "Up to date, but not backed up. See Settings \u{203A} Account." : "Up to date"))
+                               : !backed && !app.backupMessage.isEmpty ? "Up to date, but not backed up. See Settings \u{203A} Your data." : "Up to date"))
     }
 
     static var sharedDefaults: UserDefaults { UserDefaults(suiteName: WidgetSnapshot.group) ?? .standard }

@@ -1235,6 +1235,8 @@ struct GoalsView: View {
     @State private var picking = false
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
     @State private var drafts: [String: String] = [:]
+    /// The quiet row at a goal's foot, open: just keep it going, and where you are with your running.
+    @State private var more = false
     /// The running starting point's answers, saved with the goals (nil: as saved).
     @State private var runFar: Double?? = nil
     @State private var runOften: Double?? = nil
@@ -1242,43 +1244,16 @@ struct GoalsView: View {
     var body: some View {
         let theme = app.theme
         let list = goals ?? Goals.board(day: app.day, records: app.records)
-        SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { back() }, scrollTo: Self.shotScroll) {
-            VStack(alignment: .leading, spacing: 10) {
-                // Two panes, one sheet (the old app's goal list and goal editor): opening a lane
-                // swaps the list for that goal's own fields and an "All goals" back control.
-                if let id = editing, let g = list.first(where: { $0.id == id }) {
-                    if picking { wantStep(g, list, theme).transition(.opacity) } else { editor(g, list, theme).transition(.opacity) }
-                } else {
-                    Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
-                    VStack(spacing: 0) {
-                        ForEach(Goals.sorted(list)) { g in
-                            ChevronRow(theme: theme, title: goalTitle(g), sub: app.units.text(g.lane)) { open(g.id) }
-                                .accessibilityLabel(goalVoice(g))
-                        }
-                        Rule(theme: theme)
-                    }
-                    .padding(.top, 10)
-                    if list.count < 3 {
-                        Button {
-                            let l = Goals.adding(list); goals = l; if let last = l.last { untouched.insert(last.id); open(last.id); picking = true }
-                        } label: {
-                            Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).lineBox(48)
-                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
-                        }
-                        .buttonStyle(.studio).padding(.top, 8)
-                    }
-                }
-                if !(picking && editing != nil) {
-                    PillButton(title: "Save goals", theme: theme, size: .wide) {
-                        if saveAll(list, goalsToo: true) { leave() }
-                    }
-                    .padding(.top, editing == nil ? 14 : 40)
-                }
+        ZStack {
+            // Two panes (the goal list and one goal's own page): opening a goal swaps the list for it.
+            if let id = editing, !picking, let g = list.first(where: { $0.id == id }) {
+                editor(g, list).transition(.opacity)
+            } else {
+                listPage(list, theme).transition(.opacity)
             }
-            .padding(.horizontal, gutter).padding(.top, 12)
-            .animation(Motion.sectionSlide.animation, value: editing)
-            .animation(Motion.sectionSlide.animation, value: picking)
         }
+        .animation(Motion.sectionSlide.animation, value: editing)
+        .animation(Motion.sectionSlide.animation, value: picking)
         .replanCover(app, host: .goals)
         .onAppear {
             // Plan's Change goal: straight to the main goal's numbers, or to what you want while there is none.
@@ -1295,46 +1270,121 @@ struct GoalsView: View {
             if UserDefaults.standard.string(forKey: "PMScreen") == "goaledit", editing == nil {
                 let l = Goals.board(day: app.day, records: app.records); goals = l; editing = l.first?.id
             }
-            // -PMScreen runstart: the running goal open, scrolled to its starting point.
-            if UserDefaults.standard.string(forKey: "PMScreen") == "runstart", editing == nil {
+            // -PMScreen runstart: the running goal open, scrolled to its starting point; goalrun: its page.
+            let shot = UserDefaults.standard.string(forKey: "PMScreen") ?? ""
+            if ["runstart", "goalrun"].contains(shot), editing == nil {
                 let l = Goals.board(day: app.day, records: app.records); goals = l; editing = l.first { $0.type == "running" }?.id
+                more = shot == "runstart"
+            }
+            // -PMScreen goalwant: what you want, with the lifts to pick from.
+            if shot == "goalwant", editing == nil {
+                let l = Goals.board(day: app.day, records: app.records); goals = l; editing = l.first?.id; picking = true
             }
         }
         #endif
     }
 
-    private func open(_ id: UUID?) { editing = id; drafts = [:]; picking = false }
+    private func open(_ id: UUID?) { editing = id; drafts = [:]; picking = false; more = false }
 
-    /// Step one: what you want, as four plain choices. Picking one moves on to its numbers.
+    /// The goals, or what one of them is for (`picking`).
+    private func listPage(_ list: [Goals.Goal], _ theme: Theme) -> some View {
+        SheetPage(theme: theme, band: Tab.build.band, title: picking ? "What do you want?" : "Goals", back: { back() }) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let id = editing, picking, let g = list.first(where: { $0.id == id }) {
+                    wantStep(g, list, theme)
+                } else {
+                    Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
+                    VStack(spacing: 0) {
+                        ForEach(Goals.sorted(list)) { g in
+                            PlainRow(theme: theme, title: goalTitle(g), sub: app.units.text(g.lane)) { open(g.id) }
+                                .accessibilityLabel(goalVoice(g))
+                        }
+                        if list.count < 3 {
+                            PlainRow(theme: theme, title: "Add a goal") {
+                                let l = Goals.adding(list); goals = l
+                                if let last = l.last { untouched.insert(last.id); open(last.id); picking = true }
+                            }
+                        }
+                        Rule(theme: theme)
+                    }
+                    .padding(.top, 10)
+                    PillButton(title: "Save goals", theme: theme, size: .wide) {
+                        if saveAll(list, goalsToo: true) { leave() }
+                    }
+                    .padding(.top, 14)
+                }
+            }
+            .padding(.horizontal, gutter).padding(.top, 12)
+        }
+    }
+
+    /// Step one: what you want, as four plain choices. Picking one moves on to its page; a stronger lift
+    /// asks which one first, in place.
     private func wantStep(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("What do you want?").studio(30, 400, tracking: -0.6).foregroundStyle(theme.ink).padding(.top, 18).padding(.bottom, 6)
-                .accessibilityAddTraits(.isHeader)
             ForEach(Goals.wants, id: \.key) { w in
                 let on = w.key == g.type
-                Button {
-                    Haptics.play(.tick)
-                    untouched.remove(g.id); chose = true
-                    if !on { drafts = [:]; update(g.id, list) { $0.changeType(w.key) } }
-                    withAnimation(Motion.sectionSlide.animation) { picking = false }
-                } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(w.title).studio(21, 400, tracking: -0.3)
-                        Text(w.line).studio(13, 500).opacity(0.75)
+                VStack(alignment: .leading, spacing: 0) {
+                    Button { pickWant(w.key, on: on, g, list) } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(w.title).studio(21, 400, tracking: -0.3)
+                            Text(w.line).studio(13, 500).opacity(0.75)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 18)
+                        .contentShape(Rectangle())
                     }
-                    .foregroundStyle(on ? theme.lit.words : theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 18)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(on ? theme.lit.ground : theme.paper))
+                    .buttonStyle(.studio)
+                    .accessibilityLabel(w.title + ". " + w.line).accessibilityAddTraits(on ? .isSelected : [])
+                    if on, w.key == "strength" { liftChoices(g, list).padding(.horizontal, 20).padding(.bottom, 10) }
                 }
-                .buttonStyle(.studio)
-                .accessibilityLabel(w.title + ". " + w.line).accessibilityAddTraits(on ? .isSelected : [])
+                .foregroundStyle(on ? theme.lit.words : theme.ink)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(on ? theme.lit.ground : theme.paper))
             }
         }
+    }
+
+    private func pickWant(_ key: String, on: Bool, _ g: Goals.Goal, _ list: [Goals.Goal]) {
+        Haptics.play(.tick)
+        untouched.remove(g.id); chose = true
+        if !on { drafts = [:]; update(g.id, list) { $0.changeType(key) } }
+        // Get stronger opens its lifts here; anything else, or what it was already, goes on.
+        withAnimation(Motion.sectionSlide.animation) { picking = key == "strength" && !on }
+    }
+
+    /// The lifts, and Pick one for me, under Get stronger.
+    private func liftChoices(_ g: Goals.Goal, _ list: [Goals.Goal]) -> some View {
+        let names: [String] = Goals.lifts(g.targetExercise) + [""]
+        return VStack(spacing: 0) {
+            ForEach(names, id: \.self) { l in
+                let on: Bool = l == g.targetExercise
+                let title: String = l.isEmpty ? "Pick one for me" : Words.sentence(l)
+                Button { pickLift(l, g, list) } label: {
+                    HStack {
+                        Text(title).studio(16, 500)
+                        Spacer(minLength: 8)
+                        if on { TickMark().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18) }
+                    }
+                    .frame(minHeight: 46).contentShape(Rectangle())
+                    .overlay(alignment: .top) { Rectangle().opacity(0.22).frame(height: 1) }
+                }
+                .buttonStyle(.studio)
+                .accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+
+    private func pickLift(_ l: String, _ g: Goals.Goal, _ list: [Goals.Goal]) {
+        Haptics.play(.tick)
+        untouched.remove(g.id); chose = true
+        if l != g.targetExercise { drafts = [:]; update(g.id, list) { $0.targetExercise = l; $0.targetWeight = nil } }
+        withAnimation(Motion.sectionSlide.animation) { picking = false }
     }
 
     /// The header's back: from a goal's form to the list, from the list off the page, saving what
     /// changed first (a refused save says why and stays).
     private func back() {
+        // From what you want, back to the goal it is about (a goal just added has no page yet).
+        if picking, let id = editing, !untouched.contains(id) { withAnimation(Motion.sectionSlide.animation) { picking = false }; return }
         if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) }; return }
         let list = goals ?? Goals.board(day: app.day, records: app.records)
         // Half an answer about your running cannot be kept: Back leaves without it.
@@ -1433,115 +1483,137 @@ struct GoalsView: View {
         goals = l
     }
 
-    /// One goal's form: Type, then what that type asks (power for strength; distance, time and
-    /// race day for running), how much it matters, and Remove.
-    private func editor(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
-        let fields = Goals.fields(g.type)
-        return VStack(alignment: .leading, spacing: 0) {
+    /// One goal: what you want, the number huge, how far off it is, and the one switch. Then what else its
+    /// kind asks (explosive work; a time and a race day), the quiet row, and Save. Words from AppCore's GoalFace.
+    private func editor(_ g: Goals.Goal, _ list: [Goals.Goal]) -> some View {
+        let face = GoalFace(g, today: app.day.today, records: app.records)
+        return WashPage(back: { back() }, scrollTo: Self.shotScroll) { top in
+            goalHead(face, top)
+        } content: { theme in
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
-                    Button { Haptics.play(.tap); withAnimation(Motion.sectionSlide.animation) { picking = true } } label: {
-                        HStack {
-                            Text(Goals.wants.first { $0.key == g.type }?.title ?? Goals.short(g.type)).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
-                            Spacer(minLength: 4)
-                            Text("Change").studio(12, 500).underline()
-                        }
-                        .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 36)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(theme.paper))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.line, lineWidth: 1))
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("Type, " + (Goals.wants.first { $0.key == g.type }?.title ?? g.type)).accessibilityHint("Changes what you want")
+                if let n = face.number { bigNumber(n, g, list, theme).padding(.top, 30) }
+                Text(app.units.text(face.line)).studio(14, 500).foregroundStyle(theme.ink.opacity(0.78))
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, face.number == nil ? 30 : 8)
+                goalRows(g, list, theme).padding(.top, 34)
+                Rule(theme: theme)
+                goalLinks(g, list, theme).padding(.top, 6)
+                PillButton(title: "Save", theme: theme, size: .wide) {
+                    if saveAll(list, goalsToo: true) { leave() }
                 }
                 .padding(.top, 30)
-                if fields.contains("lift") {
-                    HStack(spacing: 0) {
-                        Text("Lift").studio(11.5, 500).frame(width: 122, alignment: .leading)
-                        Menu {
-                            Button("Pick one for me") { drafts = [:]; update(g.id, list) { $0.targetExercise = ""; $0.targetWeight = nil } }
-                            ForEach(Goals.lifts(g.targetExercise), id: \.self) { l in
-                                Button(l) { if l != g.targetExercise { drafts = [:]; update(g.id, list) { $0.targetExercise = l; $0.targetWeight = nil } } }
-                            }
-                            // Power work for this lift: a choice about the lift, so it lives with it.
-                            if fields.contains("power") {
-                                Divider()
-                                Toggle("Train it explosively", isOn: Binding(get: { g.power }, set: { v in update(g.id, list) { $0.power = v } }))
-                            }
-                        } label: {
-                            HStack {
-                                Text(g.targetExercise.isEmpty ? "Pick one for me" : g.targetExercise).studio(16, 400).lineLimit(1).minimumScaleFactor(0.7)
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
-                            }
-                            .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
-                            .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1) }
-                        }
-                        .accessibilityLabel("Lift")
-                    }
-                    .padding(.top, 14)
-                    if fields.contains("power"), g.power {
-                        Text("Trained explosively: sessions start with power work.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.leading, 122).padding(.top, 6)
-                    }
-                    if !g.targetExercise.isEmpty {
-                        let u = app.units
-                        textRow(u.lb ? "Target weight (lb)" : "Target weight (kg)", "or leave blank", draft(g, "kg", g.targetWeight.map { JS.str(JS.round(u.shownWeight($0) * 10) / 10) } ?? ""), decimal: true) { v in
-                            drafts["\(g.id)kg"] = v; update(g.id, list) { $0.targetWeight = u.kg(fromInput: v, was: nil).flatMap { (1...600).contains($0) ? $0 : nil } }
-                        }
-                        .padding(.top, 6)
-                    }
-                }
-                if fields.contains("distance") {
-                    // Typed in your unit (km or miles), kept in km.
-                    let u = app.units
-                    textRow(u.text("Target distance (km)"), "or leave blank", draft(g, "km", g.targetDistance.map { u.mi ? u.distanceNumber($0) : JS.str($0) } ?? ""), decimal: true) { v in
-                        drafts["\(g.id)km"] = v; update(g.id, list) { $0.targetDistance = u.mi ? u.km(fromInput: v) : Double(v.replacingOccurrences(of: ",", with: ".")) }
-                    }
-                    .padding(.top, 14)
-                }
-                if fields.contains("time") {
-                    textRow("Target time", "h:mm:ss", draft(g, "time", g.targetTime.map(Goals.timeText) ?? "")) { v in
-                        drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.raceTime(v, km: $0.targetDistance) }
-                    }
-                    .padding(.top, 6)
-                    if badTime(g) {
-                        Text("Type it as 25:20, or 1:45:30").studio(12, 500).foregroundStyle(theme.bad).padding(.leading, 122).padding(.top, 5)
-                    }
-                }
-                if fields.contains("date") {
-                    // A date picker, so the day can't be typed wrong (stored as yyyy-mm-dd, as before).
-                    dateRow("Race day", g.targetDate) { v in update(g.id, list) { $0.targetDate = v } }
-                        .padding(.top, 6)
-                }
-                Text("How much does this one matter?").studio(20, 300).foregroundStyle(theme.ink).padding(.top, 32)
-                VStack(spacing: 8) {
-                    ForEach(Goals.formRoles, id: \.key) { r in
-                        let on = g.role == r.key
-                        Button { goals = Goals.setRole(list, g.id, r.key) } label: {
-                            Text(r.ask.uppercased()).studio(12, 500, tracking: 1.6).multilineTextAlignment(.center)
-                                .foregroundStyle(on ? theme.paper : theme.ink).padding(.horizontal, 20)
-                                .frame(maxWidth: .infinity).frame(minHeight: 48)
-                                .background(Capsule().fill(on ? theme.ink : .clear))
-                                .overlay(Capsule().strokeBorder(theme.ink.opacity(on ? 0 : 0.35), lineWidth: 1))
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.studioTick)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }
-                .padding(.top, 14)
-                if list.count > 1 {
-                    // One tap, with Undo (Back saves the list as it stands).
-                    OutlinePill(title: "Remove this goal", theme: theme, tint: theme.bad) {
-                        let before = list
-                        goals = Goals.removing(list, g.id); open(nil)
-                        app.showToast("Goal removed", undo: { goals = before })
-                    }
-                    .padding(.top, 25)
-                }
             }
-            // The running starting point shows only while the goal open here is the running one.
-            if g.type == "running" { RunStartPanel(far: $runFar, often: $runOften).padding(.top, 34) }
+            .padding(.horizontal, gutter)
+        }
+    }
+
+    private func goalHead(_ face: GoalFace, _ top: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let k = face.kicker { Text(k).studio(15, 500).opacity(0.78).padding(.leading, 1) }
+            Text(face.title).studio(46, 300, tracking: -1.9).lineLimit(2).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+        }
+        .foregroundStyle(top.ink).padding(.horizontal, gutter).padding(.top, 14)
+    }
+
+    /// The target itself, typed where it stands.
+    private func bigNumber(_ n: GoalFace.Number, _ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        let u = app.units
+        let weight: Bool = n == .weight
+        let shown: String = weight ? draft(g, "kg", g.targetWeight.map { JS.str(JS.round(u.shownWeight($0) * 10) / 10) } ?? "")
+            : draft(g, "km", g.targetDistance.map { u.mi ? u.distanceNumber($0) : JS.str($0) } ?? "")
+        let typed = Binding<String>(get: { shown }, set: { v in weight ? typeWeight(v, g, list) : typeDistance(v, g, list) })
+        let size: CGFloat = shown.count > 5 ? 66 : 96
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            TextField("", text: typed, prompt: Text("0").foregroundColor(theme.ink.opacity(0.28)))
+                .font(Inter.font(size, 300)).keyboardType(.decimalPad).tint(theme.ink).fixedSize()
+                .accessibilityLabel(weight ? "Target weight, " + u.wSpoken : u.text("Target distance (km)"))
+            Text(weight ? u.w : u.d).studio(30, 400).opacity(0.8).accessibilityHidden(true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(theme.ink).frame(minHeight: 96)
+    }
+
+    private func typeWeight(_ v: String, _ g: Goals.Goal, _ list: [Goals.Goal]) {
+        let u = app.units
+        drafts["\(g.id)kg"] = v
+        update(g.id, list) { $0.targetWeight = u.kg(fromInput: v, was: nil).flatMap { (1...600).contains($0) ? $0 : nil } }
+    }
+    /// Typed in your unit (km or miles), kept in km.
+    private func typeDistance(_ v: String, _ g: Goals.Goal, _ list: [Goals.Goal]) {
+        let u = app.units
+        drafts["\(g.id)km"] = v
+        update(g.id, list) { $0.targetDistance = u.mi ? u.km(fromInput: v) : Double(v.replacingOccurrences(of: ",", with: ".")) }
+    }
+
+    @ViewBuilder private func goalRows(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        let fields = Goals.fields(g.type)
+        if fields.contains("time") { timeRow(g, list, theme) }
+        if fields.contains("date") {
+            // A date picker, so the day can't be typed wrong (stored as yyyy-mm-dd, as before).
+            Rule(theme: theme)
+            dateRow("Race day", g.targetDate) { v in update(g.id, list) { $0.targetDate = v } }.padding(.vertical, 8)
+        }
+        SwitchRow(theme: theme, title: "Main goal", sub: Goals.roleLine(g.role), on: g.role == "main") {
+            goals = Goals.setMain(list, g.id, g.role != "main")
+        }
+        if fields.contains("power") {
+            SwitchRow(theme: theme, title: Goals.powerTitle, sub: Goals.powerLine, on: g.power) { update(g.id, list) { $0.power.toggle() } }
+        }
+        moreRow(g, list, theme)
+    }
+
+    private func timeRow(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule(theme: theme)
+            HStack(spacing: 12) {
+                Text("Target time").studio(18, 500)
+                TextField("", text: Binding(get: { draft(g, "time", g.targetTime.map(Goals.timeText) ?? "") }, set: { v in
+                    drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.raceTime(v, km: $0.targetDistance) }
+                }), prompt: Text("Any").foregroundColor(theme.ink.opacity(0.45)))
+                .font(Inter.font(18, 500)).multilineTextAlignment(.trailing).keyboardType(.numbersAndPunctuation).frame(minHeight: 44)
+                .accessibilityLabel("Target time, hours, minutes and seconds")
+            }
+            .foregroundStyle(theme.ink).padding(.vertical, 8)
+            if badTime(g) { Text("Type it as 25:20, or 1:45:30").studio(13, 500).foregroundStyle(theme.bad).padding(.bottom, 10) }
+        }
+    }
+
+    /// What is rarely changed: just keep it going (a goal beside others), and where you are with your running.
+    @ViewBuilder private func moreRow(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        let runs: Bool = g.type == "running", beside: Bool = list.count > 1
+        if runs || beside {
+            let sub: String = [runs ? "Your running now" : nil, beside ? "just keep it going" : nil].compactMap { $0 }.joined(separator: ", ")
+            FoldRow(theme: theme, title: "More", sub: sentenceCase(sub), open: more) {
+                withAnimation(Motion.collapse.animation) { more.toggle() }
+            }
+            if more {
+                VStack(alignment: .leading, spacing: 0) {
+                    if beside {
+                        SwitchRow(theme: theme, title: Goals.keepTitle, sub: Goals.keepLine, on: g.role == "maintenance") {
+                            goals = Goals.setKeeping(list, g.id, g.role != "maintenance")
+                        }
+                    }
+                    if runs { RunStartPanel(far: $runFar, often: $runOften).padding(.bottom, 30) }
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+
+    private func goalLinks(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        HStack {
+            QuietLink(title: "Change what you want", color: theme.ink) {
+                withAnimation(Motion.sectionSlide.animation) { picking = true }
+            }
+            Spacer(minLength: 8)
+            if list.count > 1 {
+                // One tap, with Undo (Back saves the list as it stands).
+                QuietLink(title: "Remove", color: theme.ink.opacity(0.72)) {
+                    let before = list
+                    goals = Goals.removing(list, g.id); open(nil)
+                    app.showToast("Goal removed", undo: { goals = before })
+                }
+                .accessibilityLabel("Remove this goal")
+            }
         }
     }
 
@@ -1556,34 +1628,21 @@ struct GoalsView: View {
         let f = Self.ymdFormatter()
         let picked: Date? = ymd.flatMap { f.date(from: $0) }
         return HStack(spacing: 0) {
-            Text(label).studio(11.5, 500).frame(width: 122, alignment: .leading)
+            Text(label).studio(18, 500)
+            Spacer(minLength: 8)
             if let d = picked {
                 DatePicker("", selection: Binding(get: { d }, set: { set(f.string(from: $0)) }), in: min(d, Date())..., displayedComponents: .date)
                     .labelsHidden().tint(app.theme.ink)
-                Spacer(minLength: 8)
                 Button { set(nil) } label: { LinkLabel("Clear").foregroundStyle(app.theme.ink) }
-                    .buttonStyle(.studio)
+                    .buttonStyle(.studio).padding(.leading, 12)
             } else {
                 Button { set(f.string(from: Date().addingTimeInterval(56 * 86_400))) } label: {
                     LinkLabel("Pick a date").foregroundStyle(app.theme.ink)
                 }
                 .buttonStyle(.studio)
-                Spacer(minLength: 0)
             }
         }
-        .frame(minHeight: 39)
-        .foregroundStyle(app.theme.ink)
-    }
-
-    private func textRow(_ label: String, _ placeholder: String, _ v: String, decimal: Bool = false, _ set: @escaping (String) -> Void) -> some View {
-        HStack(spacing: 0) {
-            Text(label).studio(11.5, 500).frame(width: 122, alignment: .leading)
-            VStack(spacing: 0) {
-                TextField(placeholder, text: Binding(get: { v }, set: set)).font(Inter.font(16, 400)).frame(height: 38)
-                    .keyboardType(decimal ? .decimalPad : .numbersAndPunctuation)
-                Rectangle().fill(app.theme.ink.opacity(0.3)).frame(height: 1)
-            }
-        }
+        .frame(minHeight: 44)
         .foregroundStyle(app.theme.ink)
     }
 }

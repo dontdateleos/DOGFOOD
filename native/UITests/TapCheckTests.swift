@@ -521,18 +521,19 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(change.exists, "the Goal card did not open")
         press(change)
         sleep(2)
-        // Its numbers first; Type asks what you want.
-        let type = button(app, "Type, ")
-        XCTAssertTrue(type.exists, "Change goal does not open the goal's numbers")
-        press(type)
+        // Its own page first; Change what you want asks.
+        let want = button(app, "Change what you want")
+        XCTAssertTrue(want.exists, "Change goal does not open the goal's page")
+        for _ in 0..<3 where !want.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(want)
         sleep(1)
         shot(app, "goal-want")
         let fit = button(app, "Just stay fit")
-        XCTAssertTrue(fit.exists, "Type does not ask what you want")
+        XCTAssertTrue(fit.exists, "Change what you want does not ask")
         press(fit)
         sleep(1)
         shot(app, "goal-picked")
-        XCTAssertTrue(button(app, "Type, Just stay fit").exists, "the pick did not reach the goal")
+        XCTAssertTrue(app.staticTexts["Just stay fit"].exists, "the pick did not reach the goal")
     }
 
     /// Train's Mobility chip: the flow player opens, starts, and closes back to Train.

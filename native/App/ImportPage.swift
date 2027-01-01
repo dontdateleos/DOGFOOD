@@ -108,7 +108,7 @@ struct ImportPage: View {
                 Rule(theme: theme)
             }
             if h.unitGuessed {
-                Text("The file doesn\u{2019}t say kg or lb. Its weights are read as \(app.units.w), as in Settings \u{203A} Display.")
+                Text("The file doesn\u{2019}t say kg or lb. Its weights are read as \(app.units.w), as in Settings \u{203A} You.")
                     .studio(13.5, 400).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
             }
             if let l = h.leftOut { Text(l).studio(13.5, 400).fixedSize(horizontal: false, vertical: true).padding(.top, 12) }

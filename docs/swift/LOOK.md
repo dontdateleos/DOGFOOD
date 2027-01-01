@@ -23,6 +23,9 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   shade of the tab's colour, the colour itself, then a pale tint the rest of the page stands on. Small dots on it have a thin
   white ring, and Plan's main button is black. Studio Black still has the bands: draw its washes and show them first.
 - Settings has no colour. The paywall takes Train's.
+- Settings opens on five rows, each with one line saying what is inside (You, Phone and watch, Look, Your data, Account), and two
+  quiet links. A goal's page and a skill's page stand on Plan's wash (`WashPage.swift`): the name large, the figure, one line,
+  one button, and the rest behind a row that opens in place.
 - The loud screens (New best, Fuel, Sleep, Session done, share card) are the poster itself: white words, the
   picture and the main button in the accent, the same in both themes (`Theme.moment`). The share
   card's corner stays lime.
