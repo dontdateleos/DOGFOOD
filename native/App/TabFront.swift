@@ -144,7 +144,7 @@ struct FrontArea: View {
                     let at = pts.map { CGPoint(x: g.size.width * $0.x, y: top + (g.size.height - top - foot) * (1 - $0.y)) }
                     ZStack(alignment: .topLeading) {
                         SmoothLine(at: at, foot: g.size.height)
-                            .fill(LinearGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                            .fill(LinearGradient(colors: [Color.white.opacity(theme.mode == .black ? 0.28 : 0.6), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))
                         SmoothLine(at: at, foot: nil).stroke(Color.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         if let s = line.standing, let end = at.last { Circle().fill(s.level.color).frame(width: 10, height: 10).dotRing(theme.ringed).position(end) }
                     }

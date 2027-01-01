@@ -65,10 +65,11 @@ final class TapCheckTests: XCTestCase {
         shot(app, "plan-edit")
         XCTAssertTrue(third.label.contains("4 \u{00D7}"), "no set added: \(third.label)")
         press(app.buttons["Remove Barbell Row"].firstMatch)
-        sleep(1)
-        shot(app, "plan-removed")
+        // No picture in between: Undo stays five seconds, and a slow Mac spends them on it.
+        let undo = app.buttons["Undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 4), "no Undo after removing a lift")
         XCTAssertFalse(third.label.contains("Barbell Row"), "the lift is still there")
-        app.buttons["Undo"].firstMatch.tap()
+        press(undo)
         sleep(1)
         XCTAssertTrue(third.label.contains("Barbell Row"), "Undo did not bring it back")
         // One more lift: picked from the list, and in view on the card.

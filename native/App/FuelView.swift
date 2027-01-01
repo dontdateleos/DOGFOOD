@@ -115,7 +115,7 @@ struct FuelView: View {
                 FreshTimeline(ms: Motion.sparkDraw.ms) { k in
                     let level: CGFloat = g.size.height * c.fraction * Motion.sparkDraw.curve(k)
                     ZStack(alignment: .bottom) {
-                        Color.white.opacity(0.25)
+                        Color.white.opacity(theme.mode == .black ? 0.12 : 0.25)  // more turns Black's glow grey
                         LinearGradient(colors: [.white, .white.opacity(0.6)], startPoint: .top, endPoint: .bottom).frame(height: level)
                         // Just under the level, on the white, where all three colours read.
                         if let standing, level > 30 { Circle().fill(standing.level.color).frame(width: 9, height: 9).offset(y: -(level - 20)) }
