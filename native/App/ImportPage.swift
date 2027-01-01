@@ -83,12 +83,12 @@ struct ImportPage: View {
             let left = h.unmatched.count
             // Every lift and what it goes under here, the ones it isn't sure of first; a tap changes one.
             ChevronRow(theme: theme, title: h.matchTitle, sub: left == 0 ? "See what each one goes under" : "\(left) \(left == 1 ? "keeps its" : "keep their") own name unless you match \(left == 1 ? "it" : "them")",
-                       height: 73, subSize: 13.5, subOpacity: 0.8) { withAnimation(Motion.collapse.animation) { listing.toggle() } }
+                       height: 73, subSize: 13.5, subOpacity: 0.8) { withAnimation(Motion.collapse.calm) { listing.toggle() } }
                 .padding(.top, 10)
             if listing {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(h.matches, id: \.typed) { x in
-                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { typed = x.typed } } label: {
+                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.calm) { typed = x.typed } } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(x.typed).studio(15, 400)

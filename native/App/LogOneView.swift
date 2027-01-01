@@ -134,7 +134,7 @@ struct LogOneView: View {
                 Section(day == nil ? soFar : "") {
                     Button("Swap this lift") { actions.swap() }
                     Button("How to") { actions.howTo() }
-                    if f.load == nil { Button("Add weight") { actions.edit("kg") } }
+                    if f.load == nil && !f.asksLoad { Button("Add weight") { actions.edit("kg") } }
                     Button("All sets") { actions.all() }
                 }
             } label: {
@@ -266,7 +266,7 @@ struct LogOneView: View {
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.4), lineWidth: 1)).contentShape(Capsule())
         }
         .buttonStyle(.studioTick)
-        .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
+        .accessibilityLabel(r == 3 ? "3 or more reps" : r == 1 ? "1 more rep" : "\(r) more reps")
     }
 
     // MARK: the foot
@@ -463,7 +463,7 @@ private struct WheelRows: View, Animatable {
         let said: String = load + r.reps + " " + r.repsUnit
         return HStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 18) {
-                if let load = r.load { number(load, r.loadUnit, r, "kg", near) }
+                if let load = r.load { number(load, r.loadUnit, r, "kg", near) } else if mine && f.asksLoad { addLoad(r.loadUnit) }
                 number(r.reps, r.repsUnit, r, "reps", near)
             }
             .scaleEffect(0.57 + 0.43 * near)
@@ -488,6 +488,15 @@ private struct WheelRows: View, Animatable {
         .frame(height: 52)
         .accessibilityElement(children: .contain)
         .zIndex(mine ? 1 : 0)
+    }
+
+    private func addLoad(_ unit: String) -> some View {
+        Button { tap { edit("kg") } } label: {
+            Text("Add " + unit).studio(22, 400, tracking: -0.4).underline().fixedSize().frame(height: 52).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("Add weight")
+        .accessibilityIdentifier("one-load")
     }
 
     /// On the set you are on it opens the number to change; on another it brings that set to the middle.

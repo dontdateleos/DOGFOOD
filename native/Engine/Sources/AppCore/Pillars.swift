@@ -135,17 +135,24 @@ public struct Pillars {
         var len = 50.0
         if let l = DayLength.minutes(on: d, records: records), l > 0 { len = l }
         var out: [FuelSession] = ss
-        for sl in ["am", "pm"] {
+        for sl in waiting(d) {
             guard let b = records.object("weekplan:\(d):\(sl)"), let type = b.string("type"), type != "rest" else { continue }
-            // A stretch or a few minutes of cardio in the morning is not that morning's long run.
-            let there = ss.filter { $0.slot == sl }
-            if there.contains(where: { $0.type == type || ($0.type != "mobility" && $0.type != "cardio") || ($0.type == "cardio" && ($0.durationMin ?? 30) >= 25) }) { continue }
             let dt = b.object("details") ?? JSONObject()
             let dist = dt.number("distanceKm").flatMap { $0 != 0 ? $0 : nil }
             let dur = dt.number("durationMin").flatMap { $0 != 0 ? $0 : nil } ?? (type == "strength" ? len : nil)
             out.append(FuelSession(type: type, distanceKm: dist, durationMin: dur, runType: dt.string("runType"), focus: nil, date: d, timestamp: nil))
         }
         return out
+    }
+    /// The halves of a day, from today on, whose planned session is still to do.
+    func waiting(_ d: String) -> [String] {
+        let ss = logged.filter { $0.date == d }
+        if d < day.today || ss.contains(where: { ($0.slot ?? "").isEmpty }) { return [] }
+        return ["am", "pm"].filter { sl in
+            let type = records.object("weekplan:\(d):\(sl)")?.string("type")
+            // A stretch or a few minutes of cardio in the morning is not that morning's long run.
+            return !ss.contains { $0.slot == sl && ($0.type == type || ($0.type != "mobility" && $0.type != "cardio") || ($0.type == "cardio" && ($0.durationMin ?? 30) >= 25)) }
+        }
     }
     static func sessionHours(_ s: FuelSession) -> Double {
         if s.type == "run" { return ((s.durationMin ?? 0) > 0 ? s.durationMin! : ((s.distanceKm ?? 0) > 0 ? s.distanceKm! * 6 : 40)) / 60 }
@@ -242,7 +249,13 @@ public struct Pillars {
         }
         let all = logged
         for x in all where x.date == d { consider(x.type, x.runType, x.focus) }
-        if best == nil {
+        if best != nil {
+            // From today on, tonight's long run still counts after a morning stretch or lift.
+            for sl in waiting(d) {
+                guard let b = records.object("weekplan:\(d):\(sl)"), (b.string("type") ?? "rest") != "rest" else { continue }
+                consider(b.string("type"), b.object("details")?.string("runType"), b.object("details")?.string("plannedFocus"))
+            }
+        } else {
             for sl in ["am", "pm"] {
                 // A planned rest is not training.
                 guard let b = records.object("weekplan:\(d):\(sl)"), (b.string("type") ?? "rest") != "rest" else { continue }

@@ -19,8 +19,17 @@ public struct WatchRun: Equatable {
 
     /// The planned runs still to do, today and the six days after.
     public static func ahead(day: AppDay, records: RecordBag) -> [WatchRun] {
-        PlanKeep.openDates((0..<7).map { Day.shift(day.today, $0) }, today: day.today, records: records).flatMap { d in
-            ["am", "pm"].compactMap { s in records.object("weekplan:\(d):\(s)").flatMap { make($0, date: d, slot: s) } }
+        (0..<7).map { Day.shift(day.today, $0) }.flatMap { d -> [WatchRun] in
+            // A run answers a run, and a lift or a stretch only its own half of the day.
+            let done = records.keys(prefix: "training:\(d):").compactMap { records.object($0) }.filter { !isCardio($0) }
+            let plan = ["am", "pm"].compactMap { s in records.object("weekplan:\(d):\(s)").flatMap { make($0, date: d, slot: s) } }
+            if done.filter({ $0.string("type") == "run" }).count >= plan.count { return [] }
+            return plan.filter { r in
+                LogSheet.startedAt(records, date: d, slot: r.slot) == nil && !done.contains { x in
+                    let s = x.string("slot") ?? "", type = x.string("type")
+                    return s == r.slot ? type != "mobility" : s.isEmpty && type != "mobility"
+                }
+            }
         }
     }
 

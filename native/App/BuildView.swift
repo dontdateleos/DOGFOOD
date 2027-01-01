@@ -97,7 +97,7 @@ struct BuildView: View {
             } else {
                 VStack(spacing: 22) {
                     blockTiles(p, theme).frame(minHeight: 130, maxHeight: 290)
-                    FrontNumbers(numbers: f.numbers.map(shown), theme: theme) { k in withAnimation(Motion.collapse.animation) { open = k } }
+                    FrontNumbers(numbers: f.numbers.map(shown), theme: theme) { k in withAnimation(Motion.collapse.calm) { open = k } }
                 }
                 .transition(.opacity)
             }
@@ -129,7 +129,7 @@ struct BuildView: View {
             if let t = race.soon {
                 NoteCard(kicker: t.kicker, headline: app.units.dose(t.headline), theme: theme, id: "race-soon") {
                     NotePill(title: "Change the goal", theme: theme, filled: true) { Haptics.play(.tap); app.buildPage = .goals }
-                    NotePill(title: "Keep it", theme: theme) { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { app.write(t.keep) } }
+                    NotePill(title: "Keep it", theme: theme) { Haptics.play(.tap); withAnimation(Motion.collapse.calm) { app.write(t.keep) } }
                 }
                 .padding(.bottom, 14)
             }
@@ -210,7 +210,7 @@ struct BuildView: View {
             HStack {
                 Text(o.label.uppercased()).studio(11, 500, tracking: 0.99).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button { withAnimation(Motion.collapse.animation) { open = nil } } label: {
+                Button { withAnimation(Motion.collapse.calm) { open = nil } } label: {
                     Text("BACK").studio(11, 500, tracking: 0.99).underline().tapArea(16)
                 }
                 .buttonStyle(.studio).accessibilityLabel("Back")
@@ -253,7 +253,7 @@ struct BuildView: View {
     /// Its second way on: the goal's own page, every skill, the measurements.
     private func more(_ key: String) {
         switch key {
-        case "skill": withAnimation(Motion.collapse.animation) { app.planTab = app.planTab == 1 ? 0 : 1 }
+        case "skill": withAnimation(Motion.collapse.calm) { app.planTab = app.planTab == 1 ? 0 : 1 }
         case "weight": app.settingsPath = ["bodymetrics"]; app.settingsOpen = true
         default: app.buildPage = .goal
         }
@@ -568,7 +568,7 @@ struct BlockPageView: View {
 
     private func pick(_ i: Int) {
         Haptics.play(.tap)
-        withAnimation(Motion.collapse.animation) { picked = i }
+        withAnimation(Motion.collapse.calm) { picked = i }
     }
 
     private func closed(_ i: Int, _ c: BlockPage.WeekCard, _ theme: Theme) -> some View {
@@ -785,7 +785,7 @@ struct ProgramView: View {
                 // Three rows, each one sentence that opens in place (2026-12-26): when, what, sport.
                 Rule(theme: theme).padding(.top, 16)
                 SummaryRow(theme: theme, label: "When", title: setup.whenTitle, sub: setup.whenSub, open: whenOpen) {
-                    withAnimation(Motion.collapse.animation) { whenOpen.toggle() }
+                    withAnimation(Motion.collapse.calm) { whenOpen.toggle() }
                 }
                 if whenOpen {
                     VStack(alignment: .leading, spacing: 0) {
@@ -827,7 +827,7 @@ struct ProgramView: View {
                 }
                 Rule(theme: theme)
                 SummaryRow(theme: theme, label: "What", title: setup.whatTitle, sub: setup.whatSub, open: whatOpen) {
-                    withAnimation(Motion.collapse.animation) { whatOpen.toggle() }
+                    withAnimation(Motion.collapse.calm) { whatOpen.toggle() }
                 }
                 if whatOpen {
                     VStack(alignment: .leading, spacing: 0) {
@@ -858,7 +858,7 @@ struct ProgramView: View {
                         }
                         .padding(.top, 20)
                     // One More: two a day, the split, deload and Weeks, then Rebalance and Top up.
-                    DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
+                    DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.calm) { more.toggle() } }
                         .padding(.top, 8)
                     if more {
                         // Two a day, the split and the deload box sit here since 2026-12-21: the
@@ -916,7 +916,7 @@ struct ProgramView: View {
                 let sportDays = sportWords.dropFirst().joined(separator: " \u{00B7} "), sportSub = sportDays.prefix(1).uppercased() + sportDays.dropFirst()
                 SummaryRow(theme: theme, label: "Sport", title: sport.key == nil ? "None" : sportWords[0],
                            sub: sport.key == nil ? "Add one if you play" : sportSub, open: sportOpen) {
-                    withAnimation(Motion.collapse.animation) { sportOpen.toggle() }
+                    withAnimation(Motion.collapse.calm) { sportOpen.toggle() }
                 }
                 if sportOpen {
                     SportRows(sport: sport, theme: theme) { f in
@@ -1283,7 +1283,9 @@ struct GoalsView: View {
 
     /// The goals, or what one of them is for (`picking`).
     private func listPage(_ list: [Goals.Goal], _ theme: Theme) -> some View {
-        SheetPage(theme: theme, band: Tab.build.band, title: picking ? "What do you want?" : "Goals", back: { back() }) {
+        WashPage(back: { back() }) { top in
+            BigPageTitle(theme: top, title: picking ? "What do you want?" : "Goals")
+        } content: { theme in
             VStack(alignment: .leading, spacing: 10) {
                 if let id = editing, picking, let g = list.first(where: { $0.id == id }) {
                     wantStep(g, list, theme)
@@ -1309,7 +1311,7 @@ struct GoalsView: View {
                     .padding(.top, 14)
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 12)
+            .padding(.horizontal, gutter).padding(.top, 34)
         }
     }
 
@@ -1578,7 +1580,7 @@ struct GoalsView: View {
         if runs || beside {
             let sub: String = [runs ? "Your running now" : nil, beside ? "just keep it going" : nil].compactMap { $0 }.joined(separator: ", ")
             FoldRow(theme: theme, title: "More", sub: sentenceCase(sub), open: more) {
-                withAnimation(Motion.collapse.animation) { more.toggle() }
+                withAnimation(Motion.collapse.calm) { more.toggle() }
             }
             if more {
                 VStack(alignment: .leading, spacing: 0) {
@@ -1765,7 +1767,7 @@ struct PlanWeekSheetView: View {
             HStack(spacing: 5) {
                 ForEach(["30", "60", "90"], id: \.self) { t in
                     let on = !s.perDay && s.sessionLength == t
-                    box(t, on, height: 62, theme) { edit { x in x.setPerDay(false); x.sessionLength = t } }
+                    box(t + " min", on, height: 62, theme) { edit { x in x.setPerDay(false); x.sessionLength = t } }
                         .accessibilityLabel("About \(t) minutes").accessibilityAddTraits(on ? .isSelected : [])
                 }
             }

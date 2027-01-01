@@ -32,7 +32,7 @@ extension AppModel {
     func startSwap(_ d: String) {
         let to = TrainMore.swapDays(d, day: day, records: records, content: content)
         Haptics.play(.tap)
-        if to.isEmpty { trainSheet = .dayOptions(d) } else { withAnimation(Motion.collapse.animation) { trainSwap = to } }
+        if to.isEmpty { trainSheet = .dayOptions(d) } else { withAnimation(Motion.collapse.calm) { trainSwap = to } }
     }
     /// The two days trade, and Train follows the session to its new day.
     @discardableResult func tradeDays(_ from: String, with to: String) -> Bool {
@@ -120,8 +120,8 @@ struct WeekStrip: View {
     private func tap(_ d: String) {
         Haptics.play(.tap)
         let from = app.shownDay
-        if app.trainSwap.contains(d) { withAnimation(Motion.collapse.animation) { _ = app.tradeDays(from, with: d) } }
-        else { withAnimation(Motion.collapse.animation) { app.showDay(d) } }
+        if app.trainSwap.contains(d) { withAnimation(Motion.collapse.calm) { _ = app.tradeDays(from, with: d) } }
+        else { withAnimation(Motion.collapse.calm) { app.showDay(d) } }
     }
 }
 
@@ -248,7 +248,7 @@ struct WeekStrip: View {
     // MARK: the buttons
 
     private var cancel: DayButton {
-        DayButton(title: "Cancel", spoken: "Cancel the swap") { withAnimation(Motion.collapse.animation) { app.trainSwap = [] } }
+        DayButton(title: "Cancel", spoken: "Cancel the swap") { withAnimation(Motion.collapse.calm) { app.trainSwap = [] } }
     }
     private var swap: DayButton { let d = date; return DayButton(title: "Swap", spoken: "Swap with another day") { app.startSwap(d) } }
     private var change: DayButton { let d = date; return DayButton(title: "Change", spoken: "Change this day") { app.trainSheet = .dayOptions(d) } }
@@ -257,7 +257,7 @@ struct WeekStrip: View {
         return DayButton(title: "Remove", spoken: voice("Remove", c.title)) {
             guard let o = TrainMore.removeSession(c.date, slot: s, day: app.day, records: app.records) else { return }
             Haptics.play(.tap)
-            withAnimation(Motion.collapse.animation) { _ = app.applyDay(o) }
+            withAnimation(Motion.collapse.calm) { _ = app.applyDay(o) }
         }
     }
     private func start(_ c: TrainWeek.Session) {

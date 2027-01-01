@@ -606,7 +606,7 @@ struct LogSheetView: View {
                 .accessibilityValue(done ? "done" : "not done")
                 .accessibilityAddTraits(done ? [.isButton, .isSelected] : [.isButton])
                 if figure != nil || how != nil {
-                    Button { guard how != nil else { return }; Haptics.play(.tap); withAnimation(Motion.collapse.animation) { openDrill = open ? nil : d.key } } label: {
+                    Button { guard how != nil else { return }; Haptics.play(.tap); withAnimation(Motion.collapse.calm) { openDrill = open ? nil : d.key } } label: {
                         Group {
                             if let figure {
                                 FigureView(id: figure, small: true, offset: Double(index % 3) * 0.4, theme: theme)
@@ -737,7 +737,7 @@ struct LogSheetView: View {
                 Text(p).studio(12, 500).foregroundStyle(theme.ink).padding(.top, 12.5)
             }
             if let ld = l.lastDone {
-                Text("Reps in reserve on set \(ld + 1)?").studio(12, 500).foregroundStyle(theme.ink).padding(.top, 20)
+                Text("Set \(ld + 1): how many more reps could you do?").studio(12, 500).foregroundStyle(theme.ink).padding(.top, 20)
                 HStack(spacing: 8) {
                     ForEach(0..<4) { r in
                         let on = l.rir == r
@@ -748,15 +748,15 @@ struct LogSheetView: View {
                                 .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
                         }
                         .buttonStyle(.studio)
-                        .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
+                        .accessibilityLabel(r == 3 ? "3 or more reps" : r == 1 ? "1 more rep" : "\(r) more reps")
                         .accessibilityAddTraits(on ? [.isSelected] : [])
                     }
                 }
                 .padding(.top, 12)
             }
             if let fe = l.feltEasy(jump: s.plateJump) {
-                let nk = s.nextKg(lift: li, today: app.day.today)
-                let set = nk.map { app.records.object($0.key)?.number("kg") == $0.kg && app.records.object($0.key)?.string("date") == app.day.today } ?? false
+                let nk = s.nextKg(lift: li, today: s.today.day.today)
+                let set = nk.map { app.records.object($0.key)?.number("kg") == $0.kg && app.records.object($0.key)?.string("date") == s.today.day.today } ?? false
                 let nextText: String = "Next time: " + (nk.map { app.units.weight($0.kg) } ?? "\u{2013}")
                 HStack {
                     Text(set ? nextText : fe).studio(13, 500)
@@ -793,7 +793,7 @@ struct LogSheetView: View {
                     .buttonStyle(.studio)
                     .accessibilityLabel("How-to for \(l.name)")
                 Spacer(minLength: 0)
-                Button { withAnimation(Motion.collapse.animation) { moreOpen = moreOpen == li ? nil : li } } label: {
+                Button { withAnimation(Motion.collapse.calm) { moreOpen = moreOpen == li ? nil : li } } label: {
                     Text("\u{22EF}").studio(20, 500).foregroundStyle(theme.dim).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
@@ -860,15 +860,16 @@ struct LogSheetView: View {
         switch p {
         case .swap(let li):
             let a = s.alternatives(lift: li, limit: 60)
-            let near: [PickListSheet.Item] = a.list.map { .init(id: $0.id, title: $0.name, sub: $0.sub) }
+            let here = Set(s.lifts.map { Today.histKey($0.name) })
+            let near: [PickListSheet.Item] = a.list.filter { !here.contains(Today.histKey($0.name)) }.map { .init(id: $0.id, title: $0.name, sub: $0.sub) }
             let names: Set<String> = Set(near.map { $0.title } + [s.lifts[safe: li]?.name ?? ""])
-            let rest: [PickListSheet.Item] = s.liftNames.filter { !names.contains($0) }.map { .init(id: $0, title: $0, sub: "") }
+            let rest: [PickListSheet.Item] = s.liftNames.filter { !names.contains($0) && !here.contains(Today.histKey($0)) }.map { .init(id: $0, title: $0, sub: "") }
             // A lift the library does not know has no neighbours: the whole library.
             PickListSheet(title: "Swap exercise", lead: a.lead, items: near.isEmpty ? rest : near, search: true,
                           pick: { it in pick = nil; swapFor(li, it.title) },
                           close: { pick = nil }, pinnable: !near.isEmpty, using: true, more: near.isEmpty ? [] : rest)
         case .add:
-            PickListSheet(title: "Add a lift", lead: nil, items: addable, search: true,
+            PickListSheet(title: "Add a lift", lead: nil, items: addable.filter { x in !s.lifts.contains { Today.histKey($0.name) == Today.histKey(x.title) } }, search: true,
                           pick: { it in change { $0.addLift(it.title) }; pick = nil; page = max(0, (sheet?.lifts.count ?? 1) - 1); wantLift(it) },
                           close: { pick = nil })
         case .tags(let li):
@@ -915,7 +916,13 @@ struct LogSheetView: View {
         guard let was = sheet, !isEditing, runLog == nil, stretchLog == nil, cardioLog == nil else { return }
         // Only the session the press was for.
         guard let up = app.lockUp, up.day == was.today.day.today, up.slot == was.today.slot else { return }
-        let st = makeSheet()
+        var st: LogSheet
+        if was.today.day.today == app.day.today { st = makeSheet() } else {
+            // Past midnight: still the session it began as, not the new day's.
+            var t = Today(day: was.today.day, records: app.records, content: app.content, sessionType: "strength", slot: was.today.slot)
+            t.learned = was.today.learned
+            st = LogSheet(t)
+        }
         sheet = st
         summary = nil; undoSet = nil
         oneClear()
@@ -1237,6 +1244,7 @@ struct LogSheetView: View {
         guard var s = sheet, s.lifts.indices.contains(li), s.lifts[li].sets.indices.contains(si) else { return }
         // A set taken back: the lock screen goes to the last one still in, and offers this one again.
         if s.lifts[li].sets[si].done {
+            dropEasy(li, s)
             s.lifts[li].sets[si].done = false
             sheet = s
             writeDraft(s)
@@ -1296,8 +1304,14 @@ struct LogSheetView: View {
         return s.nextSet(lift: to).map { (to, $0) }
     }
     private var nowMs: Double { app.clock.now.timeIntervalSince1970 * 1000 }
+    /// More weight next time was for the lift as it stood: a set or an answer changed takes it back.
+    private func dropEasy(_ li: Int, _ s: LogSheet) {
+        guard let nk = s.nextKg(lift: li, today: s.today.day.today), easyTaken(nk) else { return }
+        app.write([(nk.key, nil)])
+    }
     private func setRir(_ li: Int, _ r: Int) {
         guard var s = sheet else { return }
+        dropEasy(li, s)
         s.lifts[li].rir = s.lifts[li].rir == r ? nil : r
         sheet = s
         writeDraft(s)
@@ -1596,7 +1610,7 @@ extension LogSheetView {
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 6).accessibilityAddTraits(.isHeader)
                     if !done, let figure, spare >= 72 {
                         // Only the card in front and its neighbours move.
-                        Group { if abs(li - (page ?? 0)) <= 1 { FigureView(id: figure, theme: theme) } else { Color.clear } }
+                        Group { if abs(li - (page ?? 0)) <= 1 { FigureView(id: figure, animate: li == (page ?? 0), theme: theme) } else { Color.clear } }
                             .frame(maxWidth: .infinity).frame(height: min(150, spare))
                             .contentShape(Rectangle())
                             .onTapGesture { withAnimation { howTo = l.name } }
@@ -1713,13 +1727,13 @@ extension LogSheetView {
                         .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
-                .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
+                .accessibilityLabel(r == 3 ? "3 or more reps" : r == 1 ? "1 more rep" : "\(r) more reps")
                 .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
         .padding(.top, 10)
         if let fe = l.feltEasy(jump: s.plateJump) {
-            let nk = s.nextKg(lift: li, today: app.day.today)
+            let nk = s.nextKg(lift: li, today: s.today.day.today)
             let set = easyTaken(nk)
             HStack {
                 Text(set ? "Next time: " + (nk.map { app.units.weight($0.kg) } ?? "\u{2013}") + " \u{2713}" : fe).studio(13, 500)
@@ -1873,12 +1887,12 @@ extension LogSheetView {
 
     /// More weight next time, as "Felt easy" offered: kept for the lift's next session.
     private func takeEasy(_ li: Int) {
-        guard let nk = sheet?.nextKg(lift: li, today: app.day.today) else { return }
+        guard let s = sheet, let nk = s.nextKg(lift: li, today: s.today.day.today) else { return }
         app.write([(nk.key, nk.value)])
     }
     private func easyTaken(_ nk: (key: String, value: JSONValue?, kg: Double)?) -> Bool {
         guard let nk, let kept = app.records.object(nk.key) else { return false }
-        return kept.number("kg") == nk.kg && kept.string("date") == app.day.today
+        return kept.number("kg") == nk.kg && kept.string("date") == sheet?.today.day.today
     }
 
     /// Today's lifts, with a set to log: not a saved session being corrected, or a day still ahead.
@@ -1948,7 +1962,7 @@ extension LogSheetView {
     private func oneAskNow(_ s: LogSheet) -> LogOneAsk? {
         guard let i = oneAskedAt(s) else { return nil }
         if let q = s.oneAsks(lift: i) { return .reps(q) }
-        guard let easy = s.lifts[i].feltEasy(jump: s.plateJump), let nk = s.nextKg(lift: i, today: app.day.today) else { return nil }
+        guard let easy = s.lifts[i].feltEasy(jump: s.plateJump), let nk = s.nextKg(lift: i, today: s.today.day.today) else { return nil }
         return easyTaken(nk) ? .told("Next time: " + app.units.weight(nk.kg)) : .easy(easy)
     }
     private func oneAnswer(_ r: Int) {
@@ -2012,7 +2026,7 @@ extension LogSheetView {
     fileprivate func free(_ act: () -> Void) { if !holdFired { act() } }
     fileprivate func holdDelete(_ li: Int, _ si: Int) {
         holdFired = true
-        withAnimation(Motion.collapse.animation) { deleteSet(li, si) }
+        withAnimation(Motion.collapse.calm) { deleteSet(li, si) }
         // Should the lift of the finger never be heard (its row is gone), the buttons come back by themselves.
         Task { @MainActor in try? await Task.sleep(for: .seconds(2)); holdFired = false }
     }

@@ -156,7 +156,7 @@ struct TrainView: View {
                 if let back { welcome(back, low) } else {
                     DayLead(item: item, theme: low, open: inside) {
                         Haptics.play(.tap)
-                        withAnimation(Motion.collapse.animation) { app.trainLead.toggle() }
+                        withAnimation(Motion.collapse.calm) { app.trainLead.toggle() }
                         if app.trainLead { Task { try? await Task.sleep(for: .milliseconds(60)); toFoot(proxy) } }
                     }
                 }
@@ -176,14 +176,14 @@ struct TrainView: View {
                 else {
                     NextRows(next: next, theme: low) { c in
                         Haptics.play(.tap)
-                        if c.date == app.day.today { toDay(proxy) } else { withAnimation(Motion.collapse.animation) { app.trainWeekOpen = true; app.showDay(c.date) } }
+                        if c.date == app.day.today { toDay(proxy) } else { withAnimation(Motion.collapse.calm) { app.trainWeekOpen = true; app.showDay(c.date) } }
                     }
                 }
             }
             .frame(minHeight: rows, alignment: .top).rise(1)
             WeekFoot(week: week, theme: low, open: days, closes: days && (app.trainWeekOpen || app.shownDay != app.day.today || !app.trainSwap.isEmpty)) {
                 Haptics.play(.tap)
-                withAnimation(Motion.collapse.animation) { app.trainWeekOpen = !days; if days { app.showDay(app.day.today) } }
+                withAnimation(Motion.collapse.calm) { app.trainWeekOpen = !days; if days { app.showDay(app.day.today) } }
             }
             .id("train-foot").rise(1)
         }

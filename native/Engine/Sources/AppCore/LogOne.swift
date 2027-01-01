@@ -27,6 +27,8 @@ public struct LogOne: Equatable {
     public var logged: Bool
     /// The weight (or a jump's height, a throw's distance) and its unit; nil for a move with none.
     public var load: String?, loadUnit: String
+    /// A dumbbell, cable or machine lift with no weight yet: the page asks for it beside the reps.
+    public var asksLoad: Bool
     public var reps: String, repsUnit: String
     /// Every set of the lift, in order.
     public var rows: [Row]
@@ -95,7 +97,7 @@ extension LogSheet {
         case .end: button = "Next"
         }
         return LogOne(lift: li, set: si, name: Words.sentence(l.name), line: parts.joined(separator: " \u{00B7} "), logged: x.done,
-                      load: rows[si].load, loadUnit: rows[si].loadUnit, reps: rows[si].reps, repsUnit: rows[si].repsUnit,
+                      load: rows[si].load, loadUnit: rows[si].loadUnit, asksLoad: rows[si].load == nil && l.loaded, reps: rows[si].reps, repsUnit: rows[si].repsUnit,
                       rows: rows, last: last, act: act, button: button)
     }
 

@@ -57,7 +57,7 @@ struct MusclesPage<Left: View>: View {
     }
 
     private func show(_ area: String?) {
-        if reduce || MotionShots.still { open = area } else { withAnimation(Motion.collapse.animation) { open = area } }
+        if reduce || MotionShots.still { open = area } else { withAnimation(Motion.collapse.calm) { open = area } }
         scroll("track-top")
     }
 
@@ -237,7 +237,7 @@ struct MusclesPage<Left: View>: View {
 
     private func toggleAll() {
         let on = !all
-        if reduce { all = on } else { withAnimation(Motion.collapse.animation) { all = on } }
+        if reduce { all = on } else { withAnimation(Motion.collapse.calm) { all = on } }
         if on { Task { @MainActor in try? await Task.sleep(nanoseconds: 60_000_000); scroll("muscles-all") } }
     }
 }

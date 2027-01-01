@@ -27,8 +27,9 @@ struct SkillPageView: View {
         let theme = app.theme
         let b = SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft)
         ZStack {
-            BigPage(theme: theme, band: Tab.build.band, title: category == "exercise" ? "Strength skills" : "Mobility skills", topInset: topInset,
-                    back: { if !app.skillFromPlan { app.planTab = 1 }; app.buildPage = nil; app.skillFromPlan = false }) {
+            WashPage(topInset: topInset, back: { if !app.skillFromPlan { app.planTab = 1 }; app.buildPage = nil; app.skillFromPlan = false }) { top in
+                BigPageTitle(theme: top, title: category == "exercise" ? "Strength skills" : "Mobility skills")
+            } content: { theme in
                 VStack(alignment: .leading, spacing: 0) {
                     if category == "mobility" {
                         HStack(spacing: 14) {
@@ -41,7 +42,7 @@ struct SkillPageView: View {
                     Rule(theme: theme)
                     ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
                     DisclosureRow(theme: theme, title: "Where do these progressions come from?", open: legend) {
-                        withAnimation(Motion.collapse.animation) { legend.toggle() }
+                        withAnimation(Motion.collapse.calm) { legend.toggle() }
                     }
                     .frame(minHeight: 58)
                     if legend {
@@ -55,7 +56,7 @@ struct SkillPageView: View {
                     }
                     Color.clear.frame(height: 20)
                 }
-                .padding(.horizontal, gutter).padding(.top, category == "mobility" ? 52 : 74)
+                .padding(.horizontal, gutter).padding(.top, category == "mobility" ? 30 : 44)
             }
             .accessibilityHidden(open)
             if open, let k = b.current, let sheet = b.sheet(k), let now = b.now(k) {
@@ -189,7 +190,7 @@ struct SkillSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 front(theme)
                 FoldRow(theme: theme, title: now.allTitle, open: all) {
-                    withAnimation(Motion.collapse.animation) { all.toggle() }
+                    withAnimation(Motion.collapse.calm) { all.toggle() }
                 }
                 if all { content(theme).padding(.bottom, 26).transition(.opacity) }
                 Rule(theme: theme)

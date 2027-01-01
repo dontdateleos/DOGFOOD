@@ -117,7 +117,7 @@ struct FlowPlayerView: View {
                         .foregroundStyle(on ? theme.paper : theme.ink)
                         .padding(.horizontal, 14).frame(height: 34)
                         .background(Capsule().fill(on ? theme.ink : Color.clear))
-                        .contentShape(Capsule())
+                        .tapArea(5)
                 }
                 .buttonStyle(.studio)
                 .accessibilityAddTraits(on ? .isSelected : [])

@@ -20,13 +20,23 @@ public enum EasyWeek {
                 if on {
                     guard d.bool("deloadApplied") != true else { continue }
                     d["fullSets"] = .array(exs.map { $0["sets"] ?? .null })
+                    d["fullNames"] = .array(exs.map { .string($0.string("name") ?? "") })
                     let sets = lighter(exs.map { $0.number("sets") }, cut: cut)
                     for i in exs.indices { if let s = sets[i] { exs[i]["sets"] = .number(s) } }
                     d.setBool("deloadApplied", true)
                 } else {
-                    guard let full = d["fullSets"]?.array, full.count == exs.count else { continue }
-                    for i in exs.indices where full[i] != .null { exs[i]["sets"] = full[i] }
-                    d["fullSets"] = nil; d.setBool("deloadApplied", false)
+                    guard let full = d["fullSets"]?.array else { continue }
+                    if let names = d["fullNames"]?.array, names.count == full.count {
+                        // By name: a lift may have been added or taken off since.
+                        for i in exs.indices {
+                            guard let n = exs[i].string("name"), let j = names.firstIndex(of: .string(n)), full[j] != .null else { continue }
+                            exs[i]["sets"] = full[j]
+                        }
+                    } else {
+                        guard full.count == exs.count else { continue }
+                        for i in exs.indices where full[i] != .null { exs[i]["sets"] = full[i] }
+                    }
+                    d["fullSets"] = nil; d["fullNames"] = nil; d.setBool("deloadApplied", false)
                 }
                 d["exercises"] = .array(exs.map { .object($0) })
                 b["details"] = .object(d)
@@ -74,9 +84,14 @@ public enum PlanKeep {
     public static func marking(_ writes: [RecordWrite]) -> [RecordWrite] {
         writes.map { $0.key.hasPrefix("weekplan:") ? ($0.key, marked($0.value)) : $0 }
     }
+    /// A stretch that was not the one planned: what is planned that day is still to do.
+    private static func stretch(_ s: JSONObject, _ records: RecordBag) -> Bool {
+        guard s.string("type") == "mobility", let d = s.string("date") else { return false }
+        return !["am", "pm"].contains { records.object("weekplan:\(d):\($0)")?.string("type") == "mobility" }
+    }
     /// Those of `dates` from today on with nothing logged and nothing under way.
     static func openDates(_ dates: [String], today: String, records: RecordBag) -> [String] {
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) }.compactMap { $0.string("date") })
+        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) && !stretch($0, records) }.compactMap { $0.string("date") })
         return dates.filter { d in
             guard d >= today, !logged.contains(d) else { return false }
             if let at = records.object("logging:\(d)")?["at"], PlanBridge.value(at).truthy { return false }

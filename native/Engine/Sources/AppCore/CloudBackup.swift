@@ -244,7 +244,12 @@ public enum CloudBackup {
         if x["meals"] != nil || y["meals"] != nil {
             var all = new.objects("meals") ?? []
             var have = all.map { JSONWriter.compact(.object($0)) }
-            for m in old.objects("meals") ?? [] {
+            // The same time in both is the same meal, changed on one: the newer copy's stands.
+            let old = old.objects("meals") ?? []
+            func once(_ l: [JSONObject]) -> Set<Double> { Set(Dictionary(grouping: l.compactMap { $0.number("t") }) { $0 }.filter { $0.value.count == 1 }.keys) }
+            let same = once(all).intersection(once(old))
+            for m in old {
+                if let t = m.number("t"), same.contains(t) { continue }
                 let t = JSONWriter.compact(.object(m))
                 if let i = have.firstIndex(of: t) { have.remove(at: i) } else { all.append(m) }
             }

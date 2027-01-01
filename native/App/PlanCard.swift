@@ -126,7 +126,7 @@ struct LeadMore: View {
             if left > 1, !all {
                 CardLines(face: f, words: theme.ink, planned: nil, limit: 3).foregroundStyle(theme.ink)
                 HStack(spacing: 20) {
-                    word("\(left) more", quiet: true) { withAnimation(Motion.collapse.animation) { all = true } }
+                    word("\(left) more", quiet: true) { withAnimation(Motion.collapse.calm) { all = true } }
                         .accessibilityLabel("\(left) more lifts").accessibilityIdentifier("lead-all")
                     Spacer(minLength: 0)
                     if f.edits { word("Add a lift") { app.trainSheet = .cardAdd } }

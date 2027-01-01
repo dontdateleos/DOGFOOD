@@ -42,6 +42,7 @@ extension LogSheet {
     /// (then an earlier lift left open). Nil: the session's sets are all in.
     public func upNext(after li: Int) -> (lift: Int, set: Int)? {
         guard lifts.indices.contains(li) else { return next }
+        if let s = warmNext(li) { return (li, s) }
         if let p = pairs[lifts[li].name], let j = lifts.firstIndex(where: { $0.name == p.to }),
            let s = lifts[j].sets.firstIndex(where: { !$0.done }) { return (j, s) }
         if let s = nextSet(lift: li) { return (li, s) }

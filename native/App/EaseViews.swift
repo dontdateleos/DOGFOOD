@@ -80,7 +80,7 @@ struct TodayNotes: View {
             NoteCard(kicker: r.kicker, headline: r.headline, theme: theme, id: "race-note") {
                 NotePill(title: r.thisWeek ? "See the day" : "See the plan", theme: theme, filled: true) {
                     Haptics.play(.tap)
-                    if r.thisWeek { withAnimation(Motion.collapse.animation) { app.showDay(r.date) } } else { app.tab = .build; app.buildPage = .goal }
+                    if r.thisWeek { withAnimation(Motion.collapse.calm) { app.showDay(r.date) } } else { app.tab = .build; app.buildPage = .goal }
                 }
             }
         }
@@ -103,7 +103,7 @@ struct TodayNotes: View {
     }
     private func act(_ o: ProgramMore.Outcome) {
         Haptics.play(.tap)
-        withAnimation(Motion.collapse.animation) { _ = app.applyDay(o) }
+        withAnimation(Motion.collapse.calm) { _ = app.applyDay(o) }
     }
 }
 
@@ -139,7 +139,7 @@ struct EaseSheet: View {
                         Haptics.play(.tap)
                         if why == .hurts { app.trainSheet = .injuryLog; return }
                         close()
-                        withAnimation(Motion.collapse.animation) { _ = app.applyDay(p.outcome) }
+                        withAnimation(Motion.collapse.calm) { _ = app.applyDay(p.outcome) }
                     }
                     .padding(.top, 16).padding(.bottom, 24)
                 }
@@ -181,7 +181,7 @@ struct ChoiceTile: View {
     let tap: () -> Void
     var body: some View {
         let c = theme.card(lead: on)
-        Button { Haptics.play(.tick); withAnimation(Motion.collapse.animation) { tap() } } label: {
+        Button { Haptics.play(.tick); withAnimation(Motion.collapse.calm) { tap() } } label: {
             Text(title).studio(17, 400).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(c.words)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: 54, alignment: leading ? .leading : .center)
@@ -228,7 +228,7 @@ struct NoGymSheet: View {
                     PillButton(title: "Change the week", theme: theme, size: .wide) {
                         Haptics.play(.tap)
                         close()
-                        withAnimation(Motion.collapse.animation) { _ = app.applyDay(p.outcome) }
+                        withAnimation(Motion.collapse.calm) { _ = app.applyDay(p.outcome) }
                     }
                     .padding(.top, 16).padding(.bottom, 24)
                 }

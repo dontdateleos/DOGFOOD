@@ -145,7 +145,7 @@ extension PlanTiles {
             return TabFront(title: r.days == 0 ? "Race\nday" : "\(r.figure) \(r.beside ?? "days")\nto race day", line: "\(r.name). \(r.line)", numbers: n, action: a)
         }
         guard let b = s.block else {
-            return TabFront(title: "No block\nyet", line: s.board.goals.isEmpty ? "Set a goal and Plan builds the weeks." : "Plan the week and it starts.", numbers: n, action: a)
+            return TabFront(title: "No plan\nyet", line: s.board.goals.isEmpty ? "Set a goal and Plan builds the weeks." : "Plan the week and it starts.", numbers: n, action: a)
         }
         return TabFront(title: "Week \(b.week)\nof \(b.length)", line: next ?? "The sessions show once the week is planned.", numbers: n, action: a)
     }

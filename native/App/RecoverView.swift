@@ -124,7 +124,7 @@ struct RecoverView: View {
         }
     }
 
-    private func show(_ key: String?) { withAnimation(Motion.collapse.animation) { open = key } }
+    private func show(_ key: String?) { withAnimation(Motion.collapse.calm) { open = key } }
 
     // MARK: the rows
 
@@ -279,7 +279,7 @@ struct RecoverView: View {
             HStack {
                 Text(o.label.uppercased()).studio(11, 500, tracking: 0.99).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button { withAnimation(Motion.collapse.animation) { open = nil } } label: {
+                Button { withAnimation(Motion.collapse.calm) { open = nil } } label: {
                     Text("BACK").studio(11, 500, tracking: 0.99).underline().tapArea(16)
                 }
                 .buttonStyle(.studio).accessibilityLabel("Back")

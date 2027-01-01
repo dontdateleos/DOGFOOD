@@ -121,7 +121,7 @@ struct WeightPageView: View {
                 Rule(theme: theme)
             }
             if p.rows.count > rows.count {
-                Button { withAnimation(Motion.collapse.animation) { showAll = true } } label: {
+                Button { withAnimation(Motion.collapse.calm) { showAll = true } } label: {
                     LinkLabel("Show all \u{00B7} \(p.rows.count)").foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.top, 20)

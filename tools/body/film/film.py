@@ -28,8 +28,8 @@ def prep(who,tag):
         q=np.asarray(G['grade'](who,ink,ch,ch-top)).astype('f4')
         if ink=='white':
             L=q[...,:3]@np.array([.3,.59,.11],'f4'); c=np.stack([np.interp(L,[0,30,100,170,255],v) for v in([8,27,92,164,236],[5,20,74,143,226],[14,37,122,199,250])],-1)
-            s0,s1=WHERE[who]; u=np.clip((h-s0)/(s1-s0),0,1); al=q[...,3]/255*(1-u*u*(3-2*u))[:,None]
-        else: c=q[...,:3]; al=q[...,3]/255*np.interp(h,[.46,.72],[1,0])[:,None]
+        else: c=q[...,:3]
+        s0,s1=WHERE[who]; u=np.clip((h-s0)/(s1-s0),0,1); al=q[...,3]/255*(1-u*u*(3-2*u))[:,None]   # eases in and out: a straight fade showed as a line across the chest
         o=np.dstack([c*al[...,None],al*255]).clip(0,255); np.save(S+f'wom/g/{who}-{ink}-{tag}.npy',np.rint(o).astype('u1'))   # colours already times cover
     import shutil; shutil.rmtree(d)
 sm=lambda a,b,t:(lambda u:u*u*(3-2*u))(min(1,max(0,(t-a)/(b-a))))

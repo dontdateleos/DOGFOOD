@@ -37,7 +37,7 @@ struct TabFirst<Left: View, Middle: View>: View {
                 }
                 .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
                 .accessibilityLabel(front.headline.joined(separator: " "))
-                Text(front.line).studio(13.5, 500).opacity(0.9).lineLimit(3).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 2)
+                Text(front.line).studio(13.5, 500).lineLimit(3).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 2)
             }
             .foregroundStyle(on.ink).padding(.horizontal, gutter).padding(.top, 5).heroIntro(1)
             .contentShape(Rectangle())
@@ -133,7 +133,7 @@ struct FrontArea: View {
         VStack(spacing: 8) {
             GeometryReader { g in
                 if pts.isEmpty {
-                    Text(wait).studio(13.5, 500).foregroundStyle(theme.on(tab).ink.opacity(0.85))
+                    Text(wait).studio(13.5, 500).foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 } else {
                     let top: CGFloat = 8, foot = g.size.height * 0.24

@@ -156,6 +156,8 @@ final class FigureLayerView: UIView {
 final class FigurePlayer {
     let view = FigureLayerView()
     var paused = false
+    /// The arrival is still wanted: not once the still picture has shown.
+    var arrive = true
     private var run: Task<Void, Never>? = nil
     private var name = ""
     /// Where the turn had got to, so a stop and a start carry on from there.
@@ -179,7 +181,7 @@ final class FigurePlayer {
                 if Task.isCancelled { return }
                 // Cut short (the phone was locked, and took the reader with it): carried on from the same place.
                 if through { misses = 0; self?.at = 0; film = following } else {
-                    misses += 1
+                    if UIApplication.shared.applicationState == .active { misses += 1 }
                     if misses > 3 { break }
                     await following?.close()
                     try? await Task.sleep(for: .milliseconds(300))
@@ -201,6 +203,7 @@ final class FigurePlayer {
                 try? await Task.sleep(for: .milliseconds(200)); zero = nil; continue
             }
             guard let f = await film.next() else { break }
+            if arriving, last < 0, !arrive { break }
             if Task.isCancelled { break }
             if let z = zero {
                 let due = z + .seconds(f.time), late = clock.now - due
@@ -236,7 +239,7 @@ struct LiveFigure: UIViewRepresentable {
     func updateUIView(_ v: FigureLayerView, context: Context) {
         let p = context.coordinator
         v.lay(scale: scale, left: left, spots: dots)
-        p.paused = !on
+        p.paused = !on; p.arrive = arriving
         if on { p.start(name, arriving: arriving, live: live) }
     }
     static func dismantleUIView(_ v: FigureLayerView, coordinator: FigurePlayer) { coordinator.stop() }

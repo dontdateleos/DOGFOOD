@@ -63,16 +63,16 @@ struct FigureView: View {
         }
     }
 
-    private func picture(_ k: Double, whole: Bool) -> some View {
+    private func picture(_ k: Double, whole: Bool, loops: Bool = false) -> some View {
         BodyPicture(id: id, view: view, form: form, woman: app.map { FrontPage.body($0.records) == "female" } ?? false, black: theme.mode == .black,
-                    small: small, k: k, whole: whole, theme: theme)
+                    small: small, k: k, whole: whole, loops: loops, theme: theme)
     }
 
     /// A loop timed from the caller's own start.
     @ViewBuilder func timed(_ epoch: Date, _ moving: Bool) -> some View {
         if moving {
             TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
-                picture(Figures.loop(at: tl.date.timeIntervalSince(epoch), speed: speed).k, whole: true)
+                picture(Figures.loop(at: tl.date.timeIntervalSince(epoch), speed: speed).k, whole: true, loops: true)
             }
         } else {
             picture(1, whole: false)
@@ -83,7 +83,7 @@ struct FigureView: View {
     func staggered(_ moving: Bool) -> some View {
         let rank = moving ? token.flatMap { FigureRegistry.shared.live[$0] } : nil
         return TimelineView(.periodic(from: .now, by: rank == nil ? 3600 : Figures.frame)) { tl in
-            picture(rank.map { Figures.k(at: tl.date.timeIntervalSinceReferenceDate * speed, offset: Double($0) * FigureStage.staggerS) } ?? 1, whole: rank != nil)
+            picture(rank.map { Figures.k(at: tl.date.timeIntervalSinceReferenceDate * speed, offset: Double($0) * FigureStage.staggerS) } ?? 1, whole: rank != nil, loops: rank != nil)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in
             guard moving else { return }

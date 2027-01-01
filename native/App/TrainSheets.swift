@@ -431,10 +431,13 @@ struct DayOptionsSheet: View {
                         VStack(spacing: 2) {
                             Text(c.wd).studio(11, 500, tracking: 0.66)
                             Text(c.dn).studio(18, 400)
-                            Text(c.marks.map { $0 == "\u{00D7}" ? $0 : WeekGlyphText.mark($0) }.joined()).studio(11, 500).lineBox(14)
+                            VStack(spacing: 0) {
+                                ForEach(Array(c.marks.enumerated()), id: \.offset) { _, m in Text(SwapWord.of(m)).studio(11, 500).lineLimit(1).minimumScaleFactor(0.7) }
+                            }
+                            .frame(height: 28, alignment: .top)
                         }
                         .foregroundStyle(c.isSelf ? theme.paper : theme.ink)
-                        .frame(maxWidth: .infinity).frame(height: 70)
+                        .frame(maxWidth: .infinity).frame(height: 84)
                         .background(RoundedRectangle(cornerRadius: 12).fill(c.isSelf ? theme.ink : .clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.line, lineWidth: 1))
                         .opacity(c.disabled && !c.isSelf ? 0.4 : 1)
@@ -492,11 +495,11 @@ struct DayOptionsSheet: View {
     private func tapRow(_ r: TrainMore.DayOptions.OptRow, _ o: TrainMore.DayOptions) {
         if r.key == "trim", let s = r.subs.first { act(s); return }
         if r.key != "move", r.subs.count == 1 { act(r.subs[0]); return }
-        withAnimation(Motion.collapse.animation) { addSlot = nil; open = open == r.key ? nil : r.key }
+        withAnimation(Motion.collapse.calm) { addSlot = nil; open = open == r.key ? nil : r.key }
     }
 
     private func act(_ s: TrainMore.DayOptions.Sub) {
-        if s.act == .add { withAnimation(Motion.collapse.animation) { open = "edit"; addSlot = s.slot ?? "am" }; return }
+        if s.act == .add { withAnimation(Motion.collapse.calm) { open = "edit"; addSlot = s.slot ?? "am" }; return }
         if s.act == .edit {
             close()
             // The log sheet logs today, so today's sessions open there, on the picked session.
@@ -518,9 +521,9 @@ struct DayOptionsSheet: View {
     }
 }
 
-/// The plain marks a day's sessions get on the move strip.
-enum WeekGlyphText {
-    static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
+/// What a day on the move strip has on it, in a word.
+enum SwapWord {
+    static func of(_ kind: String) -> String { ["strength": "Lift", "run": "Run", "mobility": "Mobility", "\u{00D7}": "Off"][kind] ?? "Session" }
 }
 
 extension AppModel {
@@ -569,7 +572,7 @@ struct AddSheet: View {
                             chip("Run") { app.trainType = "run"; app.openLog() }
                             chip("Mobility") { app.flowOpen = true }
                             ForEach(CardioKind.all.filter { more || !Self.rare.contains($0.key) }, id: \.key) { k in chip(k.label) { app.openCardio(k.key) } }
-                            if !more { Button { Haptics.play(.tick); withAnimation(Motion.collapse.animation) { more = true } } label: { ChipLabel(label: "More", on: false, theme: theme) }.buttonStyle(.studio).accessibilityLabel("More") }
+                            if !more { Button { Haptics.play(.tick); withAnimation(Motion.collapse.calm) { more = true } } label: { ChipLabel(label: "More", on: false, theme: theme) }.buttonStyle(.studio).accessibilityLabel("More") }
                         } else {
                             chip("Lift") { plan("strength", d) }
                             chip("Run") { plan("run", d) }
@@ -603,7 +606,15 @@ struct AddSheet: View {
     private func row(_ title: String, _ hint: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         VStack(spacing: 0) {
             Button { Haptics.play(.tap); tap() } label: {
-                HStack { Text(title).studio(16, 500); Spacer(); RowChevron(theme: theme) }.foregroundStyle(theme.ink).lineBox(54).contentShape(Rectangle())
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).studio(16, 500)
+                        Text(hint).studio(13, 500).foregroundStyle(theme.dim)
+                    }
+                    Spacer()
+                    RowChevron(theme: theme)
+                }
+                .foregroundStyle(theme.ink).frame(minHeight: 64).contentShape(Rectangle())
             }
             .buttonStyle(.studio).accessibilityLabel(title).accessibilityHint(hint)
             Rule(theme: theme)
@@ -676,7 +687,7 @@ struct InjuryLogSheet: View {
                         form.severity = String(v)
                     }
                     .padding(.top, 18)
-                    Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { signs.toggle() } } label: {
+                    Button { Haptics.play(.tap); withAnimation(Motion.collapse.calm) { signs.toggle() } } label: {
                         Text("Warning signs").studio(13, 500).underline().foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.studio).padding(.top, 20)
@@ -724,7 +735,7 @@ struct InjuryLogSheet: View {
             PillButton(title: "Log it", theme: theme, size: .wide, action: add)
                 .padding(.top, 12)
             // Step one is enough. The rest (when, what kind, which movement, how easily) is for saying more.
-            Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { step = step == 1 ? 2 : 1 } } label: {
+            Button { Haptics.play(.tap); withAnimation(Motion.collapse.calm) { step = step == 1 ? 2 : 1 } } label: {
                 Text(step == 1 ? "Say more about it" : "Back").studio(13, 500).underline().foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
             }

@@ -642,7 +642,7 @@ struct SettingsView: View {
                     // As the old app's #deviceDetails: the icon row is the normal view; what was last
                     // read and the buttons sit behind "Connection details & troubleshooting".
                     DisclosureRow(theme: theme, title: "Connection details & troubleshooting", open: healthDetails) {
-                        withAnimation(Motion.collapse.animation) { healthDetails.toggle() }
+                        withAnimation(Motion.collapse.calm) { healthDetails.toggle() }
                     }
                     .padding(.top, 10)
                     if healthDetails {
@@ -901,7 +901,7 @@ struct SettingsView: View {
         if text.count < 170 || folds.contains(key) {
             Text(text).studio(14, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         } else {
-            Button { withAnimation(Motion.collapse.animation) { _ = folds.insert(key) } } label: {
+            Button { withAnimation(Motion.collapse.calm) { _ = folds.insert(key) } } label: {
                 LinkLabel("Read more").foregroundStyle(theme.ink)
             }
             .buttonStyle(.studio)
@@ -924,7 +924,7 @@ struct SettingsView: View {
                 let open = folds.contains(name)
                 DisclosureRow(theme: theme, title: name, open: open) {
                     Haptics.play(.tick)
-                    withAnimation(Motion.collapse.animation) { if open { folds.remove(name) } else { folds.insert(name) } }
+                    withAnimation(Motion.collapse.calm) { if open { folds.remove(name) } else { folds.insert(name) } }
                 }
                 .padding(.top, 12)
                 if open {

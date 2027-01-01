@@ -115,9 +115,6 @@ struct OnboardingPanel: View {
                     .buttonStyle(.studio).padding(.top, 8)
                     .accessibilityHint("Fills the app with made-up history. Clear it in Settings.")
             }
-            if o.step == .muscles {
-                Text("Pick single muscles any time in Plan \u{203A} Plan the week.").studio(13, 500).opacity(0.75).padding(.top, 18)
-            }
             if o.step == .often, o.picked[.often] != nil { daysAside.padding(.top, 24) }
         }
     }

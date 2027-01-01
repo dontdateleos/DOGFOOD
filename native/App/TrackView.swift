@@ -226,10 +226,10 @@ struct MusclesView: View {
                 Rule(theme: theme)
             }
             if !m.idle.isEmpty {
-                Button { withAnimation(Motion.collapse.animation) { showIdle.toggle() } } label: {
+                Button { withAnimation(Motion.collapse.calm) { showIdle.toggle() } } label: {
                     LinkLabel("Not trained \u{00B7} \(m.idle.count)").foregroundStyle(theme.ink)
                 }
-                .buttonStyle(.studio).padding(.leading, 18).padding(.top, 24)
+                .buttonStyle(.studio).padding(.top, 24)
                 if showIdle {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(m.idle, id: \.self) { n in
@@ -239,13 +239,13 @@ struct MusclesView: View {
                             }
                         }
                     }
-                    .padding(.leading, 18).padding(.top, 10)
+                    .padding(.top, 10)
                 }
             }
             // The small print, for who asks.
             if !m.rows.isEmpty || !m.uncounted.isEmpty {
-                Button { withAnimation(Motion.collapse.animation) { showHow.toggle() } } label: { LinkLabel("How sets are counted").foregroundStyle(theme.ink) }
-                    .buttonStyle(.studio).accessibilityValue(showHow ? "Open" : "Closed").padding(.leading, 18).padding(.top, 20)
+                Button { withAnimation(Motion.collapse.calm) { showHow.toggle() } } label: { LinkLabel("How sets are counted").foregroundStyle(theme.ink) }
+                    .buttonStyle(.studio).accessibilityValue(showHow ? "Open" : "Closed").padding(.top, 20)
                 if showHow {
                     VStack(alignment: .leading, spacing: 10) {
                         if !m.rows.isEmpty { Text(MusclesScreen.rule).studio(13, 500).fixedSize(horizontal: false, vertical: true) }
@@ -254,7 +254,7 @@ struct MusclesView: View {
                                 .studio(13, 500).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .foregroundStyle(theme.dim).padding(.leading, 18).padding(.top, 10)
+                    .foregroundStyle(theme.dim).padding(.top, 10)
                 }
             }
             if m.rows.isEmpty {
@@ -297,7 +297,7 @@ struct MusclesView: View {
     private func toggle(_ area: String) {
         Haptics.play(.tick)
         if UIAccessibility.isReduceMotionEnabled { open = open == area ? nil : area }
-        else { withAnimation(Motion.collapse.animation) { open = open == area ? nil : area } }
+        else { withAnimation(Motion.collapse.calm) { open = open == area ? nil : area } }
     }
 
     static func spoken(_ r: MusclesScreen.Row) -> String {

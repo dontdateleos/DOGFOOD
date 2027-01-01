@@ -29,7 +29,7 @@ struct WeekPage: View {
                 if let l = f.last { fact("Last week", l, theme) }
                 row("Week in review", nil, theme) { app.reviewOpen = true }
                 if h.hasAny {
-                    row("Last 12 weeks", "\(h.workouts) session\(h.workouts == 1 ? "" : "s") \u{00B7} \(h.totalTime)", theme, opens: true) { withAnimation(Motion.collapse.animation) { twelve.toggle() } }
+                    row("Last 12 weeks", "\(h.workouts) session\(h.workouts == 1 ? "" : "s") \u{00B7} \(h.totalTime)", theme, opens: true) { withAnimation(Motion.collapse.calm) { twelve.toggle() } }
                     if twelve { weeks(h, theme).padding(.vertical, 14) }
                     row("All sessions", nil, theme) { app.pushTrack("all") }
                     if !h.prs.isEmpty { row("New bests", "\(h.prs.count) in 12 weeks", theme) { app.pushTrack("prs") } }

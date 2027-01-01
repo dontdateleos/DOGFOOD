@@ -31,7 +31,7 @@ struct MobilityAssessmentView: View {
                 note(MobilityAssessment.note, theme).padding(.top, 16).padding(.bottom, 12)
                 Rule(theme: theme)
                 ForEach(Array(m.lanes(d).enumerated()), id: \.offset) { i, l in
-                    lane(l, theme) { withAnimation(Motion.collapse.animation) { draft = m.open(d, i) } }
+                    lane(l, theme) { withAnimation(Motion.collapse.calm) { draft = m.open(d, i) } }
                     if l.open { rungs(m, d, l, theme) }
                 }
                 Text(m.count(d).uppercased()).kicker().foregroundStyle(theme.ink)
@@ -111,7 +111,7 @@ struct MobilityAssessmentView: View {
             ForEach(texts.indices, id: \.self) { lvl in
                 let chosen = d.scores[l.domain] == lvl
                 Button {
-                    withAnimation(Motion.collapse.animation) { draft = m.rate(d, lvl) }
+                    withAnimation(Motion.collapse.calm) { draft = m.rate(d, lvl) }
                 } label: {
                     HStack(alignment: .center, spacing: 14) {
                         // The chosen rung's number sits in an ink circle.

@@ -107,7 +107,7 @@ struct FuelView: View {
         }
     }
 
-    private func open(_ key: String) { withAnimation(Motion.collapse.animation) { app.fuelOpen = key } }
+    private func open(_ key: String) { withAnimation(Motion.collapse.calm) { app.fuelOpen = key } }
 
     private func tank(_ c: FuelScreen.Card, _ standing: Standing?) -> some View {
         Button { Haptics.play(.tap); open(c.key) } label: {
@@ -149,7 +149,7 @@ struct FuelView: View {
             HStack {
                 Text(o.label.uppercased()).studio(11, 500, tracking: 0.99).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button { withAnimation(Motion.collapse.animation) { app.fuelOpen = nil } } label: {
+                Button { withAnimation(Motion.collapse.calm) { app.fuelOpen = nil } } label: {
                     Text("BACK").studio(11, 500, tracking: 0.99).underline().tapArea(16)
                 }
                 .buttonStyle(.studio).accessibilityLabel("Back")
@@ -314,9 +314,6 @@ struct FuelView: View {
             Text(s.weekSay.line).studio(14, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true)
             ForEach(s.weekShown, id: \.title) { b in
                 weekDays(b, s, theme)
-                if b.title == "Calories", let avg = s.weekAverage {
-                    Text(avg).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
-                }
             }
         }
         .foregroundStyle(theme.ink)
@@ -329,7 +326,7 @@ struct FuelView: View {
             DayBars.Bar(label: b.labels[i], value: b.values[i], text: b.text[i], hit: s.weekHit(b, i), today: i == b.values.count - 1,
                         open: { if let d = s.weekDate(i) { app.sheet = water ? .waterOn(d) : .mealOn(d) } })
         }
-        return DayBars(theme: theme, title: b.title, note: aim + " a day", bars: bars, full: b.target)
+        return DayBars(theme: theme, title: b.title, note: "Aim " + aim, bars: bars, full: b.target)
     }
 
     // MARK: one tap

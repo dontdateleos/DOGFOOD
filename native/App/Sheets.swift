@@ -253,7 +253,7 @@ struct MealSheetView: View {
                         Text(t).studio(13, 500).foregroundStyle(k == v ? (lead ? l.onButton : theme.paper) : ink)
                             .frame(maxWidth: .infinity).frame(height: 34)
                             .background(Capsule().fill(k == v ? (lead ? l.button : ink) : .clear))
-                            .overlay(Capsule().strokeBorder(ink.opacity(k == v ? 1 : 0.7), lineWidth: 1)).contentShape(Capsule())
+                            .overlay(Capsule().strokeBorder(ink.opacity(k == v ? 1 : 0.7), lineWidth: 1)).tapArea(5)
                     }
                     .buttonStyle(.studio)
                     .accessibilityAddTraits(k == v ? .isSelected : [])
@@ -747,7 +747,7 @@ struct TargetsSheetView: View {
         }
     }
 
-    private func open(_ k: String) { withAnimation(Motion.collapse.animation) { editing = editing == k ? nil : k } }
+    private func open(_ k: String) { withAnimation(Motion.collapse.calm) { editing = editing == k ? nil : k } }
 
     /// One of the three: its number, what it is in, and whether it is yours or worked out.
     private func box(_ title: String, _ value: String, _ unit: String, _ own: Bool, _ theme: Theme, tap: (() -> Void)?) -> some View {
@@ -866,7 +866,7 @@ struct ChargeWhyView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        RoundIconButton(kind: .back, theme: theme.on(.recover)) { app.sheet = nil }.padding(.top, 9)
+                        RoundIconButton(kind: .back, theme: theme.on(.recover)) { app.sheet = nil }.padding(.top, 9).padding(.leading, 14 - gutter)
                         figure(story, theme).padding(.top, 20)
                         sentence(story, theme).padding(.top, 34)
                         rows(s, w, story, theme).padding(.top, 30)
@@ -1077,7 +1077,7 @@ struct CheckInView: View {
                     if !asked {
                         Text("Anything off this morning?").studio(26, 300, tracking: -0.5).foregroundStyle(theme.ink).padding(.top, 26)
                         Text("A drink last night, feeling ill, stress, travel.").studio(13.5, 500).foregroundStyle(theme.dim).padding(.top, 8)
-                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { off = true } } label: {
+                        Button { Haptics.play(.tap); withAnimation(Motion.collapse.calm) { off = true } } label: {
                             Text("YES").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.ink)
                                 .frame(maxWidth: .infinity).frame(height: 54).overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1)).contentShape(Capsule())
                         }

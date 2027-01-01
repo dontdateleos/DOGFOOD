@@ -114,6 +114,17 @@ final class LogOneTests: XCTestCase {
         XCTAssertEqual(lb.one(lift: 0)!.load, JS.str(was + 5))
     }
 
+    /// A lift done with a weight asks for it when it has none; a push-up, a plank and a jump never do.
+    func testAsksForAWeight() {
+        func loaded(_ n: String) -> Bool { LogSheet.kind(n, JSONObject([]), content: TrainMoreTests.content).loaded }
+        for n in ["Goblet Squat", "Lat Pulldown", "Leg Press", "Back Squat"] { XCTAssert(loaded(n), n) }
+        for n in ["Push-Up", "Side Plank", "Pull-Up", "Box Jump"] { XCTAssertFalse(loaded(n), n) }
+        var s = Self.sheet()
+        XCTAssertFalse(s.one(lift: 0)!.asksLoad)
+        for i in s.lifts[0].sets.indices { s.lifts[0].sets[i].weight = nil }
+        XCTAssert(s.one(lift: 0)!.asksLoad)
+    }
+
     func testThePictures() {
         let day = TrainMoreTests.day
         func open(_ k: String) -> LogSheet {

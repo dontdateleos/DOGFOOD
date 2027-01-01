@@ -42,7 +42,7 @@ struct TourView: View {
     let step: Int
     private static let words: [(title: String, line: String)] = [
         ("Your session", "Start opens it and walks you through each set. Tap its name to see what is in it."),
-        ("Change anything", "The plus adds a run or a swim, swaps days, or eases the week when you are unwell or away."),
+        ("Change anything", "The plus adds a run or a swim, or eases the week when you are unwell or away."),
         ("How you are", "Charge is how recovered you are, out of 100. On a low day the app suggests something easier. Tap any number for more."),
     ]
     var body: some View {

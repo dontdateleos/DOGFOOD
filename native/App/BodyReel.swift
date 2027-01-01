@@ -84,17 +84,30 @@ final class BodyStudio: @unchecked Sendable {
 final class BodyReel {
     private var frames: [Int: BodyFrame] = [:]
     @ObservationIgnored private var shot: BodyShot? = nil
+    /// A figure on a loop stands in the pose it was last seen in until every step is drawn and the loop comes round to it.
+    @ObservationIgnored private var held: Int? = nil
+    @ObservationIgnored private var going = false
 
-    func nearest(_ id: String, _ step: Int) -> BodyFrame? {
+    func nearest(_ id: String, _ step: Int, loops: Bool) -> BodyFrame? {
         // Another figure's picture is never shown under this one's name.
         guard let shot, shot.id == id else { return nil }
-        if let f = frames[step] { return f }
-        return frames.min { abs($0.key - step) < abs($1.key - step) }?.value
+        let at = stand(step, loops: loops)
+        if let f = frames[at] { return f }
+        return frames.min { abs($0.key - at) < abs($1.key - at) }?.value
+    }
+    /// The step to show for the one asked for.
+    func stand(_ step: Int, loops: Bool) -> Int {
+        guard loops else { held = step; going = false; return step }
+        let at = held ?? step
+        held = at
+        if !going, frames.count > BodyShot.steps, at == step { going = true }
+        if going { held = step; return step }
+        return at
     }
 
     /// The step needed now, then, for a moving figure, the rest: far apart first, then those between.
     func load(_ s: BodyShot, at step: Int, whole: Bool) async {
-        if shot != s, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { shot = s; frames = [step: f] }
+        if shot != s, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { shot = s; frames = [step: f]; going = false }
         guard !Task.isCancelled, shot == s else { return }
         if frames[step] == nil, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { frames[step] = f }
         guard whole else { return }
@@ -113,6 +126,8 @@ struct BodyPicture: View {
     let k: Double
     /// It moves, or is moved by hand: every step is wanted.
     let whole: Bool
+    /// It moves by itself, rather than under a finger.
+    var loops = false
     let theme: Theme
     @Environment(\.displayScale) private var scale
     @State private var reel = BodyReel()
@@ -121,10 +136,10 @@ struct BodyPicture: View {
         GeometryReader { g in
             let shot = BodyShot(id: id, view: view, form: form, woman: woman, black: black, px: pixels(min(g.size.width, g.size.height)), small: small)
             let step = BodyShot.step(k)
-            BodyStill(frame: reel.nearest(id, step), theme: theme)
+            BodyStill(frame: reel.nearest(id, step, loops: loops), theme: theme)
                 .task(id: Want(shot: shot, step: whole ? nil : step)) {
                     guard shot.px > 0 else { return }
-                    await reel.load(shot, at: step, whole: whole)
+                    await reel.load(shot, at: reel.stand(step, loops: loops), whole: whole)
                 }
         }
     }

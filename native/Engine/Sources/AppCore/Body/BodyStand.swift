@@ -118,7 +118,7 @@ public final class BodyStand: @unchecked Sendable {
             let front = smooth(-0.05, 0.35, n.z), back = smooth(-0.05, 0.35, -n.z)
             switch area {
             case "chest": return trunk * front * patch(pow(ax / 0.118, 2), pow(up(0.757 + ax * 0.12, 0.046), 2)) * (1 - 0.35 * exp(-pow(ax / 0.012, 2)))
-            case "core": return trunk * front * patch(pow(ax / 0.055, 2), pow(up(0.622, 0.066), 2))
+            case "core": return trunk * front * patch(ax / 0.07, up(0.622, 0.085))
             case "thoracic": return trunk * back * patch(ax / (0.062 + 0.06 * smooth(0.64, 0.75, y)), up(0.725, 0.088))
             case "lower_back": return trunk * back * patch(ax / 0.07, up(0.592, 0.042))
             case "glutes": return trunk * back * patch(pow(ax / 0.125, 2), up(0.518, 0.046)) * (1 - 0.45 * exp(-pow(ax / 0.022, 2)))

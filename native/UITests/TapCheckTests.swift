@@ -621,7 +621,7 @@ final class TapCheckTests: XCTestCase {
             press(card)
             sleep(1)
             shot(app, "week-open-\(page)")
-            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", page == "fuel" ? "a day" : "a night")).firstMatch.exists, "\(page)'s week did not open")
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", page == "fuel" ? "aim" : "a night")).firstMatch.exists, "\(page)'s week did not open")
             app.terminate()
         }
         let app = launch(["-PMScreen", "block"])

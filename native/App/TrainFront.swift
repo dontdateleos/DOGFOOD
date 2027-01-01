@@ -83,6 +83,14 @@ struct TrainFigure: View {
     private static let woman = Art(picture: CGRect(x: -14, y: 55, width: 554.4, height: 639.1),
                                    dots: [.sleep: CGPoint(x: 302, y: 137), .charge: CGPoint(x: 240, y: 281), .heart: CGPoint(x: 328, y: 383)])
 
+    /// A fade that eases in and out, as the films have it: a straight one shows as a line across the chest.
+    private static func melt(_ from: Double, _ to: Double) -> [Gradient.Stop] {
+        (0...8).map { i in
+            let u = Double(i) / 8
+            return .init(color: .black.opacity(1 - u * u * (3 - 2 * u)), location: from + (to - from) * u)
+        }
+    }
+
     /// It may move at all: never with Reduce Motion or in Low Power Mode, and only in the two screenshots of it.
     private var moves: Bool {
         !reduce && !low && !failed && (!MotionShots.still || ["frontlive", "frontarrive"].contains(MotionShots.screen ?? ""))
@@ -119,7 +127,7 @@ struct TrainFigure: View {
             if let i = UIImage(named: "front-\(who ?? "male")-\(theme.mode.rawValue)") {
                 Image(uiImage: i).resizable().frame(width: b.picture.width * k, height: b.picture.height * k)
                     // The White pictures already melt from the chest (tools/body/face/violet.py).
-                    .mask { LinearGradient(stops: [.init(color: .black, location: theme.mode == .white ? 1 : 0.46), .init(color: theme.mode == .white ? .black : .clear, location: theme.mode == .white ? 1 : 0.72)], startPoint: .top, endPoint: .bottom) }
+                    .mask { LinearGradient(stops: theme.mode == .white ? [.init(color: .black, location: 1)] : Self.melt(who == "female" ? 0.40 : 0.43, who == "female" ? 0.66 : 0.72), startPoint: .top, endPoint: .bottom) }
                     .offset(x: left + b.picture.minX * k, y: b.picture.minY * k)
                     // The picture is wider than the phone: held to it, or it would push what is on the right off the side.
                     .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
@@ -154,6 +162,7 @@ struct TrainFigure: View {
         // Scrolled away it holds still; the tour shows the page as it stands.
         .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY > 60 } action: { seen = $0 }
         .onChange(of: app.tour, initial: true) { if app.tour != nil { app.figureArrived = true } }
+        .onChange(of: phase) { if phase == .active { failed = false } }
         .onChange(of: moves) { if !moves { live = false } }
         .task(id: opened) {
             guard opened, !live else { return }

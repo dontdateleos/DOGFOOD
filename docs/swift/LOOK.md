@@ -49,9 +49,12 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   and a round plus, the next two sessions as a list, and the week's count with "See the week", which opens the seven days in place.
   No food there. The contour lines are very light and behind everything, the whole way down (`TrainLines`).
 - The lifts can be logged two ways, and the last one used is kept: the cards (`LogSheetView.swift`), or one set at a time
-  (`LogOneView.swift`): white words on Train's ground (dark violet in White, black in Studio Black), the weight and reps as big as they
-  go with plus and minus beside them, one acid button. One sheet and one way of logging under both.
-- The plus opens the one Add sheet (`AddSheet`): a session on any day, a quick log, then swap days, Not feeling 100%? and No gym?. Nothing
+  (`LogOneView.swift`): white words on Train's ground (dark violet in White, black in Studio Black). The lift's name, the lift acted
+  out large (a tap opens How to), and its sets on a wheel: the one you are on large in the middle, done ones rolled up above it, the
+  rest fainter below, a circle on each to log it or take it back. A spin never changes a number; the two you can tap are underlined,
+  and a lift with no weight yet says "Add kg". One acid button, the rest as one small line under it, and everything else behind the
+  three dots. With Reduce Motion it does not roll. One sheet and one way of logging under both.
+- The plus opens the one Add sheet (`AddSheet`): a session on any day, a quick log, then Not feeling 100%? and No gym?. Nothing
   else on the page changes the week. A tap on the session's name opens what is in it, in place.
 - Someone new (`OnboardingView.swift`, `TourView.swift`): the first run is white words on dark violet in both themes, answers as plain
   rows. Once the first week is built, three steps light up part of the real Train page (session, plus, numbers), then each other tab says

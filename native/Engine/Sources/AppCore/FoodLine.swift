@@ -267,7 +267,8 @@ public struct FoodLine: Equatable {
     public init(_ text: String, own: [MealSheet.Meal] = [], list: FoodList = FoodList()) {
         var mine: [String: MealSheet.Meal] = [:]
         for m in own where m.cal > 0 { let k = Self.norm(m.n); if mine[k] == nil { mine[k] = m } }
-        let marked = text.replacingOccurrences(of: #"(?<=\d),(?=\d)"#, with: ".", options: .regularExpression)
+        let marked = text.replacingOccurrences(of: #"(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?![\d])"#, with: "$1$2", options: .regularExpression)   // "1,000 ml"
+            .replacingOccurrences(of: #"(?<=\d),(?=\d)"#, with: ".", options: .regularExpression)
             .replacingOccurrences(of: #"\s(and|with|plus|&)\s"#, with: ",", options: [.regularExpression, .caseInsensitive])
             // A dash of milk in it, not a glass; a bottle of wine, not a glass.
             .replacingOccurrences(of: #"\b(coffee|tea|long black|americano|espresso)\s*,\s*((?:skim|light|oat|almond|soy)\s+)?milk\b"#, with: "$1,30 ml $2milk", options: [.regularExpression, .caseInsensitive])

@@ -70,7 +70,8 @@ struct Theme: Equatable {
     /// A number box on a set row (kg, reps).
     var field: Color { ink.opacity(0.08) }
     /// The one red: errors, a delete that is armed, a change for the worse, the Low band.
-    var bad: Color { Color(hex: 0xE5322D) }
+    /// Deeper on White, where small words in it have to read.
+    var bad: Color { Color(hex: mode == .white ? 0xB81D18 : 0xE5322D) }
 
     /// A tab's band as the page shows it: the same strength in both themes.
     func band(_ tab: Tab) -> Color { tab.band }

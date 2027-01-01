@@ -272,6 +272,7 @@ struct GuideView: View {
                                             .padding(.horizontal, 10).frame(height: 26)
                                             .background(Capsule().fill(pinned ? theme.ink : Color.clear))
                                             .overlay(Capsule().stroke(pinned ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
+                                            .tapArea(9)
                                     }
                                     .buttonStyle(.studio)
                                 }

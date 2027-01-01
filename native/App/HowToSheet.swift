@@ -148,6 +148,7 @@ struct HowToSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .contentShape(Rectangle())
             .onTapGesture { if settingUp(t) { Haptics.play(.tap); started = true; restart() } }
+            .accessibilityAddTraits(settingUp(t) ? .isButton : [])
             .accessibilityLabel(settingUp(t) ? "Set-up. Tap to start the rep." : (fault ? "The fault: " + t.fault.name : name))
             .padding(.top, 2).padding(.bottom, 12)
     }
@@ -330,7 +331,7 @@ private struct HowToSwitch: View {
                         .padding(.horizontal, 12).frame(height: 30)
                         .background(Capsule().fill(on ? theme.ink : Color.clear))
                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
-                        .tapArea(1)
+                        .tapArea(7)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(labels[i])

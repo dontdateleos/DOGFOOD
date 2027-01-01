@@ -80,6 +80,8 @@ public struct LogSheet {
         public var isHold = false
         /// Done one side at a time: the reps are for each side.
         public var eachSide = false
+        /// Done with a weight in the hands, on a stack or on a bar, so a set with none is asked for it.
+        public var loaded = false
         /// Today's weight is the lighter one after a break (Suggestion.isReintro).
         public var comeback = false
         /// Back from a break at the weight from before it, as asked on Train (Welcome back, As planned).
@@ -284,8 +286,9 @@ public struct LogSheet {
     }
 
     /// How a lift is loaded and counted: a bar and nothing else, a measured result, seconds, one side at a time.
-    struct Kind { var barbell = false, resultUnit: String? = nil, hold: (lo: Double, hi: Double)? = nil, isHold = false, eachSide = false }
+    struct Kind { var barbell = false, resultUnit: String? = nil, hold: (lo: Double, hi: Double)? = nil, isHold = false, eachSide = false, loaded = false }
     static let eachSideWords = try? NSRegularExpression(pattern: "single[- ](leg|arm)|one[- ](leg|arm)|lunge|split squat|side[- ]lying|side plank|copenhagen|cossack|pistol|step[- ]up|suitcase|pallof|bird dog|hip airplane|concentration", options: .caseInsensitive)
+    private static let loads: Set<String> = ["barbell", "trap_bar", "ez_bar", "smith", "dumbbell", "kettlebell", "cable", "machine", "plate", "landmine"]
     static func kind(_ name: String, _ e: JSONObject, content: EngineContent) -> Kind {
         let id = content.guess(name)?.exerciseId ?? e.string("exerciseId")
         let lib = content.library[id]
@@ -294,6 +297,7 @@ public struct LogSheet {
         let eq = lib?.equipment ?? []
         k.barbell = eq.contains("barbell") && eq.allSatisfy { ["barbell", "bench", "box"].contains($0) }
         k.resultUnit = lib?.resultUnit
+        k.loaded = k.resultUnit == nil && !eq.contains("bodyweight") && !loads.isDisjoint(with: eq)
         if let id {
             let h = content.planConstants["TIMED_HOLD_SECONDS"][id].arr
             if h.count == 2 { k.hold = (h[0].number, h[1].number) }
@@ -544,9 +548,12 @@ public struct LogSheet {
         pairs[me] = (nx, "a"); pairs[nx] = (me, "b")
         return "Paired with \(nx)"
     }
+    /// A warm-up of this lift still to do: a superset starts once the warm-ups are in.
+    func warmNext(_ li: Int) -> Int? { nextSet(lift: li).flatMap { lifts[li].sets[$0].warm ? $0 : nil } }
     /// After a set of lift `li`: where the next set is: the other half of a superset, else this lift's
     /// own, else the first one open.
     public func nextAfter(lift li: Int) -> (lift: Int, set: Int)? {
+        if let s = warmNext(li) { return (li, s) }
         if let p = pairs[lifts[li].name], let j = lifts.firstIndex(where: { $0.name == p.to }),
            let s = lifts[j].sets.firstIndex(where: { !$0.done }) { return (j, s) }
         if let s = nextSet(lift: li) { return (li, s) }
@@ -556,6 +563,7 @@ public struct LogSheet {
     /// second still has a set to do), and none once every set is in.
     public func restsAfter(lift li: Int) -> Bool {
         guard next != nil else { return false }
+        if warmNext(li) != nil { return true }
         guard let p = pairs[lifts[li].name], p.role == "a" else { return true }
         return !lifts.contains { $0.name == p.to && $0.sets.contains { !$0.done } }
     }
@@ -640,12 +648,16 @@ public struct LogSheet {
         let lib = today.content.planLibraries["EXERCISE_LIBRARY"]
         return today.content.libraryOrder.map { lib[$0]["name"].text }.filter { !$0.isEmpty }
     }
-    public mutating func addLift(_ name: String) { lifts.append(newLift(name)) }
+    /// One lift is in a session once: what is saved is found again by its name.
+    public mutating func addLift(_ name: String) {
+        guard !lifts.contains(where: { Today.histKey($0.name) == Today.histKey(name) }) else { return }
+        lifts.append(newLift(name))
+    }
 
     /// Swap lift: the new lift takes the old one's place and its number of sets. Gives back the old
     /// one, for Undo (its ticked sets go with it).
     @discardableResult public mutating func swapLift(_ li: Int, to name: String) -> Lift? {
-        guard lifts.indices.contains(li) else { return nil }
+        guard lifts.indices.contains(li), !lifts.indices.contains(where: { $0 != li && Today.histKey(lifts[$0].name) == Today.histKey(name) }) else { return nil }
         let old = lifts[li]
         lifts[li] = newLift(name, like: old)
         lifts[li].planName = old.planName
@@ -913,7 +925,7 @@ extension LogSheet {
 }
 
 extension LogSheet.Lift {
-    mutating func set(_ k: LogSheet.Kind) { resultUnit = k.resultUnit; isHold = k.isHold; eachSide = k.eachSide }
+    mutating func set(_ k: LogSheet.Kind) { resultUnit = k.resultUnit; isHold = k.isHold; eachSide = k.eachSide; loaded = k.loaded }
     /// Reps with their unit: "5 reps", "1 rep", "40 s".
     public func repWords(_ r: Double) -> String { JS.str(r) + (isHold ? " s" : r == 1 ? " rep" : " reps") }
     /// A set's weight as this lift counts it: "85 kg", "185 lb", "7.3 m".

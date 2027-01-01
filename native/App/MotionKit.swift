@@ -11,6 +11,8 @@ extension CubicBezier {
 }
 
 extension MotionTiming {
+    /// Nil, so it changes at once, with Reduce Motion on.
+    @MainActor var calm: Animation? { UIAccessibility.isReduceMotionEnabled ? nil : animation }
     var animation: Animation { .timingCurve(curve.x1, curve.y1, curve.x2, curve.y2, duration: seconds).delay(delay) }
 }
 
