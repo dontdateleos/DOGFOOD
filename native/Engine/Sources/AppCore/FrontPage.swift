@@ -28,7 +28,7 @@ public struct FrontPage: Equatable, Sendable {
     public static let example = FrontPage(title: "Ready\nto train", numbers: [
         Number(part: .sleep, figure: "7 h 10", label: "sleep", spoken: "7 h 10 of sleep", standing: Standing(.good, "Good")),
         Number(part: .charge, figure: "72", label: "Charge", spoken: "Charge 72 out of 100", standing: Standing(.good, "Good")),
-        Number(part: .heart, figure: "56", label: "resting", spoken: "Resting heart rate 56", standing: Standing(.good, "Normal"))])
+        Number(part: .heart, figure: "56", label: "resting heart", spoken: "Resting heart rate 56", standing: Standing(.good, "Normal"))])
     init(title: String, numbers: [Number]) { self.title = title; self.numbers = numbers }
 
     // MARK: whose body
@@ -51,7 +51,7 @@ public struct FrontPage: Equatable, Sendable {
             n.append(Number(part: .sleep, figure: r.hm(r.last), label: "sleep", spoken: "\(r.hm(r.last)) of sleep",
                             standing: .sleep(score: r.pillars.sleep, hours: r.last, need: r.plan.need)))
         }
-        if hasRecover, let h = r.rhr { n.append(Number(part: .heart, figure: JS.str(h), label: "resting", spoken: "Resting heart rate \(JS.str(h))",
+        if hasRecover, let h = r.rhr { n.append(Number(part: .heart, figure: JS.str(h), label: "resting heart", spoken: "Resting heart rate \(JS.str(h))",
                                                                standing: .heart(records: records, today: t, now: h))) }
         let of = w.sessionsPlanned
         if of > 0 {

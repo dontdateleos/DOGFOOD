@@ -172,6 +172,8 @@ final class AppModel {
     var launchToken = 0
     /// The curtain has opened, been tapped away or (Reduce Motion) faded.
     var launched = false
+    /// Train's figure has come in since the app opened (LiveFigure.swift): after that it only turns and breathes.
+    var figureArrived = false
     /// Clear sample data was tapped: the question is RootView's.
     var askClear = false
     /// Settings opened straight on a page from Train: Back goes back there.
@@ -486,9 +488,9 @@ final class AppModel {
                 write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
                 moment = Moment(fuel: FuelScreen(day: MomentDemo.evening(day), records: records, content: content))
             // Train's first screen: a man's figure, a woman's, and before that has been answered.
-            case "front", "frontwoman", "frontask":
+            case "front", "frontwoman", "frontask", "frontlive", "frontarrive":
                 tab = .train
-                write([(FrontPage.bodyKey, s == "frontask" ? nil : .string(s == "front" ? "male" : "female")), ("studio:contours", nil)], quiet: true)
+                write([(FrontPage.bodyKey, s == "frontask" ? nil : .string(s == "front" || s == "frontarrive" ? "male" : "female")), ("studio:contours", nil)], quiet: true)
             case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
             default: if !openSectionsShot(s) { tab = Tab(rawValue: s) ?? .train }
             }

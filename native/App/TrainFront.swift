@@ -62,7 +62,14 @@ struct TrainFigure: View {
     let theme: Theme
     let page: FrontPage?
     let width: CGFloat, scale: CGFloat
+    @Environment(\.tabOpen) private var tabOpen
+    @Environment(\.scenePhase) private var phase
     @State private var shown = false
+    /// The moving figure is up, in the still one's place; no film could be read; it is on the screen; Low Power Mode.
+    @State private var live = false
+    @State private var failed = false
+    @State private var seen = true
+    @State private var low = ProcessInfo.processInfo.isLowPowerModeEnabled
     /// The space the owner's drawing gives it, which everything here is placed on.
     static let drawn = CGSize(width: 390, height: 483)
     /// Where the numbers start, down the drawing: closed up and centred when there are fewer than three.
@@ -73,6 +80,31 @@ struct TrainFigure: View {
                                  dots: [.sleep: CGPoint(x: 300, y: 137), .charge: CGPoint(x: 236, y: 281), .heart: CGPoint(x: 330, y: 383)])
     private static let woman = Art(picture: CGRect(x: -14, y: 55, width: 554.4, height: 639.1),
                                    dots: [.sleep: CGPoint(x: 302, y: 137), .charge: CGPoint(x: 240, y: 281), .heart: CGPoint(x: 328, y: 383)])
+
+    /// It may move at all: never with Reduce Motion or in Low Power Mode, and only in the two screenshots of it.
+    private var moves: Bool {
+        !reduce && !low && !failed && (!MotionShots.still || ["frontlive", "frontarrive"].contains(MotionShots.screen ?? ""))
+    }
+    /// Still to come in: nothing is shown until it does.
+    private var awaited: Bool { moves && !app.figureArrived && app.tour == nil }
+
+    /// The dots as the films move them (tools/body/film): what is deeper swings further, the chest rises with a breath.
+    private static func swing(_ d: [FrontPage.Part: CGPoint], _ parts: [FrontPage.Part]) -> [FigureDot] {
+        let how: [FrontPage.Part: (depth: CGFloat, lift: CGFloat, widen: CGFloat)] = [.sleep: (42, 0.7, 0), .charge: (-30, 2.5, 0.008), .heart: (64, 1, 0.022)]
+        return parts.compactMap { p in
+            guard let at = d[p], let h = how[p] else { return nil }
+            return FigureDot(at: at, side: at.x - 266, depth: h.depth, lift: h.lift, widen: h.widen)
+        }
+    }
+
+    private func film(_ who: String, _ b: Art, left: CGFloat) -> some View {
+        LiveFigure(name: "\(who)-\(theme.mode.rawValue)", on: app.launched && tabOpen && seen && phase == .active && app.trainClear,
+                   arriving: awaited, scale: scale, left: left, dots: Self.swing(b.dots, (page?.side ?? []).map(\.part))) { up in
+            if up { app.figureArrived = true; live = true } else { failed = true; live = false }
+        }
+        .frame(width: width, height: Self.drawn.height * scale).clipped()
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
 
     var body: some View {
         let who = FrontPage.body(app.records), b = who == "female" ? Self.woman : Self.man
@@ -87,8 +119,9 @@ struct TrainFigure: View {
                     .offset(x: left + b.picture.minX * k, y: b.picture.minY * k)
                     // The picture is wider than the phone: held to it, or it would push what is on the right off the side.
                     .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
-                    .opacity(shown ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true)
+                    .opacity(shown && !awaited && !(moves && live) ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true)
             }
+            if moves { film(who ?? "male", b, left: left) }
             // A line each: Text's own line spacing can't go under the font's.
             let rows = (page?.title ?? " ").components(separatedBy: "\n"), size = Self.size(rows)
             VStack(alignment: .leading, spacing: -8 * size / 42) {
@@ -107,13 +140,18 @@ struct TrainFigure: View {
                     .accessibilityIdentifier("front-note")
             }
             ForEach(Array(side.enumerated()), id: \.element.part) { i, n in
-                if let d = b.dots[n.part] { BodyDot().position(x: left + d.x * k, y: d.y * k).opacity(shown ? 1 : 0) }
+                if let d = b.dots[n.part] { BodyDot().position(x: left + d.x * k, y: d.y * k).opacity(shown && !awaited && !(moves && live) ? 1 : 0) }
                 FrontStat(number: n, theme: theme)
                     .scaleEffect(words, anchor: .topLeading).offset(x: gutter + 2, y: places[i] * k)
             }
         }
         .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
         .onAppear { if reduce || MotionShots.still { shown = true } else { withAnimation(.easeOut(duration: 0.7)) { shown = true } } }
+        // Scrolled away it holds still; the tour shows the page as it stands.
+        .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY > 60 } action: { seen = $0 }
+        .onChange(of: app.tour, initial: true) { if app.tour != nil { app.figureArrived = true } }
+        .onChange(of: moves) { if !moves { live = false } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in low = ProcessInfo.processInfo.isLowPowerModeEnabled }
     }
 
     /// As large as leaves the back of the head clear: 42, less for a long word ("afternoon").
@@ -235,6 +273,10 @@ struct BodyDot: View {
 }
 
 extension AppModel {
+    /// Nothing over Train: its figure moves only while it can be seen.
+    var trainClear: Bool {
+        !logOpen && !settingsOpen && !reviewOpen && !flowOpen && sheet == nil && trainSheet == nil && moment == nil && sessionDone == nil && trackPage == nil && buildPage == nil
+    }
     /// Worked out off the main thread.
     func readFront() async -> FrontPage {
         let input = momentInputs(), begun = todayCards.first { $0.status == "In progress" }

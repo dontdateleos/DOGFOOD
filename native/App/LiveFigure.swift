@@ -1,0 +1,243 @@
+import SwiftUI
+import AVFoundation
+import QuartzCore
+import AppCore
+
+/* TRAIN'S FIGURE, MOVING (owner, 1 January 2027): as the app opens the camera comes down from over the shoulder into
+   the profile, then drifts a few degrees round and back while the figure breathes. Two short films a figure and a
+   theme (Resources/Body/figure-*.mp4, made by tools/body/film): `in` once a launch, `on` round and round. Each
+   frame is the figure's colours over its cover, one above the other; they are put together here so the page and its
+   lines show round it. Read a frame at a time with AVAssetReader, not a player: nothing touches the sound (music keeps
+   playing) or keeps the screen awake. The still picture stands in with Reduce Motion, in Low Power Mode, in the
+   screenshots and if a film can't be read; the films end and start on that same pose. */
+
+/// One film, read in order off the main thread.
+actor FigureFilm {
+    /// Where the films sit on the drawing (TrainFigure.drawn), and how they are made.
+    static let box = CGRect(x: -34, y: 4, width: 480, height: 496)
+    static let arrival = 4.875, turn = 14.625
+
+    struct Frame: @unchecked Sendable { let image: CGImage, time: Double }
+
+    private let url: URL, from: Double
+    private var reader: AVAssetReader? = nil
+    private var output: AVAssetReaderTrackOutput? = nil
+    private var ready: Frame? = nil
+    private var opened = false
+
+    init?(_ name: String, from: Double = 0) {
+        guard let u = Bundle.main.url(forResource: name, withExtension: "mp4") else { return nil }
+        url = u; self.from = from
+    }
+
+    /// The first frame, ahead of its time, so one film follows another without a hitch.
+    func prime() async { if ready == nil, !opened { ready = await read() } }
+
+    func next() async -> Frame? {
+        if let r = ready { ready = nil; return r }
+        return await read()
+    }
+
+    func close() { reader?.cancelReading(); reader = nil; output = nil; ready = nil }
+
+    private func open() async {
+        opened = true
+        let asset = AVURLAsset(url: url)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: asset) else { return }
+        let o = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        o.alwaysCopiesSampleData = false
+        guard r.canAdd(o) else { return }
+        r.add(o)
+        if from > 0 { r.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 600), duration: .positiveInfinity) }
+        guard r.startReading() else { return }
+        reader = r; output = o
+    }
+
+    private func read() async -> Frame? {
+        if !opened { await open() }
+        guard let b = output?.copyNextSampleBuffer() else { return nil }
+        guard let p = CMSampleBufferGetImageBuffer(b), let i = Self.join(p) else { return nil }
+        return Frame(image: i, time: CMSampleBufferGetPresentationTimeStamp(b).seconds)
+    }
+
+    /// The top half's colours with the bottom half as how solid they are.
+    private static func join(_ p: CVPixelBuffer) -> CGImage? {
+        CVPixelBufferLockBaseAddress(p, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(p) else { return nil }
+        let w = CVPixelBufferGetWidth(p), h = CVPixelBufferGetHeight(p) / 2, row = CVPixelBufferGetBytesPerRow(p)
+        var out = Data(count: w * h * 4)
+        out.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
+            guard let to = raw.bindMemory(to: UInt32.self).baseAddress else { return }
+            for y in 0..<h {
+                let c = base.advanced(by: y * row).assumingMemoryBound(to: UInt32.self)
+                let m = base.advanced(by: (y + h) * row).assumingMemoryBound(to: UInt32.self)
+                let t = to.advanced(by: y * w)
+                for x in 0..<w {
+                    let a = (m[x] >> 8) & 255
+                    if a < 2 { t[x] = 0; continue }
+                    // The colours are already times the cover; the film's own rounding never takes them past it.
+                    let v = c[x], b = min(v & 255, a), g = min((v >> 8) & 255, a), r = min((v >> 16) & 255, a)
+                    t[x] = a << 24 | r << 16 | g << 8 | b
+                }
+            }
+        }
+        guard let d = CGDataProvider(data: out as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: space,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
+                       provider: d, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
+
+/// Where a dot is as the figure turns and breathes: the same camera the films were drawn with.
+struct FigureDot: Equatable {
+    /// On the still picture, and how far that part of the body is off the axis it turns on.
+    let at: CGPoint, side: CGFloat, depth: CGFloat
+    /// How far a breath lifts it, and how far it widens there.
+    let lift: CGFloat, widen: CGFloat
+
+    func place(_ t: Double) -> CGPoint {
+        let turned = 0.13 * sin(2 * .pi * t / FigureFilm.turn), breath = pow(0.5 - 0.5 * cos(2 * .pi * t / FigureFilm.arrival), 1.25)
+        let x = at.x + side * (cos(turned) - 1) + depth * sin(turned)
+        return CGPoint(x: 276 + (x - 276) * (1 + breath * widen), y: at.y - breath * lift)
+    }
+}
+
+/// The picture that moves, and the dots that go with it. Drawn straight into layers, so a frame costs no SwiftUI.
+final class FigureLayerView: UIView {
+    private let picture = CALayer()
+    private var dots: [CALayer] = []
+    private var spots: [FigureDot] = []
+    private var scale: CGFloat = 1
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false; isAccessibilityElement = false
+        picture.contentsGravity = .resize
+        layer.addSublayer(picture)
+    }
+    required init?(coder: NSCoder) { nil }
+
+    func lay(scale: CGFloat, left: CGFloat, spots: [FigureDot]) {
+        let b = FigureFilm.box
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        self.scale = scale; self.left = left
+        picture.frame = CGRect(x: left + b.minX * scale, y: b.minY * scale, width: b.width * scale, height: b.height * scale)
+        if spots != self.spots {
+            self.spots = spots
+            dots.forEach { $0.removeFromSuperlayer() }
+            dots = spots.map { _ in
+                let d = CALayer(); d.bounds = CGRect(x: 0, y: 0, width: 9, height: 9); d.cornerRadius = 4.5
+                d.backgroundColor = UIColor(red: 1, green: 214 / 255, blue: 10 / 255, alpha: 1).cgColor
+                layer.addSublayer(d); return d
+            }
+        }
+        put(time, dotsIn: shown)
+        CATransaction.commit()
+    }
+    private var left: CGFloat = 0, time = 0.0, shown: Float = 0
+
+    func show(_ image: CGImage?, at t: Double, dotsIn: Float) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        picture.contents = image
+        put(t, dotsIn: dotsIn)
+        CATransaction.commit()
+    }
+    private func put(_ t: Double, dotsIn: Float) {
+        time = t; shown = dotsIn
+        for (d, s) in zip(dots, spots) {
+            let p = s.place(t)
+            d.position = CGPoint(x: left + p.x * scale, y: p.y * scale); d.opacity = dotsIn
+        }
+    }
+}
+
+/// Plays the films into that view: the arrival if it is to, then the slow turn until told to stop.
+@MainActor
+final class FigurePlayer {
+    let view = FigureLayerView()
+    var paused = false
+    private var run: Task<Void, Never>? = nil
+    private var name = ""
+    /// Where the turn had got to, so a stop and a start carry on from there.
+    private var at = 0.0
+
+    /// `live`: the first frame is up (true), or there is no film to show (false).
+    func start(_ name: String, arriving: Bool, live: @escaping (Bool) -> Void) {
+        guard run == nil || name != self.name else { return }
+        stop(); self.name = name
+        run = Task { [weak self] in
+            var told = false, misses = 0
+            func tell(_ v: Bool) { if !told || !v { told = true; live(v) } }
+            if arriving, let film = FigureFilm("figure-\(name)-in") {
+                await self?.play(film, arriving: true) { tell(true) }
+            }
+            var film = FigureFilm("figure-\(name)-on", from: arriving ? 0 : self?.at ?? 0)
+            while !Task.isCancelled, let f = film {
+                let following = FigureFilm("figure-\(name)-on")
+                await following?.prime()
+                let through = await self?.play(f, arriving: false) { tell(true) } ?? false
+                if Task.isCancelled { return }
+                // Cut short (the phone was locked, and took the reader with it): carried on from the same place.
+                if through { misses = 0; self?.at = 0; film = following } else {
+                    misses += 1
+                    if misses > 3 { break }
+                    await following?.close()
+                    try? await Task.sleep(for: .milliseconds(300))
+                    film = FigureFilm("figure-\(name)-on", from: self?.at ?? 0)
+                }
+            }
+            if !Task.isCancelled { tell(false) }
+        }
+    }
+
+    func stop() { run?.cancel(); run = nil }
+
+    /// Shows each frame when it is due; true when it got to the end.
+    private func play(_ film: FigureFilm, arriving: Bool, first: () -> Void) async -> Bool {
+        let clock = ContinuousClock()
+        var zero: ContinuousClock.Instant? = nil, last = -1.0
+        while !Task.isCancelled {
+            if paused {
+                try? await Task.sleep(for: .milliseconds(200)); zero = nil; continue
+            }
+            guard let f = await film.next() else { break }
+            if Task.isCancelled { break }
+            if let z = zero {
+                let due = z + .seconds(f.time), late = clock.now - due
+                // Far behind (a busy phone): carry on from here rather than race to catch up.
+                if late > .milliseconds(160) { zero = clock.now - .seconds(f.time) } else if late < .zero { try? await clock.sleep(until: due, tolerance: .milliseconds(4)) }
+            } else { zero = clock.now - .seconds(f.time) }
+            if Task.isCancelled { break }
+            let dots = arriving ? Float(min(1, max(0, (f.time - FigureFilm.arrival + 0.9) / 0.7))) : 1
+            view.show(f.image, at: f.time, dotsIn: dots)
+            if last < 0 { first() }
+            last = f.time
+            if !arriving { at = f.time }
+            #if DEBUG
+            // -PMScreen frontarrive: held part way in, for a picture of it.
+            if arriving, MotionShots.screen == "frontarrive", f.time > 1.6 { while !Task.isCancelled { try? await Task.sleep(for: .seconds(1)) } }
+            #endif
+        }
+        await film.close()
+        return last > (arriving ? FigureFilm.arrival : FigureFilm.turn) - 0.1
+    }
+}
+
+/// The moving figure on Train's first screen. `on`: it may move now; off, it holds the frame it is on.
+struct LiveFigure: UIViewRepresentable {
+    let name: String
+    let on: Bool, arriving: Bool
+    let scale: CGFloat, left: CGFloat
+    let dots: [FigureDot]
+    let live: (Bool) -> Void
+
+    func makeCoordinator() -> FigurePlayer { FigurePlayer() }
+    func makeUIView(context: Context) -> FigureLayerView { context.coordinator.view }
+    func updateUIView(_ v: FigureLayerView, context: Context) {
+        let p = context.coordinator
+        v.lay(scale: scale, left: left, spots: dots)
+        p.paused = !on
+        if on { p.start(name, arriving: arriving, live: live) }
+    }
+    static func dismantleUIView(_ v: FigureLayerView, coordinator: FigurePlayer) { coordinator.stop() }
+}
