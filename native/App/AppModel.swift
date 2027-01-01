@@ -142,7 +142,8 @@ final class AppModel {
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
     /// Train's first screen: the session open to what is in it; the seven days open.
-    var trainLead = false, trainWeekOpen = false
+    var trainLead = false
+    var trainWeekOpen = false
     /// The tour's step (TourView.swift), the tabs whose one line is still to come, and where the things it points at are.
     var tour: Int? = nil
     var tourTips: [String] = AppModel.tipsLeft
