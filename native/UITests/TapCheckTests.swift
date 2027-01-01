@@ -456,8 +456,8 @@ final class TapCheckTests: XCTestCase {
         app = launch(["-PMScreen", "recover"])
         let heart = app.buttons["front-heart"].firstMatch
         XCTAssertTrue(heart.waitForExistence(timeout: 15), "no resting heart rate on Recover")
-        press(heart); sleep(1)
-        XCTAssertTrue(app.buttons["See the trend"].firstMatch.exists, "the heart rate did not open")
+        press(heart)
+        XCTAssertTrue(app.buttons["See the trend"].firstMatch.waitForExistence(timeout: 6), "the heart rate did not open")
         press(app.buttons["Back"].firstMatch); sleep(1)
         XCTAssertTrue(app.buttons["front-charge"].firstMatch.exists, "Back did not bring the numbers back")
         app.terminate()
