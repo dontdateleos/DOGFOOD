@@ -37,3 +37,5 @@ docs/swift/screens/curtain/f*.png
 AuthKey_*
 .env*
 *.xcarchive
+
+__pycache__/
