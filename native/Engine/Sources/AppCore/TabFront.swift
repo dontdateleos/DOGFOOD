@@ -228,14 +228,10 @@ extension TrackScreen {
 
     /// The muscle furthest under its week's sets.
     public static func muscleAction(_ m: MusclesScreen) -> TabFront.Action {
-        let aimed = m.rows.filter { $0.aim != nil && $0.lifted }
-        func short(_ r: MusclesScreen.Row) -> Double { max(0, (r.aim?.lowerBound ?? 0) - r.setsValue).rounded(.up) }
-        let title: String
-        if m.easyWeek, !aimed.isEmpty { title = "Easy week" }
-        else if let worst = aimed.filter({ $0.word.hasSuffix("low") && short($0) > 0 }).max(by: { short($0) < short($1) }) {
-            let n = short(worst)
-            title = "\(worst.name) needs \(JS.str(n)) set\(n == 1 ? "" : "s")"
-        } else { title = aimed.isEmpty ? "No sets yet" : "None short on sets" }
+        let aimed = m.rows.contains { $0.aim != nil && $0.lifted }, title: String
+        if m.easyWeek, aimed { title = "Easy week" }
+        else if let (worst, n) = m.shortest { title = "\(worst.name) needs \(JS.str(n)) set\(n == 1 ? "" : "s")" }
+        else { title = aimed ? "None short on sets" : "No sets yet" }
         return .init(kicker: "Muscles", title: title, spoken: "Muscles, " + title)
     }
 }

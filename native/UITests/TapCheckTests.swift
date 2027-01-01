@@ -466,7 +466,7 @@ final class TapCheckTests: XCTestCase {
         let muscles = app.buttons["front-action"].firstMatch
         XCTAssertTrue(muscles.waitForExistence(timeout: 15), "no muscle line on Progress")
         press(muscles); sleep(1)
-        XCTAssertTrue(app.buttons["Body guide"].firstMatch.exists, "the muscle line did not open Muscles")
+        XCTAssertTrue(button(app, "All muscles").exists, "the muscle line did not open Muscles")
         press(app.buttons["Trends"].firstMatch); sleep(1)
         press(app.buttons["front-week"].firstMatch)
         XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 6), "the sessions did not open the week")
@@ -628,8 +628,19 @@ final class TapCheckTests: XCTestCase {
 
     /// Muscles: a muscle at no sets says why on a tap.
     func testMuscleWhy() throws {
-        let app = launch(["-PMScreen", "muscles"])
-        let chest = button(app, "Chest")
+        var app = launch(["-PMScreen", "musclesshort"])
+        XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 8), "the short muscle did not open")
+        press(app.buttons["Back"].firstMatch); sleep(1)
+        let short = app.buttons["muscle-short"].firstMatch
+        XCTAssertTrue(short.exists, "Back did not bring the body back")
+        press(short); sleep(1)
+        XCTAssertTrue(button(app, "How to train it").exists, "the short muscle cannot be tapped")
+        app.terminate()
+        app = launch(["-PMScreen", "muscles"])
+        let list = button(app, "All muscles")
+        XCTAssertTrue(list.waitForExistence(timeout: 8), "no list of muscles")
+        press(list); sleep(1)
+        let chest = button(app, "Chest, 0 sets")
         XCTAssertTrue(chest.waitForExistence(timeout: 8), "Chest cannot be tapped")
         press(chest)
         sleep(1)

@@ -7,8 +7,7 @@ import Engine
    a measure went over 28 days, its line, and the muscle furthest under its week's sets; goals and how close
    you are live on Plan. Swipe the line for the next measure (the dots count those with data). Below, the
    week and history, then one list of every measure, each against last month, in the accent when that is
-   better. From AppCore's TrackScreen. History (TrackHistory) and Muscles
-   (MusclesScreen) as the old app's Studio look has them. A Trends row opens its page, History's
+   better. From AppCore's TrackScreen. Muscles is its own page (MusclesPage.swift); the list under it is here. A Trends row opens its page, History's
    rows open the workout, Lifts and Blocks (TrackPages.swift). */
 struct TrackView: View {
     @Environment(AppModel.self) private var app
@@ -21,30 +20,35 @@ struct TrackView: View {
         let s = app.trackModel(peek: peek)
         let chip = app.trackView == "muscles" ? 1 : 0
         GeometryReader { geo in
+            ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if chip == 1 { musclesTop(on).tabBand(theme, .track, inset: topInset) } else { first(s, theme) }
-                    Group {
-                        switch chip {
-                        case 1: MusclesView(m: app.musclesModel(peek: peek))
-                        default:
+                    if chip == 1 {
+                        MusclesPage(m: app.musclesModel(peek: peek), theme: theme, topInset: topInset, scroll: { id in
+                            withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : Motion.collapse.animation) { reader.scrollTo(id, anchor: id == "muscles-all" ? UnitPoint(x: 0, y: 0.12) : .top) }
+                        }) { chips(1, on) }
+                    } else {
+                        first(s, theme)
+                        Group {
                             weekRow(theme)
                             if !s.isEmpty || !s.performance.isEmpty { groups(s, theme) }
                         }
+                        .rise(2)
                     }
-                    .rise(2)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
+                .id("track-top")
             }
             .overlay(alignment: .top) { TabStrip(theme: theme, tab: .track, height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
             // -PMScreen trendsmore, historymore: the foot of the page.
-            .defaultScrollAnchor(MotionShots.screen == "trendsmore" ? .bottom : .top)
+            .defaultScrollAnchor(["trendsmore", "musclesall"].contains(MotionShots.screen ?? "") ? .bottom : .top)
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
+            }
         }
         .background { PageGround(theme: theme, tab: .track).ignoresSafeArea() }
         .onAppear { if !MotionShots.still && !peek { app.checkGoals() } }
@@ -59,27 +63,6 @@ struct TrackView: View {
     private func pickChip(_ i: Int) {
         let views = ["trends", "muscles"]
         app.trackView = views[i]; app.markFresh()
-    }
-
-    /// Muscles leads with how many are at their week's sets; the muscles themselves are the picture under it.
-    private func musclesTop(_ on: Theme) -> some View {
-        let f = app.musclesModel(peek: peek).front
-        return VStack(alignment: .leading, spacing: 0) {
-            TabHeader(theme: on, tab: .track, height: 46) { chips(1, on) }
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: -8) {
-                    ForEach(f.title.components(separatedBy: "\n"), id: \.self) { Text($0).studio(42, 300, tracking: -1.9).lineLimit(1) }
-                }
-                .padding(.top, 5)
-                .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
-                .accessibilityLabel("Muscles, the last 7 days. " + f.title.replacingOccurrences(of: "\n", with: " "))
-                Text(f.line).studio(13.5, 500).opacity(0.9).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 2)
-                PillButton(title: "Body guide", theme: on) { app.switchTab(.build); app.buildPage = .guide }.padding(.top, 20)
-            }
-            .padding(.horizontal, gutter)
-        }
-        .foregroundStyle(on.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The first screen of Trends: which way a measure is going, its line, the numbers, and the muscle to look at.
@@ -201,7 +184,7 @@ private struct MeasureSwipe: ViewModifier {
             // Only the open tab's figure keeps the tab swipe off (not a peek, nor a page sliding out).
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; if !peek { app.ownSwipe = $0 } }
             .onChange(of: peek) { app.ownSwipe = peek ? nil : frame }
-            .onDisappear { if !peek { app.ownSwipe = nil } }
+            .onDisappear { if !peek, app.ownSwipe == frame { app.ownSwipe = nil } }
             // Alongside the page's scroll, so a vertical scroll that starts here still scrolls.
             .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { g in
                 guard abs(g.translation.width) > abs(g.translation.height) else { return }
@@ -225,18 +208,18 @@ struct Spark: Shape {
     }
 }
 
-/// Track › Muscles: each muscle's sets in the last 7 days against its productive range. A muscle
+/// Progress, Muscles, "All muscles" opened: each muscle's sets in the last 7 days against its productive range. A muscle
 /// with lifts in the week opens in place to list them with their sets; each goes to that lift's page.
 struct MusclesView: View {
     @Environment(AppModel.self) private var app
     let m: MusclesScreen
     @State private var showIdle = false
-    /// The muscle whose lifts are listed (-PMScreen musclesopen: the first with any).
+    /// The muscle whose lifts are listed.
     @State private var open: String? = nil
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            Rule(theme: theme).padding(.top, 30)
+            if !m.rows.isEmpty { Rule(theme: theme).padding(.top, 8) }
             ForEach(m.rows, id: \.area) { r in
                 muscle(r, theme)
                 Rule(theme: theme)
@@ -250,7 +233,7 @@ struct MusclesView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(m.idle, id: \.self) { n in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(n).studio(13.5, 500).foregroundStyle(theme.ink)
+                                Text(MusclesScreen.plain(n)).studio(13.5, 500).foregroundStyle(theme.ink)
                                 if let w = m.idleWhy[n] { Text(w).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true) }
                             }
                         }
@@ -270,9 +253,6 @@ struct MusclesView: View {
             }
         }
         .padding(.horizontal, gutter)
-        .onAppear {
-            if MotionShots.screen == "musclesopen" { open = m.rows.first { !$0.lifts.isEmpty }?.area }
-        }
     }
 
     /// One muscle: its row (a button when lifts counted this week), and under it the lifts.
@@ -312,7 +292,7 @@ struct MusclesView: View {
     }
 
     static func spoken(_ r: MusclesScreen.Row) -> String {
-        var s = r.name + ", " + r.sets + " " + r.word.replacingOccurrences(of: " \u{00B7} ", with: ", ")
+        var s = MusclesScreen.plain(r.name) + ", " + r.sets + " " + r.word.replacingOccurrences(of: " \u{00B7} ", with: ", ")
         if let st = r.stretched { s += ", " + st }
         return s
     }
@@ -321,7 +301,7 @@ struct MusclesView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(r.name).studio(15, 500)
+                    Text(MusclesScreen.plain(r.name)).studio(15, 500)
                     if let s = r.stretched { Text(s).studio(12, 500) }
                 }
                 Spacer()

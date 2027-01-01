@@ -40,6 +40,9 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   number opens in the picture's place, or its page. The cards are under the first screen.
 - On a chart the last value's dot is plain green, yellow or red (`Standing`), with its word in the number under it. Where there is
   nothing to judge it by (weight, too few days) there is no dot.
+- Progress, Muscles (`MusclesPage.swift`; owner, 1 January 2027) is the whole body: each muscle dark at no sets and lime by how near it
+  is to its range, three named beside it, the one most behind under them. It turns under a finger (`BodyTurner.swift`, AppCore
+  `BodyStand`); a muscle tapped opens in the picture's place, and "All muscles" opens the list under it.
 - Train's first screen (`TrainFront.swift`, `TrainView.swift`; owner, 1 January 2027, "keep A") is one violet ground in White, the
   black one in Studio Black: a headline, a large figure with eyes shut and head up, and sleep, Charge and resting heart rate beside it,
   each level with its yellow dot: the number, its name, one quiet word, no coloured dot. Under it the day's session with Start in acid

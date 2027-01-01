@@ -51,8 +51,9 @@ def frame(who,ink,t,entering):
     if ink=='white':
         # times the page behind it, so it sits on the violet as the still picture does
         at=(yy[:,0]+47)/844*100; g=np.stack([np.interp(at,[p for _,p in STOPS],[(k>>s)&255 for k,_ in STOPS]) for s in(16,8,0)],-1)/255; c=c*g[:,None]
+    else: c=(c@np.array([.3,.59,.11],'f4'))[...,None]*np.array([.97,.97,1.015],'f4')   # Studio Black's figure is plain grey
     if entering:
-        f=1+.5*(1-e) if ink=='white' else 1+.12*(1-e); c=np.minimum(c*f,al); v=sm(0,.9,t); c,al=c*v,al*v
+        f=1+.25*(1-e) if ink=='white' else 1+.12*(1-e); c=np.minimum(c*f,al); v=sm(0,.9,t); c,al=c*v,al*v
     return np.vstack([c,np.repeat(al,3,2)]).clip(0,255)
 def count(kind): return int(round((T if kind=='in' else DR)*FPS))
 if __name__=='__main__':

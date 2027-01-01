@@ -37,6 +37,11 @@ struct GuideView: View {
             .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: top).ignoresSafeArea(edges: .top) }
         }
         .background(theme.paper.ignoresSafeArea())
+        // From a muscle on Progress: straight to its page.
+        .onAppear {
+            if let a = app.guideArea, g.areas.contains(where: { $0.area == a }) { area = a }
+            app.guideArea = nil
+        }
         .toastsOver(app)
         .sheet(isPresented: Binding(get: { howTo != nil }, set: { if !$0 { howTo = nil } })) {
             HowToSheet(name: howTo ?? "") { howTo = nil }.environment(app)

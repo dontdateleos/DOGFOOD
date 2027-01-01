@@ -56,6 +56,8 @@ final class AppModel {
     var fuelOpen: String? = nil
     /// Track's view: trends, history or muscles.
     var trackView = "trends"
+    /// The muscle the Body guide opens on, when it was opened from one.
+    var guideArea: String? = nil
     /// The day Train is on (nil: today; read it as `shownDay`), and while a day is being swapped,
     /// the days it can trade with (TrainDays.swift).
     var trainDay: String? = nil
@@ -470,7 +472,11 @@ final class AppModel {
             case "recoverweek": tab = .recover
             case "history", "historymore": tab = .track; trackPage = "week"
             case "trendsmore": tab = .track
-            case "muscles", "musclesopen": tab = .track; trackView = "muscles"
+            case "muscles": tab = .track; trackView = "muscles"
+            // A made-up usual week: the body, its back, one muscle on target, the one most behind, the whole list; then nobody yet.
+            case "musclesbody", "musclesback", "musclesopen", "musclesshort", "musclesall":
+                write(MusclesDemo.writes(records: records, day: day), quiet: true); tab = .track; trackView = "muscles"
+            case "musclesnew": write(MusclesDemo.none(records: records), quiet: true); tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
             // Plan's Skills tab and its Body tab.
             case "planmid": tab = .build; planTab = 1

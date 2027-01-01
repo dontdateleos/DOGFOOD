@@ -203,6 +203,8 @@ public struct MusclesScreen {
     }
     public let rows: [Row]
     public let idle: [String]
+    /// Their areas, in the same order.
+    public private(set) var idleAreas: [String] = []
     public let easyWeek: Bool
     /// Why each muscle under Not trained has nothing, by its name.
     public private(set) var idleWhy: [String: String] = [:]
@@ -286,10 +288,10 @@ public struct MusclesScreen {
                 if recent(d) { hasM.insert(m.key) }; if week(d) { secs[m.key, default: 0] += s }
             }
         }
-        var rows: [Row] = [], idle: [String] = [], notes: [String: String] = [:]
+        var rows: [Row] = [], idle: [String] = [], never: [String] = [], notes: [String: String] = [:]
         for a in Self.order {
             let n = exCount[a]?.count ?? 0
-            if n == 0 && !hasM.contains(a) { idle.append(name(a)); notes[name(a)] = Self.why(a, last: last[a], today: day.today, content: content); continue }
+            if n == 0 && !hasM.contains(a) { idle.append(name(a)); never.append(a); notes[name(a)] = Self.why(a, last: last[a], today: day.today, content: content); continue }
             let s1 = JS.round((sets[a] ?? 0) * 100) / 100
             let sc = secs[a] ?? 0
             // Hips, ankles and neck are worked directly or not at all: sets shown, no range to be low against.
@@ -315,7 +317,7 @@ public struct MusclesScreen {
             if rows[i].setsValue == 0 { rows[i].why = Self.why(a, last: last[a], today: day.today, content: content) }
         }
         easyWeek = easy
-        self.rows = rows; self.idle = idle; idleWhy = notes; uncounted = lost
+        self.rows = rows; self.idle = idle; idleAreas = never; idleWhy = notes; uncounted = lost
     }
     /// The week by muscle for a coach's summary: each muscle's sets, its range, the lifts that
     /// counted, and for one at nothing, why. Then the lifts that counted nowhere.
