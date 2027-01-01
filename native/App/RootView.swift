@@ -138,9 +138,9 @@ struct RootView: View {
         // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).
         .overlay { SubscriptionGate() }
         // Before you start: once per install, the not-medical-advice note (the old app's
-        // settings:disclaimer, "1" when understood). Under the launch (the studio intro, then the curtain), so it waits for the logo.
+        // settings:disclaimer, "1" when understood). Under the launch curtain, so it waits for the logo.
         .overlay { if app.askDisclaimer && app.records["settings:disclaimer"] == nil { DisclaimerCard() } }
-        .overlay { LaunchSequence() }
+        .overlay { LaunchCurtain() }
         // Done over every keyboard (the number pads have no return key).
         .keyboardDone()
         #if DEBUG

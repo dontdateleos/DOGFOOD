@@ -2,8 +2,7 @@ import SwiftUI
 import AppCore
 
 /* Settings › Look: how the app looks and feels, shared with the Appearance page older links open. Theme and Contour lines
-   as select rows with a note under each, the native-only Haptics switch, and the studio intro's switch
-   (kept on this phone: StudioIntro.key). Banner, Calm mode,
+   as select rows with a note under each, and the native-only Haptics switch. Banner, Calm mode,
    Text size and High contrast are cut (docs/swift/CUTS.md #1 and #17). */
 struct AppearancePage: View {
     @Environment(AppModel.self) private var app
@@ -20,7 +19,6 @@ struct AppearancePage: View {
 
 struct AppearanceRows: View {
     @Environment(AppModel.self) private var app
-    @AppStorage(StudioIntro.key) private var intro = true
     let theme: Theme
 
     var body: some View {
@@ -43,8 +41,6 @@ struct AppearanceRows: View {
                     if on { Haptics.enabled = true; Haptics.play(.thud) }
                 }
                 .padding(.top, 16)
-                // The Thinkswim intro before the app's own opening (StudioSplash.swift).
-                tickRow("Studio intro", "The Thinkswim opening at launch", intro) { intro.toggle() }
                 // Only the moments whose section is on (Tabs shown); with neither, no switch.
                 if let label = Sections.momentsLabel(app.records) {
                     tickRow("Full-screen moments", label, s.moments) {

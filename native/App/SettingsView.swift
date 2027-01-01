@@ -166,7 +166,7 @@ struct SettingsView: View {
 
     private func mainPage(_ theme: Theme) -> some View {
         BigPage(theme: theme, band: settingsBand, title: "Settings", subtitle: nil, topInset: topInset, back: close,
-                scrollTo: StudioIntro.footShot ? "studio-foot" : nil) {
+                scrollTo: MotionShots.screen == "settingsfoot" ? "studio-foot" : nil) {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).
                 if app.sampleOn {
@@ -191,7 +191,7 @@ struct SettingsView: View {
                     Button("Copy the summary") { copyReport(SettingsScreen(records: app.records)) }
                     Button("Cancel", role: .cancel) {}
                 } message: { Text(SettingsScreen.report) }
-                // The foot: the studio's crest, who made the app, the version (StudioSplash.swift).
+                // The foot: the studio's crest, who made the app, the version (StudioCrest.swift).
                 StudioFoot(theme: theme, version: app.version).padding(.top, 44).padding(.bottom, 8).id("studio-foot")
             }
             .padding(.horizontal, gutter).padding(.top, 40)

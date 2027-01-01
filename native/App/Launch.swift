@@ -23,10 +23,8 @@ import AppCore
                                    first run's link loads it (Sample data · Clear in the header)
                                    paywall: the locked paywall over Train, as after the trial
                                    (made-up A$ prices; the gate shut whatever -PMUnlocked says)
-                                   splash: the studio intro held on one frame (StudioSplash.swift);
                                    settingsfoot: Settings scrolled to its foot (the studio's crest)
-     -PMCurtainMs 450              with -PMScreen launch or splash: the frame this many ms in
-     -PMSplash YES                 play the studio intro in a run with the sample (it is off in such runs)
+     -PMCurtainMs 450              with -PMScreen launch: the frame this many ms in
      -PMInMemory YES               a store that is not kept
      -PMUnlocked YES|NO            skip the subscription gate (SubStore, AppCore AccessGate). YES by
                                    default whenever -PMScreen, -PMSample or -PMInMemory is given

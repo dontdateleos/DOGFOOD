@@ -106,8 +106,17 @@ struct ContourLayer: View {
     var staggerMs = ContourRules.staggerMs
     /// Where the landscape sits: the scroll's parallax (y) and the tab swipe's drift (x).
     var shift: CGSize = .zero
+    /// It draws in every time it shows (Session done), not only the first.
+    var always = false
+    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.tabHidden) private var hidden
+    /// The landscapes that have drawn in since the app opened: each does so once, the first time it is seen
+    /// (owner, 1 January 2027), and from then on is simply there.
+    private static var seen: Set<Int> = []
     @State private var start: Date? = nil
+    /// Coming back to a landscape already seen, it fades up over the last one.
+    @State private var up = 1.0
     @State private var breathe = false
     /// The slow drift (as the site's patterns): the drawn layer slides 26 pt across and 40 pt down and
     /// back over 80 s. Only the finished layer moves (an offset the render server animates), so the
@@ -135,25 +144,38 @@ struct ContourLayer: View {
         }
         .opacity(opacity ?? (animated && breathe ? 0.17 : ContourRules.opacity(mode)))
         .animation(animated && breathe ? .easeInOut(duration: 5.5).repeatForever(autoreverses: true).delay(1.8) : nil, value: breathe)
+        .opacity(up)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .ignoresSafeArea()
         .onAppear { paint(first: true) }
         .onChange(of: seed) { paint(first: false) }
+        // A page built out of sight draws its lines when it is first shown, and the first one as the curtain opens.
+        .onChange(of: hidden) { if !hidden, !Self.seen.contains(seed) { paint(first: true) } }
+        .onChange(of: app.launchToken) { if !hidden { Self.seen.remove(seed); paint(first: true) } }
     }
 
     private func paint(first: Bool) {
         guard animated else { start = nil; return }
+        if !first { Haptics.play(.tick) }
+        if opacity == nil, !breathe { breathe = true }
+        if !drift { drift = true }
+        guard !hidden else { return }
+        guard always || Self.seen.insert(seed).inserted else {
+            start = nil
+            guard !first else { return }
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { up = 0 }
+            Task { @MainActor in withAnimation(.easeOut(duration: 0.3)) { up = 1 } }
+            return
+        }
         let now = Date()
         start = now
-        if !first { Haptics.play(.tick) }
         // Once every level is in, the still lines again (no frame clock left running).
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(drawIn.ms + staggerMs * Double(Contours.n)) + 50))
             if start == now { start = nil }
         }
-        if opacity == nil, !breathe { breathe = true }
-        if !drift { drift = true }
     }
 
     private func lines(k: CGFloat, w: CGFloat, ms: Double) -> some View {

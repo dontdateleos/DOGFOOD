@@ -53,6 +53,8 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   and a round plus, the next two sessions as a list, and the week's count with "See the week", which opens the seven days in place.
   No food there. The contour lines are very light and behind everything, the whole way down (`TrainLines`).
   The figure is lit from behind, its front dark. It does not turn: it breathes, and the lines swell a little with each breath.
+- The app opens on its own curtain only, no studio opening. Each tab's contour lines draw themselves in once, the first time that tab is
+  seen after the app opens; after that they are simply there (`ContourLayer`).
 - The lifts can be logged two ways, and the last one used is kept: the cards (`LogSheetView.swift`), or one set at a time
   (`LogOneView.swift`): white words on Train's ground (dark violet in White, black in Studio Black). The lift's name, the lift acted
   out large (a tap opens How to), and its sets on a wheel: the one you are on large in the middle, done ones rolled up above it, the

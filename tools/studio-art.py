@@ -3,8 +3,8 @@
     pip install fonttools brotli
     python3 tools/studio-art.py
 
-The app opens on a short Thinkswim intro (native/App/StudioSplash.swift) and carries the studio's
-crest at the foot of Settings. Both draw from here: the three heads (tools/art/thinkswim.json, the
+The app carries the studio's crest at the foot of Settings (native/App/StudioCrest.swift); the short
+Thinkswim opening it had is gone. It draws from here: the three heads (tools/art/thinkswim.json, the
 studio site's own tracing) and the words as outlines of Space Grotesk (tools/art/fonts, OFL), so
 the app does not load the font. Each line of words is one path at 100 units to the em, its
 baseline at y = 0 and its middle at x = 0.

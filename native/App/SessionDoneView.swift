@@ -30,7 +30,7 @@ struct SessionDoneView: View {
                 // .st-celeb: the lines swell out again behind the page (seed 5, #111 at 30%), unless they are off.
                 if app.records.string("studio:contours") != "off" {
                     ContourLayer(theme: app.theme, seed: 5, mode: "on", ink: ink, opacity: 0.3,
-                                 drawIn: MotionTiming(1300, CubicBezier(0.2, 0.7, 0.2, 1)), staggerMs: 70)
+                                 drawIn: MotionTiming(1300, CubicBezier(0.2, 0.7, 0.2, 1)), staggerMs: 70, always: true)
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
