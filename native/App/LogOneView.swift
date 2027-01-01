@@ -152,9 +152,15 @@ struct LogOneView: View {
 
     private func setPage(_ f: LogOne, tight: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            heading(f.name)
-            Text(f.line).studio(14, 500).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
-            saying(f)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    heading(f.name)
+                    Text(f.line).studio(14, 500).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+                    saying(f)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let id = Figures.bundled.flatMap({ LogSheet.liftFigure(sheet.lifts[f.lift].name, $0) }) { move(id, f, tight) }
+            }
             Spacer(minLength: 0)
             if let load = f.load { loadBlock(f, load, tight) }
             repsBlock(f, tight).padding(.top, f.load == nil ? 0 : tight ? 0 : 8)
@@ -167,6 +173,18 @@ struct LogOneView: View {
             links(f)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The lift acted out beside its name; a tap opens How to.
+    private func move(_ id: String, _ f: LogOne, _ tight: Bool) -> some View {
+        let side: CGFloat = tight ? 104 : 138
+        return Button { tap(actions.howTo) } label: {
+            FigureView(id: id, theme: theme).id(id).frame(width: side, height: side).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .padding(.top, 12).padding(.trailing, -14)
+        .accessibilityLabel("How to do \(f.name)")
+        .accessibilityIdentifier("one-how")
     }
 
     private func heading(_ t: String) -> some View {
@@ -369,13 +387,12 @@ struct LogOneView: View {
 
     private func links(_ f: LogOne) -> some View {
         let name: String = sheet.lifts[f.lift].name
-        return ZStack {
-            HStack {
-                plain("How to", spoken: "How-to for \(name)") { actions.howTo() }
-                Spacer()
-                plain("All sets", spoken: "All sets") { actions.all() }
-            }
+        return HStack {
             plain("Swap", spoken: "Swap \(name)") { actions.swap() }
+            // No picture of this one: the words still have a way in.
+            if Figures.bundled.flatMap({ LogSheet.liftFigure(name, $0) }) == nil { Spacer(); plain("How to", spoken: "How-to for \(name)") { actions.howTo() } }
+            Spacer()
+            plain("All sets", spoken: "All sets") { actions.all() }
         }
         .padding(.top, 4)
     }
