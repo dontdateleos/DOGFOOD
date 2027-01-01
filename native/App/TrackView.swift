@@ -83,7 +83,7 @@ struct TrackView: View {
                     } else { Color.clear }
                 } else {
                     VStack(spacing: 12) {
-                        FrontArea(line: s.frontLine(pick, spoken: Self.chartSummary(h.label, h.bars), end: f.numbers.first { $0.key == "latest" }?.standing),
+                        FrontArea(line: s.frontLine(pick, spoken: Self.chartSummary(h.label, h.bars), records: app.records, early: app.readings.early),
                                   theme: theme, tab: .track, wait: "The line starts with a second reading.")
                         // The measures there are: swipe for the next.
                         if h.dots > 1 {

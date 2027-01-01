@@ -26,18 +26,24 @@ public struct TabFront: Equatable {
 /// A run of values as a line: nil where a day has none.
 public struct FrontLine: Equatable {
     public var values: [Double?], from: String, to: String, spoken: String
-    /// How the last one stands: the dot at the end of the line.
-    public var standing: Standing? = nil
+    /// What is good or usual, behind the line.
+    public var band: ChartBand? = nil
     /// The least the line's height stands for, so a small wobble does not look like a cliff.
     public var span: Double = 1
 
     /// Each value across and up the picture, 0 to 1; empty with fewer than two.
     public var points: [(x: Double, y: Double)] {
-        let v = values.compactMap { $0 }
-        guard v.count > 1, let lo = v.min(), let hi = v.max() else { return [] }
-        let tall = max(hi - lo, span, 0.0001), floor = (hi + lo - tall) / 2
-        return values.enumerated().compactMap { i, x in x.map { (Double(i) / Double(values.count - 1), ($0 - floor) / tall) } }
+        guard values.compactMap({ $0 }).count > 1 else { return [] }
+        let r = range
+        return values.enumerated().compactMap { i, x in x.map { (Double(i) / Double(values.count - 1), ($0 - r.lo) / (r.hi - r.lo)) } }
     }
+    /// The band's foot and top the same way up; the top is 1 or more when it goes on past the picture.
+    public var bandAt: (lo: Double, hi: Double)? {
+        guard let band else { return nil }
+        let r = range
+        return ((band.lo - r.lo) / (r.hi - r.lo), band.hi.map { ($0 - r.lo) / (r.hi - r.lo) } ?? .infinity)
+    }
+    private var range: (lo: Double, hi: Double) { ChartBand.range(values.compactMap { $0 }, band: band, span: span) }
 }
 
 // MARK: Fuel
@@ -116,7 +122,7 @@ extension RecoverScreen {
         let first = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Day.weekdayMon0(days[0])]
         let said = zip(days, v).compactMap { d, x in x.map { "\(Self.dayLetter(d)) \(JS.str(JS.round($0)))" } }.joined(separator: ", ")
         return FrontLine(values: v, from: "Last " + first, to: "Today", spoken: said.isEmpty ? "Charge, nothing yet" : "Charge, the last seven days. \(said).",
-                         standing: v.last.flatMap { $0 }.flatMap { .charge($0, early: readings.early) }, span: 20)
+                         band: readings.early ? nil : .charge, span: 20)
     }
 }
 
@@ -220,10 +226,10 @@ extension TrackScreen {
     }
 
     /// The measure's last 28 readings.
-    public func frontLine(_ pick: Metric, spoken: String, end: Standing?) -> FrontLine {
+    public func frontLine(_ pick: Metric, spoken: String, records: RecordBag, early: Bool) -> FrontLine {
         let h = hero(pick), k = shown(pick)
         let span: [Metric: Double] = [.charge: 20, .restingHR: 6, .sleepHrs: 2, .sleepDebt: 2, .weight: 1.5, .bodyFat: 1.5]
-        return FrontLine(values: h.bars.map { $0 }, from: h.from, to: h.to, spoken: spoken, standing: end, span: span[k] ?? 1)
+        return FrontLine(values: h.bars.map { $0 }, from: h.from, to: h.to, spoken: spoken, band: .of(k, records: records, today: today, early: early), span: span[k] ?? 1)
     }
 
     /// The muscle furthest under its week's sets.

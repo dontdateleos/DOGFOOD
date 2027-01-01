@@ -3,8 +3,9 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Track's pages in the old app's detail-page look (#s2page, #s2detail): Track's colour fading in
-   from the top, an outlined back button, a big title, a small line under it, hairline rows.
+/* The pages behind Progress, each in the full colour of the tab it was opened from (owner, 1 January 2027): a back
+   chevron, a big title, a small line under it, then the chart or hairline rows. A page of rows has a shorter wash, so
+   they stand on its pale foot.
    app.trackPage is the way here, pages joined by ">" (Back goes to the page you came from, as
    the web's stack does):
      all                 All workouts (See all ›), by month; a row opens its workout
@@ -61,13 +62,15 @@ private struct TrackPageBody: View {
     let topInset: CGFloat
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(bandTab)
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    content(theme).environment(\.pageTab, bandTab).environment(\.pageInset, topInset)
+                    content(theme).environment(\.pageTab, bandTab)
                     Spacer(minLength: 60)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .pageBand(theme, bandTab, inset: topInset, reach: reach)
                 .padding(.top, topInset)
             }
             // -PMScreen weightchart / weighttap: the Weight page at its chart.
@@ -80,7 +83,7 @@ private struct TrackPageBody: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo("weight-chart", anchor: UnitPoint(x: 0.5, y: 0.12)) }
             }
         }
-        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(bandTab), height: topInset) }
+        .overlay(alignment: .top) { PageStrip(theme: theme, tab: bandTab, height: topInset, reach: reach) }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .ignoresSafeArea(edges: .top)
@@ -91,6 +94,7 @@ private struct TrackPageBody: View {
     /// A page is the colour of the tab it was opened from: everything in Trends is Progress's, the
     /// same Charge or lift opened from Recover or Train is theirs.
     private var bandTab: Tab { app.tab }
+    private var reach: CGFloat { ["all", "prs", "lifts", "blocks"].contains(seg) || seg.hasPrefix("workout:") ? 0.5 : 1 }
 
     @ViewBuilder private func content(_ theme: Theme) -> some View {
         if seg == "all" || seg == "prs" {
@@ -128,25 +132,22 @@ private struct TrackPageBody: View {
 
 // MARK: - Shared pieces
 
-/// The page's top, as every BigPage: the round back button, the mark, the big light title and
-/// the small line under it. (`size` is kept for the callers; BigPageTitle sizes by length.)
+/// The page's top: the back chevron, the big light title and the small line under it.
 struct PageHeader: View {
     @Environment(AppModel.self) private var app
     @Environment(\.pageTab) private var pageTab
-    @Environment(\.pageInset) private var inset
     let title: String
     let sub: String?
-    var size: CGFloat = 46
+    /// The space under it.
+    var gap: CGFloat = 34
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         VStack(alignment: .leading, spacing: 0) {
             BigPageTop(theme: theme.on(pageTab)) { app.popTrack() }
             BigPageTitle(theme: theme.on(pageTab), title: title, subtitle: sub)
         }
-        .bandTop(theme.band(pageTab), paper: theme.paper, inset: inset)
-        // Clear of the fade: what follows is on the paper.
-        .padding(.bottom, 46)
+        .padding(.bottom, gap)
     }
 }
 
@@ -194,10 +195,11 @@ private extension Theme {
 
 private struct HistoryListPage: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
     let prs: Bool
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: prs ? "New bests" : "All sessions", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
@@ -252,7 +254,7 @@ private struct HistoryListPage: View {
 // MARK: - A Trends row's page
 
 /* Every page inside Trends reads in one order (2026-12-25, as Charge's): the figure with its unit,
-   the pill and what it is against, the line between two rules, a sentence or two on what is
+   the pill and what it is against, the line, a sentence or two on what is
    happening, then the numbers under it. */
 
 /// The figure a Trends page leads with.
@@ -290,7 +292,7 @@ private struct TrendPill: View {
     }
 }
 
-/// The line between two rules, at one height on every page.
+/// The line, at one height on every page.
 private struct TrendFrame: View {
     let theme: Theme
     let spoken: String
@@ -298,16 +300,14 @@ private struct TrendFrame: View {
     let chart: (Double) -> TrendChart?
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(theme.line).frame(height: 1)
             GeometryReader { g in
                 if let c = chart(g.size.width) { TrendChartView(chart: c, theme: theme) }
-                else { Text(empty).studio(13, 500).foregroundStyle(theme.dim).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                else { Text(empty).studio(13, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
             .frame(height: TrendChart.height).padding(.vertical, 7)
             .accessibilityElement().accessibilityLabel(spoken)
-            Rectangle().fill(theme.line).frame(height: 1)
         }
-        .padding(.top, 6)
+        .padding(.top, 12)
     }
 }
 
@@ -338,16 +338,16 @@ private struct MetricDetailPage: View {
     }
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period, readings: metric == .charge ? inp.readings : nil) }
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: d.title, sub: nil, size: 54)
-            DaySeg(theme: theme, week: weekly, day: "Day")
+            PageHeader(title: d.title, sub: nil, gap: 20)
+            DaySeg(theme: theme.on(pageTab), week: weekly, day: "Day")
                 .padding(.horizontal, gutter)
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
-                    TrendFigure(theme: theme, big: big, unit: d.unit)
-                    TrendPill(theme: theme, pill: d.delta?.text, caption: d.captions.first)
+                    TrendFigure(theme: theme.on(pageTab), big: big, unit: d.unit)
+                    TrendPill(theme: theme.under(pageTab), pill: d.delta?.text, caption: d.captions.first)
                 }
                 // The trend chart: the line draws itself in (900 ms), then the last point pops.
                 TrendFrame(theme: theme, spoken: d.spoken, empty: d.empty ?? "") { d.chart(width: $0) }.id(period)
@@ -368,58 +368,66 @@ private struct MetricDetailPage: View {
     }
 }
 
-/// drawTrendChart, Studio look: five ruled ticks, the line at 1.2 pt, gaps drawn dotted over a
-/// cut in the line, the last point as a dot, dates under it.
+/// The line over its band, smooth, ending in a plain dot; a stretch with nothing logged is dotted. Three quiet
+/// numbers at the left and the dates under it, no rules.
 private struct TrendChartView: View {
+    @Environment(\.pageTab) private var pageTab
     let chart: TrendChart
     let theme: Theme
 
     var body: some View {
-        let c = chart
+        let c = chart, ink = theme.on(pageTab).ink
+        let at = c.line.map { CGPoint(x: $0.x, y: $0.y) }
+        let gaps = Set(c.gaps.compactMap { g in c.line.firstIndex(of: g.0) })
         FreshTimeline(ms: 500 + Motion.chartDots.delayMs + Motion.chartDots.ms) { k in
             let t = k * (500 + Motion.chartDots.delayMs + Motion.chartDots.ms)
             let draw = k >= 1 ? 1 : Motion.chartDraw.progress(atMs: t - 500)
             let dot = k >= 1 ? 1 : Motion.chartDots.progress(atMs: t - 500)
             ZStack(alignment: .topLeading) {
-                ForEach(Array(c.ticks.enumerated()), id: \.offset) { _, tk in
-                    Path { p in p.move(to: CGPoint(x: TrendChart.padL, y: tk.y)); p.addLine(to: CGPoint(x: c.width - TrendChart.padR, y: tk.y)) }
-                        .stroke(theme.hair, lineWidth: 1)
-                    Text(tk.text).studio(11, 500).foregroundStyle(theme.ink).fixedSize()
-                        .position(x: TrendChart.padL - 5, y: tk.y).offset(x: -width(tk.text) / 2)
-                }
-                Path { p in
-                    for (i, pt) in c.line.enumerated() { i == 0 ? p.move(to: CGPoint(x: pt.x, y: pt.y)) : p.addLine(to: CGPoint(x: pt.x, y: pt.y)) }
-                }
-                .trim(from: 0, to: draw)
-                .stroke(theme.ink, style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round))
-                if draw >= 1 {
-                    ForEach(Array(c.gaps.enumerated()), id: \.offset) { _, g in
-                        let seg = Path { p in p.move(to: CGPoint(x: g.0.x, y: g.0.y)); p.addLine(to: CGPoint(x: g.1.x, y: g.1.y)) }
-                        seg.stroke(theme.paper, lineWidth: 3)
-                        seg.stroke(theme.ink.opacity(0.75), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
-                    }
-                }
-                if let gl = c.goal {
-                    Path { p in p.move(to: CGPoint(x: TrendChart.padL, y: gl.y)); p.addLine(to: CGPoint(x: c.width - TrendChart.padR, y: gl.y)) }
-                        .stroke(theme.ink, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    Text(gl.text).studio(11, 500).foregroundStyle(theme.ink).fixedSize()
-                        .padding(.horizontal, 4).background(theme.paper)
-                        .position(x: c.width - TrendChart.padR - width(gl.text) / 2 - 6, y: gl.y)
-                }
-                if let last = c.line.last {
-                    Circle().fill(theme.ink).frame(width: 6, height: 6).scaleEffect(dot).opacity(dot > 0 ? 1 : 0)
-                        .position(x: last.x, y: last.y)
-                }
-                ForEach(Array(c.labels.enumerated()), id: \.offset) { _, l in
-                    let w = width(l.text)
-                    Text(l.text).studio(11, 500).foregroundStyle(theme.ink).fixedSize()
-                        .position(x: l.x + (l.anchor == "start" ? w / 2 : l.anchor == "end" ? -w / 2 : 0), y: TrendChart.height - 7)
+                back(c, at)
+                SmoothLine(at: at, gaps: gaps)
+                    .trim(from: 0, to: draw)
+                    .stroke(ink, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                SmoothLine(at: at, gaps: gaps, onlyGaps: true)
+                    .stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 6]))
+                    .opacity(draw >= 1 ? 1 : 0)
+                if let last = at.last {
+                    Circle().fill(ink).frame(width: 10, height: 10).scaleEffect(dot).opacity(dot > 0 ? 1 : 0).position(last)
                 }
             }
             .frame(width: c.width, height: TrendChart.height, alignment: .topLeading)
         }
         // Labels placed to the point: the chart keeps the default text size.
         .dynamicTypeSize(.large)
+    }
+
+    /// What stands still behind the line.
+    private func back(_ c: TrendChart, _ at: [CGPoint]) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let z = c.zone {
+                let top = max(0, z.top), foot = min(c.baseline, z.bottom), left: CGFloat = TrendChart.padL
+                BandStrip(theme: theme, tab: pageTab, top: top, bottom: foot, open: z.top < 0).frame(width: c.width + gutter * 2).offset(x: -gutter)
+                BandName(text: z.label, theme: theme, line: at.map { CGPoint(x: $0.x - left, y: $0.y) }, top: top, bottom: foot,
+                         size: CGSize(width: c.width - left, height: c.baseline))
+                    .offset(x: left)
+            }
+            if !c.band.isEmpty {
+                // How sure a body fat reading is.
+                Path { p in p.addLines(c.band.map { CGPoint(x: $0.x, y: $0.y) }); p.closeSubpath() }
+                    .fill(theme.on(pageTab).ink.opacity(0.16))
+            }
+            ForEach(Array(c.ticks.enumerated()), id: \.offset) { i, tk in
+                if i % 2 == 0 {
+                    Text(tk.text).studio(11, 500).foregroundStyle(theme.ink.opacity(0.72)).fixedSize()
+                        .position(x: TrendChart.padL - 10, y: tk.y).offset(x: -width(tk.text) / 2)
+                }
+            }
+            ForEach(Array(c.labels.enumerated()), id: \.offset) { _, l in
+                let w = width(l.text)
+                Text(l.text).studio(11, 500).foregroundStyle(theme.ink.opacity(0.78)).fixedSize()
+                    .position(x: l.x + (l.anchor == "start" ? w / 2 : l.anchor == "end" ? -w / 2 : 0), y: TrendChart.height - 7)
+            }
+        }
     }
 
     /// About how wide an 11 pt label sets (Inter's figures and lower case), to anchor it as the SVG does.
@@ -440,7 +448,6 @@ private struct DriversPanel: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(theme.ink)
-            // The head sits on the chart's own bottom rule (the web's group-head top border is the same line).
             .padding(.top, 20).padding(.bottom, 14)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.hair).frame(height: 1) }
             if drivers.dropping.isEmpty {
@@ -491,11 +498,12 @@ private struct DriversPanel: View {
 
 private struct WorkoutPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
     let date: String
     let timestamp: String?
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let found = app.model("workout:\(date):\(timestamp ?? "")") { [date, timestamp] inp in WorkoutPage(records: inp.records, date: date, timestamp: timestamp, content: inp.content) }
         if let w = found {
             VStack(alignment: .leading, spacing: 0) {
@@ -578,20 +586,20 @@ private struct LiftPageView: View {
     let name: String
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         // Through the model cache, as the other pages: not built again on every redraw.
         let l = app.model("liftpage:\(key)|\(name)") { [key, name] inp in LiftPage(day: inp.day, records: inp.records, key: key, name: name, content: inp.content) }
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: l.title, sub: l.why)
+            PageHeader(title: l.title, sub: l.why, gap: 14)
             VStack(alignment: .leading, spacing: 0) { page(l, theme) }.padding(.horizontal, gutter).rise(0)
         }
     }
 
     @ViewBuilder private func page(_ l: LiftPage, _ theme: Theme) -> some View {
             if let big = l.big {
-                TrendFigure(theme: theme, big: big, unit: l.unit, spoken: "Estimated max, \(big) \(l.unit)" + (l.chip.map { ", " + $0.text } ?? ""))
+                TrendFigure(theme: theme.on(pageTab), big: big, unit: l.unit, spoken: "Estimated max, \(big) \(l.unit)" + (l.chip.map { ", " + $0.text } ?? ""))
                     .padding(.top, 16)
-                TrendPill(theme: theme, pill: l.chip?.text, caption: l.caption)
+                TrendPill(theme: theme.under(pageTab), pill: l.chip?.text, caption: l.caption)
                 TrendFrame(theme: theme, spoken: "Estimated max over time" + (l.line.map { ". " + $0 } ?? ""), empty: "Two sessions draw the line.") {
                     l.trend(width: $0, timeZone: app.day.timeZone)
                 }
@@ -623,73 +631,22 @@ private struct LiftPageView: View {
     }
 }
 
-/// chartSvg, Studio look: three dotted rules, the area at 7 %, the line at 1.6 pt, the goal dashed,
-/// the last point as a dot; drawn in as the page opens.
-private struct PageChartView: View {
-    let chart: PageChart
-    let theme: Theme
-
-    var body: some View {
-        GeometryReader { g in
-            let s = g.size.width / PageChart.width
-            let c = chart
-            FreshTimeline(ms: 200 + Motion.chartDots.delayMs + Motion.chartDots.ms) { k in
-                let t = k * (200 + Motion.chartDots.delayMs + Motion.chartDots.ms)
-                let draw = k >= 1 ? 1 : Motion.chartDraw.progress(atMs: t - 200)
-                let dot = k >= 1 ? 1 : Motion.chartDots.progress(atMs: t - 200)
-                ZStack(alignment: .topLeading) {
-                    ForEach(Array(c.grid.enumerated()), id: \.offset) { _, gl in
-                        Path { p in p.move(to: CGPoint(x: PageChart.padL * s, y: gl.y * s)); p.addLine(to: CGPoint(x: (PageChart.width - PageChart.padR) * s, y: gl.y * s)) }
-                            .stroke(theme.line, style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-                        Text(gl.text).studio(11, 400).foregroundStyle(theme.ink).fixedSize()
-                            .position(x: 2 * s + CGFloat(gl.text.count) * 3.2, y: gl.y * s)
-                    }
-                    Path { p in
-                        p.move(to: CGPoint(x: c.line[0].x * s, y: c.baseline * s))
-                        for pt in c.line { p.addLine(to: CGPoint(x: pt.x * s, y: pt.y * s)) }
-                        p.addLine(to: CGPoint(x: c.line[c.line.count - 1].x * s, y: c.baseline * s))
-                        p.closeSubpath()
-                    }
-                    .fill(theme.ink.opacity(0.07))
-                    Path { p in
-                        for (i, pt) in c.line.enumerated() { i == 0 ? p.move(to: CGPoint(x: pt.x * s, y: pt.y * s)) : p.addLine(to: CGPoint(x: pt.x * s, y: pt.y * s)) }
-                    }
-                    .trim(from: 0, to: draw)
-                    .stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                    if let gl = c.goal {
-                        Path { p in p.move(to: CGPoint(x: PageChart.padL * s, y: gl.y * s)); p.addLine(to: CGPoint(x: (PageChart.width - PageChart.padR) * s, y: gl.y * s)) }
-                            .stroke(theme.ink, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        Text(gl.label).studio(11, 400).foregroundStyle(theme.ink).fixedSize()
-                            .frame(width: (PageChart.width - PageChart.padR) * s, alignment: .trailing)
-                            .position(x: (PageChart.width - PageChart.padR) * s / 2, y: (gl.y - 10) * s)
-                    }
-                    let last = c.line[c.line.count - 1]
-                    Circle().fill(theme.ink).overlay(Circle().stroke(theme.paper, lineWidth: 2))
-                        .frame(width: 8, height: 8).scaleEffect(dot).opacity(dot > 0 ? 1 : 0)
-                        .position(x: last.x * s, y: last.y * s)
-                }
-            }
-        }
-        .aspectRatio(PageChart.width / PageChart.height, contentMode: .fit)
-        .dynamicTypeSize(.large)
-    }
-}
-
 // MARK: - Cardio
 
 /// The week's minutes toward the healthy range, eight weeks of them, then running and each machine
 /// with how it is moving.
 private struct CardioPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let p = app.model("cardiopage") { inp in CardioPage(day: inp.day, records: inp.records) }
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Cardio", sub: nil)
+            PageHeader(title: "Cardio", sub: nil, gap: 20)
             VStack(alignment: .leading, spacing: 0) {
-                TrendFigure(theme: theme, big: JS.str(p.minutes), unit: "min", spoken: "\(JS.str(p.minutes)) minutes this week")
-                TrendPill(theme: theme, pill: p.change?.text, caption: p.change == nil ? "Last 7 days" : "Vs the week before")
+                TrendFigure(theme: theme.on(pageTab), big: JS.str(p.minutes), unit: "min", spoken: "\(JS.str(p.minutes)) minutes this week")
+                TrendPill(theme: theme.under(pageTab), pill: p.change?.text, caption: p.change == nil ? "Last 7 days" : "Vs the week before")
                 TrendFrame(theme: theme, spoken: "Minutes a week, the last eight weeks: " + p.weeks.map { JS.str($0) }.joined(separator: ", ")) {
                     p.trend(width: $0, timeZone: app.day.timeZone)
                 }
@@ -711,11 +668,12 @@ private struct CardioPageView: View {
 
 private struct LiftsPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
     @State private var query = ""
     @State private var showAll = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         // Built once per change to the records, not on every key typed in the search.
         let idx = app.model("liftindex") { inp in LiftIndex(records: inp.records, content: inp.content, today: inp.day.today) }
         let rows = query.trimmingCharacters(in: .whitespaces).isEmpty ? (showAll ? idx.rows : Array(idx.rows.prefix(LiftIndex.max))) : idx.search(query)
@@ -756,9 +714,10 @@ private struct LiftsPageView: View {
 
 private struct BlocksPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let b = app.model("blockhistory") { inp in BlockHistory(day: inp.day, records: inp.records, content: inp.content) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Blocks", sub: nil)
@@ -802,11 +761,3 @@ extension EnvironmentValues {
     }
 }
 
-private struct PageInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
-extension EnvironmentValues {
-    /// The status bar above a pushed Progress page, which its band covers.
-    var pageInset: CGFloat {
-        get { self[PageInsetKey.self] }
-        set { self[PageInsetKey.self] = newValue }
-    }
-}

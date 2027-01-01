@@ -84,19 +84,17 @@ struct BigPageTitle: View {
     }
 }
 
-/// The top of a page: the round back button at the left, the mark at the right.
+/// The top of a page: a plain back chevron, 44 pt to the finger.
 struct BigPageTop: View {
     let theme: Theme
     let back: () -> Void
     var body: some View {
-        // The mark 20 pt in from the right edge, whatever the phone's width (390 at the reference).
-        ZStack(alignment: .topLeading) {
-            RoundIconButton(kind: .back, theme: theme, action: back).offset(x: 14, y: 12)
-            LogoMark().fill(theme.ink).frame(width: 24, height: 24)
-                .padding(.top, 11).padding(.trailing, 20)
-                .frame(maxWidth: .infinity, alignment: .topTrailing)
-                .accessibilityHidden(true)
+        Button(action: back) {
+            BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 22, height: 22)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
+        .buttonStyle(.studio).accessibilityLabel("Back")
+        .padding(.leading, 8).padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: 58, alignment: .topLeading)
     }

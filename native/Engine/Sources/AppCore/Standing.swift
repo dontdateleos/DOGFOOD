@@ -38,13 +38,18 @@ public struct Standing: Equatable, Sendable {
     }
     /// Resting heart rate against your own usual, the middle of the four weeks before; nil under a week of readings.
     public static func heart(_ now: Double?, before: [Double]) -> Standing? {
-        guard let now, before.count >= 7 else { return nil }
-        let s = before.sorted(), usual = s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
+        guard let now, let usual = usualHeart(before) else { return nil }
         let up = now - usual
         return up < 4 ? Standing(.good, "Normal") : up < 8 ? Standing(.fair, "A bit high") : Standing(.poor, "High")
     }
-    public static func heart(records r: RecordBag, today: String, now: Double?) -> Standing? {
-        heart(now, before: (1...28).compactMap { r.object("entry:\(Day.shift(today, -$0))")?.number("restingHR") }.filter { $0 > 0 })
+    public static func heart(records r: RecordBag, today: String, now: Double?) -> Standing? { heart(now, before: heartBefore(records: r, today: today)) }
+    static func heartBefore(records r: RecordBag, today: String) -> [Double] {
+        (1...28).compactMap { r.object("entry:\(Day.shift(today, -$0))")?.number("restingHR") }.filter { $0 > 0 }
+    }
+    static func usualHeart(_ before: [Double]) -> Double? {
+        guard before.count >= 7 else { return nil }
+        let s = before.sorted()
+        return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
     }
     /// The week's sessions: one missed is worth a look, two is behind.
     public static func sessions(_ w: TrainWeek) -> Standing? {

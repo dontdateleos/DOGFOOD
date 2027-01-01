@@ -125,7 +125,21 @@ struct FrontNumbers: View {
     }
 }
 
-/// A run of values as one white line over a soft fill, a plain dot at its end for how the last one stands.
+/// The band behind a chart's line (AppCore's ChartBand), from edge to edge. An open one fades away upwards.
+struct BandStrip: View {
+    let theme: Theme, tab: Tab
+    let top: CGFloat, bottom: CGFloat
+    let open: Bool
+    private var color: Color { theme.mode == .black ? Color.white.opacity(0.13) : tab.darkWords ? Color(hex: 0x111111).opacity(0.1) : Color.white.opacity(0.24) }
+    var body: some View {
+        LinearGradient(colors: [open ? color.opacity(0) : color, color], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.6))
+            .frame(height: max(0, bottom - top)).offset(y: top)
+            .allowsHitTesting(false)
+    }
+}
+
+/// A run of values as one line ending in a plain dot of its own colour, over a soft band for what is good or usual.
+/// How the last one stands is said beside the numbers, not by the line.
 struct FrontArea: View {
     let line: FrontLine
     let theme: Theme
@@ -139,16 +153,7 @@ struct FrontArea: View {
                 if pts.isEmpty {
                     Text(wait).studio(13.5, 500).foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                } else {
-                    let top: CGFloat = 8, foot = g.size.height * 0.24
-                    let at = pts.map { CGPoint(x: g.size.width * $0.x, y: top + (g.size.height - top - foot) * (1 - $0.y)) }
-                    ZStack(alignment: .topLeading) {
-                        SmoothLine(at: at, foot: g.size.height)
-                            .fill(LinearGradient(colors: [Color.white.opacity(theme.mode == .black ? 0.28 : 0.6), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))
-                        SmoothLine(at: at, foot: nil).stroke(Color.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        if let s = line.standing, let end = at.last { Circle().fill(s.level.color).frame(width: 10, height: 10).dotRing(theme.ringed).position(end) }
-                    }
-                }
+                } else { drawing(pts.map { CGPoint(x: $0.x, y: $0.y) }, g.size) }
             }
             HStack {
                 Text(line.from); Spacer(minLength: 8); Text(line.to)
@@ -158,21 +163,52 @@ struct FrontArea: View {
         .padding(.horizontal, gutter + 2)
         .accessibilityElement(children: .ignore).accessibilityLabel(line.spoken)
     }
+
+    private func drawing(_ pts: [CGPoint], _ size: CGSize) -> some View {
+        let top: CGFloat = 8, tall = size.height - top * 2, ink = theme.on(tab).ink
+        let down: (CGFloat) -> CGFloat = { top + tall * (1 - $0) }
+        let at = pts.map { CGPoint(x: size.width * $0.x, y: down($0.y)) }
+        return ZStack(alignment: .topLeading) {
+            if let b = line.band, let r = line.bandAt {
+                let open = b.hi == nil, from = open ? 0 : max(0, down(CGFloat(r.hi))), to = min(size.height, down(CGFloat(r.lo)))
+                BandStrip(theme: theme, tab: tab, top: from, bottom: to, open: open).padding(.horizontal, -(gutter + 2))
+                BandName(text: b.label, theme: theme, line: at, top: from, bottom: to, size: size)
+            }
+            SmoothLine(at: at).stroke(ink, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+            if let end = at.last { Circle().fill(ink).frame(width: 11, height: 11).position(end) }
+        }
+    }
 }
 
-/// Points joined by a curve that never goes past them; `foot`: closed down to there, for the fill.
+/// The band's name, where the line leaves room for it.
+struct BandName: View {
+    let text: String
+    let theme: Theme
+    let line: [CGPoint]
+    let top: CGFloat, bottom: CGFloat
+    let size: CGSize
+    var body: some View {
+        let w = (text as NSString).size(withAttributes: [.font: UIFont(name: "Inter-Medium", size: 12) ?? .systemFont(ofSize: 12, weight: .medium)]).width.rounded(.up) + 1, h: CGFloat = 15
+        let p = ChartBand.place(line: line.map { (x: Double($0.x), y: Double($0.y)) }, top: Double(top), bottom: Double(bottom), name: Double(w), Double(h),
+                                width: Double(size.width), height: Double(size.height))
+        Text(text).font(Inter.font(12, 500)).foregroundStyle(theme.ink.opacity(0.85)).fixedSize()
+            .frame(height: h).offset(x: p.x, y: p.y)
+    }
+}
+
+/// Points joined by a curve that never goes past them. `gaps`: the steps (by their first point) left out, or the only ones drawn.
 struct SmoothLine: Shape {
     let at: [CGPoint]
-    let foot: CGFloat?
+    var gaps: Set<Int> = []
+    var onlyGaps = false
     func path(in r: CGRect) -> Path {
-        var p = Path()
-        guard let a = at.first, let z = at.last else { return p }
-        p.move(to: a)
-        for (x, y) in zip(at, at.dropFirst()) {
+        var p = Path(), on = false
+        for (i, (x, y)) in zip(at, at.dropFirst()).enumerated() {
+            guard gaps.contains(i) == onlyGaps else { on = false; continue }
+            if !on { p.move(to: x); on = true }
             let m = (x.x + y.x) / 2
             p.addCurve(to: y, control1: CGPoint(x: m, y: x.y), control2: CGPoint(x: m, y: y.y))
         }
-        if let foot { p.addLine(to: CGPoint(x: z.x, y: foot)); p.addLine(to: CGPoint(x: a.x, y: foot)); p.closeSubpath() }
         return p
     }
 }

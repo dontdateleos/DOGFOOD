@@ -90,6 +90,19 @@ extension View {
     }
 }
 
+extension View {
+    /// A page opened from a tab: that tab's wash in White (`reach` as `Wash`), its glow in Black.
+    func pageBand(_ theme: Theme, _ tab: Tab, inset: CGFloat, reach: CGFloat = 1) -> some View {
+        background(alignment: .top) {
+            if theme.mode == .white { Wash(tab: tab, turn: 0, page: true, reach: reach).fixedSize().offset(y: -inset) } else {
+                let b = BandMetrics.band(theme, tab)
+                BandBackground(color: theme.band(tab), paper: theme.paper, solidEnd: b.solid, fadeEnd: b.end)
+                    .frame(height: b.end, alignment: .top).offset(y: -inset).allowsHitTesting(false)
+            }
+        }
+    }
+}
+
 /// The date at the left of a tab's header: "Wed" and "17 Jun", from "Wednesday 17 Jun".
 struct DateWords: View {
     let line: String

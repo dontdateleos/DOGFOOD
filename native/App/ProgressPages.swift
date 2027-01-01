@@ -6,9 +6,8 @@ import StoreCore
 /* Progress's Weight and Running pages (AppCore's WeightPage and RunningPage; the stack and the
    page top are TrackPages.swift's).
 
-   Weight   this week's average and how fast it moves, the weigh-in form, then 1M · 3M · 1Y · All
-            (remembered), each weigh-in as a dot with the seven-day average through them, and the
-            weigh-ins newest first. Tap or drag along the chart for a day's date and weight; tap a
+   Weight   this week's average and how fast it moves, each weigh-in as a dot with the seven-day average
+            through them, 1M · 3M · 1Y · All (remembered), the weigh-in form, and the weigh-ins newest first. Tap or drag along the chart for a day's date and weight; tap a
             weigh-in for Remove (with Undo).
    Running  easy pace at the same heart rate over eight weeks with the fitted line, and Plan's
             race estimates. */
@@ -18,7 +17,7 @@ private func sectionHead(_ text: String, _ theme: Theme) -> some View {
     Text(text.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading)
 }
 
-/// The figure a page leads with, on the paper: 96 pt with its unit beside it.
+/// The figure a page leads with: 96 pt with its unit beside it.
 private func pageFigure(_ figure: String, _ unit: String, spoken: String, _ theme: Theme) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
         // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
@@ -29,16 +28,11 @@ private func pageFigure(_ figure: String, _ unit: String, spoken: String, _ them
     .accessibilityElement(children: .ignore).accessibilityLabel(spoken)
 }
 
-/// A dotted line across a chart at `y`.
-private func dotted(_ y: CGFloat, width: CGFloat, _ theme: Theme) -> some View {
-    Path { p in p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: width, y: y)) }
-        .stroke(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [1, 5]))
-}
-
 // MARK: - Weight
 
 struct WeightPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
     /// The range last chosen, kept on this phone.
     @AppStorage("pm.weightRange") private var rangeRaw = WeightPage.Range.standard.rawValue
     /// The weigh-in the chart is showing (-PMScreen weighttap: one two thirds along).
@@ -50,18 +44,19 @@ struct WeightPageView: View {
     private var range: WeightPage.Range { WeightPage.Range(rawValue: rangeRaw) ?? .standard }
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let range: WeightPage.Range = self.range
         let p = app.model("weightpage:\(range.rawValue)") { [range] inp in WeightPage(day: inp.day, records: inp.records, content: inp.content, range: range) }
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Weight", sub: nil, size: 54)
+            PageHeader(title: "Weight", sub: nil, gap: 14)
             VStack(alignment: .leading, spacing: 0) { top(p, theme) }.padding(.horizontal, gutter).rise(0)
-            // The weigh-in, above the chart (Plan's Weight opens this page).
-            WeighInForm().padding(.top, 14)
             VStack(alignment: .leading, spacing: 0) {
-                RangeSeg(theme: theme, selected: range) { pick($0) }
-                    .id("weight-chart")
-                VStack(alignment: .leading, spacing: 0) { chart(p, theme) }.padding(.top, 10)
+                VStack(alignment: .leading, spacing: 0) { chart(p, theme) }.id("weight-chart")
+                RangeSeg(theme: theme, selected: range) { pick($0) }.padding(.top, 22)
+            }
+            .padding(.horizontal, gutter).padding(.top, 4)
+            WeighInForm().padding(.top, 30)
+            VStack(alignment: .leading, spacing: 0) {
                 if let t = p.bodyTrend {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("BODY TREND").studio(11, 500, tracking: 0.99)
@@ -71,7 +66,7 @@ struct WeightPageView: View {
                 }
                 if !p.rows.isEmpty { list(p, theme) }
             }
-            .padding(.horizontal, gutter).padding(.top, 34)
+            .padding(.horizontal, gutter).padding(.top, 20)
         }
         .onAppear {
             if MotionShots.screen == "weighttap", !p.points.isEmpty { picked = p.points.count * 2 / 3 }
@@ -86,17 +81,17 @@ struct WeightPageView: View {
 
     @ViewBuilder private func top(_ p: WeightPage, _ theme: Theme) -> some View {
         if let f = p.figure {
-            pageFigure(f, p.unit, spoken: f + " " + app.units.wSpoken, theme)
+            pageFigure(f, p.unit, spoken: f + " " + app.units.wSpoken, theme.on(pageTab))
         }
-        Text(p.line).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, p.figure == nil ? 0 : 12)
+        Text(p.line).studio(14, 500).foregroundStyle(theme.under(pageTab).ink.opacity(0.9)).fixedSize(horizontal: false, vertical: true).padding(.top, p.figure == nil ? 0 : 12)
     }
 
     @ViewBuilder private func chart(_ p: WeightPage, _ theme: Theme) -> some View {
         if let e = p.empty {
-            Text(e).studio(13, 500).foregroundStyle(theme.dim).frame(maxWidth: .infinity, minHeight: 120)
+            Text(e).studio(13, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 120)
         } else {
             let sel = picked.flatMap { $0 < p.points.count ? $0 : nil }
-            WeightChart(page: p, theme: theme, picked: sel) { i in
+            WeightChart(page: p, theme: theme, line: theme.on(pageTab).ink, picked: sel) { i in
                 if i != picked { Haptics.play(.tick) }
                 picked = i
             }
@@ -200,6 +195,7 @@ private struct RangeSeg: View {
 private struct WeightChart: View {
     let page: WeightPage
     let theme: Theme
+    let line: Color
     let picked: Int?
     let pick: (Int?) -> Void
     private static let plot: CGFloat = 180, tipRoom: CGFloat = 34, inset: CGFloat = 4
@@ -250,10 +246,9 @@ private struct WeightChart: View {
 
     private func grid(_ W: CGFloat) -> some View {
         ForEach(Array(page.ticks.enumerated()), id: \.offset) { _, t in
-            dotted(y(t.y), width: W, theme)
             // At the right, or at the left when the line ends where the label would be.
             let end = page.smooth.last.map { y($0.y) }
-            Text(t.text).studio(10, 500).foregroundStyle(theme.dim).fixedSize()
+            Text(t.text).studio(11, 500).foregroundStyle(theme.ink.opacity(0.72)).fixedSize()
                 .frame(width: W, alignment: end.map { $0 > y(t.y) - 24 && $0 < y(t.y) + 6 } == true ? .leading : .trailing).offset(y: y(t.y) - 15)
         }
     }
@@ -263,7 +258,7 @@ private struct WeightChart: View {
             Path { p in
                 for d in page.dots { p.addEllipse(in: CGRect(x: x(d.x, W) - 2, y: y(d.y) - 2, width: 4, height: 4)) }
             }
-            .fill(theme.ink.opacity(0.42))
+            .fill(line.opacity(0.5))
             FreshTimeline(ms: Motion.chartDraw.ms) { k in
                 Path { p in
                     for (i, s) in page.smooth.enumerated() {
@@ -272,8 +267,9 @@ private struct WeightChart: View {
                     }
                 }
                 .trim(from: 0, to: Motion.chartDraw.curve(k))
-                .stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                .stroke(line, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
             }
+            if let s = page.smooth.last { Circle().fill(line).frame(width: 10, height: 10).position(x: x(s.x, W), y: y(s.y)) }
         }
     }
 
@@ -298,19 +294,20 @@ private struct WeightChart: View {
 
 struct RunningPageView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.page(pageTab)
         let p = app.model("runningpage") { inp in RunningPage(day: inp.day, records: inp.records) }
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Running", sub: nil)
+            PageHeader(title: "Running", sub: nil, gap: 14)
             VStack(alignment: .leading, spacing: 0) {
                 if let f = p.figure {
-                    pageFigure(f, p.unit, spoken: f + " a " + (app.units.mi ? "mile" : "kilometre"), theme)
+                    pageFigure(f, p.unit, spoken: f + " a " + (app.units.mi ? "mile" : "kilometre"), theme.on(pageTab))
                 }
-                Text(p.line).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true)
+                Text(p.line).studio(14, 500).foregroundStyle(theme.under(pageTab).ink.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
                     .padding(.top, p.figure == nil ? 0 : 12)
-                if p.mode != .empty { chart(p, theme).padding(.top, 34) }
+                if p.mode != .empty { chart(p, theme).padding(.top, 28) }
                 races(p, theme)
             }
             .padding(.horizontal, gutter).rise(0)
@@ -320,7 +317,7 @@ struct RunningPageView: View {
     private func chart(_ p: RunningPage, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionHead(p.mode == .heartRate ? "Easy pace at \(JS.str(p.atHeartRate ?? 0)) bpm \u{00B7} 8 weeks" : "Easy pace \u{00B7} 8 weeks", theme).padding(.bottom, 12)
-            RunChart(page: p, theme: theme)
+            RunChart(page: p, theme: theme, line: theme.on(pageTab).ink)
             HStack {
                 ForEach(Array(p.labels.enumerated()), id: \.offset) { i, l in
                     if i > 0 { Spacer(minLength: 4) }
@@ -355,6 +352,7 @@ struct RunningPageView: View {
 private struct RunChart: View {
     let page: RunningPage
     let theme: Theme
+    let line: Color
     private static let plot: CGFloat = 150, inset: CGFloat = 4
 
     var body: some View {
@@ -362,21 +360,21 @@ private struct RunChart: View {
             let W = g.size.width
             ZStack(alignment: .topLeading) {
                 ForEach(Array(page.ticks.enumerated()), id: \.offset) { _, t in
-                    dotted(Self.plot * CGFloat(t.y), width: W, theme)
-                    let line = Self.plot * CGFloat(t.y), end = page.fit.last.map { Self.plot * CGFloat($0.y) }
-                    Text(t.text).studio(10, 500).foregroundStyle(theme.dim).fixedSize()
-                        .frame(width: W, alignment: end.map { $0 > line - 24 && $0 < line + 6 } == true ? .leading : .trailing).offset(y: line - 15)
+                    let level = Self.plot * CGFloat(t.y), end = page.fit.last.map { Self.plot * CGFloat($0.y) }
+                    Text(t.text).studio(11, 500).foregroundStyle(theme.ink.opacity(0.72)).fixedSize()
+                        .frame(width: W, alignment: end.map { $0 > level - 24 && $0 < level + 6 } == true ? .leading : .trailing).offset(y: level - 15)
                 }
                 Path { p in
                     for d in page.dots { p.addEllipse(in: CGRect(x: x(d.x, W) - 2.5, y: Self.plot * CGFloat(d.y) - 2.5, width: 5, height: 5)) }
                 }
-                .fill(theme.ink.opacity(0.42))
+                .fill(line.opacity(0.5))
                 if page.fit.count == 2 {
                     Path { p in
                         p.move(to: CGPoint(x: x(page.fit[0].x, W), y: Self.plot * CGFloat(page.fit[0].y)))
                         p.addLine(to: CGPoint(x: x(page.fit[1].x, W), y: Self.plot * CGFloat(page.fit[1].y)))
                     }
-                    .stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                    .stroke(line, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                    Circle().fill(line).frame(width: 10, height: 10).position(x: x(page.fit[1].x, W), y: Self.plot * CGFloat(page.fit[1].y))
                 }
             }
             .frame(width: W, height: Self.plot, alignment: .topLeading)

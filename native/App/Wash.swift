@@ -18,6 +18,11 @@ extension Tab {
         case .track: return (Color(hex: 0x8A1CB8), Color(hex: 0xF290DC), Color(hex: 0xFBDCDF), Color(hex: 0xFFB0C8))
         }
     }
+    /// The wash of a page opened from the tab: the tab's own, but Train's is violet from the top.
+    fileprivate var pageWash: (deep: Color, light: Color, foot: Color, bloom: Color) {
+        self == .train ? (Color(hex: 0x4A0BA8), Color(hex: 0xBB93FA), Color(hex: 0xEDE4FC), Color(hex: 0xD9B8FF)) : wash
+    }
+    var pageFoot: Color { pageWash.foot }
     /// What the page goes on in under its wash.
     var foot: Color { wash.foot }
 }
@@ -37,18 +42,21 @@ struct Wash: View {
     let tab: Tab
     /// Train: where the day's session starts, on the violet's way to dark.
     let turn: CGFloat
+    /// A page opened from the tab. `reach`: how far down the phone it goes, 1 for a tab's own; less where rows start high.
+    var page = false
+    var reach: CGFloat = 1
     private static let over: CGFloat = 500
     var body: some View {
-        let s = UIScreen.main.bounds.size, all = s.height + Self.over, c = tab.wash
-        let tilt: CGFloat = tab == .train ? 0 : 0.15
-        LinearGradient(stops: tab == .train ? trainStops(s.height) : [.init(color: c.deep, location: 0), .init(color: tab.band, location: 0.3),
-                                                                     .init(color: c.light, location: 0.6), .init(color: c.foot, location: 0.88)],
+        let s = UIScreen.main.bounds.size, all = s.height + Self.over, c = page ? tab.pageWash : tab.wash, own = tab == .train && !page
+        let tilt: CGFloat = own ? 0 : 0.15
+        LinearGradient(stops: own ? trainStops(s.height) : [.init(color: c.deep, location: 0), .init(color: tab.band, location: 0.3 * reach),
+                                                                     .init(color: c.light, location: 0.6 * reach), .init(color: c.foot, location: 0.88 * reach)],
                        startPoint: UnitPoint(x: 0.5 - tilt, y: Self.over / all), endPoint: UnitPoint(x: 0.5 + tilt, y: 1))
             .overlay(alignment: .topLeading) {
-                if tab != .train {
+                if !own {
                     ZStack(alignment: .topLeading) {
-                        glow(tab.band, 1, x: 0.1, y: 0.3, w: 0.9, h: 0.3, s)
-                        glow(c.bloom, 0.8, x: 0.78, y: 0.5, w: 1.2, h: 0.34, s)
+                        glow(tab.band, 1, x: 0.1, y: 0.3 * reach, w: 0.9, h: 0.3 * reach, s)
+                        glow(c.bloom, 0.8, x: 0.78, y: 0.5 * reach, w: 1.2, h: 0.34 * reach, s)
                     }
                 }
             }
@@ -128,6 +136,19 @@ struct TabStrip: View {
     let theme: Theme, tab: Tab, height: CGFloat
     var body: some View {
         if theme.mode == .white { WashStrip(tab: tab, height: height) } else { StatusBarStrip(color: theme.band(tab), height: height) }
+    }
+}
+
+/// The strip under the clock on a page opened from a tab.
+struct PageStrip: View {
+    let theme: Theme, tab: Tab, height: CGFloat
+    var reach: CGFloat = 1
+    var body: some View {
+        if theme.mode == .white {
+            Color.clear.frame(height: max(0, height)).frame(maxWidth: .infinity)
+                .overlay(alignment: .top) { Wash(tab: tab, turn: 0, page: true, reach: reach).fixedSize() }
+                .clipped().allowsHitTesting(false).accessibilityHidden(true)
+        } else { StatusBarStrip(color: theme.band(tab), height: height) }
     }
 }
 

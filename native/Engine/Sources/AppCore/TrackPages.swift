@@ -85,16 +85,17 @@ public struct TrendChart: Equatable {
         return TrackFmt.localMs(String(d), h, m, tz)
     }
 
-    /// A line to reach, dashed across the chart (a lift's goal, cardio's 150 minutes).
-    public var goal: Tick? = nil
+    /// The band behind the line, top and bottom (`top` under 0 when it goes on past the chart), and its name.
+    public struct Zone: Equatable { public var top: Double, bottom: Double; public var label: String }
+    public var zone: Zone? = nil
 
-    public init?(points: [MetricDetail.Point], width w0: Double, band bandRange: (low: Double, high: Double)? = nil, goal aim: (value: Double, label: String)? = nil, roomAtStart: Bool = false, timeZone tz: TimeZone) {
+    public init?(points: [MetricDetail.Point], width w0: Double, band bandRange: (low: Double, high: Double)? = nil, zone aim: ChartBand? = nil, span least: Double = 0, roomAtStart: Bool = false, timeZone tz: TimeZone) {
         guard points.count >= 2 else { return nil }
         let w = max(220, w0)
         width = w
         let innerW = w - Self.padL - Self.padR, innerH = Self.height - Self.padT - Self.padB
         let ys = points.map(\.y)
-        let lo = min(bandRange.map { ys.min()! + $0.low } ?? ys.min()!, aim?.value ?? .infinity), hi = max(bandRange.map { ys.max()! + $0.high } ?? ys.max()!, aim?.value ?? -.infinity)
+        let (lo, hi) = ChartBand.range(ys.flatMap { y in bandRange.map { [y + $0.low, y + $0.high] } ?? [y] }, band: aim, span: least)
         let span = (hi - lo) != 0 ? hi - lo : max(1, abs(hi) * 0.1)
         let pad = span * 0.12
         let yMin = lo >= 0 ? max(0, lo - pad) : lo - pad, yMax = hi + pad
@@ -109,7 +110,7 @@ public struct TrendChart: Equatable {
         func f1(_ v: Double) -> Double { JS.round(v * 10) / 10 }   // the path's toFixed(1)
         line = points.indices.map { P(x: f1(X($0)), y: f1(Y(points[$0].y))) }
         baseline = f1(Self.padT + innerH)
-        goal = aim.map { Tick(y: f1(Y($0.value)), text: $0.label) }
+        zone = aim.map { a in Zone(top: a.hi.map { f1(Y($0)) } ?? -1, bottom: f1(Y(a.lo)), label: a.label) }
         var gs: [(P, P)] = []
         if dated {
             for i in 1..<points.count where times[i]! - times[i - 1]! >= 9 * 86_400_000 { gs.append((line[i - 1], line[i])) }
@@ -192,6 +193,8 @@ public struct MetricDetail {
     public let trend: String?
     /// What the chart is read out as (its aria-label).
     public let spoken: String
+    /// What is good or usual, behind the line.
+    public let zone: ChartBand?
     let timeZone: TimeZone
 
     public init(day: AppDay, records: RecordBag, content: EngineContent, metric k: TrackScreen.Metric, period: Period, readings: Readings? = nil) {
@@ -247,19 +250,8 @@ public struct MetricDetail {
                 for d in series.keys.sorted() {
                     let e = records.object("entry:\(d)")
                     let wake = e?["wakeClock"]?.string ?? "07:00"
-                    pts.append(Point(x: "\(d)T\(wake)", y: series[d]!))
-                    if period == .daily {
-                        let c = d == day.today ? r.charge : Self.eveningCharge(d, start: series[d]!, readings: r)
-                        if let c, c.spent > 0 {
-                            var at = "\(d)T22:30"
-                            if d == day.today {
-                                var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
-                                let cc = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: day.nowMs / 1000))
-                                at = String(format: "%@T%02d:%02d", d, cc.hour!, cc.minute!)
-                            }
-                            pts.append(Point(x: at, y: c.charge))
-                        }
-                    }
+                    // Each morning, as the first screen draws it; today as it is now.
+                    pts.append(Point(x: "\(d)T\(wake)", y: period == .daily && d == day.today ? r.charge?.charge ?? series[d]! : series[d]!))
                 }
                 if period != .daily { pts = pts.map { Point(x: String($0.x.prefix(10)), y: $0.y) } }
             }
@@ -275,9 +267,10 @@ public struct MetricDetail {
                 pts.append(Point(x: String(key.dropFirst(12)), y: k == .weight ? u.shownWeight(n) : n))
             }
         }
-        // Day by day, the last three months: years of mornings in one line is a smudge.
+        // Day by day, the four weeks the average beside it is of; a measure logged now and then, three months.
+        // Everything is under Week: years of mornings in one line is a smudge.
         if period == .daily {
-            let from = Day.shift(day.today, -92), near = pts.filter { String($0.x.prefix(10)) > from }
+            let from = Day.shift(day.today, TrackScreen.averaged.contains(k) ? -28 : -92), near = pts.filter { String($0.x.prefix(10)) > from }
             if near.count >= 2 { pts = near }
         }
         let agg = Self.aggregate(pts, period)
@@ -292,6 +285,7 @@ public struct MetricDetail {
             spoken = "\(Self.labels[k] ?? title), \(TrackFmt.trackDate(String(a.x.prefix(10)))) to \(TrackFmt.trackDate(String(z.x.prefix(10)))): from \(round(a.y)) to \(round(z.y)), low \(round(ys.min()!)), high \(round(ys.max()!))"
         } else { spoken = "\(Self.labels[k] ?? title), \(empty ?? "")" }
         drivers = k == .charge ? rd.flatMap(Self.drivers) : nil
+        zone = .of(k, records: records, today: day.today, early: known?.early ?? false)
     }
 
     /// aggregatePoints: weekly means (Monday keys), to two places.
@@ -303,23 +297,6 @@ public struct MetricDetail {
             let b = buckets[k]!
             return Point(x: k, y: JS.round(b.reduce(0, +) / Double(b.count) * 100) / 100)
         }
-    }
-
-    /// computeCharge for a past day, read at 22:30: what the day left.
-    static func eveningCharge(_ d: String, start: Double, readings r: Readings) -> Charge.Result? {
-        let records = r.records, content = r.content, tz = r.day.timeZone
-        guard let at = TrackFmt.localMs(d, 22, 30, tz) else { return nil }
-        let inp = r.inputs
-        let e = inp.entries[d]
-        let entry = e.map { Readings.chargeEntry($0, d, inp.sessions) }
-        let usual = (1...14).compactMap { inp.entries[Day.shift(d, -$0)]?.steps }.filter { $0 > 0 }
-        let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
-        let g = content.guess
-        let pillars = Pillars(day: r.day, records: records, content: content)
-        return Charge.compute(day: d, start: start, drainFactor: 1, sessions: Readings.sessions(records), bodyweight: inp.bodyweight,
-                              entry: entry, usualSteps: usual, nowMs: at, nowHour: 22.5, extraParts: pillars.drains(d),
-                              condResults: conds, condItems: content.condItems, hrRefs: r.sr.win.hrRefs,
-                              library: content.library, guessId: { g($0)?.exerciseId })
     }
 
     static let goodLabel = ["sleep": "Good sleep last night", "sleepDebt": "No sleep debt", "regularity": "Steady wake time", "bedtime": "Usual bedtime",
@@ -346,39 +323,8 @@ public struct MetricDetail {
     }
 
     public func chart(width: Double) -> TrendChart? {
-        TrendChart(points: points, width: width, band: metric == .bodyFat ? Self.bodyFatBand : nil, timeZone: timeZone)
-    }
-}
-
-// MARK: - The small chart on the other pages (chartSvg)
-
-public struct PageChart: Equatable {
-    public struct P: Equatable { public var x: Double; public var y: Double }
-    public struct Grid: Equatable { public var y: Double; public var text: String }
-    public static let width = 340.0, height = 170.0, padL = 34.0, padR = 10.0, padT = 10.0, padB = 24.0
-    public var line: [P]
-    public var grid: [Grid]
-    public var goal: (y: Double, label: String)?
-    public var baseline: Double
-    public static func == (a: PageChart, b: PageChart) -> Bool { a.line == b.line && a.grid == b.grid && a.goal?.y == b.goal?.y && a.goal?.label == b.goal?.label }
-
-    public init?(_ pts: [Double], goal: Double? = nil, goalLabel: String = "Goal", fmt: ((Double) -> String)? = nil) {
-        guard pts.count >= 2 else { return nil }
-        let vv = pts + (goal.map { [$0] } ?? [])
-        var lo = vv.min()!, hi = vv.max()!
-        let sp = (hi - lo) != 0 ? hi - lo : max(1, abs(hi) * 0.5)
-        let floor0 = lo >= 0
-        lo -= sp * 0.1; hi += sp * 0.1
-        if floor0 { lo = max(0, lo) }
-        let W = Self.width, H = Self.height
-        func X(_ i: Int) -> Double { Self.padL + (W - Self.padL - Self.padR) * Double(i) / Double(pts.count - 1) }
-        let l = lo, h = hi
-        func Y(_ v: Double) -> Double { Self.padT + (H - Self.padT - Self.padB) * (1 - (v - l) / (h - l)) }
-        let f = fmt ?? { JS.str(JS.round($0)) }
-        line = pts.indices.map { P(x: X($0), y: Y(pts[$0])) }
-        grid = (0..<3).map { k in let gv = lo + (hi - lo) * Double(k) / 2; return Grid(y: Y(gv), text: f(gv)) }
-        self.goal = goal.map { (Y($0), goalLabel) }
-        baseline = H - Self.padB
+        let span: [TrackScreen.Metric: Double] = [.charge: 20, .restingHR: 6, .sleepHrs: 2, .sleepDebt: 2]
+        return TrendChart(points: points, width: width, band: metric == .bodyFat ? Self.bodyFatBand : nil, zone: zone, span: span[metric] ?? 0, timeZone: timeZone)
     }
 }
 
@@ -751,11 +697,10 @@ public struct LiftPage: Equatable {
         } else { line = nil; goal = nil; goalLabel = "" }
     }
 
-    public var chart: PageChart? { PageChart(spark, goal: goal, goalLabel: goalLabel) }
 
     /// The same line every Trends page draws: the estimated max by day, the goal dashed across it.
     public func trend(width: Double, timeZone: TimeZone) -> TrendChart? {
-        TrendChart(points: points, width: width, goal: goal.map { ($0, goalLabel) }, roomAtStart: true, timeZone: timeZone)
+        TrendChart(points: points, width: width, zone: goal.map { ChartBand(lo: $0, label: goalLabel) }, roomAtStart: true, timeZone: timeZone)
     }
     /// What the figure is and how it is moving, in a sentence or two.
     public var explain: String {

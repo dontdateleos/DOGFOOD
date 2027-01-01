@@ -13,13 +13,16 @@ struct Theme: Equatable {
     /// The tab whose page this is: in White its paper is the foot of that tab's wash (Wash.swift).
     var wash: Tab? = nil
 
+    /// A page opened from a tab: in White the whole page is that tab's wash, Train's violet from the top too (its own front is white there).
+    private(set) var page = false
+    func page(_ tab: Tab) -> Theme { var t = self; t.wash = tab; t.page = true; return t }
     func washed(_ tab: Tab) -> Theme { var t = self; t.wash = tab; return t }
     /// Train from its session down: the ground is a violet near black in White too, so everything on it is Studio Black's.
     var low: Theme { var t = self; if wash == .train, mode == .white { t.mode = .black; t.deep = true }; return t }
     /// On the dark foot of White's Train.
     private(set) var deep = false
     /// On a coloured wash a small dot has a white ring, so its colour reads.
-    var ringed: Bool { mode == .white && ground == nil && wash != nil && wash != .train }
+    var ringed: Bool { mode == .white && ground == nil && wash != nil && (page || wash != .train) }
     /// The black Train's page starts on in Studio Black.
     static let trainTop = Color(hex: 0x050505)
 
@@ -27,10 +30,13 @@ struct Theme: Equatable {
     func on(_ band: Color?) -> Theme { var t = self; t.ground = band; return t }
     func on(_ tab: Tab) -> Theme { on(tab.band) }
 
+    /// Small words under a page's figure, part way down its wash: white still on Train's violet, ink on the others.
+    func under(_ tab: Tab) -> Theme { tab == .train ? on(tab) : self }
+
     // tokens.themes.<mode>.vars
     var paper: Color {
         if let g = ground { return mode == .black ? g.mixed(with: Color(hex: 0x0B0B0B), amount: 0.8) : darkWords ? g : g.mixed(with: Color(hex: 0x111111), amount: 0.12) }
-        if let wash, mode == .white || deep { return wash.foot }
+        if let wash, mode == .white || deep { return page ? wash.pageFoot : wash.foot }
         return mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B)
     }
     var ink: Color {

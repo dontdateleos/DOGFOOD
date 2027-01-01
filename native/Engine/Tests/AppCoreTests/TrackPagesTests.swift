@@ -19,24 +19,25 @@ final class TrackPagesTests: XCTestCase {
 
     func testChargeDetail() {
         let d = detail(.charge, .daily)
-        XCTAssertEqual(d.spoken, "Charge, 21 May to 17 Jun: from 57 to 12, low 0, high 66")
+        XCTAssertEqual(d.spoken, "Charge, 21 May to 17 Jun: from 57 to 12, low 12, high 66")
         // The month's own average leads: this morning's is on Recover. No change is shown without a month to compare.
         XCTAssertEqual(d.big, "47")
         XCTAssertEqual(d.unit, "/ 100")
         XCTAssertNil(d.delta)
         XCTAssertEqual(d.captions, ["28-day average"])
         let c = d.chart(width: 346)!
-        XCTAssertEqual(c.ticks.map(\.text), ["74", "55", "37", "18", "0"])
+        XCTAssertEqual(c.ticks.map(\.text), ["78", "60", "41", "23", "5"])
         XCTAssertEqual(c.ticks.map(\.y), [10, 51.5, 93, 134.5, 176])
         XCTAssertEqual(c.labels.map { "\($0.text)@\($0.x):\($0.anchor)" },
-                       ["23 May@63.8:middle", "28 May@112.8:middle", "1 Jun@165.1:middle", "6 Jun@214.1:middle", "10 Jun@266.5:middle", "17 Jun@338.0:end"])
-        XCTAssertEqual(Array(c.line.prefix(4)).map { [$0.x, $0.y] }, [[34, 48], [41.3, 79.4], [45.3, 32.3], [52.5, 41.3]])
+                       ["21 May@34.0:start", "26 May@90.3:middle", "31 May@146.6:middle", "5 Jun@202.9:middle", "10 Jun@259.2:middle", "17 Jun@338.0:end"])
+        XCTAssertEqual(Array(c.line.prefix(4)).map { [$0.x, $0.y] }, [[34, 57.3], [45.3, 41.3], [56.5, 36.7], [67.8, 52.7]])
+        XCTAssertEqual(c.line.count, 28, "a point a morning")
         let w = detail(.charge, .weekly)
         XCTAssertEqual(w.spoken, "Charge, 18 May to 15 Jun: from 61.5 to 18.7, low 18.7, high 61.5")
         let wc = w.chart(width: 346)!
-        XCTAssertEqual(wc.ticks.map(\.text), ["67", "53", "40", "27", "14"])
+        XCTAssertEqual(wc.ticks.map(\.text), ["74", "59", "44", "28", "13"])
         XCTAssertEqual(wc.labels.map(\.text), ["18 May", "25 May", "1 Jun", "8 Jun", "15 Jun"])
-        XCTAssertEqual(wc.line.map { [$0.x, $0.y] }, [[34, 26.1], [110, 51.3], [186, 80.8], [262, 74.9], [338, 159.9]])
+        XCTAssertEqual(wc.line.map { [$0.x, $0.y] }, [[34, 44.7], [110, 66.4], [186, 91.8], [262, 86.8], [338, 159.9]])
         // What has been moving it: costs with how to improve, then what holds it up.
         let dr = d.drivers!
         XCTAssertEqual(dr.dropping.map(\.label), ["Sessions below your trend", "Muscles still recovering"])
@@ -54,13 +55,13 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(hr.spoken, "Resting HR, 21 May to 17 Jun: from 51 to 53, low 51, high 54")
         XCTAssertEqual(hr.big, "52"); XCTAssertEqual(hr.unit, "bpm")
         let hc = hr.chart(width: 346)!
-        XCTAssertEqual(hc.ticks.map(\.text), ["54.4", "53.4", "52.5", "51.6", "50.6"])
+        XCTAssertEqual(hc.ticks.map(\.text), ["56", "54", "52", "50", "47"])
         XCTAssertEqual(hc.labels.map(\.text), ["21 May", "26 May", "31 May", "5 Jun", "10 Jun", "17 Jun"])
         XCTAssertEqual(detail(.restingHR, .weekly).spoken, "Resting HR, 18 May to 15 Jun: from 52 to 53, low 51.6, high 53")
         let sl = detail(.sleepHrs, .weekly)
         XCTAssertEqual(sl.spoken, "Sleep, 18 May to 15 Jun: from 7.8 to 7.2, low 7.2, high 7.8")
         XCTAssertNil(sl.delta)
-        XCTAssertEqual(sl.chart(width: 346)!.ticks.map(\.text), ["7.8", "7.6", "7.5", "7.3", "7.1"])
+        XCTAssertEqual(sl.chart(width: 346)!.ticks.map(\.text), ["8.7", "8.1", "7.5", "6.9", "6.3"])
         let debt = detail(.sleepDebt, .daily)
         XCTAssertEqual(debt.captions, ["Sleep debt over the last 14 days", "Hours of sleep owed against 7.75 h a night. A long night pays back half. Still learning your need."])
         XCTAssertEqual(debt.chart(width: 346)!.ticks.map(\.text), ["5", "4", "2", "1", "0"])
@@ -113,16 +114,11 @@ final class TrackPagesTests: XCTestCase {
                         "pr 100 kg \u{00D7} 5 / 21 May \u{00B7} heaviest", "pr 97.5 kg \u{00D7} 5 / 14 May \u{00B7} heaviest"])
         XCTAssertEqual(sq.recent.count, 8)
         XCTAssertEqual(sq.recent.first.map { "\($0.left) \($0.right)" }, "15 Jun 105 kg \u{00D7} 5, 5, 5, 5")
-        let ch = sq.chart!
-        XCTAssertEqual(ch.grid.map(\.text), ["103", "114", "124"])
-        XCTAssertEqual(ch.grid.map { JS.round($0.y * 10) / 10 }, [146, 78, 10])
-        XCTAssertEqual(ch.line.map { [JS.round($0.x * 10) / 10, JS.round($0.y * 10) / 10] },
-                       [[34, 134.7], [83.3, 115.8], [132.7, 96.9], [182, 78], [231.3, 59.1], [280.7, 40.2], [330, 21.3]])
         XCTAssertEqual(LiftPage(day: Self.day, records: Self.records, key: "bench press").chip?.text, "+7.5 kg")
         XCTAssertEqual(LiftPage(day: Self.day, records: Self.records, key: "overhead press").big, "55.4")
         XCTAssertEqual(LiftPage(day: Self.day, records: Self.records, key: "romanian deadlift").big, "98.2")
         let fc = LiftPage(day: Self.day, records: Self.records, key: "farmer carry")
-        XCTAssertEqual(fc.big, "32"); XCTAssertNil(fc.chip); XCTAssertNil(fc.chart); XCTAssertTrue(fc.prs.isEmpty)
+        XCTAssertEqual(fc.big, "32"); XCTAssertNil(fc.chip); XCTAssertTrue(fc.prs.isEmpty)
         XCTAssertEqual(fc.recent.map { "\($0.left) \($0.right)" }, ["15 Jun 32, 32, 30 kg \u{00B7} 40 m"])
     }
 

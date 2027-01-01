@@ -5,14 +5,15 @@ import AppCore
    week, the review, the block and everything kept, a row each. */
 struct WeekPage: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
     @State private var twelve = false
 
     var body: some View {
-        let theme = app.theme, w = app.trainWeekModel
+        let theme = app.theme.page(pageTab), w = app.trainWeekModel
         let f = WeekFacts(w, day: app.day, records: app.records, content: app.content)
         let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "This week", sub: w.streak)
+            PageHeader(title: "This week", sub: w.streak, gap: 14)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text("\(f.done)").studio(80, 400, tracking: -5).fixedSize()
@@ -23,7 +24,7 @@ struct WeekPage: View {
                 .accessibilityIdentifier("week-count")
                 Text(f.line).studio(15, 500).opacity(0.88).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter)
+            .foregroundStyle(theme.on(pageTab).ink).padding(.horizontal, gutter)
             minutes(f, theme).padding(.horizontal, gutter).padding(.top, 22)
             VStack(spacing: 0) {
                 if let l = f.last { fact("Last week", l, theme) }
