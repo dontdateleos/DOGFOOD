@@ -109,6 +109,10 @@ struct TrainView: View {
         let y = (topInset + 52) / max(1, screen.height)
         withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-foot", anchor: UnitPoint(x: 0.5, y: y)) }
     }
+    /// Another day tapped: its name near the middle, the days under it where the finger is, then what is in it.
+    private func toLead(_ proxy: ScrollViewProxy) {
+        withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-lead", anchor: UnitPoint(x: 0.5, y: 0.4)) }
+    }
     /// Down as far as the first screen's last line, just over the tab bar, once something on it has opened.
     private func toFoot(_ proxy: ScrollViewProxy) {
         withAnimation(reduce || MotionShots.still ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("train-foot", anchor: UnitPoint(x: 0.5, y: 1 - 84 / max(1, screen.height))) }
@@ -157,11 +161,17 @@ struct TrainView: View {
                     }
                 }
             }
-            .padding(.horizontal, gutter + 2).frame(minHeight: act, alignment: .top).tourSpot(.lead, app).rise(1)
-            if inside { LeadMore(item: item, theme: low).padding(.horizontal, gutter + 2).padding(.top, 16).transition(.opacity) }
+            .padding(.horizontal, gutter + 2).frame(minHeight: act, alignment: .top).tourSpot(.lead, app).id("train-lead").rise(1)
+            if inside, !days { LeadMore(item: item, theme: low).padding(.horizontal, gutter + 2).padding(.top, 16).transition(.opacity) }
             Color.clear.frame(height: 26)
             Group {
-                if days { WeekStrip(week: week, theme: low).padding(.top, 2) }
+                // The days stay put when one is tapped: what is in it opens under them.
+                if days {
+                    VStack(alignment: .leading, spacing: 0) {
+                        WeekStrip(week: week, theme: low).padding(.top, 2)
+                        if inside { LeadMore(item: item, theme: low).padding(.horizontal, gutter + 2).padding(.vertical, 16).transition(.opacity) }
+                    }
+                }
                 else if ask { BodyAsk(theme: low).padding(.horizontal, gutter + 2) }
                 else {
                     NextRows(next: next, theme: low) { c in
@@ -179,7 +189,10 @@ struct TrainView: View {
         }
         .frame(minHeight: tall, alignment: .top)
         // Another day shows what is in it; back on today it is closed again.
-        .onChange(of: app.shownDay) { app.trainLead = app.shownDay != app.day.today }
+        .onChange(of: app.shownDay) {
+            app.trainLead = app.shownDay != app.day.today
+            if app.trainLead { Task { try? await Task.sleep(for: .milliseconds(60)); toLead(proxy) } }
+        }
         .background(alignment: .top) { TrainLines(theme: theme, inset: topInset, width: screen.width, scale: k, numbers: front?.side.count ?? 0, note: front?.note != nil) }
         .background(alignment: .top) { if theme.mode == .white { WashGround(tab: .train).fixedSize().offset(y: -topInset) } }
         .onChange(of: turn, initial: true) { app.washTurn = turn }

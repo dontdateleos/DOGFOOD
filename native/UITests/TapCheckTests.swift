@@ -105,6 +105,7 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "days-fri")
         XCTAssertTrue(app.buttons["card-0"].firstMatch.label.contains("Easy run"), "Friday's card did not show")
+        XCTAssertTrue(inSight(sat, app), "the days went out of sight when one was tapped")
         press(app.buttons["Swap with another day"].firstMatch)
         sleep(1)
         shot(app, "days-swap")
@@ -175,15 +176,17 @@ final class TapCheckTests: XCTestCase {
         let note = app.staticTexts["missed-note"].firstMatch, thu = app.buttons["day-thu"].firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 8), "nothing says a session was missed")
         shot(app, "missed")
+        // Undo first, while it is there, then moved for good.
+        press(app.buttons["Move it"].firstMatch)
+        app.buttons["Undo"].firstMatch.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 4), "Undo did not bring it back")
+        sleep(1)
         press(app.buttons["Move it"].firstMatch)
         sleep(1)
         shot(app, "missed-moved")
         openWeek(app)
         XCTAssertTrue(thu.label.contains("Lower"), "it did not move to Thursday: \(thu.label)")
         XCTAssertFalse(note.exists, "still offered once moved")
-        app.buttons["Undo"].firstMatch.tap()
-        sleep(1)
-        XCTAssertTrue(note.exists, "Undo did not bring it back")
     }
 
     /// No gym?: today's session is made from what you have, and Back at the gym puts the old one back.
@@ -261,9 +264,9 @@ final class TapCheckTests: XCTestCase {
         let reps = app.buttons.matching(identifier: "set-reps-1-2").firstMatch
         XCTAssertTrue(reps.isHittable, "no third set on the second lift")
         reps.press(forDuration: 1.3)
-        sleep(1)
+        // Looked for before the picture: Undo is there for five seconds.
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 4), "holding a set did not delete it")
         shot(app, "lift-held")
-        XCTAssertTrue(app.buttons["Undo"].firstMatch.exists, "holding a set did not delete it")
         XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
     }
 
@@ -377,7 +380,7 @@ final class TapCheckTests: XCTestCase {
         let fit = button(app, "Just stay fit")
         XCTAssertTrue(fit.waitForExistence(timeout: 20), "the first question is not up")
         press(fit); sleep(1)
-        press(button(app, "3")); sleep(1)
+        press(button(app, "Three times a week")); sleep(1)
         let on = app.buttons["Continue"].firstMatch
         if !on.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
         press(on); sleep(1)
