@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:U;src:url(R/Urbanist-Regular.ttf)}@font-face{font-family:I;src:url(R/Inter-Medium.ttf)}
+*{box-sizing:border-box;margin:0}body{width:860px;padding:26px;background:#f3f1ec;font:14px I;color:#111;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.c{border-radius:30px;height:440px;padding:28px 24px;position:relative;overflow:hidden}.h{font:34px/1.1 U;letter-spacing:-.9px}.s{opacity:.8;margin-top:7px;line-height:1.4}svg{position:absolute;left:0;top:118px}
+.n{position:absolute;left:24px;right:24px;bottom:24px;display:flex;gap:34px}.n b{font:30px U;display:block;letter-spacing:-.6px}.n span{font-size:13px}.n em{font-style:normal;display:flex;align-items:center;gap:6px;font-size:12px;opacity:.95;margin-top:3px}.n i{width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1.5px var(--r)}
+h2{font:26px U;grid-column:1/3;margin:2px 0 -8px}h2 small{font:14px I;opacity:.65;margin-left:10px}</style><body><script>
+const Xs=(n)=>[...Array(n)].map((_,i)=>24+i*(346/(n-1)))
+const P=(Y)=>{const X=Xs(Y.length);let d=`M${X[0]} ${Y[0]}`;for(let i=1;i<Y.length;i++){const m=(X[i]+X[i-1])/2;d+=`C${m} ${Y[i-1]} ${m} ${Y[i]} ${X[i]} ${Y[i]}`}return d}
+function card(o){const Y=o.y,ex=370,ey=Y[Y.length-1]
+const now=o.now?`<path d="${P(Y)}L370 190L24 190Z" fill="${o.l}" opacity=.2 /><path d="${P(Y)}" stroke="${o.l}" stroke-width=2 stroke-linecap=round /><circle cx=${ex} cy=${ey} r=6.5 fill=#fff /><circle cx=${ex} cy=${ey} r=5 fill=${o.dot} />`
+:`${o.b?`<rect x=0 y=${o.b[0]} width=394 height=${o.b[1]-o.b[0]} fill="${o.l}" opacity=${o.bo||.2} /><text x=24 y=${o.ty||o.b[1]-9} fill="${o.w}" font-family=I font-size=12 opacity=.85>${o.t||'Your usual'}</text>`:''}<path d="${P(Y)}" stroke="${o.l}" stroke-width=2.4 stroke-linecap=round /><circle cx=${ex} cy=${ey} r=5.5 fill="${o.l}" />`
+return `<div class=c style="background:${o.bg};color:${o.w};--r:${o.r||'transparent'}"><div class=h>${o.h}</div><div class=s>${o.s}</div><svg width=394 height=200 fill=none>${now}</svg><div class=n>${o.n.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span>${k[2]?`<em><i style="background:${k[3]}"></i>${k[2]}</em>`:''}</div>`).join('')}</div></div>`}
+const blue='radial-gradient(90% 60% at 80% 60%,#a8d8ffaa,#a8d8ff00),linear-gradient(170deg,#1d49b8,#3f8cf6 42%,#93c1f7)',mag='radial-gradient(90% 62% at 56% 46%,rgba(170,50,190,.5),transparent),#0b0b0b'
+const g='#1fd36e',y='#ffb800',r='#ff3b30'
+const c={h:'Well charged',s:'A good day to train hard.',l:'#fff',w:'#fff',bg:blue,r:'#fff',y:[120,98,106,128,92,80,52],n:[['74','Charge','Good',g],['7 h 45','Sleep','Good',g],['52','Resting','Normal',g]]}
+document.body.innerHTML='<h2>Now<small>a coloured dot on a white ring</small></h2>'+card({...c,now:1,dot:g})+card({h:'Resting heart rate',s:'58 this morning.',l:'#f2f0ec',w:'#f2f0ec',bg:mag,y:[110,104,116,102,112,98,106,100,84,46],now:1,dot:y,n:[['58','Today'],['52','Your usual']]})
++'<h2>What I would do<small>a soft band for what is good or usual for you</small></h2>'
++card({...c,b:[30,96],t:'Good'})+card({h:'A bit high today',s:'Above your usual this morning.',l:'#f2f0ec',w:'#f2f0ec',bg:mag,bo:.13,ty:150,t:'Your usual, 50 to 54',y:[110,104,116,102,112,98,106,100,84,46],b:[92,130],n:[['58','Resting','A bit high',y]]})
++card({h:'Back squat',s:'About seven weeks away.',l:'#111',w:'#111',bg:'linear-gradient(172deg,#7fd23c,#a9fc4f 34%,#cdf795 70%,#e8f8c0)',y:[150,146,138,140,122,118,102,88],b:[28,52],t:'Your goal, 120 kg',bo:.1,n:[['112.5','Best']]})
++card({h:'Steady',s:'Weight, the last four weeks.',l:'#111',w:'#111',bg:'#e4e0d8',y:[92,100,88,96,90,98,86,92,94],n:[['72.4','kg today']]})
+</script>
