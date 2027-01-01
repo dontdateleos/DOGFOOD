@@ -214,6 +214,7 @@ struct MusclesView: View {
     @Environment(AppModel.self) private var app
     let m: MusclesScreen
     @State private var showIdle = false
+    @State private var showHow = false
     /// The muscle whose lifts are listed.
     @State private var open: String? = nil
     var body: some View {
@@ -241,12 +242,20 @@ struct MusclesView: View {
                     .padding(.leading, 18).padding(.top, 10)
                 }
             }
-            if !m.uncounted.isEmpty {
-                Text("Not counted this week: " + m.uncounted.joined(separator: ", ") + ". The app does not know which muscle these work.")
-                    .studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.leading, 18).padding(.top, 20)
-            }
-            if !m.rows.isEmpty {
-                Text(MusclesScreen.rule).studio(12.5, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.leading, 18).padding(.top, 20)
+            // The small print, for who asks.
+            if !m.rows.isEmpty || !m.uncounted.isEmpty {
+                Button { withAnimation(Motion.collapse.animation) { showHow.toggle() } } label: { LinkLabel("How sets are counted").foregroundStyle(theme.ink) }
+                    .buttonStyle(.studio).accessibilityValue(showHow ? "Open" : "Closed").padding(.leading, 18).padding(.top, 20)
+                if showHow {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if !m.rows.isEmpty { Text(MusclesScreen.rule).studio(13, 500).fixedSize(horizontal: false, vertical: true) }
+                        if !m.uncounted.isEmpty {
+                            Text("Not counted this week: " + m.uncounted.joined(separator: ", ") + ". The app does not know which muscle these work.")
+                                .studio(13, 500).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .foregroundStyle(theme.dim).padding(.leading, 18).padding(.top, 10)
+                }
             }
             if m.rows.isEmpty {
                 Text(EmptyText.muscles).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
