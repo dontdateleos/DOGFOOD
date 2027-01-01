@@ -56,7 +56,7 @@ struct BuildView: View {
                     first(s, pt, theme)
                     front(s, pt, theme).rise(2)
                     Spacer(minLength: 28)
-                    Colophon(theme: theme).padding(.bottom, 80)
+                    Color.clear.frame(height: 80)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
@@ -135,11 +135,6 @@ struct BuildView: View {
             }
             if let n = p.next { nextBlock(n, theme) }
             if app.planTab == 1 { allSkills(b, theme).padding(.top, 14) }
-            VStack(spacing: 0) {
-                ChevronRow(theme: theme, title: "Body guide", sub: "Every muscle, and how to train it", subOpacity: 0.85) { app.buildPage = .guide }
-                Rule(theme: theme)
-            }
-            .padding(.top, 14)
         }
         .padding(.horizontal, gutter).padding(.top, 6)
     }

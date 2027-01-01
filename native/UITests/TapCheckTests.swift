@@ -161,11 +161,7 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "add-thu")
         XCTAssertFalse(bike.exists, "a machine is offered on a day ahead")
-        press(app.buttons["Swap days"].firstMatch)
-        sleep(1)
-        shot(app, "add-swap")
-        XCTAssertTrue(app.buttons["Cancel the swap"].firstMatch.exists, "Swap days does not ask which day")
-        press(app.buttons["Cancel the swap"].firstMatch)
+        press(app.buttons["Close"].firstMatch)
         sleep(1)
         XCTAssertTrue(app.buttons["next-0"].firstMatch.exists, "the first screen did not come back")
     }
@@ -278,23 +274,34 @@ final class TapCheckTests: XCTestCase {
         press(way)
         let reps = app.buttons["one-reps"].firstMatch, log = app.buttons["Log set 1 of Lat Pulldown"].firstMatch
         XCTAssertTrue(reps.waitForExistence(timeout: 4), "the page did not open")
-        let before = reps.value as? String
-        press(app.buttons["One more rep"].firstMatch)
-        sleep(1)
         let after = reps.value as? String
-        XCTAssertNotEqual(before, after, "plus did not add a rep")
         shot(app, "one-open")
         press(log)
         let second = app.buttons["Log set 2 of Lat Pulldown"].firstMatch
         XCTAssertTrue(second.waitForExistence(timeout: 4), "Log set did not move on to set 2")
-        XCTAssertTrue(app.buttons["Add 30 seconds"].firstMatch.exists, "no rest after a logged set")
+        XCTAssertTrue(app.buttons["one-rest"].firstMatch.exists, "no rest after a logged set")
         sleep(1)
         shot(app, "one-logged")
-        press(app.buttons["Undo"].firstMatch)
-        XCTAssertTrue(log.waitForExistence(timeout: 4), "Undo did not take the set back")
+        // Its tick takes it back, and another set's circle logs that one.
+        let first = app.buttons["one-tick-0"].firstMatch
+        XCTAssertEqual(first.value as? String, "done")
+        press(first)
+        XCTAssertTrue(log.waitForExistence(timeout: 4), "the tick did not take the set back")
         sleep(1)
         press(log)
         XCTAssertTrue(second.waitForExistence(timeout: 4), "the set did not log again")
+        sleep(1)
+        // A finger on the wheel brings the first set back to the middle, and the button leads on again.
+        let wheel = app.buttons["one-reps"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        wheel.press(forDuration: 0.05, thenDragTo: wheel.withOffset(CGVector(dx: 0, dy: 62)))
+        let back = app.buttons["Back to set 2"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 4), "the wheel did not turn")
+        shot(app, "one-spun")
+        press(back)
+        XCTAssertTrue(second.waitForExistence(timeout: 4), "the button did not go back to set 2")
+        press(app.buttons["one-more"].firstMatch)
+        XCTAssertTrue(app.buttons["Swap this lift"].firstMatch.waitForExistence(timeout: 4), "no Swap under More")
+        shot(app, "one-menu")
         press(app.buttons["All sets"].firstMatch)
         let load = app.buttons.matching(identifier: "set-load-0-0").firstMatch
         XCTAssertTrue(load.waitForExistence(timeout: 4), "All sets did not go back to the lifts")
@@ -578,7 +585,7 @@ final class TapCheckTests: XCTestCase {
 
     /// The rows under Recover and Fuel, and on the Charge page: one open at a time, in view, saying open or closed.
     func testRows() throws {
-        for (page, first, second, inside) in [("recoverrows", "row-night", "row-more", "Log an injury"), ("fuel", "row-today", "row-foods", "Help grow the food list")] {
+        for (page, first, second, inside) in [("recoverrows", "row-night", "row-more", "Log an injury"), ("fuel", "row-today", "row-week", "")] {
             let app = launch(["-PMScreen", page])
             let a = app.buttons[first].firstMatch, b = app.buttons[second].firstMatch
             XCTAssertTrue(a.waitForExistence(timeout: 15), "no \(first) on \(page)")
@@ -592,7 +599,7 @@ final class TapCheckTests: XCTestCase {
             XCTAssertEqual(b.value as? String, "Open", "\(second) did not open")
             XCTAssertEqual(a.value as? String, "Closed", "\(first) stayed open")
             XCTAssertTrue(inSight(b, app), "\(second) went out of sight as it opened: \(b.frame)")
-            XCTAssertTrue(app.buttons[inside].firstMatch.exists, "\(inside) is not under \(second)")
+            if !inside.isEmpty { XCTAssertTrue(app.buttons[inside].firstMatch.exists, "\(inside) is not under \(second)") }
             app.terminate()
         }
         let app = launch(["-PMScreen", "why"])

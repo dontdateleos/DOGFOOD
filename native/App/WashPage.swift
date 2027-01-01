@@ -28,7 +28,7 @@ struct WashPage<Header: View, Content: View>: View {
                         head(top, theme, white: white, inset: inset)
                         content(theme)
                         Spacer(minLength: 28)
-                        Colophon(theme: theme).padding(.bottom, 40)
+                        Color.clear.frame(height: 40)
                     }
                     .frame(minHeight: max(0, geo.size.height - inset), alignment: .top)
                     .padding(.top, topInset ?? 0)

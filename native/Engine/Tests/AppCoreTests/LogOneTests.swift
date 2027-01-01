@@ -17,13 +17,13 @@ final class LogOneTests: XCTestCase {
         var s = Self.sheet()
         XCTAssertEqual(s.oneLift(nil), 0)
         var o = s.one(lift: 0)!
-        XCTAssertEqual(o.name, "Back squat"); XCTAssertEqual(o.line, "Set 1 of 4 \u{00B7} aim for 5")
+        XCTAssertEqual(o.name, "Back squat"); XCTAssertEqual(o.line, "Set 1 of 4 \u{00B7} aim for 5 reps")
         XCTAssertEqual(o.load, "85"); XCTAssertEqual(o.loadUnit, "kg"); XCTAssertEqual(o.reps, "5"); XCTAssertEqual(o.repsUnit, "reps")
-        XCTAssertEqual(o.rows, []); XCTAssertEqual(o.last, "85 kg \u{00D7} 4"); XCTAssertEqual(o.act, .log); XCTAssertEqual(o.button, "Log set")
+        XCTAssertEqual(o.rows.map(\.done), [false, false, false, false]); XCTAssertEqual(o.last, "85 kg \u{00D7} 4"); XCTAssertEqual(o.act, .log); XCTAssertEqual(o.button, "Log set 1")
         Self.log(&s, 0, 0)
         o = s.one(lift: 0)!
-        XCTAssertEqual(o.set, 1); XCTAssertEqual(o.rows, [.init(set: 0, label: "Set 1", value: "85 kg \u{00D7} 5")])
-        XCTAssertEqual(s.one(lift: 1)!.line, "Set 1 of 2 \u{00B7} aim for 6 to 8")
+        XCTAssertEqual(o.set, 1); XCTAssertEqual(o.rows[0], .init(set: 0, label: "Set 1", load: "85", loadUnit: "kg", reps: "5", repsUnit: "reps", done: true)); XCTAssertEqual(o.button, "Log set 2")
+        XCTAssertEqual(s.one(lift: 1)!.line, "Set 1 of 2 \u{00B7} aim for 6 to 8 reps")
     }
 
     /// A row tapped opens that set; the button goes back to the one to do.
@@ -62,9 +62,9 @@ final class LogOneTests: XCTestCase {
     func testBodyweightHoldsAndSides() {
         let s = Self.sheet([L.ex("Pull-Up", 3, 6, 10), Self.sidePlank])
         let p = s.one(lift: 0)!
-        XCTAssertNil(p.load); XCTAssertEqual(p.line, "Set 1 of 3 \u{00B7} aim for 6 to 10"); XCTAssertNil(p.last)
+        XCTAssertNil(p.load); XCTAssertEqual(p.line, "Set 1 of 3 \u{00B7} aim for 6 to 10 reps"); XCTAssertNil(p.last)
         let h = s.one(lift: 1)!
-        XCTAssertNil(h.load); XCTAssertEqual(h.repsUnit, "s"); XCTAssertEqual(h.line, "Set 1 of 2 \u{00B7} aim for 30 to 45 s each side")
+        XCTAssertNil(h.load); XCTAssertEqual(h.repsUnit, "seconds"); XCTAssertEqual(h.line, "Set 1 of 2 \u{00B7} aim for 30 to 45 s each side")
         XCTAssertEqual(s.stepped(lift: 1, set: 0, field: "reps", up: true), 35)
         XCTAssertEqual(s.lifts[0].setText(weight: nil, reps: 8), "8 reps"); XCTAssertEqual(s.lifts[1].setText(weight: 10, reps: 30), "10 kg \u{00D7} 30 s")
     }
@@ -78,7 +78,7 @@ final class LogOneTests: XCTestCase {
         XCTAssertEqual(s.one(lift: 0)!.rows.first?.label, "Warm-up 1"); XCTAssertEqual(s.oneSaid(lift: 0, set: 0, front: 0), "Warm-up 1 logged")
         s.setType(lift: 1, set: 1, "f"); s.setType(lift: 1, set: 0, "d")
         XCTAssertEqual(s.one(lift: 1, picked: 1)!.line, "Set 2 of 2 \u{00B7} to failure")
-        XCTAssertEqual(s.one(lift: 1)!.line, "Set 1 of 2 \u{00B7} drop set \u{00B7} aim for 6 to 8")
+        XCTAssertEqual(s.one(lift: 1)!.line, "Set 1 of 2 \u{00B7} drop set \u{00B7} aim for 6 to 8 reps")
     }
 
     func testSuperset() {
@@ -122,9 +122,9 @@ final class LogOneTests: XCTestCase {
             return LogSheet(Today(day: day, records: r, content: TrainMoreTests.content, sessionType: "strength", slot: "am"))
         }
         let a = open("logone"), o = a.one(lift: 0)!
-        XCTAssertEqual(o.line, "Set 2 of 4 \u{00B7} aim for 3 to 6"); XCTAssertEqual(o.load, "107.5"); XCTAssertEqual(o.last, "105 kg \u{00D7} 5")
+        XCTAssertEqual(o.line, "Set 2 of 4 \u{00B7} aim for 3 to 6 reps"); XCTAssertEqual(o.load, "107.5"); XCTAssertEqual(o.last, "105 kg \u{00D7} 5")
         let h = open("logonehold").one(lift: 0)!
-        XCTAssertEqual(h.name, "Side plank"); XCTAssertEqual(h.repsUnit, "s"); XCTAssertNil(h.load); XCTAssertEqual(h.set, 1)
+        XCTAssertEqual(h.name, "Side plank"); XCTAssertEqual(h.repsUnit, "seconds"); XCTAssertNil(h.load); XCTAssertEqual(h.set, 1)
         XCTAssertEqual(open("logonenext").next?.set, 3)
         XCTAssertNil(open("logonedone").oneLift(nil))
     }

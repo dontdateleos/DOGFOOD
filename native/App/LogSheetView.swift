@@ -1913,7 +1913,7 @@ extension LogSheetView {
         let front: LogOne? = li.flatMap { s.one(lift: $0, picked: onePick) }
         return LogOneView(
             mode: app.theme.mode, sheet: s, front: front, title: headTitle(s), day: isToday ? nil : ProgramMore.dateWords(app.logDate ?? app.day.today, today: app.day.today),
-            clock: { elapsed() }, said: oneSaidNow(s, li), note: li.flatMap { s.oneNote(lift: $0) }, ask: oneAskNow(s),
+            clock: { elapsed() }, said: oneSaidNow(s, li), note: li.flatMap { s.oneNote(lift: $0) }, tip: firstLifts && s.doneSets == 0, ask: oneAskNow(s),
             rest: rest, nowMs: { nowMs }, prepared: isPrepDone("cooldown"), foot: max(foot, 14),
             actions: LogOneActions(
                 back: { app.logOpen = false },
@@ -1922,12 +1922,10 @@ extension LogSheetView {
                 edit: { field in oneEdit(field) },
                 pick: { si in onePick = si },
                 undo: { oneUndo() },
-                takeBack: { oneTakeBack() },
+                tick: { si in oneTick(si) },
                 answer: { r in oneAnswer(r) },
                 easy: { if let i = oneAskedAt(s) { takeEasy(i) } },
                 openRest: { restClosed = false },
-                addThirty: { rest?.addThirty() },
-                skipRest: { rest = nil; restClosed = false },
                 howTo: { if let li { withAnimation { howTo = s.lifts[li].name } } },
                 swap: { if let li { withAnimation { pick = .swap(li) } } },
                 add: { withAnimation { pick = .add } },
@@ -1941,7 +1939,8 @@ extension LogSheetView {
     }
 
     private func oneSaidNow(_ s: LogSheet, _ li: Int?) -> String? {
-        guard let last = oneLast, let i = s.lifts.firstIndex(where: { $0.name == last.name }) else { return nil }
+        // On the same lift the wheel shows it; a tap on its tick takes it back.
+        guard let last = oneLast, let i = s.lifts.firstIndex(where: { $0.name == last.name }), i != li else { return nil }
         return s.oneSaid(lift: i, set: last.set, front: li)
     }
     private func oneAskedAt(_ s: LogSheet) -> Int? { oneAsked.flatMap { n in s.lifts.firstIndex { $0.name == n } } }
@@ -1962,20 +1961,31 @@ extension LogSheetView {
     private func oneAct() {
         guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick) else { return }
         switch f.act {
-        case .log:
-            logNext(li, f.set)
-            // A second tap within half a second logs nothing.
-            guard let now = sheet, now.lifts[li].sets[f.set].done else { return }
-            let to: Int = now.upNext(after: li)?.lift ?? now.lifts.count
-            oneLast = (now.lifts[li].name, f.set)
-            oneAsked = now.oneAsks(lift: li) == nil ? nil : now.lifts[li].name
-            if let said = now.oneSaid(lift: li, set: f.set, front: now.oneLift(to)) { AccessibilityNotification.Announcement(said).post() }
-            page = li
-            oneGo(to)
+        case .log: oneLog(li, f.set)
         case .back: onePick = nil
         case .next: oneGo(s.liftAfter(li))
         case .end: oneGo(s.lifts.count)
         }
+    }
+    private func oneLog(_ li: Int, _ si: Int) {
+        logNext(li, si)
+        // A second tap within half a second logs nothing.
+        guard let now = sheet, now.lifts[li].sets[si].done else { return }
+        let to: Int = now.upNext(after: li)?.lift ?? now.lifts.count
+        oneLast = (now.lifts[li].name, si)
+        oneAsked = now.oneAsks(lift: li) == nil ? nil : now.lifts[li].name
+        if let said = now.oneSaid(lift: li, set: si, front: now.oneLift(to)) { AccessibilityNotification.Announcement(said).post() }
+        page = li
+        oneGo(to)
+    }
+    /// A set's circle on the wheel: logs that set, or takes it back (the last one's rest goes with it).
+    private func oneTick(_ si: Int) {
+        guard let s = sheet, let li = s.oneLift(page), s.lifts[li].sets.indices.contains(si) else { return }
+        guard s.lifts[li].sets[si].done else { oneLog(li, si); return }
+        if let last = oneLast, last.name == s.lifts[li].name, last.set == si { oneUndo(); return }
+        page = li
+        toggleSet(li, si)
+        oneClear()
     }
     private func oneStep(_ field: String, _ up: Bool) {
         guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick) else { return }
@@ -1996,14 +2006,6 @@ extension LogSheetView {
         jump = nil; summary = nil
         oneClear(); oneGo(i)
     }
-    /// A logged set opened from its row, not done after all.
-    private func oneTakeBack() {
-        guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick), f.logged else { return }
-        page = li
-        toggleSet(li, f.set)
-        oneClear()
-    }
-
     // MARK: hold a set to delete it
 
     /// A row's button, unless the finger on it has just held the set until it was deleted.

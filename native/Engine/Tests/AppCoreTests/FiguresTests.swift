@@ -41,6 +41,17 @@ final class FiguresTests: XCTestCase {
         XCTAssertNil(t.idFor(""))
     }
 
+    /// The part of its square a figure takes: inside it, standing on the floor.
+    func testBodyFill() {
+        let t = Self.tables
+        for id in ["back_squat", "side_plank", "bench_press"] {
+            let f = t.bodyFill(id)!
+            XCTAssertTrue(CGRect(x: 0, y: 0, width: 1, height: 1).contains(f), id); XCTAssertGreaterThan(max(f.width, f.height), 0.9, id)
+        }
+        XCTAssertGreaterThan(t.bodyFill("side_plank")!.width, t.bodyFill("side_plank")!.height)
+        XCTAssertNil(t.bodyFill("not_a_lift"))
+    }
+
     func testOneDrawing() {
         let t = Self.tables
         let s = t.svg("back_squat", 1)!.text

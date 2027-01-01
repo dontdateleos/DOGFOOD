@@ -345,7 +345,7 @@ private struct LockedPage<Content: View>: View {
                         .padding(.bottom, 24)
                     content()
                     Spacer(minLength: 28)
-                    Colophon(theme: theme).padding(.bottom, 40)
+                    Color.clear.frame(height: 40)
                 }
                 .frame(minHeight: geo.size.height, alignment: .top)
             }

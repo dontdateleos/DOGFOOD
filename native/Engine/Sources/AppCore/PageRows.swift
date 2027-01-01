@@ -98,7 +98,7 @@ extension RecoverScreen.Help {
 
 extension FuelScreen {
     /// `meals`: today's own list; `chips`: what one tap would add.
-    public func pageRows(meals: MealSheet, foods: Int) -> [PageRow] {
+    public func pageRows(meals: MealSheet) -> [PageRow] {
         let today = meals.meals(meals.today), nothing = today.isEmpty && caloriesEaten == 0
         var out: [PageRow] = []
         // Nothing in and nothing to repeat: Log on the first screen is all there is to say.
@@ -112,7 +112,6 @@ extension FuelScreen {
         if let h = helpRow(meals.usual) { out.append(h) }
         let d = targets.dayLabel
         out.append(PageRow(key: "targets", title: "Your targets", line: d.isEmpty ? "\(JS.str(targets.protein)) g protein" : d.prefix(1).uppercased() + d.dropFirst(), value: groupedNumber(targets.cal) + " cal", goes: true))
-        if foods > 0 { out.append(PageRow(key: "foods", title: "Food list", line: "\(groupedNumber(Double(foods))) foods", value: "")) }
         return out
     }
     /// "Two things".

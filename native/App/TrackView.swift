@@ -36,7 +36,7 @@ struct TrackView: View {
                         .rise(2)
                     }
                     Spacer(minLength: 28)
-                    Colophon(theme: theme).padding(.bottom, 80)
+                    Color.clear.frame(height: 80)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)

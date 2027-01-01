@@ -161,8 +161,14 @@ extension Figures.Tables {
         y1 = max(y1, 274)
         let w = x1 - x0, h = y1 - y0, side = max(w, h) + 8
         let r = CGRect(x: (x0 + x1 - side) / 2, y: (y0 + y1 - side) / 2, width: side, height: side)
-        lock.lock(); bodyBoxes[key] = r; lock.unlock()
+        lock.lock(); bodyBoxes[key] = r; bodyFills[key] = CGRect(x: (x0 - r.minX) / side, y: (y0 - r.minY) / side, width: w / side, height: h / side); lock.unlock()
         return r
+    }
+    /// The part of that square the figure takes, 0 to 1, down to the floor: to show it as large as its place allows.
+    public func bodyFill(_ id: String, view: Figures.View = .side) -> CGRect? {
+        guard bodyBox(id, view: view) != nil else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        return bodyFills[id + (view == .front ? "|front" : "")]
     }
 
     /// Where a joint is on the body's drawing (for the ring, the notes and the guides).

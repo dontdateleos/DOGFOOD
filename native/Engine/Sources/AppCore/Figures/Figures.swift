@@ -58,7 +58,7 @@ public enum Figures {
         var cache: [String: String?] = [:]
         var fits: [String: String] = [:]
         /// Body/BodyGear.swift: the box each figure's body is drawn in.
-        var bodyBoxes: [String: CGRect] = [:]
+        var bodyBoxes: [String: CGRect] = [:], bodyFills: [String: CGRect] = [:]
         /// FigureForms.swift: how strongly an id's fault is posed, and the front views' boxes.
         var faultGains: [String: Double] = [:]
         var frontFits: [String: String] = [:]

@@ -121,8 +121,8 @@ final class PageRowsTests: XCTestCase {
         let s = RecoverScreen(day: day, records: r, content: content)
         return s.pageRows(story: ChargeStory(s.why), health: health)
     }
-    private func fuel(_ r: RecordBag, foods: Int = 8000) -> [PageRow] {
-        FuelScreen(day: day, records: r, content: content).pageRows(meals: MealSheet(day: day, records: r), foods: foods)
+    private func fuel(_ r: RecordBag) -> [PageRow] {
+        FuelScreen(day: day, records: r, content: content).pageRows(meals: MealSheet(day: day, records: r))
     }
     private func plain(_ rows: [PageRow], file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(Set(rows.map(\.key)).count, rows.count, file: file, line: line)
@@ -149,9 +149,8 @@ final class PageRowsTests: XCTestCase {
         XCTAssertEqual(r[0].line, "Injury, flying")
         let f = fuel(none)
         plain(f)
-        XCTAssertEqual(f.map(\.key).filter { $0 != "help" }, ["weight", "targets", "foods"])
+        XCTAssertEqual(f.map(\.key).filter { $0 != "help" }, ["weight", "targets"])
         XCTAssertTrue(f[0].goes)
-        XCTAssertFalse(fuel(none, foods: 0).contains { $0.key == "foods" })
     }
     func testFlightAndFuel() {
         var r = RecoverFuelTests.records

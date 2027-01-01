@@ -46,8 +46,7 @@ struct BigPage<Content: View>: View {
                     .bandTop(theme.bandOf(band), paper: theme.paper, inset: topInset)
                     content()
                     Spacer(minLength: 28)
-                    // No tab bar on a pushed page (RootView.showsTabBar), so the line sits near the foot.
-                    Colophon(theme: theme).padding(.bottom, 40)
+                    Color.clear.frame(height: 40)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
@@ -129,7 +128,7 @@ struct SheetPage<Content: View>: View {
                     .bandTop(theme.bandOf(band), paper: theme.paper, inset: geo.safeAreaInsets.top)
                     content().padding(.top, 34)
                     Spacer(minLength: 28)
-                    Colophon(theme: theme).padding(.bottom, 40)
+                    Color.clear.frame(height: 40)
                 }
                 .frame(minHeight: geo.size.height - geo.safeAreaInsets.top, alignment: .top)
             }

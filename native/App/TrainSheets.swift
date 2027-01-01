@@ -581,7 +581,6 @@ struct AddSheet: View {
                     }
                     Text("Or change the week").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 26).padding(.bottom, 6)
                     Rule(theme: theme)
-                    row("Swap days", "Trades this day with another", theme) { app.trainSheet = nil; if app.shownDay < today { app.showDay(today) }; app.startSwap(app.shownDay) }
                     if EaseOff.spell(day: app.day, records: app.records) == nil { row("Not feeling 100%?", "Eases the days ahead", theme) { app.trainSheet = .ease } }
                     if NoGym.offered(day: app.day, records: app.records) { row("No gym?", "Changes your lift days to what you have", theme) { app.trainSheet = .noGym } }
                 }

@@ -15,7 +15,6 @@ struct FuelView: View {
     /// The row that is open under the first screen (-PMScreen fuelweek, fuelrows).
     @State private var row: String? = FuelView.shotRow
     private static var shotRow: String? { MotionShots.screen == "fuelweek" ? "week" : MotionShots.screen == "fuelrows" ? "today" : nil }
-    @AppStorage(FoodWanted.key) private var foodNames = false
     private static let cardHeight: CGFloat = 324
 
     var body: some View {
@@ -62,7 +61,7 @@ struct FuelView: View {
     private func rows(_ s: FuelScreen, _ theme: Theme) -> some View {
         let m = MealSheet(day: app.day, records: app.records)
         return VStack(spacing: 0) {
-            ForEach(s.pageRows(meals: m, foods: FoodStore.list.foods.count), id: \.key) { r in
+            ForEach(s.pageRows(meals: m), id: \.key) { r in
                 if r.goes {
                     OpenRow(theme: theme, row: r, hint: r.key == "today" ? "Opens Log a meal" : r.key == "weight" ? "Opens your weight" : "Changes them") {
                         switch r.key {
@@ -84,7 +83,7 @@ struct FuelView: View {
         case "today": today(s, m, theme)
         case "week": week(s, theme)
         case "help": help(s, m, theme)
-        default: foodBeta(theme)
+        default: EmptyView()
         }
     }
 
@@ -356,25 +355,6 @@ struct FuelView: View {
     private func logYesterday(_ m: MealSheet) {
         let undo = add(m.again(on: app.day.today))
         app.showToast("Yesterday\u{2019}s meals", undo: undo)
-    }
-
-    /// Food list, opened: what the list is, and the switch that sends the names of foods it
-    /// lacks (off by default; AppCore FoodWanted, the same switch as in Settings).
-    private func foodBeta(_ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Log meal finds everyday foods as you type. When you type one it doesn\u{2019}t have, you can let the app send us that food\u{2019}s name so we can add it. Only the name goes: no account, amount, day or time.")
-                .studio(13, 400).foregroundStyle(theme.ink).opacity(0.8).fixedSize(horizontal: false, vertical: true)
-            Button { foodNames.toggle() } label: {
-                HStack(spacing: 14) {
-                    TickCircle(on: foodNames, theme: theme)
-                    Text("Help grow the food list").studio(15, 500).foregroundStyle(theme.ink)
-                    Spacer(minLength: 0)
-                }
-                .frame(height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio).padding(.top, 6)
-            .accessibilityAddTraits(foodNames ? .isSelected : [])
-        }
     }
 }
 

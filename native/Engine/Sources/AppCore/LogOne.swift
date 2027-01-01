@@ -9,19 +9,26 @@ public struct LogOne: Equatable {
     /// What the big button does: log this set, go back to the set to do, on to the next lift, or to the
     /// last page once every set is in.
     public enum Act: Equatable { case log, back, next, end }
-    public struct Row: Equatable { public var set: Int, label: String, value: String }
+    /// A set as its line on the wheel reads.
+    public struct Row: Equatable {
+        public var set: Int
+        /// "Set 2", "Warm-up 1"
+        public var label: String
+        public var load: String?, loadUnit: String, reps: String, repsUnit: String
+        public var done: Bool
+    }
 
     public var lift: Int, set: Int
     /// The lift, in sentence case.
     public var name: String
-    /// "Set 2 of 4 · aim for 3 to 6"
+    /// "Set 2 of 4 · aim for 3 to 6 reps"
     public var line: String
     /// The set is already in, and open to be changed.
     public var logged: Bool
     /// The weight (or a jump's height, a throw's distance) and its unit; nil for a move with none.
     public var load: String?, loadUnit: String
     public var reps: String, repsUnit: String
-    /// The lift's sets already in, in order.
+    /// Every set of the lift, in order.
     public var rows: [Row]
     /// The same set last time: "105 kg × 5".
     public var last: String?
@@ -36,11 +43,11 @@ extension LogSheet.Lift {
         guard let r = reps else { return weightWords(w) }
         return weightWords(w) + " \u{00D7} " + JS.str(r) + (isHold ? " s" : "")
     }
-    /// "aim for 3 to 6", "aim for 30 to 45 s each side"; nil when the plan gives no number.
+    /// "aim for 3 to 6 reps", "aim for 30 to 45 s each side"; nil when the plan gives no number.
     var aimFor: String? {
         guard let lo = repLow, lo > 0 else { return nil }
         let hi = repHigh.flatMap { $0 > lo ? " to " + JS.str($0) : nil } ?? ""
-        return "aim for " + JS.str(lo) + hi + (isHold ? " s" : "") + (eachSide ? " each side" : "")
+        return "aim for " + JS.str(lo) + hi + (isHold ? " s" : hi.isEmpty && lo == 1 ? " rep" : " reps") + (eachSide ? " each side" : "")
     }
     /// "Set 1", "Warm-up 2"
     func setName(_ i: Int) -> String { setWords(i).components(separatedBy: " of ").first ?? "" }
@@ -67,9 +74,11 @@ extension LogSheet {
                 if let a = l.aimFor { parts.append(a) } else if let p = l.exercise.string("prescription"), !p.isEmpty { parts.append(units.dose(Dose.tidy(p))) }
             }
         }
-        let rows = l.sets.indices.filter { l.sets[$0].done }.map { i in
-            LogOne.Row(set: i, label: l.setName(i) + (l.sets[i].type == "d" ? " \u{00B7} drop set" : l.sets[i].type == "f" ? " \u{00B7} to failure" : ""),
-                       value: l.setText(weight: l.sets[i].weight, reps: l.sets[i].reps))
+        // A jump or a throw always has its number, a lift only once it has a weight.
+        let rows = l.sets.indices.map { i -> LogOne.Row in
+            let y = l.sets[i], load: String? = l.resultUnit != nil ? JS.str(y.weight ?? 0) : y.weight.map(units.weightNumber)
+            return LogOne.Row(set: i, label: l.setName(i), load: load, loadUnit: l.resultUnit ?? units.w, reps: JS.str(y.reps ?? 0),
+                              repsUnit: l.isHold ? (load == nil ? "seconds" : "s") : y.reps == 1 ? "rep" : "reps", done: y.done)
         }
         // Last time, set for set; a warm-up is not kept, so it has none.
         var last: String? = nil
@@ -80,15 +89,13 @@ extension LogSheet {
         let act: LogOne.Act = !x.done ? .log : up != nil ? .back : next != nil ? .next : .end
         let button: String
         switch act {
-        case .log: button = "Log set"
+        case .log: button = "Log " + l.setName(si).lowercased()
         case .back: button = "Back to " + l.setName(up ?? 0).lowercased()
         case .next: button = "Next lift"
         case .end: button = "Next"
         }
-        // A jump or a throw always has its number, a lift only once it has a weight.
-        let load: String? = l.resultUnit != nil ? JS.str(x.weight ?? 0) : x.weight.map(units.weightNumber)
         return LogOne(lift: li, set: si, name: Words.sentence(l.name), line: parts.joined(separator: " \u{00B7} "), logged: x.done,
-                      load: load, loadUnit: l.resultUnit ?? units.w, reps: JS.str(x.reps ?? 0), repsUnit: l.isHold ? "s" : x.reps == 1 ? "rep" : "reps",
+                      load: rows[si].load, loadUnit: rows[si].loadUnit, reps: rows[si].reps, repsUnit: rows[si].repsUnit,
                       rows: rows, last: last, act: act, button: button)
     }
 

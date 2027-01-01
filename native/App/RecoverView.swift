@@ -46,7 +46,7 @@ struct RecoverView: View {
                     // Split out: one long body is slow for the compiler to check.
                     rows(s, theme)
                     Spacer(minLength: 28)
-                    Colophon(theme: theme).padding(.bottom, 80)
+                    Color.clear.frame(height: 80)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
