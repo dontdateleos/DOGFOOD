@@ -39,6 +39,10 @@ def light(name,ink):
     col+=amb*(.6+.4*ao)[...,None]
     if name=='A':   # from behind: the edge only
         add(rim([-.8,.55,-.1],2.2)*1.5,hi(0xe6d8ff,0xffffff)); add(rim([.8,.5,-.2],3)*.9,hi(0xcdb6ff,0xe8e8ec)); add(dif([-.75,.6,-.15])**2*.10,hi(0x9a78e8,0xb0b0b8))
+    if name=='F':   # A, with a little of B on the face; on white the edge is a deeper violet, so it holds against the page
+        k=.5 if w else 1
+        add(rim([-.8,.55,-.1],2.2)*1.5*k,hi(0xa98af0,0xffffff)); add(rim([.8,.5,-.2],3)*.9*k,hi(0xa98af0,0xe8e8ec)); add(dif([-.75,.6,-.15])**2*.10,hi(0x7d55dd,0xb0b0b8))
+        add(dif([.72,.48,.42],.05)**2*.17,hi(0xb79cf5,0xd2d0d2)); add(spec([.8,.55,.3],26)*.07,hi(0xffffff,0xffffff))
     if name=='B':   # a big soft lamp in front and above
         add(dif([.72,.48,.42],.12)**1.5*.42,hi(0xc9b4f2,0xd2d0d2)); add(spec([.8,.55,.3],26)*.13,hi(0xffffff,0xffffff)); add(rim([-.9,.4,0],3)*.5,hi(0xb79cf5,0xc8c8cc))
     if name=='C':   # straight down
