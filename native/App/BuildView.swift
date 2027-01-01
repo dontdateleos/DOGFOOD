@@ -172,9 +172,10 @@ struct BuildView: View {
                     ForEach(weeks.indices, id: \.self) { i in
                         let wk = weeks[i]
                         VStack(alignment: .leading, spacing: 0) {
+                            // Over the tiles, where the lime is solid on any phone: under them they stood in its fade.
+                            Text(wk.foot).studio(12, 500).foregroundStyle(theme.on(.build).ink).opacity(wk.now ? 1 : 0.7).lineLimit(1).minimumScaleFactor(0.5)
+                                .frame(height: 16).padding(.bottom, 10)
                             tiles(wk.marks, across: grid.across, side: CGFloat(grid.side), gap: gap, theme.on(.build))
-                            Spacer(minLength: 8)
-                            Text(wk.foot).studio(12, 500).foregroundStyle(theme.ink).opacity(wk.now ? 1 : 0.7).lineLimit(1).minimumScaleFactor(0.5)
                         }
                         .frame(width: w, alignment: .leading)
                     }
