@@ -163,6 +163,13 @@ final class AppModel {
     var trainScrollDemo = false
     var logCardDemo: String? = nil
     var logMenuDemo = false
+    /// Screenshots of one set at a time: the set in front logged as the sheet opens.
+    var logOneDemo = false
+    /// The lifts shown one set at a time (LogOneView.swift) rather than all at once: the last choice, kept
+    /// on this phone. A page opened for a picture or a tap check starts from all sets and keeps nothing.
+    var logOne: Bool = MotionShots.screen == nil && UserDefaults.standard.string(forKey: "log:view") == "one" {
+        didSet { if MotionShots.screen == nil { UserDefaults.standard.set(logOne ? "one" : "all", forKey: "log:view") } }
+    }
     var logWheelDemo = false
     /// Screenshots: the whole app at the largest text size it follows (largetext).
     var largeTextDemo = false
@@ -272,6 +279,11 @@ final class AppModel {
                 }
             // A lift with every set in, and the whole session's card.
             case "logafter", "logsession": logOpen = true; logStage = .lifts; logCardDemo = s
+            // One set at a time: a weight, a hold, resting, the next lift, every set in (made-up sessions, AppCore LogOneDemo).
+            case "logone", "logonehold", "logonerest", "logonenext", "logonedone":
+                write(LogOneDemo.writes(s, day: day, records: records, content: content), quiet: true)
+                logOneDemo = s == "logonerest" || s == "logonenext"
+                logOne = true; logOpen = true; logStage = .lifts
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog

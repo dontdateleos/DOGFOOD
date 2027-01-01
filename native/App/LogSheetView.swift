@@ -68,6 +68,11 @@ struct LogSheetView: View {
     /// The typed draft waiting to be written (draftSoon), and whether the minutes were typed.
     @State private var draftTask: Task<Void, Never>? = nil
     @State private var draftMinutes: Bool? = nil
+    /// One set at a time (LogOneView.swift): the logged set opened from its row, the last set logged (for
+    /// Undo and its line), and the lift just finished, whose reps left are asked on the next page.
+    @State private var onePick: Int? = nil
+    @State private var oneLast: (name: String, set: Int)? = nil
+    @State private var oneAsked: String? = nil
     @State private var flow = StretchFlow(auto: UserDefaults.standard.string(forKey: "flow:auto") != "off")
 
     var body: some View {
@@ -99,12 +104,14 @@ struct LogSheetView: View {
         return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
-                if let s = sheet, cards {
+                if let s = sheet, oneOn {
+                    onePage(s, foot: geo.safeAreaInsets.bottom).transition(.opacity)
+                } else if let s = sheet, cards {
                     cardsPage(s, theme, top: geo.safeAreaInsets.top)
                 } else if let s = sheet {
                     longPage(s, theme, geo)
                 }
-                if let s = sheet {
+                if let s = sheet, !oneOn {
                     bars(s, theme)
                 }
             }
@@ -175,6 +182,7 @@ struct LogSheetView: View {
                 app.formDemo = false
                 #endif
             }
+            if app.logOneDemo { app.logOneDemo = false; oneAct() }
             // Screenshots of the countdown: log the next set as the sheet opens.
             if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
         }
@@ -463,6 +471,7 @@ struct LogSheetView: View {
         app.logType = nil
         rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; page = nil
         undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; typedSet = nil; wheel = nil
+        oneClear()
         let t = app.logToday
         let st = makeSheet()
         sheet = st; drillFigs = Self.figures(st)
@@ -907,6 +916,7 @@ struct LogSheetView: View {
         let st = makeSheet()
         sheet = st
         summary = nil; undoSet = nil
+        oneClear()
         if let l = up.lift, let n = up.set, st.lifts.indices.contains(l), st.lifts[l].sets.indices.contains(n) {
             // The log bar logs the same set next; the cards follow to its lift (onChange of jump).
             jump = (lift: l, set: n)
@@ -1306,7 +1316,8 @@ struct LogSheetView: View {
         let v: Double? = field == "kg" && sheet?.lifts[safe: li]?.resultUnit == nil ? app.units.kg(fromInput: t, was: was) : Double(t)
         if v == was { return }
         change { $0.setValue(lift: li, set: si, field: field, v) }
-        if cards, !isEditing, sheet?.lifts[safe: li]?.sets[safe: si]?.done == false { typedSet = (li, si) }
+        // (One set at a time has its own Log set for that.)
+        if cards, !oneOn, !isEditing, sheet?.lifts[safe: li]?.sets[safe: si]?.done == false { typedSet = (li, si) }
     }
     /// Typed into a set, then on to one further down: the typed one is logged, as if by Log set.
     private func logTyped(movingTo li: Int, _ si: Int) {
@@ -1513,6 +1524,16 @@ extension LogSheetView {
                 .padding(.top, 18)
                 .accessibilityElement(children: .ignore).accessibilityLabel("\(s.doneSets) of \(s.totalSets) sets done")
             }
+            // The same session, a set to a page.
+            if canOne {
+                Button { openOne() } label: {
+                    Text("One set at a time").studio(13, 500).foregroundStyle(on.ink)
+                        .padding(.vertical, 14).padding(.trailing, 14).contentShape(Rectangle()).padding(.vertical, -14)
+                }
+                .buttonStyle(.studio)
+                .padding(.top, 14)
+                .accessibilityHint("Shows the set to do on its own page")
+            }
         }
         .padding(.horizontal, gutter).padding(.bottom, 8)
     }
@@ -1697,14 +1718,13 @@ extension LogSheetView {
         .padding(.top, 10)
         if let fe = l.feltEasy(jump: s.plateJump) {
             let nk = s.nextKg(lift: li, today: app.day.today)
-            let set = nk.map { app.records.object($0.key)?.number("kg") == $0.kg && app.records.object($0.key)?.string("date") == app.day.today } ?? false
+            let set = easyTaken(nk)
             HStack {
                 Text(set ? "Next time: " + (nk.map { app.units.weight($0.kg) } ?? "\u{2013}") + " \u{2713}" : fe).studio(13, 500)
                 Spacer()
                 if !set {
                     Button {
-                        guard let nk else { return }
-                        app.write([(nk.key, nk.value)]); onward(from: li)
+                        takeEasy(li); onward(from: li)
                     } label: { Text("Yes").studio(13, 500).underline().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                     .buttonStyle(.studio)
                 }
@@ -1845,6 +1865,136 @@ extension LogSheetView {
             guard var s = sheet, let gone = s.removeLift(li) else { return }
             sheet = s; writeDraft(s); removed = (gone, li)
         }
+    }
+
+    // MARK: one set at a time (LogOneView.swift): the same sheet, logged by the same functions
+
+    /// More weight next time, as "Felt easy" offered: kept for the lift's next session.
+    private func takeEasy(_ li: Int) {
+        guard let nk = sheet?.nextKg(lift: li, today: app.day.today) else { return }
+        app.write([(nk.key, nk.value)])
+    }
+    private func easyTaken(_ nk: (key: String, value: JSONValue?, kg: Double)?) -> Bool {
+        guard let nk, let kept = app.records.object(nk.key) else { return false }
+        return kept.number("kg") == nk.kg && kept.string("date") == app.day.today
+    }
+
+    /// Today's lifts, with a set to log: not a saved session being corrected, or a day still ahead.
+    fileprivate var canOne: Bool {
+        guard cards, app.logStage == .lifts, !isEditing, !isAhead else { return false }
+        return (sheet?.totalSets ?? 0) > 0
+    }
+    fileprivate var oneOn: Bool { app.logOne && canOne }
+
+    private func oneClear() { onePick = nil; oneLast = nil; oneAsked = nil }
+    fileprivate func openOne() {
+        guard let s = sheet else { return }
+        oneClear(); typedSet = nil
+        // From a lift already in, or the session's card: to the set to do.
+        if let p = page, s.nextSet(lift: p) == nil { page = firstPage(s) }
+        withAnimation(reduce ? nil : .easeOut(duration: 0.2)) { app.logOne = true }
+    }
+    private func closeOne() {
+        oneClear()
+        withAnimation(reduce ? nil : .easeOut(duration: 0.2)) { app.logOne = false }
+    }
+    /// Another lift in front (one past the last: the last page).
+    private func oneGo(_ i: Int) { onePick = nil; if page != i { go(i) } }
+
+    fileprivate func onePage(_ s: LogSheet, foot: CGFloat) -> some View {
+        let li: Int? = s.oneLift(page)
+        let front: LogOne? = li.flatMap { s.one(lift: $0, picked: onePick) }
+        return LogOneView(
+            mode: app.theme.mode, sheet: s, front: front, title: headTitle(s), day: isToday ? nil : ProgramMore.dateWords(app.logDate ?? app.day.today, today: app.day.today),
+            clock: { elapsed() }, said: oneSaidNow(s, li), note: li.flatMap { s.oneNote(lift: $0) }, ask: oneAskNow(s),
+            rest: rest, nowMs: { nowMs }, prepared: isPrepDone("cooldown"), foot: max(foot, 14),
+            actions: LogOneActions(
+                back: { app.logOpen = false },
+                main: { oneAct() },
+                step: { field, up in oneStep(field, up) },
+                edit: { field in oneEdit(field) },
+                pick: { si in onePick = si },
+                undo: { oneUndo() },
+                takeBack: { oneTakeBack() },
+                answer: { r in oneAnswer(r) },
+                easy: { if let i = oneAskedAt(s) { takeEasy(i) } },
+                openRest: { restClosed = false },
+                addThirty: { rest?.addThirty() },
+                skipRest: { rest = nil; restClosed = false },
+                howTo: { if let li { withAnimation { howTo = s.lifts[li].name } } },
+                swap: { if let li { withAnimation { pick = .swap(li) } } },
+                add: { withAnimation { pick = .add } },
+                all: { closeOne() },
+                turn: { d in if let to = s.oneTurn(from: page, by: d) { oneGo(to) } },
+                open: { i in oneGo(i) },
+                cooldown: { app.logStage = .cooldown },
+                finish: { save() }))
+            .onAppear { if page == nil { page = firstPage(s) } }
+            .onChange(of: jump?.lift) { _, to in if let to { oneGo(to) } }
+    }
+
+    private func oneSaidNow(_ s: LogSheet, _ li: Int?) -> String? {
+        guard let last = oneLast, let i = s.lifts.firstIndex(where: { $0.name == last.name }) else { return nil }
+        return s.oneSaid(lift: i, set: last.set, front: li)
+    }
+    private func oneAskedAt(_ s: LogSheet) -> Int? { oneAsked.flatMap { n in s.lifts.firstIndex { $0.name == n } } }
+    /// What is asked of the lift just finished: reps left, then more weight next time if it was easy.
+    private func oneAskNow(_ s: LogSheet) -> LogOneAsk? {
+        guard let i = oneAskedAt(s) else { return nil }
+        if let q = s.oneAsks(lift: i) { return .reps(q) }
+        guard let easy = s.lifts[i].feltEasy(jump: s.plateJump), let nk = s.nextKg(lift: i, today: app.day.today) else { return nil }
+        return easyTaken(nk) ? .told("Next time: " + app.units.weight(nk.kg)) : .easy(easy)
+    }
+    private func oneAnswer(_ r: Int) {
+        guard let s = sheet, let i = oneAskedAt(s) else { return }
+        setRir(i, r)
+    }
+
+    /// The big button: logs the set through the log bar's own function, then shows the set that comes
+    /// next as the Lock Screen names it (a superset's other half, this lift's next, the next lift).
+    private func oneAct() {
+        guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick) else { return }
+        switch f.act {
+        case .log:
+            logNext(li, f.set)
+            // A second tap within half a second logs nothing.
+            guard let now = sheet, now.lifts[li].sets[f.set].done else { return }
+            let to: Int = now.upNext(after: li)?.lift ?? now.lifts.count
+            oneLast = (now.lifts[li].name, f.set)
+            oneAsked = now.oneAsks(lift: li) == nil ? nil : now.lifts[li].name
+            if let said = now.oneSaid(lift: li, set: f.set, front: now.oneLift(to)) { AccessibilityNotification.Announcement(said).post() }
+            page = li
+            oneGo(to)
+        case .back: onePick = nil
+        case .next: oneGo(s.liftAfter(li))
+        case .end: oneGo(s.lifts.count)
+        }
+    }
+    private func oneStep(_ field: String, _ up: Bool) {
+        guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick) else { return }
+        guard let v = s.stepped(lift: li, set: f.set, field: field, up: up) else { return }
+        change { $0.setValue(lift: li, set: f.set, field: field, v) }
+    }
+    private func oneEdit(_ field: String) {
+        guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick) else { return }
+        let x = s.lifts[li].sets[f.set]
+        startEdit(li, f.set, field, field == "kg" ? x.weight : x.reps)
+    }
+    /// The set just logged, taken back: the rest it started goes too.
+    private func oneUndo() {
+        guard let s = sheet, let last = oneLast, let i = s.lifts.firstIndex(where: { $0.name == last.name }),
+              s.lifts[i].sets.indices.contains(last.set), s.lifts[i].sets[last.set].done else { return }
+        rest = nil; restClosed = false
+        toggleSet(i, last.set)
+        jump = nil; summary = nil
+        oneClear(); oneGo(i)
+    }
+    /// A logged set opened from its row, not done after all.
+    private func oneTakeBack() {
+        guard let s = sheet, let li = s.oneLift(page), let f = s.one(lift: li, picked: onePick), f.logged else { return }
+        page = li
+        toggleSet(li, f.set)
+        oneClear()
     }
 
     // MARK: hold a set to delete it

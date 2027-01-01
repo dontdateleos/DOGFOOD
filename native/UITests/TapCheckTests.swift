@@ -270,6 +270,41 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
     }
 
+    /// One set at a time: in from the lifts, a set logged, taken back, logged again, and there on the full page.
+    func testOneSetAtATime() throws {
+        let app = launch(["-PMScreen", "loglong"])
+        let way = app.buttons["One set at a time"].firstMatch
+        XCTAssertTrue(way.waitForExistence(timeout: 8), "no way in to one set at a time")
+        press(way)
+        let reps = app.buttons["one-reps"].firstMatch, log = app.buttons["Log set 1 of Lat Pulldown"].firstMatch
+        XCTAssertTrue(reps.waitForExistence(timeout: 4), "the page did not open")
+        let before = reps.value as? String
+        press(app.buttons["One more rep"].firstMatch)
+        sleep(1)
+        let after = reps.value as? String
+        XCTAssertNotEqual(before, after, "plus did not add a rep")
+        shot(app, "one-open")
+        press(log)
+        let second = app.buttons["Log set 2 of Lat Pulldown"].firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 4), "Log set did not move on to set 2")
+        XCTAssertTrue(app.buttons["Add 30 seconds"].firstMatch.exists, "no rest after a logged set")
+        sleep(1)
+        shot(app, "one-logged")
+        press(app.buttons["Undo"].firstMatch)
+        XCTAssertTrue(log.waitForExistence(timeout: 4), "Undo did not take the set back")
+        sleep(1)
+        press(log)
+        XCTAssertTrue(second.waitForExistence(timeout: 4), "the set did not log again")
+        press(app.buttons["All sets"].firstMatch)
+        let load = app.buttons.matching(identifier: "set-load-0-0").firstMatch
+        XCTAssertTrue(load.waitForExistence(timeout: 4), "All sets did not go back to the lifts")
+        sleep(1)
+        shot(app, "one-back")
+        XCTAssertEqual(app.buttons["Set 1 of 4, normal"].firstMatch.value as? String, "done", "the set is not logged on the full page")
+        XCTAssertEqual(app.buttons.matching(identifier: "set-reps-0-0").firstMatch.value as? String, after, "the reps did not come across")
+        XCTAssertTrue(second.exists, "the log bar is not on set 2")
+    }
+
     /// A weight the plates can't make: typed on the wheel, into this set and the ones after it.
     func testTypedWeight() throws {
         let app = launch(["-PMScreen", "loglong"])
