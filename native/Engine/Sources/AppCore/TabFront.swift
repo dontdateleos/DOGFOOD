@@ -65,7 +65,7 @@ extension FuelScreen {
         let meal = Self.mealNow(scores.hour)
         return TabFront(title: "\(groupedNumber(abs(more)))\n\(more < 0 ? "calories over" : "calories left")",
                         // Your own target under the safe floor: the warning, in place of how the day is going.
-                        line: floorNote ?? "\(calories) of \(groupedNumber(targets.cal)) eaten." + (say.isEmpty ? "" : " " + say),
+                        line: floorNote ?? (caloriesEaten == 0 && eff.water == 0 ? "Log a meal or some water." : say.isEmpty || scores.early || firstDay ? "\(calories) of \(groupedNumber(targets.cal)) eaten." : say),
                         numbers: cards.map { c in
                             TabFront.Number(key: c.key, figure: c.figure + (c.figure == "\u{2013}" ? "" : units[c.key] ?? ""), label: "of \(aims[c.key] ?? "") \(c.label.lowercased())",
                                             spoken: c.spoken, standing: standing(c.key))
@@ -173,9 +173,13 @@ extension TrackScreen {
         let action = Self.muscleAction(muscles)
         let weekNumber = TabFront.Number(key: "week", figure: "\(week.workouts) of \(week.sessionsPlanned)", label: "sessions", spoken: "\(week.workouts) of \(week.sessionsPlanned) sessions this week", standing: .sessions(week))
         guard !isEmpty else {
+            // No body readings yet: this week leads.
+            if week.sessionsPlanned > 0 {
+                return TabFront(title: "\(week.workouts) of \(week.sessionsPlanned)\nsessions", line: "This week. Your charts start as you weigh in and sleep.", numbers: [], action: action)
+            }
             return performance.isEmpty
-                ? TabFront(title: "Nothing\nto show yet", line: Sections.trendsWait(records), numbers: week.sessionsPlanned > 0 ? [weekNumber] : [], action: action)
-                : TabFront(title: "Your\ntraining", line: "What you have logged so far is below.", numbers: week.sessionsPlanned > 0 ? [weekNumber] : [], action: action)
+                ? TabFront(title: "Nothing\nto show yet", line: Sections.trendsWait(records), numbers: [], action: action)
+                : TabFront(title: "Your\ntraining", line: "What you have logged so far is below.", numbers: [], action: action)
         }
         let k = shown(pick), m = Self.meta(k, units: units), hours = k == .sleepHrs || k == .sleepDebt
         let all = dated[k] ?? [], month = all.filter { $0.date > Day.shift(today, -28) && $0.date <= today }.map(\.v)

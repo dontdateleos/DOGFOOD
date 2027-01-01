@@ -21,7 +21,8 @@ final class TrackPagesTests: XCTestCase {
         let d = detail(.charge, .daily)
         XCTAssertEqual(d.spoken, "Charge, 21 May to 17 Jun: from 57 to 12, low 0, high 66")
         // The month's own average leads: this morning's is on Recover. No change is shown without a month to compare.
-        XCTAssertEqual(d.big, "47 / 100")
+        XCTAssertEqual(d.big, "47")
+        XCTAssertEqual(d.unit, "/ 100")
         XCTAssertNil(d.delta)
         XCTAssertEqual(d.captions, ["28-day average"])
         let c = d.chart(width: 346)!

@@ -309,7 +309,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project Uptempo.xcodeproj -scheme Uptempo -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build-release CODE_SIGNING_ALLOWED=NO 2>&1 | tail -40
+            -destination 'generic/platform=iOS' -derivedDataPath build-release CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../release-build.log | tail -40 \
+            || { echo "== what stopped it"; grep -nE "error:|Stack dump|^[0-9]+\.\s|Assertion|While " ../release-build.log | cut -c1-500 | sort -u | head -60; exit 1; }
           APP=$(find build-release/Build/Products/Release-iphoneos -maxdepth 1 -name "Uptempo.app" | head -1)
           test -d "$APP/PlugIns/UptempoWidget.appex" || { echo "::error::the widget is not embedded in the app"; exit 1; }
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"

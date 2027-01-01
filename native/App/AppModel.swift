@@ -36,7 +36,7 @@ final class AppModel {
     var skillFromPlan = false
     /// Goals opened from Program: closing it goes back there.
     var goalsFromProgram = false
-    /// Plan's Change goal: Goals opens on the main goal, at "What do you want?".
+    /// Plan's Change goal: Goals opens on the main goal's numbers.
     var goalChange = false
     var skillOpen: String? = nil
     /// Practise on a mobility skill: the stretch log opens with this skill row at the top.
@@ -72,7 +72,7 @@ final class AppModel {
     var backupOffline = false
     var cloudAsk: (phone: Int, account: Int)? = nil
     /// The account's backup is sealed with a password this phone has no key for (reset by email):
-    /// Account & backup offers Start new backup. Passes wait until it is answered.
+    /// Account offers Start new backup. Passes wait until it is answered.
     var backupLocked = false
     @ObservationIgnored var backupTask: Task<Void, Never>? = nil
     /// Settings › Coach (CoachRun.swift): personal sync's bookkeeping (saved through saveCoach),
@@ -143,6 +143,12 @@ final class AppModel {
     var trainSheet: TrainSheet? = nil
     /// Train's first screen: the session open to what is in it; the seven days open.
     var trainLead = false, trainWeekOpen = false
+    /// The tour's step (TourView.swift), the tabs whose one line is still to come, and where the things it points at are.
+    var tour: Int? = nil
+    var tourTips: [String] = AppModel.tipsLeft
+    @ObservationIgnored var tourSpots: [TourSpot: CGRect] = [:]
+    /// The tour's numbers are made up: there are none of your own yet.
+    var tourExample = false
     /// The flow player, open over Train (FlowPlayerView). `flowDemo` is a screenshot's page: "", "play", "night", "nightplay", "back" (upper back, at night), "backplay" (upper back, morning, playing).
     var flowOpen = false
     var flowDemo: String? = nil
@@ -360,7 +366,13 @@ final class AppModel {
             case "blocks": tab = .train; trackPage = "blocks"
             case "onboarding": tab = .train
             case "firsthave": tab = .train; firstRunHaveDemo = true
-            case "firstgoal", "firstdone": tab = .train; firstRunStarted = true
+            // The tour's three steps on a first week just built; a tab's one line.
+            case "tourone", "tourtwo", "tourthree", "dayone", "newfuel", "newrecover", "newplan", "newprogress":
+                tab = s == "newfuel" ? .fuel : s == "newrecover" ? .recover : s == "newplan" ? .build : s == "newprogress" ? .track : .train; write(Onboarding.demo.build(day: day, records: records, content: content).writes, quiet: true)
+                if s.hasPrefix("tour") { tour = s == "tourone" ? 0 : s == "tourtwo" ? 1 : 2 }
+            case "tipfuel", "tiprecover", "tipplan", "tipprogress":
+                tab = s == "tipfuel" ? .fuel : s == "tiprecover" ? .recover : s == "tipplan" ? .build : .track; tourTips = [tab.rawValue]
+            case "firstgoal", "firstplace", "firstdone": tab = .train; firstRunStarted = true
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
             case "meal", "mealfood", "mealpick": tab = .fuel; sheet = .meal

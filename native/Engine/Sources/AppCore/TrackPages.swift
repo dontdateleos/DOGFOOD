@@ -179,7 +179,7 @@ public struct MetricDetail {
     public let period: Period
     public let title: String
     public let points: [Point]
-    /// The figure ("12 / 100", "53") and its unit ("bpm"; nil for Charge, whose unit is in the figure).
+    /// The figure ("12", "53") and its unit ("/ 100", "bpm").
     public let big: String?
     public let unit: String?
     public let delta: TrackScreen.Delta?
@@ -206,14 +206,14 @@ public struct MetricDetail {
         if let last = v.last, TrackScreen.averaged.contains(k), let row = track.rows.first(where: { $0.key == k.rawValue }), !row.spark.isEmpty {
             // Charge, resting HR and sleep lead with the 28-day average Trends shows, beside the change that belongs to it.
             let month = (track.dated[k] ?? []).contains { $0.date > Day.shift(day.today, -28) && $0.date <= day.today }
-            big = month ? row.value + (k == .charge ? " " + m.unit : "") : k == .sleepHrs ? TrackScreen.hoursText(last, clock: true) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
-            unit = k == .restingHR ? m.unit : nil
+            big = month ? row.value : k == .sleepHrs ? TrackScreen.hoursText(last, clock: true) : TrackFmt.r1(last)
+            unit = k == .restingHR || k == .charge ? m.unit : nil
             delta = month ? row.delta : nil
             captions = [(month ? "28-day average" : "Latest") + (delta == nil ? "" : " \u{00B7} vs last month")]
         } else if let last = v.last {
             // Weight reads as the weigh-in form does (Units.round1 / toFixed), so one screen never shows 65.5 and 65.6.
-            big = k == .sleepDebt ? TrackScreen.hoursText(last, clock: true) : k == .weight ? (u.lb ? Units.round1(last) : exactFixed(last, 1)) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
-            unit = k == .charge || k == .sleepDebt ? nil : m.unit
+            big = k == .sleepDebt ? TrackScreen.hoursText(last, clock: true) : k == .weight ? (u.lb ? Units.round1(last) : exactFixed(last, 1)) : TrackFmt.r1(last)
+            unit = k == .sleepDebt ? nil : m.unit
             // The change its row on Trends shows, the last 28 days against the 28 before; until there is
             // a month to compare, this week against last.
             var d = track.rows.first { $0.key == k.rawValue }?.delta
@@ -227,7 +227,7 @@ public struct MetricDetail {
                 let need = Pillars.sleepNeedWords(records)
                 captions = ["Sleep debt over the last 14 days", "Hours of sleep owed against \(need.hours) h a night. A long night pays back half.\(need.learning)"]
             } else {
-                captions = [m.name + (d == nil ? "" : byMonth ? " \u{00B7} vs last month" : " \u{00B7} vs last week")]
+                captions = ["Latest" + (d == nil ? "" : byMonth ? " \u{00B7} vs last month" : " \u{00B7} vs last week")]
             }
         } else { big = nil; unit = nil; delta = nil; captions = [] }
         note = k == .bodyFat ? Self.bodyFatNote : nil

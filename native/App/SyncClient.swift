@@ -157,7 +157,7 @@ final class SyncClient {
         return await signIn(email: e, password: password, create: false)
     }
 
-    /// Account & backup's Delete account: the account and every backup of it on the server
+    /// Account's Delete account: the account and every backup of it on the server
     /// (rpc delete_my_account), then signed out. The data on this phone is not touched.
     func deleteAccount() async throws {
         _ = try await rest("/rest/v1/rpc/delete_my_account", method: "POST", body: Data("{}".utf8))

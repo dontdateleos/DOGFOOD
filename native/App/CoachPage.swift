@@ -5,7 +5,7 @@ import Engine
 import StoreCore
 
 /* Settings › Coach: personal sync with an outside coach (CoachRun.swift). Needs the account
-   (Account & backup). The coach key (make one, read or plans-only; the raw key shown once with
+   (Account). The coach key (make one, read or plans-only; the raw key shown once with
    Copy; the keys with Revoke), when the summary was last sent and that it is not encrypted, and
    what the coach sent: a plan (Accept / Not now / Turn it down) and change proposals (Accept /
    Turn down). Words from AppCore's CoachKey and CoachSync. */
@@ -56,7 +56,7 @@ struct CoachPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(CoachKey.signedOut + ".").studio(15, 500).fixedSize(horizontal: false, vertical: true)
             Text(CoachKey.intro).studio(14, 400).opacity(0.8).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            OutlinePill(title: "Account & backup", theme: theme) { app.settingsPath = ["backup", "account"] }.padding(.top, 14)
+            OutlinePill(title: "Account", theme: theme) { app.settingsPath = ["backup", "account"] }.padding(.top, 14)
         }
     }
 

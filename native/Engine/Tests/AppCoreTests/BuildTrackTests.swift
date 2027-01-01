@@ -133,9 +133,9 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertTrue(Onboarding.isSetUp(Self.records))
         XCTAssertFalse(Onboarding.isSetUp(RecordBag()))
         var o = Onboarding()
-        XCTAssertEqual(o.progress, "Step 1 of 4 \u{00B7} your goal")
+        XCTAssertEqual(o.progress, "Step 1 of 5 \u{00B7} your goal")
         o.pick("strength", today: Self.day.today)
-        XCTAssertEqual(o.progress, "Step 2 of 4 \u{00B7} muscle focus")
+        XCTAssertEqual(o.progress, "Step 2 of 5 \u{00B7} muscle focus")
         o.pick("none", today: Self.day.today)
         XCTAssertEqual(o.step, .often)
         o.pick("3", today: Self.day.today)
@@ -143,6 +143,8 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(o.daysSaid, "Wed \u{00B7} Fri \u{00B7} Sun")
         o.next()
         o.pick("45", today: Self.day.today)
+        XCTAssertEqual(o.step, .place)
+        o.pick("gym", today: Self.day.today)
         XCTAssertEqual(o.step, .done)
         XCTAssertEqual(o.progress, "Last step \u{00B7} build your week")
         let b = o.build(day: Self.day, records: RecordBag(), content: Self.content)
@@ -154,7 +156,26 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertTrue(Onboarding.isSetUp(after))
         var r = Onboarding(); r.pick("running", today: Self.day.today)
         XCTAssertEqual(r.step, .runfar)
-        XCTAssertEqual(r.progress, "Step 2 of 4 \u{00B7} your running")
+        // Without a gym: every lift is one you can do with what you have. Just stay fit skips the muscles.
+        for place in ["none", "bar"] {
+            var h = Onboarding(); h.pick("general_fitness", today: Self.day.today)
+            XCTAssertEqual(h.step, .often)
+            h.pick("3", today: Self.day.today); h.next(); h.pick("60", today: Self.day.today); h.pick(place, today: Self.day.today)
+            h.body = "female"
+            let b = h.build(day: Self.day, records: RecordBag(), content: Self.content)
+            XCTAssertFalse(b.failed, b.message)
+            var bag = RecordBag(); for w in b.writes { bag.set(w.key, w.value) }
+            XCTAssertEqual(FrontPage.body(bag), "female")
+            XCTAssertEqual(bag.object("goals:\(Self.day.today)")?.objects("list")?.first?.string("type"), "general_fitness")
+            let at = NoGym.at(Self.day.today, records: bag)
+            XCTAssertTrue(at.home); XCTAssertEqual(at.bar, place == "bar")
+            let lifts = bag.keys(prefix: "weekplan:").flatMap { bag.object($0)?.object("details")?.objects("exercises") ?? [] }.compactMap { $0.string("name") }
+            XCTAssertFalse(lifts.isEmpty, "no lift day for \(place)")
+            XCTAssertFalse(lifts.contains { $0.contains("Barbell") || $0.contains("Machine") || $0.contains("Cable") }, "\(place): \(lifts)")
+            if place == "none" { XCTAssertFalse(lifts.contains { $0.contains("Pull-Up") || $0.contains("Chin-Up") }, "\(lifts)") }
+            print("ZZ", place, lifts)
+        }
+        XCTAssertEqual(r.progress, "Step 2 of 5 \u{00B7} your running")
     }
 }
 

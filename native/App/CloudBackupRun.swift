@@ -105,7 +105,7 @@ extension AppModel {
         if SyncClient.shared.dropped { showToast("Signed out. Sign in again in Settings to keep backing up.", long: true) }
     }
 
-    /// Start new backup (Account & backup, after the backup turned out locked with another
+    /// Start new backup (Account, after the backup turned out locked with another
     /// password, and only from that tap): the account's rows are deleted and every key on this
     /// phone goes up sealed with this phone's key.
     func startNewBackup() async {

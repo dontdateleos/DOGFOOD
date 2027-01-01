@@ -452,7 +452,7 @@ public struct ProgramSetup: Equatable {
         else if records["settings:trainingSetup"] != recs["settings:trainingSetup"] { writes.append(("settings:trainingSetup", recs["settings:trainingSetup"])) }
         let first = res.first { !$0.result["weekPassed"].truthy } ?? res.first
         if let e = first?.result["error"], e.truthy {
-            let why = e.text == "no-setup" ? "Pick the days you can train first." : e.text == "no-goals" ? "Set a goal first." : "Generate stopped: \(e.text)."
+            let why = e.text == "no-setup" ? "Pick the days you can train first." : e.text == "no-goals" ? "Set a goal first." : "The week was not made: \(e.text)."
             return Generated(writes: writes, message: why, placed: 0, failed: true)
         }
         let before = Set(records.keys(prefix: "weekplan:")), after = Set(p.stored.keys.filter { $0.hasPrefix("weekplan:") })
@@ -470,7 +470,7 @@ public struct ProgramSetup: Equatable {
                 return g
             }
             return Generated(writes: writes, message: gone
-                ? "Every training day you chose has already gone this week. Generate 4 or 8 weeks to plan ahead, or add a day you can still train."
+                ? "Every training day you chose has already gone this week. Plan 4 or 8 weeks to go further ahead, or add a day you can still train."
                 : "Your days are already planned.", placed: 0, failed: true, full: !gone)
         }
         let msg = placed == weeks ? "\(weeks) week\(weeks == 1 ? "" : "s") planned"

@@ -24,6 +24,13 @@ public struct FrontPage: Equatable, Sendable {
     public var side: [Number] { let b = row(Self.beside); return b.isEmpty && note == nil ? row(Self.instead) : b }
     public func row(_ parts: [Part]) -> [Number] { parts.compactMap(number) }
 
+    /// A made-up morning, shown by the tour while there are no numbers of your own yet.
+    public static let example = FrontPage(title: "Ready\nto train", numbers: [
+        Number(part: .sleep, figure: "7 h 10", label: "sleep", spoken: "7 h 10 of sleep", standing: Standing(.good, "Good")),
+        Number(part: .charge, figure: "72", label: "Charge", spoken: "Charge 72 out of 100", standing: Standing(.good, "Good")),
+        Number(part: .heart, figure: "56", label: "resting", spoken: "Resting heart rate 56", standing: Standing(.good, "Normal"))])
+    init(title: String, numbers: [Number]) { self.title = title; self.numbers = numbers }
+
     // MARK: whose body
 
     /// "male" or "female" from Settings; nil until it has been answered.

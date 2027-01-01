@@ -61,7 +61,7 @@ struct Launch {
         l.theme = d.string(forKey: "PMTheme").flatMap(StudioMode.init(rawValue:))
         l.screen = d.string(forKey: "PMScreen")
         // The first run's own screens: an empty store that is not kept, whatever else was passed.
-        if ["firsthave", "firstgoal", "firstdone"].contains(l.screen ?? "") { l.sample = false; l.inMemory = true }
+        if ["firsthave", "firstgoal", "firstplace", "firstdone", "tourone", "tourtwo", "tourthree", "dayone", "newfuel", "newrecover", "newplan", "newprogress"].contains(l.screen ?? "") { l.sample = false; l.inMemory = true }
         if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.fixedZone = tz }
         if let s = d.string(forKey: "PMNow") { l.clock.fixed = ISO8601DateFormatter().date(from: s) }
         let shotRun = l.screen != nil || l.sample || l.inMemory

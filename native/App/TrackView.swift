@@ -87,12 +87,18 @@ struct TrackView: View {
         let f = s.front(pick, week: app.trainWeekModel, muscles: app.musclesModel(peek: peek), records: app.records)
         let h = s.hero(pick)
         return TabFirst(theme: theme, tab: .track, front: f, topInset: topInset,
-                        tapTitle: s.isEmpty ? nil : { open(s.shown(pick).rawValue) },
+                        tapTitle: s.isEmpty ? { app.pushTrack("week") } : { open(s.shown(pick).rawValue) },
                         actionTap: { pickChip(1) }, actionButton: {}) {
             chips(0, theme.on(.track))
         } middle: {
             VStack(spacing: 22) {
-                if s.isEmpty { Color.clear } else {
+                if s.isEmpty {
+                    // No readings to draw yet: the week's sessions, a column a day.
+                    if let w = app.trainWeekModel as TrainWeek?, w.sessionsPlanned > 0 {
+                        Button { Haptics.play(.tap); app.pushTrack("week") } label: { WeekColumns(week: w, theme: theme) }.buttonStyle(.studio)
+                            .frame(minHeight: 120, maxHeight: 290).padding(.horizontal, gutter).accessibilityLabel(f.title.replacingOccurrences(of: "\n", with: " ") + " this week").accessibilityHint("Opens the week")
+                    } else { Color.clear }
+                } else {
                     VStack(spacing: 12) {
                         FrontArea(line: s.frontLine(pick, spoken: Self.chartSummary(h.label, h.bars), end: f.numbers.first { $0.key == "latest" }?.standing),
                                   theme: theme, tab: .track, wait: "The line starts with a second reading.")
@@ -109,7 +115,7 @@ struct TrackView: View {
                     .accessibilityAdjustableAction { dir in step(s, dir == .increment ? 1 : -1) }
                     .modifier(MeasureSwipe(peek: peek) { step(s, $0) })
                 }
-                FrontNumbers(numbers: f.numbers, theme: theme) { k in if k == "week" { app.pushTrack("week") } else { open(s.shown(pick).rawValue) } }
+                if !f.numbers.isEmpty { FrontNumbers(numbers: f.numbers, theme: theme) { k in if k == "week" { app.pushTrack("week") } else { open(s.shown(pick).rawValue) } } }
             }
         }
     }
@@ -367,5 +373,27 @@ struct MusclesView: View {
         .overlay(alignment: .leading) { Rectangle().fill(theme.ink).frame(width: 1.5) }
         .padding(.bottom, 12)
         .transition(.opacity)
+    }
+}
+
+/// The week a column a day: full once its session is logged, faint while it is to come, a line on a day with none.
+private struct WeekColumns: View {
+    let week: TrainWeek
+    let theme: Theme
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(week.days, id: \.date) { d in
+                let list = week.sessions(on: d.date), did = list.contains { $0.state == .done }
+                VStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(list.isEmpty ? AnyShapeStyle(theme.ink.opacity(0.3)) : did ? AnyShapeStyle(LinearGradient(colors: [theme.ink, theme.ink.opacity(0.6)], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(theme.ink.opacity(0.25)))
+                        .frame(maxHeight: list.isEmpty ? 4 : .infinity)
+                    Text(d.name.prefix(1).uppercased()).studio(12, 500).foregroundStyle(theme.ink.opacity(d.today ? 1 : 0.65))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .contentShape(Rectangle()).accessibilityHidden(true)
     }
 }

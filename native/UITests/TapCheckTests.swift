@@ -371,6 +371,39 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.waitForExistence(timeout: 10), "Start does not open the session")
     }
 
+    /// Someone new: the questions, the first week, the tour's three steps, then a tab's one line.
+    func testFirstRunAndTour() throws {
+        let app = launch(["-PMScreen", "firstgoal"])
+        let fit = button(app, "Just stay fit")
+        XCTAssertTrue(fit.waitForExistence(timeout: 20), "the first question is not up")
+        press(fit); sleep(1)
+        press(button(app, "3")); sleep(1)
+        let on = app.buttons["Continue"].firstMatch
+        if !on.isHittable { app.swipeUp(velocity: .slow); sleep(1) }
+        press(on); sleep(1)
+        press(button(app, "About an hour")); sleep(1)
+        let home = button(app, "Me and a pull-up bar")
+        XCTAssertTrue(home.exists, "it does not ask what there is to train with")
+        shot(app, "first-place")
+        press(home); sleep(1)
+        press(app.buttons["Female"].firstMatch)
+        shot(app, "first-last")
+        let build = app.buttons["Build my first week"].firstMatch
+        for _ in 0..<3 where !inSight(build, app) { app.swipeUp(velocity: .slow); sleep(1) }
+        press(build)
+        let next = app.buttons["tour-next"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 15), "no tour after the first week")
+        for i in 1...3 { XCTAssertTrue(app.staticTexts["\(i) of 3"].firstMatch.waitForExistence(timeout: 4), "step \(i) did not come"); shot(app, "tour-\(i)"); press(next); sleep(1) }
+        XCTAssertFalse(next.exists, "the tour did not end")
+        XCTAssertTrue(app.buttons["front-start"].firstMatch.exists, "no session to start after the tour")
+        app.buttons["Fuel"].firstMatch.tap()
+        let got = app.buttons["tip-done"].firstMatch
+        XCTAssertTrue(got.waitForExistence(timeout: 8), "Fuel does not say what it is for")
+        shot(app, "tip-fuel")
+        press(got); sleep(1)
+        XCTAssertFalse(got.exists, "Got it did not close the line")
+    }
+
     /// The first screens of the other tabs: a number opens in the picture's place or on its page, and the button does its job.
     func testTabFirstScreens() throws {
         var app = launch(["-PMScreen", "fuel"])
@@ -450,9 +483,14 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(change.exists, "the Goal card did not open")
         press(change)
         sleep(2)
+        // Its numbers first; Type asks what you want.
+        let type = button(app, "Type, ")
+        XCTAssertTrue(type.exists, "Change goal does not open the goal's numbers")
+        press(type)
+        sleep(1)
         shot(app, "goal-want")
         let fit = button(app, "Just stay fit")
-        XCTAssertTrue(fit.exists, "Change goal does not ask what you want")
+        XCTAssertTrue(fit.exists, "Type does not ask what you want")
         press(fit)
         sleep(1)
         shot(app, "goal-picked")

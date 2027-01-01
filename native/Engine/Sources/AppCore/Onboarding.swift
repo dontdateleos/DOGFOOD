@@ -5,11 +5,12 @@ import StoreCore
 /* The first run (the old app's #firstRun thread): shown on Train in place of the day until the
    app can plan a week (applyTodayStage). One question a screen, with Back: the goal, then muscles
    to bring up (or, for a runner, how far you could run today), how often (spread into named days
-   you can change), how long; then an optional bodyweight and "Build my first week", which writes
+   you can change), how long, and what you have to train with; then male or female, an optional bodyweight and "Build my first week", which writes
    the setup and goal records in the old app's shapes and generates two weeks. */
 public struct Onboarding: Equatable {
-    public enum Step: String, CaseIterable { case goal, runfar, muscles, often, time, done }
-    public struct Answer: Equatable { public var label: String, value: String }
+    public enum Step: String, CaseIterable { case goal, runfar, muscles, often, time, place, done }
+    /// `line`: a few words under it, where the label alone leaves a question.
+    public struct Answer: Equatable { public var label: String, value: String, line = "" }
 
     /// Today is set up: a week is planned, a session is logged, or days and a goal are saved.
     public static func isSetUp(_ records: RecordBag) -> Bool {
@@ -20,13 +21,15 @@ public struct Onboarding: Equatable {
     }
 
     public static let questions: [Step: String] = [
-        .goal: "What is your primary goal?", .runfar: "How far could you run today?", .muscles: "Any muscles you want to bring up?",
+        .goal: "What are you training for?", .runfar: "How far could you run today?", .muscles: "Any muscles you want to bring up?",
         .often: "How often can you train?", .time: "How long is one session?",
+        .place: "What do you have to use?",
     ]
     /// A line under a question that needs one: what the answer covers.
     public static let hints: [Step: String] = [.time: "That is one lift with its warm-up, or one run. Mobility is short and comes on top."]
     public static let answers: [Step: [Answer]] = [
-        .goal: [Answer(label: "Get stronger", value: "strength"), Answer(label: "Build muscle", value: "hypertrophy"), Answer(label: "Run better", value: "running")],
+        .goal: [Answer(label: "Get stronger", value: "strength", line: "Lifts first, heavier over time"), Answer(label: "Build muscle", value: "hypertrophy", line: "More sets, all over"),
+                Answer(label: "Run better", value: "running", line: "A longer run, or a faster one"), Answer(label: "Just stay fit", value: "general_fitness", line: "Some lifting, some cardio")],
         .runfar: [Answer(label: "Not yet", value: "0"), Answer(label: "About 5 km", value: "5"), Answer(label: "10 km or more", value: "10")],
         .muscles: [Answer(label: "Arms & shoulders", value: "arms"), Answer(label: "Glutes & legs", value: "glutes"),
                    Answer(label: "Back & posture", value: "back"), Answer(label: "No priority", value: "none")],
@@ -34,24 +37,30 @@ public struct Onboarding: Equatable {
                  Answer(label: "Five times a week", value: "5"), Answer(label: "Six times a week", value: "6")],
         .time: [Answer(label: "About 30 minutes", value: "30"), Answer(label: "About an hour", value: "60"),
                 Answer(label: "About an hour and a half", value: "90")],
+        .place: [Answer(label: "A gym", value: "gym"), Answer(label: "Just me", value: "none", line: "Bodyweight, no equipment"), Answer(label: "Me and a pull-up bar", value: "bar")],
     ]
-    static let labels: [Step: String] = [.goal: "your goal", .runfar: "your running", .muscles: "muscle focus", .often: "training days", .time: "session length"]
+    static let labels: [Step: String] = [.goal: "your goal", .runfar: "your running", .muscles: "muscle focus", .often: "training days", .time: "session length", .place: "equipment"]
 
     public var step: Step = .goal
     public var picked: [Step: String] = [:]
     public var days: [String] = []
     public var twoSessionOk = false
     public var weight: Double? = nil
-    /// The first screen's "Weights in": true for lb, false for kg; nil when it was never shown.
+    /// "male" or "female", asked on the last step; nil: Train asks.
+    public var body: String? = nil
+    /// The last step's kg or lb: true for lb, false for kg; nil when it was never shown.
     /// Saved with the first week (settings:units, as Settings › Display writes it), not before:
     /// until then the phone holds nothing of its own, so sample data, a restore and an account's
     /// backup all still see an empty phone.
     public var lb: Bool? = nil
     public init() {}
     /// The last step, for the screenshots.
-    public static var demo: Onboarding { var o = Onboarding(); o.step = .done; o.picked = [.goal: "strength", .muscles: "none", .often: "3", .time: "60"]; o.days = ["Mon", "Wed", "Fri"]; return o }
+    public static var demo: Onboarding { var o = Onboarding(); o.step = .done; o.picked = [.goal: "strength", .muscles: "none", .often: "3", .time: "60", .place: "gym"]; o.days = ["Mon", "Wed", "Fri"]; return o }
 
-    /// What "Weights in" starts on: the unit already saved, else pounds where the phone's region
+    /// At the question of what there is to train with.
+    public static var demoPlace: Onboarding { var o = demo; o.step = .place; o.picked[.place] = nil; return o }
+
+    /// What kg or lb starts on: the unit already saved, else pounds where the phone's region
     /// measures the American way (Locale's measurement system), kilos everywhere else.
     public static func presetLb(usMeasure: Bool, records: RecordBag) -> Bool {
         records.object("settings:units")?.string("w").map { $0 == "lb" } ?? usMeasure
@@ -65,8 +74,8 @@ public struct Onboarding: Equatable {
     }
 
     public var isRun: Bool { picked[.goal] == "running" }
-    public var order: [Step] { isRun ? [.goal, .runfar, .often, .time, .done] : [.goal, .muscles, .often, .time, .done] }
-    /// "Step 1 of 4 · your goal", "Last step · build your week".
+    public var order: [Step] { isRun ? [.goal, .runfar, .often, .time, .place, .done] : picked[.goal] == "general_fitness" ? [.goal, .often, .time, .place, .done] : [.goal, .muscles, .often, .time, .place, .done] }
+    /// "Step 1 of 5 · your goal", "Last step · build your week".
     public var progress: String {
         if step == .done { return "Last step \u{00B7} build your week" }
         let i = order.firstIndex(of: step) ?? 0
@@ -108,19 +117,22 @@ public struct Onboarding: Equatable {
         var w: [(String, JSONValue)] = []
         if let lb { let u = Self.unitsWrite(lb: lb, records: records); w.append((u.key, u.value)) }
         if let bw = weight, bw > 0 { w.append(("bodymetrics:\(t)", .object(JSONObject([("date", .string(t)), ("weight", .number(bw))])))) }
+        if let body, ["male", "female"].contains(body) { w.append((FrontPage.bodyKey, .string(body))) }
         if isRun, let far = picked[.runfar], let km = Double(far) {
             let per = km >= 5 ? 3 : km > 0 ? 1 : 0
             w.append(("settings:runStartingPoint", .object(JSONObject([("longestKm", .number(km)), ("perWeek", .number(per)), ("date", .string(t))]))))
             w.append(("settings:runProgressionStart", .object(JSONObject([("date", .string(t)), ("startLevel", .number(Self.runStartLevel(km)))]))))
         }
-        if let pre = picked[.muscles], !isRun {
+        if let pre = picked[.muscles], order.contains(.muscles) {
             let list = Array(content.planConstants["PRIORITY_PRESETS"][pre].strs.prefix(4))
             w.append(("settings:priorityMuscles", .array(list.map { .string($0) })))
         }
-        w.append(("settings:trainingSetup", .object(JSONObject([
+        var setup = JSONObject([
             ("availableDays", .array(days.map { .string($0) })), ("sessionLength", .string(picked[.time] ?? "60")),
-            ("multiSessionOk", .bool(twoSessionOk)), ("bodyweightAll", .bool(false)), ("bodyweightMobility", .bool(false)),
-            ("useSupersets", .bool(false)), ("useDropSets", .bool(false))]))))
+            ("multiSessionOk", .bool(twoSessionOk)), ("bodyweightAll", .bool(["none", "bar"].contains(picked[.place] ?? ""))), ("bodyweightMobility", .bool(false)),
+            ("useSupersets", .bool(false)), ("useDropSets", .bool(false))])
+        if picked[.place] == "bar" { setup.setBool("pullupBar", true) }
+        w.append(("settings:trainingSetup", .object(setup)))
         let goal = JSONObject([("type", .string(picked[.goal]!)), ("role", .string("main")), ("detail", .string("")), ("targetExercise", .string("")),
                                ("targetWeight", .null), ("targetDistance", .null), ("targetTime", .null), ("targetDate", .null), ("isMaintenance", .bool(false))])
         w.append(("goals:\(t)", .object(JSONObject([("date", .string(t)), ("skillGoals", .array([])), ("list", .array([.object(goal)]))]))))

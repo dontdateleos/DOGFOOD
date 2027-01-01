@@ -99,10 +99,12 @@ struct FuelView: View {
                         .overlay(alignment: .top) { if c.key == "water" { glassButton } }
                 }
             }
-            .frame(minHeight: 120, maxHeight: 290)
+            // Short while there is nothing in them.
+            .frame(minHeight: 110, maxHeight: s.cards.contains { $0.fraction > 0 } ? 290 : 130)
             .padding(.horizontal, gutter)
             // The tanks say the numbers to VoiceOver.
             FrontNumbers(numbers: front.numbers, theme: theme, leading: true, gap: 12) { open($0) }.accessibilityHidden(true)
+            if !s.cards.contains(where: { $0.fraction > 0 }) { Spacer(minLength: 0) }
         }
     }
 

@@ -97,6 +97,7 @@ private struct DayMain: View {
 
 /// The round plus beside the session's button: everything that can be added or changed (AddSheet).
 struct AddRound: View {
+    @Environment(AppModel.self) private var app
     let theme: Theme
     let tap: () -> Void
     var body: some View {
@@ -109,6 +110,7 @@ struct AddRound: View {
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel("Add or change").accessibilityIdentifier("train-add")
+        .tourSpot(.plus, app)
     }
 }
 

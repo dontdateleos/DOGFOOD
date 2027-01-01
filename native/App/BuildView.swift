@@ -932,7 +932,7 @@ struct ProgramView: View {
                     .padding(.bottom, 20).id("sport-end")
                 }
                 Rule(theme: theme)
-                PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
+                PillButton(title: "Make my week", theme: theme, size: .wide) { generate(setup) }
                     .padding(.top, 35)
                 // Clear plan sits under Generate (back here 2026-12-26: it was hard to find in Settings).
                 if ProgramMore.hasPlan(day: app.day, records: app.records) {
@@ -1281,12 +1281,13 @@ struct GoalsView: View {
         }
         .replanCover(app, host: .goals)
         .onAppear {
-            // Plan's Change goal: straight to the main goal, at what you want.
+            // Plan's Change goal: straight to the main goal's numbers, or to what you want while there is none.
             guard app.goalChange, editing == nil else { return }
             app.goalChange = false
             var l = Goals.board(day: app.day, records: app.records)
+            picking = l.isEmpty
             if l.isEmpty { l = Goals.adding(l) }
-            goals = l; editing = Goals.sorted(l).first?.id; picking = true
+            goals = l; editing = Goals.sorted(l).first?.id
         }
         #if DEBUG
         .onAppear {

@@ -76,13 +76,13 @@ struct TrainView: View {
         .trainScrollOffset { scrolled($0) }
         .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
-        .overlay(alignment: .top) { if firstRun { StatusBarStrip(color: theme.band(.train), height: topInset) } else { ScrollGated(sc: sc) { TrainGroundStrip(mode: theme.mode, height: topInset, screen: screen.height, scrolled: $0.y) } } }
+        .overlay(alignment: .top) { if firstRun { FirstRunStrip(height: topInset) } else { ScrollGated(sc: sc) { TrainGroundStrip(mode: theme.mode, height: topInset, screen: screen.height, scrolled: $0.y) } } }
         .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
         // Set-up is all on the band.
-        .background { if firstRun { theme.band(.train) } else if theme.mode == .white { WashFoot(tab: .train).ignoresSafeArea() } else { TrainGround() } }
-        .overlay(alignment: .bottom) { if firstRun { Colophon(theme: on).padding(.bottom, 40) } }
+        .background { if firstRun { FirstRunGround().ignoresSafeArea() } else if theme.mode == .white { WashFoot(tab: .train).ignoresSafeArea() } else { TrainGround() } }
+        .overlay(alignment: .bottom) { if firstRun { EmptyView() } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
         .overlay(alignment: .bottom) { if !firstRun { ScrollGated(sc: sc) { fabLayer(theme.low, heroButtonY: $0.heroY) } } }
         // The very first screen, over the questions until Get started (OnboardingView.swift).
@@ -118,9 +118,6 @@ struct TrainView: View {
     @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme, _ proxy: ScrollViewProxy) -> some View {
                 // Set-up first: no settings, no days and no tab bar until it is done (RootView).
                 if firstRun {
-                    TabHeader(theme: on, tab: .train, settings: false, height: 58) {
-                        LogoMark().fill(on.ink).frame(width: 24, height: 24).offset(y: -5).accessibilityHidden(true)
-                    }
                     OnboardingPanel()
                 } else {
                     let items = DayItems(app: app, week: app.trainWeekModel) { logAsPlanned(app.liftToday) }
@@ -146,7 +143,11 @@ struct TrainView: View {
         let ask = FrontPage.body(app.records) == nil, forced = app.shownDay != app.day.today || !app.trainSwap.isEmpty || (next.isEmpty && !ask)
         let days = app.trainWeekOpen || forced, inside = back == nil && app.trainLead && app.trainSwap.isEmpty
         return VStack(alignment: .leading, spacing: 0) {
-            TrainFigure(theme: theme, page: front, width: screen.width, scale: k).rise(1)
+            let example = app.tour == 2 && front?.note != nil
+            TrainFigure(theme: theme, page: example ? .example : front, width: screen.width, scale: k).tourSpot(.figure, app).id("train-top").rise(1)
+                .onChange(of: example, initial: true) { app.tourExample = example }
+                // The tour points at the first screen as it stands.
+                .onChange(of: app.tour) { if app.tour != nil { proxy.scrollTo("train-top", anchor: UnitPoint(x: 0.5, y: topInset / max(1, screen.height - TrainFigure.drawn.height * k))) } }
             Group {
                 if let back { welcome(back, low) } else {
                     DayLead(item: item, theme: low, open: inside) {
@@ -156,7 +157,7 @@ struct TrainView: View {
                     }
                 }
             }
-            .padding(.horizontal, gutter + 2).frame(minHeight: act, alignment: .top).rise(1)
+            .padding(.horizontal, gutter + 2).frame(minHeight: act, alignment: .top).tourSpot(.lead, app).rise(1)
             if inside { LeadMore(item: item, theme: low).padding(.horizontal, gutter + 2).padding(.top, 16).transition(.opacity) }
             Color.clear.frame(height: 26)
             Group {

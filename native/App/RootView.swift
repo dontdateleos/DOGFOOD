@@ -132,6 +132,11 @@ struct RootView: View {
             .animation(reduce ? nil : Animation.easeOut(duration: 0.25), value: app.moment)
         }
         .moments(app)
+        // One line about a tab the first time it is opened, and the tour of Train (TourView.swift).
+        .overlay(alignment: .bottom) {
+            if app.tourTips.contains(app.tab.rawValue), showsTabBar, app.tour == nil, app.sheet == nil, app.moment == nil { TabTip(tab: app.tab).padding(.bottom, 170).transition(.opacity) }
+        }
+        .overlay { if let n = app.tour, app.tab == .train, app.tourClear, showsTabBar, app.moment == nil { TourView(step: n).transition(.opacity) } }
         // The subscription gate: after the first run, the locked paywall over everything while
         // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).
         .overlay { SubscriptionGate() }

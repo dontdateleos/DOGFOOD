@@ -7,7 +7,7 @@ import StoreCore
 
 /* Settings: the old app's Studio settings (the gear), minus cut features (CUTS.md). The list,
    then a page per row: Devices & recovery, Display, Notifications, Backup & data (Export all
-   data through the share sheet, Restore from a file, Account & backup, Report a problem, Start
+   data through the share sheet, Restore from a file, Account, Report a problem, Start
    fresh), Coach (CoachPage.swift: personal sync with an outside coach, back 2026-12-20), About.
    Words from AppCore's SettingsScreen. The score readouts and the Smart rest switch here were cut
    or moved (CUTS.md); Smart rest is in the rest timer. */
@@ -27,7 +27,7 @@ struct SettingsView: View {
     @State private var bmFat = ""
     @State private var bmYear = ""
     @State private var accountMsg = ""
-    /// Account & backup's Change password form, open, and its new password.
+    /// Account's Change password form, open, and its new password.
     @State private var changingPassword = false
     @State private var newPassword = ""
     /// Not now on Start new backup: the question folds to a link until asked again.
@@ -169,6 +169,12 @@ struct SettingsView: View {
                 }
                 ForEach(Sections.mainRows(app.records)) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
+                }
+                // The tour of Train again (TourView.swift).
+                if Onboarding.isSetUp(app.records) {
+                    ChevronRow(theme: theme, title: "How it works", sub: "A short tour", height: 64, subWeight: 500, lift: 4) {
+                        app.settingsPath = []; app.settingsOpen = false; app.switchTab(.train); app.startTour(after: 0.7)
+                    }
                 }
                 // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
                 ChevronRow(theme: theme, title: "Subscription", sub: SubscriptionPage.line(SubStore.shared, timeZone: app.day.timeZone), height: 64, subWeight: 500, lift: 4) { open("subscription") }
@@ -487,7 +493,7 @@ struct SettingsView: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
-    // MARK: Body metrics, Apple Health, Account & backup
+    // MARK: Body metrics, Apple Health, Account
 
     /// A label in capitals on the left, the value on a hairline to the right.
     private func formRow<C: View>(_ label: String, _ theme: Theme, @ViewBuilder _ field: () -> C) -> some View {
