@@ -68,52 +68,6 @@ struct DaySeg: View {
     }
 }
 
-/// The band pill (Low, On target, Settling in …): white words on the band's colour, 21 pt tall.
-/// `dot` puts a white dot before the word; `outline` draws it in the band's colour on the paper.
-struct BandPill: View {
-    let mark: Band.Mark
-    let theme: Theme
-    var dot = false
-    var outline = false
-
-    /// The one colour table for the bands.
-    static func color(_ k: String) -> Color? {
-        switch k {
-        case "strong": return Color(hex: 0x0F8F68)
-        case "good": return Color(hex: 0x5AA97F)
-        case "normal": return Color(hex: 0x5F5F5F)  // dark enough for white words in White
-        case "below": return Color(hex: 0xD4851A)
-        case "low": return Color(hex: 0xE5322D)
-        default: return nil
-        }
-    }
-
-    private var tone: Color? { Self.color(mark.k) }
-    /// On a band the pill is white with its colour in the words (red on orange would not read).
-    private var lifted: Bool { theme.ground != nil && !outline }
-    private var words: Color {
-        guard let t = tone else { return theme.ink }
-        if lifted { return t.mixed(with: Color(hex: 0x111111), amount: 0.25) }
-        return outline ? t : Color.white
-    }
-    private var fill: Color { outline || tone == nil ? Color.clear : lifted ? Color.white : tone! }
-    private var edge: Color {
-        guard let t = tone else { return theme.ink }
-        return outline ? t : Color.clear
-    }
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if dot { Circle().fill(words).frame(width: 6, height: 6) }
-            Text(mark.label).studio(11, 500)
-        }
-        .foregroundStyle(words)
-        .padding(.horizontal, 12).frame(height: 21)
-        .background(Capsule().fill(fill))
-        .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
-    }
-}
-
 /// A row: the title in capitals, a line under it, a value at the right; a hairline above. With no
 /// action it is a plain row (not a button).
 struct PillarRow: View {

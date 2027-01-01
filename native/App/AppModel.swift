@@ -195,6 +195,8 @@ final class AppModel {
     var firstRunHaveDemo = false
     /// A reminder or the widget opened Recover: it shows Charge, today, whatever it showed last.
     var recoverOpens = 0
+    /// Counted up to open tonight's bedtime on Recover's first screen (from What would help).
+    var recoverTonight = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
     @ObservationIgnored var ownSwipe: CGRect? = nil
 
@@ -411,7 +413,18 @@ final class AppModel {
             case "napwhy": tab = .recover; write(RecoverDemo.napAndRun(records: records, day: day), quiet: true); sheet = .why
             // Recover at the largest text size the app follows (RootType in Theme.swift).
             case "largetext": tab = .recover; largeTextDemo = true
-            case "why": tab = .recover; sheet = .why
+            // The Charge page; How Charge works open on it (whyhow); before there is a Charge (whynew).
+            case "why", "whyhow": tab = .recover; sheet = .why
+            // Recover and Fuel scrolled to their rows: all closed, last night open, Today open (the views read PMScreen);
+            // and as someone with nothing logged finds them.
+            case "recoverrows", "recoverlast": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true)
+            case "fuelrows": tab = .fuel; write(FuelDemo.writes(records: records, day: day), quiet: true)
+            case "newrecoverrows", "newfuelrows", "whynew":
+                let old: [RecordWrite] = PageRow.emptied(records)
+                write(old, quiet: true)
+                write(Onboarding.demo.build(day: day, records: records, content: content).writes, quiet: true)
+                tab = s == "newfuelrows" ? .fuel : .recover
+                if s == "whynew" { sheet = .why }
             // Recover › Sleep › Flying soon?: the sheet with London typed in; then a plan running (made-up, RecoverDemo).
             case "flightsheet": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true); sheet = .flight
             case "flightplan": tab = .recover; write(RecoverDemo.flight(records: records, day: day), quiet: true)

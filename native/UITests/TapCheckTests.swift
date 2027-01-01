@@ -575,12 +575,40 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(all.isHittable, "All sessions opened nothing")
     }
 
-    /// The week's card on Fuel and Recover, and a week of the block: each opens where it is.
+    /// The rows under Recover and Fuel, and on the Charge page: one open at a time, in view, saying open or closed.
+    func testRows() throws {
+        for (page, first, second, inside) in [("recoverrows", "row-night", "row-more", "Log an injury"), ("fuel", "row-today", "row-foods", "Help grow the food list")] {
+            let app = launch(["-PMScreen", page])
+            let a = app.buttons[first].firstMatch, b = app.buttons[second].firstMatch
+            XCTAssertTrue(a.waitForExistence(timeout: 15), "no \(first) on \(page)")
+            for _ in 0..<4 where !inSight(a, app) { app.swipeUp(velocity: .slow); sleep(1) }
+            press(a); sleep(1)
+            shot(app, "rows-\(page)-first")
+            XCTAssertEqual(a.value as? String, "Open", "\(first) did not open")
+            for _ in 0..<4 where !inSight(b, app) { app.swipeUp(velocity: .slow); sleep(1) }
+            press(b); sleep(1)
+            shot(app, "rows-\(page)-second")
+            XCTAssertEqual(b.value as? String, "Open", "\(second) did not open")
+            XCTAssertEqual(a.value as? String, "Closed", "\(first) stayed open")
+            XCTAssertTrue(inSight(b, app), "\(second) went out of sight as it opened: \(b.frame)")
+            XCTAssertTrue(app.buttons[inside].firstMatch.exists, "\(inside) is not under \(second)")
+            app.terminate()
+        }
+        let app = launch(["-PMScreen", "why"])
+        let how = app.buttons["row-how"].firstMatch
+        XCTAssertTrue(how.waitForExistence(timeout: 15), "no How Charge works on the Charge page")
+        for _ in 0..<3 where !inSight(how, app) { app.swipeUp(velocity: .slow); sleep(1) }
+        press(how); sleep(1)
+        shot(app, "why-how")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'A score out of 100'")).firstMatch.exists, "How Charge works did not open")
+    }
+
+    /// The week's row on Fuel and Recover, and a week of the block: each opens where it is.
     func testWeekCards() throws {
         for page in ["fuel", "recover"] {
             let app = launch(["-PMScreen", page])
             let card = button(app, "This week")
-            XCTAssertTrue(card.waitForExistence(timeout: 8), "no week card on \(page)")
+            XCTAssertTrue(card.waitForExistence(timeout: 8), "no week row on \(page)")
             for _ in 0..<4 where !card.isHittable || card.frame.maxY > app.frame.height - 110 { app.swipeUp(velocity: .slow); sleep(1) }
             press(card)
             sleep(1)
@@ -630,8 +658,8 @@ final class TapCheckTests: XCTestCase {
     /// contrast, cut-off text. Every finding is printed as "AUDIT page theme | kind | label | frame", for the job's log.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        let pages = ["frontwoman", "frontask", "train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "nogym", "trainnogym", "hotrun", "bringhistory", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "mealtype", "water", "recover", "recoversleep",
-                     "recovermore", "recoverweek", "checkin", "why", "injurylog", "build", "planmid", "goaledit", "program", "block", "blockweek", "track", "muscles", "metric",
+        let pages = ["frontwoman", "frontask", "train", "trainback", "trainday", "trainswap", "trainrest", "trainmissed", "trainease", "trainresting", "nogym", "trainnogym", "hotrun", "bringhistory", "trainweek", "history", "log", "loglifts", "quicklog", "fuel", "fuelprotein", "fuelweek", "fuelrows", "mealtype", "water", "recover", "recoversleep",
+                     "recovermore", "recoverweek", "recoverlast", "newrecoverrows", "checkin", "why", "whyhow", "injurylog", "build", "planmid", "goaledit", "program", "block", "blockweek", "track", "muscles", "metric",
                      "lift", "settings", "sections", "coach", "paywall"]
         for theme in ["black", "white"] {
             for page in pages {

@@ -60,9 +60,11 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   run comes first there (`EaseViews.swift`, `HeatReader.swift`). Swap asks which day on the days themselves. The week's numbers and
   History are a page on Progress, behind "This week and history" (`WeekPage.swift`): the week said once ("3 of 4
   sessions"), its minutes a day on one lit card (solid done, outline planned), then a row for each thing kept.
-- No tab has a Today / Week switch. On Fuel and Recover the week is one lit card under today (`WeekCard.swift`):
-  closed, its sentence; a tap opens it in place to a bar a day. In white, a bar is acid where the day reached its
-  target, an outline where a night was short.
+- No tab has a Today / Week switch. Under the first screen of Fuel and Recover there are no cards, only plain rows
+  (`OpenRow.swift`, words in AppCore `PageRows.swift`): a name, one quiet line, a value, a chevron and a thin rule. A tap
+  opens a row where it is, one at a time; a row with nothing to say is not there. The week's bars are in ink on the page:
+  full where a day reached its target, fainter where not, an outline where a night was short (`DayBars.swift`).
+- Today's Charge is a page: the number and its word, one sentence (`ChargeStory.swift`), one bar split the same way, three rows.
 - Plan › Block is a card a week (`BlockPageView`, words in `BlockWeeks.swift`): the logo tiles say what is done,
   this week is open and lit with each session named, and a tap on another opens that one instead.
 - The contour lines drift slowly behind the page. They are faint behind the tabs, and stop at the cards

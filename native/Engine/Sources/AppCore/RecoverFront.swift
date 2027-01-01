@@ -2,36 +2,10 @@ import Foundation
 import Engine
 import StoreCore
 
-/* RECOVER'S FRONT: one page in place of the Charge and Sleep chips. Charge on the band with what
-   took most of it as three bars; Sleep as a lit card with its score; what Tonight, Heart
-   and Tomorrow say in full. The words here, the drawing in RecoverView. */
+/* RECOVER'S FRONT: one page in place of the Charge and Sleep chips. what Tonight, Heart and Tomorrow say in
+   full, last night in a line, and the week in a sentence. The rows under the first screen are PageRows, what took
+   most is ChargeStory. The words here, the drawing in RecoverView. */
 extension RecoverScreen {
-    public struct WhyBar: Equatable {
-        public var label: String, pts: String
-        /// The bar's length against the longest, 0 to 1.
-        public var share: Double
-    }
-
-    /// What took most from Charge, for the band: the two biggest and the rest as one. From the
-    /// reasons you woke below your middle; else from what the day has spent since.
-    public static func whyBars(_ why: ChargeWhy) -> [WhyBar] {
-        var took: [(label: String, pts: Double)] = why.down.map { ($0.label, abs(JS.round($0.pts))) }
-        if took.isEmpty {
-            took = why.rows.dropFirst().compactMap { r in
-                guard r.value.hasPrefix("\u{2212}"), let n = Double(r.value.dropFirst()) else { return nil }
-                return (r.label.components(separatedBy: " \u{00B7} ").first ?? r.label, n)
-            }
-        }
-        took = took.filter { $0.pts > 0 }
-        guard !took.isEmpty else { return [] }
-        let named = took.filter { $0.label != "Everything else" }.sorted { $0.pts > $1.pts }
-        var out = Array(named.prefix(2))
-        let rest = took.reduce(0) { $0 + $1.pts } - out.reduce(0) { $0 + $1.pts }
-        if rest > 0 { out.append(("The rest", rest)) }
-        let top = out.map(\.pts).max() ?? 1
-        return out.map { WhyBar(label: $0.label, pts: "\u{2212}" + JS.str($0.pts), share: $0.pts / top) }
-    }
-
     public struct SleepCard: Equatable {
         /// The score, or the hours while there is no score yet.
         public var score: String
@@ -40,7 +14,7 @@ extension RecoverScreen {
         public var spoken: String
     }
 
-    /// Last night for the lit card; nil when it is not logged.
+    /// Last night in words; nil when it is not logged.
     public var sleepCard: SleepCard? {
         guard last > 0 else { return nil }
         let short = JS.round((plan.need - last) * 60 / 5) * 5
@@ -95,7 +69,7 @@ extension RecoverScreen {
         return (out, "\(span / 60) h" + (span % 60 > 0 ? " \(span % 60)" : "") + " in bed before \(wake ?? "")")
     }
 
-    /// The week in a sentence, for the lit card over the bars.
+    /// The week in a sentence, over its bars.
     public var weekSay: (title: String, line: String) {
         let ch = weekHero(.charge), sl = weekHero(.sleep)
         let short = recap(.sleep)?.rows.first?.value ?? ""

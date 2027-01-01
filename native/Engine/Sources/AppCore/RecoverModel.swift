@@ -46,6 +46,8 @@ public struct RecoverScreen {
     /// What would help most today, sleep timing, today's session as Charge changed it, and the
     /// body (injuries, mobility): RecoverMore.swift.
     public let help: Help?
+    /// See why: everything that moved today's Charge.
+    public let why: ChargeWhy
     public let timing: Timing?
     public let session: Session?
     public let body: [BodyRow]
@@ -78,6 +80,7 @@ public struct RecoverScreen {
         self.writes = writes
         self.records = recs
         self.readings = r0
+        why = ChargeWhy(r0)
         let P = Pillars(day: day, records: recs, content: content)
         pillars = P.scores()
         balance = P.balance(load: r0.sr.available ? r0.sr.win.loadByDate : [:])

@@ -1,15 +1,18 @@
 import SwiftUI
 import AppCore
+import Engine
 
 /* Recover: one page. The first screen (TabFront.swift): Charge over the week as a line, Charge, sleep and
-   resting heart rate under it, and tonight's bedtime, which opens in the picture's place. Then what took
-   most of Charge as three bars (a tap shows why); last night as a lit card with its score; tomorrow; the week as a card (its sentence; a tap opens its days); then injuries, what would help and the rows.
-   The numbers and words come from AppCore's RecoverScreen (RecoverFront.swift). */
+   resting heart rate under it, and tonight's bedtime, which opens in the picture's place. Under it, plain rows
+   (OpenRow.swift), each opening where it is: last night, a flight plan, what took most, what would help, an
+   injury, the week, More. Tomorrow is on Charge's own page. The words come from AppCore's RecoverScreen
+   (RecoverFront.swift, PageRows.swift). */
 struct RecoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
-    /// -PMScreen recoversleep, flightplan, flightsheet: Tonight opened; recovermore: scrolled to what would help.
+    /// -PMScreen recoversleep, flightplan, flightsheet: Tonight opened; recoverlast, recovermore, recoverweek, sleepweek: that row open;
+    /// recoverrows, newrecoverrows: scrolled to the rows, all closed.
     private static let shot = MotionShots.screen
     /// Tonight's bedtime, dragged this many minutes from the app's own.
     @State private var bedBy = 0
@@ -18,15 +21,22 @@ struct RecoverView: View {
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0
     private var bedSet: String? { bedTick >= 0 ? Reminders.tonightSet(app.day.today) : nil }
-    /// The week's card is open.
-    @State private var weekOpen = RecoverView.shot == "recoverweek" || RecoverView.shot == "sleepweek"
+    /// The row that is open under the first screen.
+    @State private var row: String? = RecoverView.shotRow
+    private static var shotRow: String? {
+        switch shot ?? "" {
+        case "recoverlast": return "night"
+        case "recovermore": return "help"
+        case "recoverweek", "sleepweek": return "week"
+        default: return nil
+        }
+    }
     /// Counted up to go back to the first screen (what would help opens tonight there).
     @State private var toTop = 0
-    static let cardHeight: CGFloat = 196
-    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        let theme = app.theme.washed(.recover), on = theme.on(.recover)
+        let theme = app.theme.washed(.recover)
         let s = app.recoverModel(peek: peek)
         GeometryReader { geo in
             ScrollViewReader { proxy in
@@ -34,7 +44,7 @@ struct RecoverView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     first(s, theme).id("rec-top")
                     // Split out: one long body is slow for the compiler to check.
-                    todayPart(s, theme)
+                    rows(s, theme)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
@@ -43,19 +53,21 @@ struct RecoverView: View {
             }
             .overlay(alignment: .top) { TabStrip(theme: theme, tab: .recover, height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
+            .openRows(proxy, reduce: reduce)
             // Pull down to read Apple Health now; the models follow the records it writes.
             .refreshable { await NativeBridge.pullRefresh(app) }
-            .onChange(of: toTop) { withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo("rec-top", anchor: .top) } }
+            .onChange(of: toTop) { withAnimation(reduce ? nil : .easeInOut(duration: 0.4)) { proxy.scrollTo("rec-top", anchor: .top) } }
             .task {
-                let toWeek = Self.shot == "recoverweek" || Self.shot == "sleepweek"
-                guard Self.shot == "recovermore" || toWeek else { return }
+                guard let to = Self.shotRow ?? (["recoverrows", "newrecoverrows"].contains(Self.shot ?? "") ? "night" : nil) else { return }
                 try? await Task.sleep(for: .milliseconds(600))
-                if toWeek { proxy.scrollTo("week-card", anchor: UnitPoint(x: 0.5, y: 0.25)) } else { proxy.scrollTo("rec-help", anchor: .top) }
+                proxy.scrollTo(OpenRowPlace.id(to), anchor: OpenRowPlace.anchor)
             }
             }
         }
         .background { PageGround(theme: theme, tab: .recover).ignoresSafeArea() }
-        .onChange(of: app.recoverOpens) { open = nil; weekOpen = false; app.markFresh() }
+        .onChange(of: app.recoverOpens) { open = nil; row = nil; app.markFresh() }
+        // An earlier night would help: tonight's bedtime, on the first screen.
+        .onChange(of: app.recoverTonight) { withAnimation(reduce ? nil : Motion.collapse.animation) { open = "tonight"; row = nil }; toTop += 1 }
         // A new day has its own bedtime: last night's drag does not carry over.
         .onChange(of: app.day.today) { bedBy = 0 }
         .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
@@ -70,9 +82,11 @@ struct RecoverView: View {
         }
     }
 
+    private var connected: Bool { HealthReader.shared.connected || Self.shot == "recovernonight" }
+
     /// The first screen: how you are, Charge over the week, the three numbers, tonight.
     private func first(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let health = HealthReader.shared.connected || MotionShots.screen == "recovernonight"
+        let health = connected
         let bed = (s.flight?.tonightBed ?? s.plan.bed).map { RecoverScreen.bedMoved($0, by: bedBy, wake: s.plan.wake).bed }
         var f = s.front(health: health, bed: bed, set: bedSet)
         // Tonight opened has the button itself.
@@ -110,45 +124,57 @@ struct RecoverView: View {
 
     private func show(_ key: String?) { withAnimation(Motion.collapse.animation) { open = key } }
 
-    /// Three bars, the longest in full white: a tap shows all of why.
-    private func whyBars(_ bars: [RecoverScreen.WhyBar], _ theme: Theme) -> some View {
-        // Larger text: the names take two lines and the points the room they need.
-        let big = textSize > .large
-        return Button { app.sheet = .why } label: {
-            VStack(spacing: 9) {
-                ForEach(Array(bars.enumerated()), id: \.offset) { i, b in
-                    HStack(spacing: 10) {
-                        Text(b.label).studio(13, 500).lineLimit(big ? 2 : 1).minimumScaleFactor(0.8).multilineTextAlignment(.leading).frame(width: big ? 180 : 150, alignment: .leading)
-                        GeometryReader { g in
-                            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme.ink.opacity(i == 0 ? 1 : 0.5))
-                                .frame(width: max(10, g.size.width * b.share))
-                        }
-                        .frame(height: 20)
-                        Text(b.pts).studio(13, 500).lineLimit(1).fixedSize().frame(minWidth: 34, alignment: .trailing)
+    // MARK: the rows
+
+    /// Each row, and what opens under it.
+    private func rows(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        let story = ChargeStory(s.why)
+        return VStack(spacing: 0) {
+            ForEach(s.pageRows(story: story, health: connected), id: \.key) { r in
+                if r.goes {
+                    OpenRow(theme: theme, row: r, hint: r.key == "night" ? "Checks in" : "Updates it") {
+                        if r.key == "night" { app.sheet = .checkin(editNight: false) } else { app.trainSheet = .injuryCheck }
                     }
+                } else {
+                    OpenRow(theme: theme, row: r, open: $row) { inside(r.key, s, story, theme) }
                 }
             }
-            .foregroundStyle(theme.ink)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("What took most: " + bars.map { "\($0.label) \($0.pts)" }.joined(separator: ", "))
-        .accessibilityHint("Shows why")
+        .padding(.horizontal, gutter + 2).padding(.top, 6).rise(2)
     }
 
-    // MARK: under the band
-
-    /// The week: its sentence, and opened Charge's days, Sleep's (a tap fixes a night), what helped
-    /// and cost most, and one thing to do.
-    private func weekCard(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let say = s.weekSay
-        return WeekCard(theme: theme, title: say.title, line: say.line, open: $weekOpen) {
-            ForEach(RecoverScreen.Chip.allCases, id: \.self) { c in
-                if let b = s.week(c) { weekDays(c, b, theme) }
+    @ViewBuilder private func inside(_ key: String, _ s: RecoverScreen, _ story: ChargeStory, _ theme: Theme) -> some View {
+        switch key {
+        case "night": lastNight(s, theme)
+        case "flight": if let f = s.flight { flight(f, theme) }
+        case "took":
+            VStack(alignment: .leading, spacing: 18) {
+                ChargeSplit(story: story, theme: theme)
+                QuickChip(label: "See all of today\u{2019}s Charge", theme: theme) { app.sheet = .why }
             }
-            if let r = s.recap(.charge) { recap(r, theme.lit.words) }
+        case "help": if let h = s.help { HelpWords(help: h, theme: theme) { app.follow($0) } }
+        case "week": week(s, theme)
+        default: more(s, theme)
+        }
+    }
+
+    /// The flight's nights, and the way to change it.
+    private func flight(_ f: FlightPlan, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            FlightNightsView(theme: theme, plan: f)
+            QuickChip(label: "Change flight", theme: theme) { app.sheet = .flight }
+        }
+    }
+
+    /// The week: Charge's days, Sleep's (a tap fixes a night), what helped and cost most, and one thing to do.
+    private func week(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(s.weekSay.line).studio(14, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true)
+            ForEach(RecoverScreen.Chip.allCases, id: \.self) { c in
+                // No empty charts: a measure shows once one of its days has a number.
+                if let b = s.week(c), b.values.contains(where: { ($0 ?? 0) > 0 }) { weekDays(c, b, theme) }
+            }
+            if s.charge != nil, let r = s.recap(.charge) { recap(r, theme.ink) }
         }
     }
 
@@ -159,7 +185,7 @@ struct RecoverView: View {
             let fix: (() -> Void)? = c == .sleep && i <= today && i < dates.count ? { app.sheet = .night(dates[i]) } : nil
             return DayBars.Bar(label: b.labels[i], value: b.values[i] ?? 0, text: b.text[i], hollow: i < b.hollow.count && b.hollow[i], today: i == today, open: fix)
         }
-        return DayBars(theme: theme, tab: .recover, title: b.title, note: c == .sleep ? b.lineLabel + " a night" : b.note, bars: bars,
+        return DayBars(theme: theme, title: b.title, note: c == .sleep ? b.lineLabel + " a night" : b.note, bars: bars,
                        full: c == .sleep ? (b.line ?? 8) : max(b.bandHi ?? 0, b.line ?? 0), hint: "Changes this night")
     }
 
@@ -180,110 +206,64 @@ struct RecoverView: View {
         .foregroundStyle(ink).padding(.top, 18)
     }
 
-    /// Under the first screen: what took most of Charge, last night, tomorrow, the week, then injuries, what would help and the rows.
-    @ViewBuilder private func todayPart(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let bars = RecoverScreen.whyBars(ChargeWhy(app.readings))
-        if !bars.isEmpty, s.charge != nil {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("WHAT TOOK MOST").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).accessibilityHidden(true)
-                whyBars(bars, theme)
+    /// Last night: the night asleep to woke, its stages and score, and Edit.
+    private func lastNight(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        let n = s.nightBar
+        let score: String? = s.pillars.sleep.map { "Sleep score \(JS.str($0)) out of 100" }
+        return VStack(alignment: .leading, spacing: 0) {
+            if let n {
+                night(n, theme.ink)
+                HStack { Text(n.asleep).studio(12, 500); Spacer(); Text(n.woke).studio(12, 500) }.opacity(0.8).padding(.top, 9)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, gutter).padding(.top, 6).padding(.bottom, 26).rise(2)
-        }
-        sleepCard(s, theme).padding(.horizontal, gutter).rise(2)
-        if let f = s.flight {
-            FlightNightsView(theme: theme, plan: f).padding(.horizontal, gutter).padding(.top, 22).rise(2)
-        }
-        tomorrow(s, theme).padding(.horizontal, gutter).padding(.top, 8).rise(2)
-        weekCard(s, theme).padding(.horizontal, gutter).padding(.top, 8).rise(3)
-        more(s, theme).rise(3)
-    }
-
-    /// Last night: its score, how long and how short, and the night asleep to woke. A tap changes it.
-    private func sleepCard(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let l = theme.lit, c = s.sleepCard, n = s.nightBar, empty = s.noNight(health: HealthReader.shared.connected || MotionShots.screen == "recovernonight")
-        return Button { app.sheet = .checkin(editNight: c != nil) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("SLEEP").studio(11, 500, tracking: 0.99)
-                    Spacer(minLength: 8)
-                    Text((c?.note ?? "").uppercased()).studio(11, 500, tracking: 0.99).lineLimit(1).minimumScaleFactor(0.7)
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    if let t = n?.stagesNote { Text(t).studio(14, 500) }
+                    if let score { Text(score).studio(n?.stagesNote == nil ? 14 : 13, 500).opacity(n?.stagesNote == nil ? 1 : 0.8) }
                 }
-                Text(c?.score ?? empty).studio(c == nil ? (empty == "Not logged" ? 34 : 28) : 46, 300, tracking: -2).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8).padding(.leading, -2)
-                if n != nil || c == nil { Spacer(minLength: 8) }
-                if let n {
-                    night(n, l.words)
-                    HStack {
-                        Text(n.asleep).studio(11, 500)
-                        Spacer()
-                        if let t = n.stagesNote { Text(t).studio(11, 500).lineLimit(1).minimumScaleFactor(0.8) }
-                        Spacer()
-                        Text(n.woke).studio(11, 500)
-                    }
-                    .opacity(0.75).padding(.top, 8)
-                } else if c == nil {
-                    Text("CHECK IN").studio(11, 500, tracking: 1.2).foregroundStyle(l.onButton)
-                        .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(l.button))
-                }
+                Spacer(minLength: 8)
+                Button { app.sheet = .checkin(editNight: true) } label: { Text("Edit").studio(14, 500).underline().padding(.leading, 20).tapArea(14) }
+                    .buttonStyle(.studio).accessibilityLabel("Edit last night")
             }
-            .foregroundStyle(l.words)
-            .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 16)
-            // Without the night's times there is no bar to draw: the card is only as tall as its words.
-            .frame(maxWidth: .infinity, alignment: .topLeading).frame(height: n == nil && c != nil ? nil : Self.cardHeight, alignment: .top)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
-            .contentShape(Rectangle())
+            .padding(.top, n == nil ? 0 : 14)
         }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(c?.spoken ?? "Sleep, " + empty.lowercased())
-        .accessibilityHint(c == nil ? "Checks in" : "Changes last night")
+        .foregroundStyle(theme.ink)
     }
 
     /// The night as one bar, asleep to woke, the times awake cut out of it. With the stages known
-    /// it is drawn by how deep each stretch was: the taller the bar, the deeper the sleep.
+    /// it is drawn by how deep each stretch was: the taller and darker, the deeper the sleep.
     private func night(_ n: RecoverScreen.NightBar, _ ink: Color) -> some View {
         GeometryReader { g in
             let w = g.size.width
             if !n.stages.isEmpty {
                 ZStack(alignment: .bottomLeading) {
+                    Color.clear
+                    ForEach(Array(n.stages.enumerated()), id: \.offset) { _, st in stage(st, w, ink) }
+                }
+            } else {
+                ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink.opacity(0.16))
-                    ForEach(Array(n.stages.enumerated()), id: \.offset) { _, st in
-                        Rectangle().fill(ink.opacity(st.depth == 3 ? 1 : st.depth == 2 ? 0.75 : 0.5))
-                            .frame(width: max(2, w * (st.to - st.from)), height: st.depth == 3 ? 34 : st.depth == 2 ? 22 : 12).offset(x: w * st.from)
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink)
+                        .frame(width: max(4, w * (n.to - n.from))).offset(x: w * n.from)
+                    ForEach(Array(n.gaps.enumerated()), id: \.offset) { _, gap in
+                        Rectangle().fill(ink).blendMode(.destinationOut)
+                            .frame(width: max(2, w * (gap.to - gap.from))).offset(x: w * gap.from)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            } else {
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink.opacity(0.16))
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(ink)
-                    .frame(width: max(4, w * (n.to - n.from))).offset(x: w * n.from)
-                ForEach(Array(n.gaps.enumerated()), id: \.offset) { _, gap in
-                    Rectangle().fill(ink).blendMode(.destinationOut)
-                        .frame(width: max(2, w * (gap.to - gap.from))).offset(x: w * gap.from)
-                }
-            }
-            .compositingGroup()
+                .compositingGroup()
             }
         }
-        .frame(height: 34)
+        .frame(height: n.stages.isEmpty ? 34 : 64)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(n.spoken)
     }
 
-    /// Tomorrow's Charge, and what it stands on.
-    private func tomorrow(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let o = s.opened("tomorrow")
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(o.label.uppercased()).studio(11, 500, tracking: 0.99)
-            Text(o.headline).studio(30, 300, tracking: -1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 10)
-            ForEach(Array(o.lines.enumerated()), id: \.offset) { _, t in
-                Text(t).studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.top, 5)
-            }
-        }
-        .foregroundStyle(theme.ink)
-        .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)
-        .modifier(TileGround(theme: theme))
-        .accessibilityElement(children: .combine)
+    private func stage(_ st: RecoverScreen.NightBar.Stage, _ w: CGFloat, _ ink: Color) -> some View {
+        let tall: CGFloat = st.depth == 3 ? 64 : st.depth == 2 ? 46 : 28
+        let strong: Double = st.depth == 3 ? 0.95 : st.depth == 2 ? 0.58 : 0.34
+        let wide: CGFloat = w * CGFloat(st.to - st.from) - 2
+        return RoundedRectangle(cornerRadius: min(7, max(1, wide / 2)), style: .continuous).fill(ink.opacity(strong))
+            .frame(width: max(2, wide), height: tall).offset(x: w * CGFloat(st.from))
     }
 
     /// Tonight or the heart rate opened in the picture's place: its headline, a line or two and one button.
@@ -363,86 +343,29 @@ struct RecoverView: View {
         }
     }
 
-    // MARK: injuries, what would help, the rows
-
-    @ViewBuilder private func more(_ s: RecoverScreen, _ theme: Theme) -> some View {
-        let l = theme.lit
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(s.body.filter { $0.key.hasPrefix("injury:") }, id: \.key) { b in
-                Button { go(b.link) } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(b.title.uppercased()).studio(11, 500, tracking: 0.99)
-                            Text(b.value.replacingOccurrences(of: "/", with: " out of ")).studio(26, 300, tracking: -1)
-                        }
-                        Spacer(minLength: 8)
-                        Text("UPDATE").studio(11, 500, tracking: 1.2).foregroundStyle(theme.paper)
-                            .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(theme.ink))
-                    }
-                    .foregroundStyle(theme.ink)
-                    .padding(.horizontal, 18).padding(.vertical, 16)
-                    .modifier(TileGround(theme: theme))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel("\(b.title), \(b.value.replacingOccurrences(of: "/", with: " out of ")). \(b.sub)")
-                .accessibilityHint("Updates it")
+    /// More: log an injury, a mobility routine when one suits today, a flight coming up.
+    private func more(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            ForEach(s.bodyMore, id: \.key) { b in
+                SubRow(theme: theme, title: b.key == "injurylog" ? "Log an injury" : b.title, value: b.key == "injurylog" ? "" : b.sub) { app.follow(b.link) }
             }
-            if let h = s.help {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("WHAT WOULD HELP").studio(11, 500, tracking: 0.99).accessibilityAddTraits(.isHeader)
-                    Text(h.title).studio(34, 300, tracking: -1.4).lineSpacing(-2).fixedSize(horizontal: false, vertical: true).padding(.top, 10).padding(.leading, -1)
-                    Text(h.text).studio(13.5, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-                    if let b = h.button, let link = h.link {
-                        Button { go(link) } label: {
-                            Text(b.uppercased()).studio(11, 500, tracking: 1.2).foregroundStyle(l.onButton)
-                                .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(l.button)).tapArea(5)
-                        }
-                        .buttonStyle(.studioPill).padding(.top, 16).accessibilityLabel(b)
-                    }
-                }
-                .foregroundStyle(l.words)
-                .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
-                .id("rec-help")
-            }
-            VStack(spacing: 0) {
-                ForEach(s.body.filter { !$0.key.hasPrefix("injury:") }, id: \.key) { b in
-                    plainRow(b.key == "injurylog" ? "Log an injury" : b.title, b.key == "injurylog" ? "" : b.sub, theme) { go(b.link) }
-                }
-                plainRow(s.flight == nil ? "Flying soon?" : "Flight plan", s.flight.map { $0.to } ?? "A sleep plan for the time change", theme) { app.sheet = .flight }
-            }
-            .padding(.top, 6)
-        }
-        .padding(.horizontal, gutter).padding(.top, 8)
-    }
-
-    private func plainRow(_ title: String, _ value: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Text(title).studio(15, 500)
-                    Spacer(minLength: 8)
-                    Text(value + " \u{203A}").studio(14, 400).foregroundStyle(theme.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
-                }
-                .padding(.vertical, 6).foregroundStyle(theme.ink).frame(minHeight: 50)
-                Rule(theme: theme)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityLabel(value.isEmpty ? title : "\(title), \(value)")
-    }
-
-    private func go(_ l: RecoverScreen.Link) {
-        switch l {
-        case .sleep: withAnimation(Motion.collapse.animation) { open = "tonight"; weekOpen = false }; toTop += 1
-        case .water: app.sheet = .water
-        case .train: app.switchTab(.train)
-        case .mobility: app.trainType = "mobility"; app.switchTab(.train)
-        case .injuryCheck: app.trainSheet = .injuryCheck
-        case .injuryLog: app.trainSheet = .injuryLog
+            if s.flight == nil { SubRow(theme: theme, title: "Flying soon?", value: "A sleep plan for the time change") { app.sheet = .flight } }
         }
     }
+}
+
+/// What would help, in full: why and what to do, and the button to it.
+struct HelpWords: View {
+    let help: RecoverScreen.Help
+    let theme: Theme
+    let go: (RecoverScreen.Link) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(help.text).studio(15, 500).fixedSize(horizontal: false, vertical: true)
+            if let b = help.button, let link = help.link { QuickChip(label: Self.words(b, link), theme: theme) { go(link) } }
+        }
+        .foregroundStyle(theme.ink)
+    }
+    /// Says where it goes: "Sleep" alone does not.
+    private static func words(_ b: String, _ l: RecoverScreen.Link) -> String { l == .sleep ? "Tonight\u{2019}s bedtime" : l == .mobility ? "Open a mobility routine" : b }
 }

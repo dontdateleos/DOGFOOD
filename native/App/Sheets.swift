@@ -5,7 +5,7 @@ import StoreCore
 
 /* The sheets behind the big buttons, in the old app's Studio look: the short sheet from the bottom
    (Add water, Log a meal: paper, round top corners, a small title in capitals and a round close
-   button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
+   button), and the whole pages in Recover's colour (today's Charge, why it is what it is; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
 enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String), flight, planWeek }
@@ -848,69 +848,143 @@ struct ChipFlow: Layout {
 
 // MARK: See why
 
-/// The charge sheet: Recover's band with the title, what is left with its band, the day as one
-/// bar (what is left, each thing that took some, the mark where you woke), the same as rows, then
-/// what pushed the morning's number up and pulled it down.
+/// Today's Charge, a whole page in Recover's colour: the number and its word, what took from it and what put some
+/// back as one sentence, the same as one bar, then rows (OpenRow.swift): what would help, tomorrow, and how Charge
+/// works, which has every part of the day and the morning. The sentence and the bar are AppCore's ChargeStory.
 struct ChargeWhyView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// The row that is open (-PMScreen whyhow: How Charge works).
+    @State private var row: String? = MotionShots.screen == "whyhow" ? "how" : nil
+
     var body: some View {
-        let theme = app.theme
-        let w = ChargeWhy(app.readings)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Today\u{2019}s Charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink)
-                Spacer()
-                CloseButton(theme: theme.on(.recover)) { app.sheet = nil }
-            }
-            .padding(.horizontal, gutter).frame(height: 80)
-            .background(theme.band(.recover))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    figure(w, theme).padding(.horizontal, gutter).padding(.top, 30)
-                    if let b = w.bar { WhyBar(theme: theme, bar: b).padding(.horizontal, gutter).padding(.top, 10) }
-                    VStack(spacing: 0) {
-                        ForEach(Array(w.rows.enumerated()), id: \.offset) { _, r in
-                            HStack(spacing: 0) {
-                                // The row's own part of the bar, in the same shade; "Woke with" is the bar's mark.
-                                WhySwatch(theme: theme, shade: r.shade, gain: r.value.hasPrefix("+")).frame(width: 14, alignment: .leading)
-                                Text(r.label).studio(13, 500).padding(.leading, 6)
-                                Spacer()
-                                Text(r.value).studio(13, 500)
-                            }
-                            .foregroundStyle(theme.ink).frame(height: 30)
-                            .accessibilityElement(children: .combine)
-                        }
+        let theme = app.theme.washed(.recover)
+        let s = app.recoverModel(), w = s.why
+        let story = ChargeStory(w, wait: RecoverScreen.chargeWaitLine(records: app.records, day: app.day, health: HealthReader.shared.connected))
+        GeometryReader { geo in
+            let inset = geo.safeAreaInsets.top
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        RoundIconButton(kind: .back, theme: theme.on(.recover)) { app.sheet = nil }.padding(.top, 9)
+                        figure(story, theme).padding(.top, 20)
+                        sentence(story, theme).padding(.top, 34)
+                        rows(s, w, story, theme).padding(.top, 30)
+                        Spacer(minLength: 60)
                     }
-                    .padding(.horizontal, gutter).padding(.top, 12)
-                    if w.hasWhy {
-                        HStack(alignment: .top, spacing: 22) {
-                            column("Pushing it up", w.up, theme)
-                            column("Pulling it down", w.down, theme)
-                        }
-                        .padding(.horizontal, 22).padding(.top, 6)
-                        if let t = w.tagNote { Text(t).studio(13, 400).foregroundStyle(theme.dim).padding(.horizontal, 22).padding(.top, 12) }
-                    }
-                    Spacer(minLength: 60)
+                    .padding(.horizontal, gutter + 2)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .tabBand(theme, .recover, inset: inset)
+                    .padding(.top, inset)
                 }
-                .background(alignment: .top) {
-                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 60)
-                }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .top) { TabStrip(theme: theme, tab: .recover, height: inset) }
+                .openRows(proxy, reduce: reduce)
+                .ignoresSafeArea(edges: .top)
             }
-            .scrollIndicators(.hidden)
         }
-        .frame(maxWidth: .infinity).frame(height: 522.5, alignment: .top)
-        .background(theme.paper.ignoresSafeArea(edges: .bottom))
+        .background { PageGround(theme: theme, tab: .recover).ignoresSafeArea() }
     }
 
-    /// What is left, large, with its band beside it.
-    private func figure(_ w: ChargeWhy, _ theme: Theme) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(w.value.map(JS.str) ?? "\u{2013}").studio(72, 400, tracking: -3).foregroundStyle(theme.ink)
-            if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
-            Spacer(minLength: 0)
+    /// The number, large, with its word; before there is one, that.
+    @ViewBuilder private func figure(_ story: ChargeStory, _ theme: Theme) -> some View {
+        let on = theme.on(.recover)
+        if let v = story.value {
+            let how = Standing.charge(Double(v), early: app.readings.early)
+            HStack(alignment: .lastTextBaseline, spacing: 14) {
+                Text("\(v)").studio(112, 300, tracking: -5)
+                HStack(spacing: 8) {
+                    if let how { Circle().fill(how.level.color).frame(width: 9, height: 9).dotRing(theme.ringed) }
+                    Text(how?.word ?? "Learning your normal").studio(15, 500)
+                }
+            }
+            .foregroundStyle(on.ink)
+            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isHeader)
+            .accessibilityLabel(voice("Charge \(v) out of 100", how?.word ?? "Learning your normal"))
+        } else {
+            Text("No Charge\nyet").studio(42, 300, tracking: -1.9).foregroundStyle(on.ink)
+                .accessibilityLabel("No Charge yet").accessibilityAddTraits(.isHeader)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(voice("Charge", w.value.map(JS.str) ?? "not yet", w.band?.label))
+    }
+
+    /// What took from it and what put some back, the numbers strong; then the same as one bar.
+    @ViewBuilder private func sentence(_ story: ChargeStory, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 38) {
+            words(story, theme).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(story.sentence)
+            if story.value == nil {
+                PillButton(title: "Check in", theme: theme) { app.sheet = .checkin(editNight: false) }
+            } else if !story.pieces.isEmpty {
+                ChargeSplit(story: story, theme: theme)
+            }
+        }
+    }
+    private func words(_ story: ChargeStory, _ theme: Theme) -> Text {
+        var out = Text("")
+        for r in story.runs {
+            let t = Text(r.text).font(Inter.font(29, r.bold ? 500 : 400)).tracking(-0.5)
+            out = out + t.foregroundColor(r.bold ? theme.ink : theme.ink.opacity(0.84))
+        }
+        return out
+    }
+
+    // MARK: the rows
+
+    private func rows(_ s: RecoverScreen, _ w: ChargeWhy, _ story: ChargeStory, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1)
+            if story.value != nil {
+                if let h = s.help {
+                    OpenRow(theme: theme, row: PageRow(key: "help", title: "What would help", line: "", value: h.title), open: $row) {
+                        HelpWords(help: h, theme: theme) { app.follow($0) }
+                    }
+                }
+                OpenRow(theme: theme, row: PageRow(key: "tomorrow", title: "Tomorrow", line: "", value: s.tomorrowValue), open: $row) { tomorrow(s, theme) }
+            }
+            OpenRow(theme: theme, row: PageRow(key: "how", title: "How Charge works", line: "", value: ""), open: $row) { how(w, theme) }
+        }
+    }
+
+    /// Tomorrow's Charge: what it stands on.
+    private func tomorrow(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(s.opened("tomorrow").lines.enumerated()), id: \.offset) { _, t in
+                Text(t).studio(15, 500).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .foregroundStyle(theme.ink)
+    }
+
+    /// What Charge is, then all of today's: the day as one bar from 0 to 100 and as rows, what pushed the
+    /// morning up and what pulled it down.
+    private func how(_ w: ChargeWhy, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(RecoverScreen.howChargeWorks).studio(15, 500).fixedSize(horizontal: false, vertical: true)
+            if let b = w.bar {
+                WhyBar(theme: theme, bar: b).padding(.top, 24)
+                VStack(spacing: 0) { ForEach(Array(w.rows.enumerated()), id: \.offset) { _, r in part(r, theme) } }.padding(.top, 12)
+            }
+            if w.hasWhy {
+                HStack(alignment: .top, spacing: 22) {
+                    column("Pushing it up", w.up, theme)
+                    column("Pulling it down", w.down, theme)
+                }
+                .padding(.top, 18)
+                if let t = w.tagNote { Text(t).studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 14) }
+            }
+        }
+        .foregroundStyle(theme.ink)
+    }
+    private func part(_ r: ChargeWhy.Row, _ theme: Theme) -> some View {
+        HStack(spacing: 0) {
+            // The row's own part of the bar, in the same shade; "Woke with" is the bar's mark.
+            WhySwatch(theme: theme, shade: r.shade, gain: r.value.hasPrefix("+")).frame(width: 14, alignment: .leading)
+            Text(r.label).studio(13, 500).padding(.leading, 6)
+            Spacer(minLength: 8)
+            Text(r.value).studio(13, 500)
+        }
+        .frame(minHeight: 30)
+        .accessibilityElement(children: .combine)
     }
 
     private func column(_ title: String, _ ds: [ChargeWhy.Driver], _ theme: Theme) -> some View {

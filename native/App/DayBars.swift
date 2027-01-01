@@ -1,50 +1,9 @@
 import SwiftUI
 import AppCore
 
-/* The week on Fuel and Recover, in place of a Today / Week switch: one lit card under today. Closed it
-   is the week in a sentence; a tap opens it where it is, to the days as bars, a rule between each. */
-struct WeekCard<Days: View>: View {
-    let theme: Theme
-    let title: String
-    let line: String
-    @Binding var open: Bool
-    @ViewBuilder let days: () -> Days
-    /// The view id to scroll to (screenshots).
-    static var id: String { "week-card" }
-
-    var body: some View {
-        let l = theme.lit
-        VStack(alignment: .leading, spacing: 0) {
-            Button { Haptics.play(.tap); withAnimation(Motion.collapse.animation) { open.toggle() } } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("THIS WEEK").studio(11, 500, tracking: 0.99)
-                        Spacer(minLength: 8)
-                        Text(open ? "CLOSE" : "OPEN").studio(11, 500, tracking: 0.99).opacity(0.7)
-                    }
-                    Text(title).studio(34, 300, tracking: -1.4).lineSpacing(-2).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, 12).padding(.leading, -1)
-                    Text(line).studio(13.5, 500).opacity(0.85).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, 10)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(voice("This week", title, line))
-            .accessibilityHint(open ? "Closes the days" : "Shows the days")
-            if open { days() }
-        }
-        .foregroundStyle(l.words)
-        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
-        .id(Self.id)
-    }
-}
-
-/// One measure's seven days on the week card: its name, what a day asks for, and a bar a day.
+/* The week on Fuel and Recover, opened in its row (OpenRow.swift): a bar a day for each measure, a rule between
+   them, in ink straight on the page. */
+/// One measure's seven days: its name, what a day asks for, and a bar a day.
 struct DayBars: View {
     struct Bar {
         /// "Mo", as the charts label a day; said in full.
@@ -52,7 +11,7 @@ struct DayBars: View {
         var value: Double
         /// "82 g"; empty when there is nothing for the day.
         var text: String
-        /// It reached its target: the accent.
+        /// It reached its target: full ink, the others fainter.
         var hit = false
         /// It fell short: an outline.
         var hollow = false
@@ -61,7 +20,6 @@ struct DayBars: View {
         var open: (() -> Void)? = nil
     }
     let theme: Theme
-    let tab: Tab
     let title: String
     let note: String
     let bars: [Bar]
@@ -73,7 +31,7 @@ struct DayBars: View {
     private static let height: CGFloat = 64
 
     var body: some View {
-        let ink = theme.lit.words, top = max(bars.map(\.value).max() ?? 0, full, 1)
+        let ink = theme.ink, top = max(bars.map(\.value).max() ?? 0, full, 1)
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(ink.opacity(0.22)).frame(height: 1)
             HStack {
@@ -121,8 +79,8 @@ struct DayBars: View {
         } else if b.hollow {
             shape.strokeBorder(ink, lineWidth: 1.5).frame(height: max(6, Self.height * b.value / top))
         } else {
-            // The accent on black; on the light card of the Black theme it would not show, so the tab's own colour.
-            shape.fill(!b.hit ? ink : theme.mode == .white ? Theme.acid : tab.band).frame(height: max(6, Self.height * b.value / top))
+            // Where days are measured against a target, the ones that reached it stand out.
+            shape.fill(ink.opacity(b.hit || !bars.contains { $0.hit } ? 0.95 : 0.4)).frame(height: max(6, Self.height * b.value / top))
         }
     }
 }

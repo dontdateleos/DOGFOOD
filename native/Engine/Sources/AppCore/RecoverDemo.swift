@@ -84,7 +84,8 @@ public enum RecoverDemo {
     /// The nap, and an easy run this morning, so See why's bar has a part that took and one that gave.
     public static func napAndRun(records: RecordBag, day: AppDay) -> [RecordWrite] {
         let at = day.midnightMs(day.today) + (6 + 50.0 / 60) * 3_600_000
-        return nap(records: records, day: day) + [("training:\(day.today):demo", .object(JSONObject([
+        // What was kept that morning was another night's: the Charge woken with is this one's.
+        return nap(records: records, day: day) + [("chargeWoke:\(day.today)", nil), ("training:\(day.today):demo", .object(JSONObject([
             ("date", .string(day.today)), ("slot", .string("am")), ("type", .string("run")), ("timestamp", .number(at)),
             ("runType", .string("easy")), ("distanceKm", .number(5)), ("durationMin", .number(30)), ("pace", .string("6:00/km"))])))]
     }

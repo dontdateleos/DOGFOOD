@@ -352,6 +352,8 @@ public struct ChargeWhy {
     public let rows: [Row]
     public let up: [Driver]
     public let down: [Driver]
+    /// What the day has done since you woke: under nothing what it spent, over it what a nap gave back.
+    public let today: [Driver]
     public let tagNote: String?
 
     static let labelUp = ["form": "Training going well", "hrvTrend": "HRV above normal", "rhrTrend": "Resting HR low", "rhrAcute": "Low resting HR last night",
@@ -369,6 +371,7 @@ public struct ChargeWhy {
     public init(_ r: Readings) {
         let ch = r.charge
         value = ch.map { JS.round($0.charge) }
+        today = (ch?.parts ?? []).map { Driver(k: $0.label, label: Self.partName[$0.label] ?? $0.label, pts: -$0.pts) }
         band = Band.of(value, early: r.early, target: false)
         if let ch {
             var cal = Calendar(identifier: .gregorian); cal.timeZone = r.day.timeZone
@@ -382,14 +385,15 @@ public struct ChargeWhy {
             bar = Self.bar(ch, labels: rows.dropFirst().map(\.label))
         } else { rows = []; bar = nil }
         // A gate (unwell, strain, an injury) first: it is usually most of it.
-        let all = Self.driversNow(r), gate = Self.gate(r)
+        let sr = Self.morning(r)
+        let all = Self.driversNow(sr), gate = Self.gate(sr)
         let d = all.filter { JS.round($0.pts) != 0 && $0.k != gate?.k }
         var dn = (gate.map { [$0] } ?? []) + d.filter { $0.pts < 0 }.prefix(gate == nil ? 3 : 2)
         var u = Array(d.filter { $0.pts > 0 }.reversed().prefix(3))
         // What is not listed, so the columns add up to how far you woke from 50.
-        if r.sr.available {
-            let rest = JS.round(JS.round(r.sr.shown) - 50 - (dn + u).reduce(0) { $0 + JS.round($1.pts) })
-            if rest <= -2 { dn.append(Driver(k: "rest", label: "Everything else", pts: rest)) } else if rest >= 2 { u.append(Driver(k: "rest", label: "Everything else", pts: rest)) }
+        if sr.available {
+            let rest = JS.round(JS.round(ch?.start ?? sr.shown) - 50 - (dn + u).reduce(0) { $0 + JS.round($1.pts) })
+            if rest <= -1 { dn.append(Driver(k: "rest", label: "Everything else", pts: rest)) } else if rest >= 1 { u.append(Driver(k: "rest", label: "Everything else", pts: rest)) }
         }
         down = dn; up = u
         let names = [("tagStress", "stress"), ("tagTravel", "travel"), ("tagCaffeine", "late caffeine")]
@@ -430,20 +434,32 @@ public struct ChargeWhy {
     /// Nothing to say: the web hides the block.
     public var hasWhy: Bool { !up.isEmpty || !down.isEmpty || tagNote != nil }
 
+    /// The morning as you woke to it. A session logged today moves the score's own inputs (sorer muscles, a heavier
+    /// week) and is already counted as one of today's parts, so once there is one the morning is worked out without it.
+    static func morning(_ r: Readings) -> Readiness.Result {
+        guard r.sr.available, let start = r.charge?.start, JS.round(start) != JS.round(r.sr.shown) else { return r.sr }
+        var m = r.inputs
+        let t = r.day.today
+        m.sessions = m.sessions.filter { $0.date != t }
+        m.entries[t]?.appleRuns = nil; m.entries[t]?.appleWorkouts = nil
+        let again = Readiness.compute(asOf: t, m)
+        return again.available ? again : r.sr
+    }
     /// What holds the whole score back this morning, and by how much.
-    static func gate(_ r: Readings) -> Driver? {
-        guard r.sr.available, r.sr.gate < 1, r.sr.gate > 0 else { return nil }
-        let e = r.sr.win.entries.last ?? nil
-        let k = (e?.unwell ?? 0) > 0 ? "unwell" : r.sr.illness.firing ? "strain" : "injury"
+    static func gate(_ sr: Readiness.Result) -> Driver? {
+        guard sr.available, sr.gate < 1, sr.gate > 0 else { return nil }
+        let e = sr.win.entries.last ?? nil
+        let k = (e?.unwell ?? 0) > 0 ? "unwell" : sr.illness.firing ? "strain" : "injury"
         let words = ["unwell": "You said unwell", "strain": "Body under strain", "injury": "Injury"]
-        return Driver(k: k, label: words[k]!, pts: r.sr.shown - min(100, r.sr.shown / r.sr.gate))
+        return Driver(k: k, label: words[k]!, pts: sr.shown - min(100, sr.shown / sr.gate))
     }
     /// What holds the score back, then today's inputs, lowest first.
-    public static func driversNow(_ r: Readings) -> [Driver] {
+    public static func driversNow(_ r: Readings) -> [Driver] { driversNow(r.sr) }
+    static func driversNow(_ sr: Readiness.Result) -> [Driver] {
         // The score is how far today sits from your own middle, so the parts are stretched to that
         // distance: what is listed then adds up to the number shown.
-        var d = drivers(r.sr)
-        let g = gate(r), sum = d.reduce(0) { $0 + $1.pts }, far = r.sr.shown - (g?.pts ?? 0) - 50
+        var d = drivers(sr)
+        let g = gate(sr), sum = d.reduce(0) { $0 + $1.pts }, far = sr.shown - (g?.pts ?? 0) - 50
         if abs(sum) >= 3, sum * far > 0 {
             let f = max(0.5, min(2.5, far / sum))
             for i in d.indices { d[i].pts *= f }

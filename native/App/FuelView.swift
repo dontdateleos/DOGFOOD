@@ -4,16 +4,17 @@ import Engine
 
 /* Fuel, one page. The first screen (TabFront.swift): the calories left, Protein, Carbs and Water as three
    tanks that fill, each opening in place to what is left and what would cover it (Water to glasses to
-   tap; its plus adds one), and Log. Under it today's meals, the week as a card (its sentence; a tap opens its days), the
-   tips for before and after the session, and two rows. The numbers come from AppCore's FuelScreen. */
+   tap; its plus adds one), and Log. Under it, plain rows (OpenRow.swift), each opening where it is: today's meals
+   with one-tap buttons, the week, what would help, your targets and the food list. The numbers and words come from
+   AppCore's FuelScreen (PageRows.swift). */
 struct FuelView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
-    /// The week's card is open (-PMScreen fuelweek).
-    @State private var weekOpen = MotionShots.screen == "fuelweek"
-    // Food search is new: the row at the foot opens what it is and the switch that helps it grow.
-    @State private var beta = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// The row that is open under the first screen (-PMScreen fuelweek, fuelrows).
+    @State private var row: String? = FuelView.shotRow
+    private static var shotRow: String? { MotionShots.screen == "fuelweek" ? "week" : MotionShots.screen == "fuelrows" ? "today" : nil }
     @AppStorage(FoodWanted.key) private var foodNames = false
     private static let cardHeight: CGFloat = 324
 
@@ -36,56 +37,55 @@ struct FuelView: View {
                 } middle: {
                     if let k = app.fuelOpen { opened(k, s, theme).padding(.horizontal, gutter).transition(.opacity) } else { tanks(s, theme).transition(.opacity) }
                 }
-                dayPage(s, theme)
+                rows(s, theme)
                 Spacer(minLength: 140)
             }
             .padding(.top, topInset)
         }
         .overlay(alignment: .top) { TabStrip(theme: theme, tab: .fuel, height: topInset) }
         .scrollIndicators(.hidden).contourScroll()
+        .openRows(proxy, reduce: reduce)
         // Pull down to read Apple Health now; the models follow the records it writes.
         .refreshable { await NativeBridge.pullRefresh(app) }
         .task {
-            guard MotionShots.screen == "fuelweek" else { return }
+            guard let to = Self.shotRow ?? (MotionShots.screen == "newfuelrows" ? "today" : nil) else { return }
             try? await Task.sleep(for: .milliseconds(600))
-            proxy.scrollTo("week-card", anchor: UnitPoint(x: 0.5, y: 0.2))
+            proxy.scrollTo(OpenRowPlace.id(to), anchor: OpenRowPlace.anchor)
         }
         }
         .background { PageGround(theme: theme, tab: .fuel).ignoresSafeArea() }
     }
 
-    // MARK: today
+    // MARK: the rows
 
-    @ViewBuilder private func dayPage(_ s: FuelScreen, _ theme: Theme) -> some View {
-        mealsCard(theme).padding(.horizontal, gutter).padding(.top, 11).rise(3)
-        weekCard(s, theme).padding(.horizontal, gutter).padding(.top, 11).rise(3)
-        if !s.tips.isEmpty {
-            HStack(alignment: .top, spacing: 11) {
-                ForEach(Array(s.tips.enumerated()), id: \.offset) { _, t in
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text(t.label.uppercased()).studio(11, 500, tracking: 0.99)
-                        Text(t.text).studio(14, 400).fixedSize(horizontal: false, vertical: true)
+    /// Each row, and what opens under it or where it leads.
+    private func rows(_ s: FuelScreen, _ theme: Theme) -> some View {
+        let m = MealSheet(day: app.day, records: app.records)
+        return VStack(spacing: 0) {
+            ForEach(s.pageRows(meals: m, foods: FoodStore.list.foods.count), id: \.key) { r in
+                if r.goes {
+                    OpenRow(theme: theme, row: r, hint: r.key == "today" ? "Opens Log a meal" : r.key == "weight" ? "Opens your weight" : "Changes them") {
+                        switch r.key {
+                        case "today": app.sheet = .meal
+                        case "weight": app.trackPage = "metric:weight"
+                        default: app.sheet = .targets
+                        }
                     }
-                    .foregroundStyle(theme.ink)
-                    .padding(16).frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-                    .modifier(TileGround(theme: theme))
-                    .accessibilityElement(children: .combine)
+                } else {
+                    OpenRow(theme: theme, row: r, open: $row) { inside(r.key, s, m, theme) }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 11).rise(3)
         }
-        VStack(spacing: 0) {
-            // No weight yet: the target is an average person's, so say so first.
-            if s.targets.weight == nil && !s.targets.calOwn {
-                plainRow("Add your weight", "For a target that is yours", theme) { app.trackPage = "metric:weight" }
-            }
-            plainRow("Your targets", s.targets.dayLabel.isEmpty ? s.targetsSub(hydration: false) : s.targets.dayLabel, theme) { app.sheet = .targets }
-            if !FoodStore.list.foods.isEmpty {
-                plainRow("Food list, beta", "\(groupedNumber(Double(FoodStore.list.foods.count))) foods", theme) { withAnimation(Motion.collapse.animation) { beta.toggle() } }
-                if beta { foodBeta(theme) }
-            }
+        .padding(.horizontal, gutter + 2).padding(.top, 6).rise(3)
+    }
+
+    @ViewBuilder private func inside(_ key: String, _ s: FuelScreen, _ m: MealSheet, _ theme: Theme) -> some View {
+        switch key {
+        case "today": today(s, m, theme)
+        case "week": week(s, theme)
+        case "help": help(s, m, theme)
+        default: foodBeta(theme)
         }
-        .padding(.horizontal, gutter).padding(.top, 14).rise(4)
     }
 
     /// Protein, carbs and water as three tanks filling, a dot at each one's level, their numbers under them.
@@ -170,21 +170,7 @@ struct FuelView: View {
         Text(line).studio(13.5, 500).opacity(0.85).padding(.top, 2)
         VStack(spacing: 8) {
             ForEach(Array(FuelScreen.picks(key, usual: m.usual).enumerated()), id: \.offset) { _, p in
-                Button { log(m, p.meal) } label: {
-                    HStack(spacing: 10) {
-                        Text(p.meal.n).studio(15, 500).lineLimit(1)
-                        Spacer(minLength: 6)
-                        Text(p.grams).studio(15, 400).opacity(0.8)
-                        Circle().fill(app.theme.lit.button).frame(width: 28, height: 28)
-                            .overlay(Text("+").studio(17, 400).foregroundStyle(app.theme.lit.onButton).offset(y: -1))
-                    }
-                    .padding(.leading, 16).padding(.trailing, 10).frame(height: 48)
-                    .background(Capsule().fill(ink.opacity(0.08)))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel("\(p.meal.n), \(p.grams)")
-                .accessibilityHint("Logs it")
+                pick(p, m, words: ink, button: app.theme.lit.button, onButton: app.theme.lit.onButton)
             }
         }
         .padding(.top, 14)
@@ -194,6 +180,26 @@ struct FuelView: View {
                 .padding(.horizontal, 18).frame(height: 34).background(Capsule().fill(app.theme.lit.button)).tapArea(5)
         }
         .buttonStyle(.studioPill).accessibilityLabel("Log a meal")
+    }
+
+    /// A food that covers some of what is left: a tap logs it.
+    private func pick(_ p: (meal: MealSheet.Meal, grams: String), _ m: MealSheet, words: Color, button: Color, onButton: Color) -> some View {
+        Button { log(m, p.meal) } label: {
+            HStack(spacing: 10) {
+                Text(p.meal.n).studio(15, 500).lineLimit(1)
+                Spacer(minLength: 6)
+                Text(p.grams).studio(15, 400).opacity(0.8)
+                Circle().fill(button).frame(width: 28, height: 28)
+                    .overlay(Text("+").studio(17, 400).foregroundStyle(onButton).offset(y: -1))
+            }
+            .foregroundStyle(words)
+            .padding(.leading, 16).padding(.trailing, 10).frame(height: 48)
+            .background(Capsule().fill(words.opacity(0.08)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("\(p.meal.n), \(p.grams)")
+        .accessibilityHint("Logs it")
     }
 
     /// Water opened: the day's target as glasses of 250 ml; a tap on any adds one.
@@ -228,50 +234,70 @@ struct FuelView: View {
         .padding(.top, 12)
     }
 
-    /// Today's meals in a card; a tap opens Log a meal, where each can be changed.
-    private func mealsCard(_ theme: Theme) -> some View {
-        let m = MealSheet(day: app.day, records: app.records)
-        let ms = m.meals(app.day.today)
-        // One more tap: what you usually have about now, else yesterday again on an empty day.
-        let usual: MealSheet.Meal? = m.usualNow.first
-        let againWords: String? = usual.map { "Add " + $0.n } ?? (ms.isEmpty && !m.yesterday.isEmpty ? "Same as yesterday" : nil)
-        return VStack(alignment: .leading, spacing: 0) {
-            Button { app.sheet = .meal } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("TODAY\u{2019}S MEALS").studio(11, 500, tracking: 0.99)
-                        Spacer()
-                        if !ms.isEmpty { Text("\(groupedNumber(ms.reduce(0) { $0 + $1.cal })) CAL").studio(11, 500, tracking: 0.99) }
+    /// Today: what is logged (a tap opens Log a meal, where each can be changed), then one tap for yesterday again
+    /// or what you usually have about now.
+    private func today(_ s: FuelScreen, _ m: MealSheet, _ theme: Theme) -> some View {
+        let ms = m.meals(app.day.today), outside = m.outside(s.caloriesEaten)
+        return VStack(alignment: .leading, spacing: 18) {
+            if !ms.isEmpty || outside > 0 {
+                Button { app.sheet = .meal } label: {
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(Array(ms.enumerated()), id: \.offset) { _, x in mealRow(x.n, Self.mealLine(x, app.day), x.cal, theme) }
+                        if outside > 0 { mealRow("From Apple Health", "", outside, theme) }
                     }
-                    Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1).padding(.top, 12)
-                    if ms.isEmpty { Text("Nothing logged yet.").studio(14, 400).foregroundStyle(theme.dim).padding(.top, 13) }
-                    ForEach(Array(ms.enumerated()), id: \.offset) { _, x in
-                        HStack(alignment: .center, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(x.n).studio(15, 500).lineLimit(1)
-                                Text(Self.mealLine(x, app.day)).studio(12, 500).foregroundStyle(theme.dim).lineLimit(1)
-                            }
-                            Spacer(minLength: 8)
-                            Text("\(groupedNumber(x.cal)) cal").studio(15, 400)
-                        }
-                        .padding(.top, 12)
-                    }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Opens Log a meal")
             }
-            .buttonStyle(.studio)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Opens Log a meal")
-            if let againWords {
-                Button { if let usual { log(m, usual) } else { logYesterday(m) } } label: { Text(againWords).studio(13, 500).underline().tapArea(12) }
-                    .buttonStyle(.studio).padding(.top, 13)
+            ChipFlow {
+                ForEach(Array(m.oneTap.enumerated()), id: \.offset) { _, a in
+                    QuickChip(label: a.label, theme: theme) { add(a, m) }.accessibilityLabel(a.spoken)
+                }
+                QuickChip(label: "Log a meal", theme: theme) { app.sheet = .meal }
             }
         }
         .foregroundStyle(theme.ink)
-        .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(TileGround(theme: theme))
+    }
+    private func mealRow(_ name: String, _ line: String, _ cal: Double, _ theme: Theme) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name).studio(15, 500).lineLimit(2).multilineTextAlignment(.leading)
+                if !line.isEmpty { Text(line).studio(12, 500).foregroundStyle(theme.dim).lineLimit(2).multilineTextAlignment(.leading) }
+            }
+            Spacer(minLength: 8)
+            Text("\(groupedNumber(cal)) cal").studio(15, 400)
+        }
+    }
+    private func add(_ a: MealSheet.Again, _ m: MealSheet) {
+        switch a.what {
+        case .yesterday: logYesterday(m)
+        case .meal(let x): log(m, x)
+        }
+    }
+
+    /// What would help: what today's session asks for, and what is left of the protein with two foods that cover it.
+    private func help(_ s: FuelScreen, _ m: MealSheet, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(Array(s.tips.enumerated()), id: \.offset) { _, t in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(t.label).studio(13, 500).foregroundStyle(theme.dim)
+                    Text(t.text).studio(15, 500).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if s.caloriesEaten > 0, let left = s.proteinLeft {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("\(groupedNumber(left)) g protein to go").studio(13, 500).foregroundStyle(theme.dim)
+                    ForEach(Array(FuelScreen.picks("protein", usual: m.usual).enumerated()), id: \.offset) { _, p in
+                        pick(p, m, words: theme.ink, button: theme.pill, onButton: theme.pillWords)
+                    }
+                }
+            }
+        }
+        .foregroundStyle(theme.ink)
     }
 
     /// "07:10 · 22 g protein, 31 g carbs".
@@ -280,42 +306,21 @@ struct FuelView: View {
         return ([x.t.map(day.clock)] + [macros.isEmpty ? nil : macros.joined(separator: ", ")]).compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
-    /// A plain row: its name, what it stands at, and an arrow.
-    private func plainRow(_ title: String, _ value: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Text(title).studio(15, 500)
-                    Spacer(minLength: 8)
-                    Text(value + " \u{203A}").studio(14, 400).foregroundStyle(theme.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
-                }
-                .padding(.vertical, 6).foregroundStyle(theme.ink).frame(minHeight: 50)
-                Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(voice(title, value))
-    }
-
     // MARK: week
 
-    /// The last seven days: the sentence, and opened a bar a day for each measure, the one the
-    /// sentence is about first. A tap on a day opens it.
-    private func weekCard(_ s: FuelScreen, _ theme: Theme) -> some View {
-        let say = s.weekSay
-        return WeekCard(theme: theme, title: say.title, line: say.line, open: $weekOpen) {
-            let all = s.weekBars
-            let first = all.filter { $0.title.lowercased() == say.measure }, rest = all.filter { $0.title.lowercased() != say.measure }
-            ForEach(first + rest, id: \.title) { b in
+    /// The last seven days: its line, then a bar a day for each measure with something in it, the one the
+    /// line is about first. A tap on a day opens it.
+    private func week(_ s: FuelScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(s.weekSay.line).studio(14, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true)
+            ForEach(s.weekShown, id: \.title) { b in
                 weekDays(b, s, theme)
                 if b.title == "Calories", let avg = s.weekAverage {
-                    Text(avg).studio(12.5, 500).foregroundStyle(theme.lit.words).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+                    Text(avg).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
                 }
             }
         }
+        .foregroundStyle(theme.ink)
     }
 
     private func weekDays(_ b: FuelScreen.Bars, _ s: FuelScreen, _ theme: Theme) -> some View {
@@ -325,7 +330,7 @@ struct FuelView: View {
             DayBars.Bar(label: b.labels[i], value: b.values[i], text: b.text[i], hit: s.weekHit(b, i), today: i == b.values.count - 1,
                         open: { if let d = s.weekDate(i) { app.sheet = water ? .waterOn(d) : .mealOn(d) } })
         }
-        return DayBars(theme: theme, tab: .fuel, title: b.title, note: aim + " a day", bars: bars, full: b.target)
+        return DayBars(theme: theme, title: b.title, note: aim + " a day", bars: bars, full: b.target)
     }
 
     // MARK: one tap
@@ -353,12 +358,12 @@ struct FuelView: View {
         app.showToast("Yesterday\u{2019}s meals", undo: undo)
     }
 
-    /// FOOD LIST, BETA, opened: what the list is, and the switch that sends the names of foods it
+    /// Food list, beta, opened: what the list is, and the switch that sends the names of foods it
     /// lacks (off by default; AppCore FoodWanted, the same switch as in Settings).
     private func foodBeta(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Log meal finds everyday foods as you type. When you type one it doesn\u{2019}t have, you can let the app send us that food\u{2019}s name so we can add it. Only the name goes: no account, amount, day or time.")
-                .studio(13, 400).foregroundStyle(theme.ink).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+                .studio(13, 400).foregroundStyle(theme.ink).opacity(0.8).fixedSize(horizontal: false, vertical: true)
             Button { foodNames.toggle() } label: {
                 HStack(spacing: 14) {
                     TickCircle(on: foodNames, theme: theme)
