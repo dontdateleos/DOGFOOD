@@ -5,7 +5,7 @@ The owner picked all of this from mock-ups. Show a picture before changing any o
 ## Colours
 
 Each tab has one of the owner's poster colours as its band, the same strength in both themes, White and
-Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (its page in White is a violet wash: see Layout), Fuel orange FF5A1F (the
+Studio Black, where it is a glow (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (its page in White is a violet wash: see Layout), Fuel orange FF5A1F (the
 studio's), Recover blue 3F8CF6, Plan lime A9FC4F, Progress magenta D739EE. A page keeps the colour of the tab it was opened from
 (everything in Trends is magenta, Charge too).
 
@@ -16,12 +16,16 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   (`theme.lit`). In Studio Black it is the other way round: a light card with a black button.
 - The accent marks the button on a lit card, how full something is, and today. Never empty space.
 - A main button on a band is acid with black words. On Plan's lime, where acid would not show, it is black.
-- Words on a band are white, ink on Plan's lime and Fuel's orange (`theme.on(tab)`, `Tab.darkWords`).
+- In White, words on a band are white, ink on Plan's lime and Fuel's orange (`theme.on(tab)`, `Tab.darkWords`). White words on those two
+  do not read: asked and turned down.
 - Outlined buttons on a band are white, ink on lime and orange. Buttons on the paper are black pills.
 - The band fades out slowly; a short fade was tried and turned down.
 - In White the five tabs have no band but a wash (`Wash.swift`; owner, 31 December 2026): one gradient from edge to edge, a deep
   shade of the tab's colour, the colour itself, then a pale tint the rest of the page stands on. Small dots on it have a thin
-  white ring, and Plan's main button is black. Studio Black still has the bands: draw its washes and show them first.
+  white ring, and Plan's main button is black.
+- In Studio Black (owner, 1 January 2027, "I like 3") no page has a solid top: the page is black and the tab's colour is a soft glow
+  behind the first screen or the page's title (`Glow` in `BandTop.swift`). Words on it are white on all five tabs, buttons acid,
+  and Plan's done tiles lime.
 - Settings has no colour. The paywall takes Train's.
 - Settings opens on five rows, each with one line saying what is inside (You, Phone and watch, Look, Your data, Account), and two
   quiet links. A goal's page and a skill's page stand on Plan's wash (`WashPage.swift`): the name large, the figure, one line,
@@ -35,7 +39,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Urbanist for headlines and big numbers, Inter for small words and for anything that ticks (Urbanist's digits are not one width); `Theme.swift` picks by size. A 22 pt side gutter, short labels, no icons on the cards, no coloured boxes behind numbers.
 - Fuel, Recover, Plan and Progress open on one first screen, the same on each (owner, 31 December 2026): use `TabFirst`
   (`TabFront.swift`, words in AppCore's `TabFront`), never a one-off layout. The tab's wash (in Black
-  its band, solid for the top third and gone by the numbers), a headline in two rows, one line, one picture in white (Fuel's three tanks, Charge's week, the
+  its glow), a headline in two rows, one line, one picture in white (Fuel's three tanks, Charge's week, the
   block's tiles, a measure's 28 readings), up to four thin numbers and one action with an acid button. No cards there: a
   number opens in the picture's place, or its page. The cards are under the first screen.
 - On a chart the last value's dot is plain green, yellow or red (`Standing`), with its word in the number under it. Where there is
@@ -48,6 +52,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   each level with its yellow dot: the number, its name, one quiet word, no coloured dot. Under it the day's session with Start in acid
   and a round plus, the next two sessions as a list, and the week's count with "See the week", which opens the seven days in place.
   No food there. The contour lines are very light and behind everything, the whole way down (`TrainLines`).
+  The figure is lit from behind, its front dark. It does not turn: it breathes, and the lines swell a little with each breath.
 - The lifts can be logged two ways, and the last one used is kept: the cards (`LogSheetView.swift`), or one set at a time
   (`LogOneView.swift`): white words on Train's ground (dark violet in White, black in Studio Black). The lift's name, the lift acted
   out large (a tap opens How to), and its sets on a wheel: the one you are on large in the middle, done ones rolled up above it, the

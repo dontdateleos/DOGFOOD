@@ -1,7 +1,8 @@
 import SwiftUI
 import AppCore
 
-/* The coloured top every screen shares. `bandTop` lays the band behind a block (a page's title), solid as
+/* The coloured top every screen shares: in White a band, in Studio Black (owner, 1 January 2027) a soft glow of the
+   tab's colour on the black page, never a solid top. `bandTop` lays the band behind a block (a page's title), solid as
    far as the block (its words are white), then a long soft fade the page starts on. A tab's own first
    screen (TabFront.swift) has it at a set height, `BandMetrics.band`. What is drawn on the band takes
    `theme.on(tab)`. */
@@ -10,10 +11,42 @@ enum BandMetrics {
     /// A tab's header, under the status bar.
     static let header: CGFloat = 94
     /// The colour behind a tab's first screen, from the top of the phone: solid, then gone.
-    /// In Studio Black, Plan's lime stays solid further down: its dark tiles stand on it and would be lost on the black.
+    /// In Studio Black, where its glow ends.
     @MainActor static func band(_ theme: Theme, _ tab: Tab) -> (solid: CGFloat, end: CGFloat) {
         let h = UIScreen.main.bounds.height
-        return tab == .build && theme.mode == .black ? (h * 0.55, h * 0.78) : (h * 0.3, h * 0.72)
+        return theme.mode == .black ? (0, h * 0.84) : (h * 0.3, h * 0.72)
+    }
+}
+
+/// A tab's colour as light on the black page: an ellipse a little right of the middle, gone by the top, the foot and the
+/// sides of its frame, so it meets the strip under the clock and the page under it without an edge.
+struct Glow: View {
+    let color: Color
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            EllipticalGradient(stops: Self.stops(color), center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                .frame(width: w * Self.wide * 2, height: h * Self.tall * 2)
+                .position(x: w * Self.at.x, y: h * Self.at.y)
+        }
+        .clipped()
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+    /// Its middle and its reach, as parts of the frame.
+    static let at = UnitPoint(x: 0.56, y: 0.47), wide: CGFloat = 1.05, tall: CGFloat = 0.47
+    /// Bright colours glow less, so white words read on all of them.
+    static func strength(_ color: Color) -> Double {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        let light = 0.2126 * pow(Double(r), 2.2) + 0.7152 * pow(Double(g), 2.2) + 0.0722 * pow(Double(b), 2.2)
+        return 0.47 - max(0, light - 0.3) * 0.3
+    }
+    static func stops(_ color: Color) -> [Gradient.Stop] {
+        let k = strength(color)
+        return (0...12).map { i in
+            let r = Double(i) / 12
+            return .init(color: color.opacity(k * pow(1 - r * r, 2)), location: r)
+        }
     }
 }
 

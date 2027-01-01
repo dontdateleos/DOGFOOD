@@ -1731,7 +1731,8 @@ struct SessionTile: View {
             let shape = UnevenRoundedRectangle(topLeadingRadius: k == 3 ? s : 1.5, bottomLeadingRadius: k == 2 ? s : 1.5,
                                                bottomTrailingRadius: 1.5, topTrailingRadius: k == 1 ? s : 1.5, style: .continuous)
             switch mark {
-            case .done: shape.fill(theme.ink)
+            // In Studio Black, on Plan's glow, they are the tab's lime.
+            case .done: shape.fill(theme.ground != nil && theme.mode == .black ? Tab.build.band : theme.ink)
             // On Plan's lime the accent would not show: the next one is white.
             case .next where theme.ground != nil: shape.fill(Color.white)
             case .next: shape.fill(Theme.acid).overlay(shape.strokeBorder(theme.mode == .white ? theme.ink : Color.clear, lineWidth: 1.5))

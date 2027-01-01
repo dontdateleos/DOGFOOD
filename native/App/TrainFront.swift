@@ -13,6 +13,7 @@ struct TrainGround: View {
     var body: some View {
         LinearGradient(stops: [.init(color: Theme.trainTop, location: 0), .init(color: Color(hex: 0x111111), location: 0.45), .init(color: Color(hex: 0x0B0B0B), location: 1)],
                        startPoint: .top, endPoint: .bottom)
+            .overlay(alignment: .top) { Glow(color: Tab.train.band).frame(height: UIScreen.main.bounds.height * 0.84) }
     }
 }
 
@@ -83,14 +84,6 @@ struct TrainFigure: View {
     private static let woman = Art(picture: CGRect(x: -14, y: 55, width: 554.4, height: 639.1),
                                    dots: [.sleep: CGPoint(x: 302, y: 137), .charge: CGPoint(x: 240, y: 281), .heart: CGPoint(x: 328, y: 383)])
 
-    /// A fade that eases in and out, as the films have it: a straight one shows as a line across the chest.
-    private static func melt(_ from: Double, _ to: Double) -> [Gradient.Stop] {
-        (0...8).map { i in
-            let u = Double(i) / 8
-            return .init(color: .black.opacity(1 - u * u * (3 - 2 * u)), location: from + (to - from) * u)
-        }
-    }
-
     /// It may move at all: never with Reduce Motion or in Low Power Mode, and only in the two screenshots of it.
     private var moves: Bool {
         !reduce && !low && !failed && (!MotionShots.still || ["frontlive", "frontarrive"].contains(MotionShots.screen ?? ""))
@@ -100,18 +93,18 @@ struct TrainFigure: View {
     /// The curtain is out of the way (the screenshots have none).
     private var opened: Bool { app.launched || MotionShots.still }
 
-    /// The dots as the films move them (tools/body/film): what is deeper swings further, the chest rises with a breath.
+    /// The dots as the films move them (tools/body/film): the shoulders and the chest rise with a breath.
     private static func swing(_ d: [FrontPage.Part: CGPoint], _ parts: [FrontPage.Part]) -> [FigureDot] {
-        let how: [FrontPage.Part: (depth: CGFloat, lift: CGFloat, widen: CGFloat)] = [.sleep: (42, 0.7, 0), .charge: (-30, 2.5, 0.008), .heart: (64, 1, 0.022)]
+        let how: [FrontPage.Part: (lift: CGFloat, widen: CGFloat)] = [.sleep: (0.9, 0), .charge: (3.8, 0.012), .heart: (0.7, 0.034)]
         return parts.compactMap { p in
             guard let at = d[p], let h = how[p] else { return nil }
-            return FigureDot(at: at, side: at.x - 266, depth: h.depth, lift: h.lift, widen: h.widen)
+            return FigureDot(at: at, lift: h.lift, widen: h.widen)
         }
     }
 
     private func film(_ who: String, _ b: Art, left: CGFloat) -> some View {
         LiveFigure(name: "\(who)-\(theme.mode.rawValue)", on: opened && tabOpen && seen && phase == .active && app.trainClear,
-                   arriving: awaited, scale: scale, left: left, dots: Self.swing(b.dots, (page?.side ?? []).map(\.part))) { up in
+                   arriving: awaited, scale: scale, left: left, dots: Self.swing(b.dots, (page?.side ?? []).map(\.part)), breathed: { app.breaths += 1 }) { up in
             if up { app.figureArrived = true; live = true } else { failed = true; live = false }
         }
         .frame(width: width, height: Self.drawn.height * scale).clipped()
@@ -126,8 +119,7 @@ struct TrainFigure: View {
             Color.clear
             if let i = UIImage(named: "front-\(who ?? "male")-\(theme.mode.rawValue)") {
                 Image(uiImage: i).resizable().frame(width: b.picture.width * k, height: b.picture.height * k)
-                    // The White pictures already melt from the chest (tools/body/face/violet.py).
-                    .mask { LinearGradient(stops: theme.mode == .white ? [.init(color: .black, location: 1)] : Self.melt(who == "female" ? 0.40 : 0.43, who == "female" ? 0.66 : 0.72), startPoint: .top, endPoint: .bottom) }
+                    // The pictures already melt from the chest (tools/body/film/lit.py).
                     .offset(x: left + b.picture.minX * k, y: b.picture.minY * k)
                     // The picture is wider than the phone: held to it, or it would push what is on the right off the side.
                     .frame(width: width, height: Self.drawn.height * k, alignment: .topLeading)
@@ -250,13 +242,16 @@ struct TrainLines: View {
     let theme: Theme, inset: CGFloat, width: CGFloat, scale: CGFloat
     /// How many numbers stand beside the figure, or the note in their place.
     let numbers: Int, note: Bool
+    /// Breathing in: the lines swell a little with the figure, out from its chest.
+    @State private var full = false
     var body: some View {
         let mode = ContourRules.mode(app.records.string("studio:contours")), tall = UIScreen.main.bounds.height
         if mode != "off" {
             let turn = (inset + TrainFigure.drawn.height * scale) / tall, half = mode == "subtle" ? 0.5 : 1, white = theme.mode == .white
             LinearGradient(stops: [.init(color: white ? Color(hex: 0x2A1454).opacity(0.1 * half) : .white.opacity(0.09 * half), location: turn * 0.72),
                                    .init(color: .white.opacity(0.09 * half), location: min(1, turn * 0.96))], startPoint: .top, endPoint: .bottom)
-                .mask { ContourLayer(theme: theme, seed: ContourRules.seed("train"), amp: app.contourAmp, mode: mode, ink: .black, opacity: 1) }
+                .mask { ContourLayer(theme: theme, seed: ContourRules.seed("train"), amp: app.contourAmp, mode: mode, ink: .black, opacity: 1)
+                    .scaleEffect(full ? 1.035 : 1, anchor: UnitPoint(x: 0.68, y: (inset + 330 * scale) / tall)) }
                 .frame(width: width, height: tall)
                 .mask {
                     LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
@@ -272,6 +267,13 @@ struct TrainLines: View {
                             .blur(radius: 9).blendMode(.destinationOut)
                         }
                         .compositingGroup()
+                }
+                .onChange(of: app.breaths) {
+                    withAnimation(.easeInOut(duration: FigureFilm.breath / 2)) { full = true }
+                    Task {
+                        try? await Task.sleep(for: .seconds(FigureFilm.breath / 2))
+                        withAnimation(.easeInOut(duration: FigureFilm.breath / 2)) { full = false }
+                    }
                 }
                 .launchIn(.lines)
                 .offset(y: -inset)

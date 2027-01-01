@@ -32,10 +32,11 @@ frown). In one folder with `light.py` and `three/`; `<from>` holds the man's `m.
 
 ## The figure that moves
 
-`native/App/Resources/Body/figure-{male,female}-{white,black}-{in,on}.mp4`: `in` is the camera coming down (4.9 s), `on` the
-slow turn and the breath (14.6 s, goes round). Each frame holds the colours over their cover; `LiveFigure.swift` joins them.
+`native/App/Resources/Body/figure-{male,female}-{white,black}-{in,on}.mp4`: `in` is the camera coming down (4.9 s), `on` one
+breath with the camera still (6 s, goes round). Each frame holds the colours over their cover; `LiveFigure.swift` joins them.
 The man's 84 angles come from `spin/`, the woman's from `film/woman.sh`. In `film/`, with `FILM` set to their folder:
-`film.py prep <who> <angle>` for each, `film.py part <who> <ink> <in|on> <k> <n>` for the frames, `film.py enc <who> <ink> <in|on>`.
+`lit.py <who> <angle>…` for each (the light: from behind, both themes, into `lit/`), `film.py cover <who> <ink> <out.png>` for the still
+it ends on (`front-<who>-<ink>.png`, in place of the ones `train-tone.py` made), `film.py part <who> <ink> <in|on> <k> <n>` for the frames, `film.py enc <who> <ink> <in|on>`.
 Look at `film.py still` first. The stills above stay: the app falls back to them.
 
 ## The exercise figures

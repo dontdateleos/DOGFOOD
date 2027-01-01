@@ -181,8 +181,10 @@ final class AppModel {
     var launchToken = 0
     /// The curtain has opened, been tapped away or (Reduce Motion) faded.
     var launched = false
-    /// Train's figure has come in since the app opened (LiveFigure.swift): after that it only turns and breathes.
+    /// Train's figure has come in since the app opened (LiveFigure.swift): after that it only breathes.
     var figureArrived = false
+    /// Goes up as Train's figure starts to breathe in: the lines behind it swell with it.
+    var breaths = 0
     /// Clear sample data was tapped: the question is RootView's.
     var askClear = false
     /// Settings opened straight on a page from Train: Back goes back there.

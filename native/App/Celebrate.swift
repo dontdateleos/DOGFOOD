@@ -108,11 +108,21 @@ struct BandSweepLayer: View {
                 let W = size.width, F = (W * Motion.sweepFeather).rounded(), H = height
                 // As BandBackground draws it: the colour, then its fade on the paper.
                 func band(_ t: Tab, _ into: GraphicsContext, _ r: CGRect) {
-                    let c = theme.top(t), quick = t.darkWords && theme.mode == .black
+                    let c = t.band
                     into.fill(Path(r), with: .color(paper))
+                    if theme.mode == .black {
+                        // As Glow draws it: a round light, stretched to its ellipse.
+                        var o = into
+                        o.clip(to: Path(r))
+                        o.translateBy(x: r.minX + r.width * Glow.at.x, y: H * Glow.at.y)
+                        o.scaleBy(x: r.width * Glow.wide, y: H * Glow.tall)
+                        o.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)),
+                               with: .radialGradient(Gradient(stops: Glow.stops(c)), center: .zero, startRadius: 0, endRadius: 1))
+                        return
+                    }
                     into.fill(Path(CGRect(x: r.minX, y: 0, width: r.width, height: solidEnd)), with: .color(c))
                     into.fill(Path(CGRect(x: r.minX, y: solidEnd, width: r.width, height: H - solidEnd)),
-                              with: .linearGradient(Gradient(stops: BandBackground.fade(c, quick: quick)),
+                              with: .linearGradient(Gradient(stops: BandBackground.fade(c)),
                                                     startPoint: CGPoint(x: 0, y: solidEnd), endPoint: CGPoint(x: 0, y: H)))
                 }
                 band(sweep.from, g, CGRect(x: 0, y: 0, width: W, height: H))

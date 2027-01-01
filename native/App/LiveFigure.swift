@@ -4,7 +4,7 @@ import QuartzCore
 import AppCore
 
 /* TRAIN'S FIGURE, MOVING (owner, 1 January 2027): as the app opens the camera comes down from over the shoulder into
-   the profile, then drifts a few degrees round and back while the figure breathes. Two short films a figure and a
+   the profile, then stays and the figure breathes, the page's lines swelling a little with it. Two short films a figure and a
    theme (Resources/Body/figure-*.mp4, made by tools/body/film): `in` once a launch, `on` round and round. Each
    frame is the figure's colours over its cover, one above the other; they are put together here so the page and its
    lines show round it. Read a frame at a time with AVAssetReader, not a player: nothing touches the sound (music keeps
@@ -15,7 +15,7 @@ import AppCore
 actor FigureFilm {
     /// Where the films sit on the drawing (TrainFigure.drawn), and how they are made.
     static let box = CGRect(x: -34, y: 4, width: 480, height: 496)
-    static let arrival = 4.875, turn = 14.625
+    static let arrival = 4.875, breath = 6.0
 
     struct Frame: @unchecked Sendable { let image: CGImage, time: Double }
 
@@ -89,17 +89,17 @@ actor FigureFilm {
     }
 }
 
-/// Where a dot is as the figure turns and breathes: the same camera the films were drawn with.
+/// Where a dot is as the figure breathes, the same breath the films were drawn with. It shows once the camera is still.
 struct FigureDot: Equatable {
-    /// On the still picture, and how far that part of the body is off the axis it turns on.
-    let at: CGPoint, side: CGFloat, depth: CGFloat
+    /// On the still picture.
+    let at: CGPoint
     /// How far a breath lifts it, and how far it widens there.
     let lift: CGFloat, widen: CGFloat
 
-    func place(_ t: Double) -> CGPoint {
-        let turned = 0.13 * sin(2 * .pi * t / FigureFilm.turn), breath = pow(0.5 - 0.5 * cos(2 * .pi * t / FigureFilm.arrival), 1.25)
-        let x = at.x + side * (cos(turned) - 1) + depth * sin(turned)
-        return CGPoint(x: 276 + (x - 276) * (1 + breath * widen), y: at.y - breath * lift)
+    /// `long`: how long the breath it is in lasts.
+    func place(_ t: Double, long: Double) -> CGPoint {
+        let breath = pow(0.5 - 0.5 * cos(2 * .pi * t / long), 1.25)
+        return CGPoint(x: 276 + (at.x - 276) * (1 + breath * widen), y: at.y - breath * lift)
     }
 }
 
@@ -134,9 +134,10 @@ final class FigureLayerView: UIView {
         put(time, dotsIn: shown)
         CATransaction.commit()
     }
-    private var left: CGFloat = 0, time = 0.0, shown: Float = 0
+    private var left: CGFloat = 0, time = 0.0, long = FigureFilm.breath, shown: Float = 0
 
-    func show(_ image: CGImage?, at t: Double, dotsIn: Float) {
+    func show(_ image: CGImage?, at t: Double, long: Double, dotsIn: Float) {
+        self.long = long
         CATransaction.begin(); CATransaction.setDisableActions(true)
         picture.contents = image
         put(t, dotsIn: dotsIn)
@@ -145,13 +146,13 @@ final class FigureLayerView: UIView {
     private func put(_ t: Double, dotsIn: Float) {
         time = t; shown = dotsIn
         for (d, s) in zip(dots, spots) {
-            let p = s.place(t)
+            let p = s.place(t, long: long)
             d.position = CGPoint(x: left + p.x * scale, y: p.y * scale); d.opacity = dotsIn
         }
     }
 }
 
-/// Plays the films into that view: the arrival if it is to, then the slow turn until told to stop.
+/// Plays the films into that view: the arrival if it is to, then the breathing until told to stop.
 @MainActor
 final class FigurePlayer {
     let view = FigureLayerView()
@@ -159,8 +160,10 @@ final class FigurePlayer {
     /// The arrival is still wanted: not once the still picture has shown.
     var arrive = true
     private var run: Task<Void, Never>? = nil
+    /// A breath starts.
+    var breathed: () -> Void = {}
     private var name = ""
-    /// Where the turn had got to, so a stop and a start carry on from there.
+    /// Where the breath had got to, so a stop and a start carry on from there.
     private var at = 0.0
 
     /// `live`: the first frame is up (true), or there is no film to show (false).
@@ -212,8 +215,11 @@ final class FigurePlayer {
             } else { zero = clock.now - .seconds(f.time) }
             if Task.isCancelled { break }
             let dots = arriving ? Float(min(1, max(0, (f.time - FigureFilm.arrival + 0.9) / 0.7))) : 1
-            view.show(f.image, at: f.time, dotsIn: dots)
-            if last < 0 { first() }
+            view.show(f.image, at: f.time, long: arriving ? FigureFilm.arrival : FigureFilm.breath, dotsIn: dots)
+            if last < 0 {
+                first()
+                if !arriving, f.time < 0.1 { breathed() }
+            }
             last = f.time
             if !arriving { at = f.time }
             #if DEBUG
@@ -222,7 +228,7 @@ final class FigurePlayer {
             #endif
         }
         await film.close()
-        return last > (arriving ? FigureFilm.arrival : FigureFilm.turn) - 0.1
+        return last > (arriving ? FigureFilm.arrival : FigureFilm.breath) - 0.1
     }
 }
 
@@ -232,6 +238,7 @@ struct LiveFigure: UIViewRepresentable {
     let on: Bool, arriving: Bool
     let scale: CGFloat, left: CGFloat
     let dots: [FigureDot]
+    let breathed: () -> Void
     let live: (Bool) -> Void
 
     func makeCoordinator() -> FigurePlayer { FigurePlayer() }
@@ -239,7 +246,7 @@ struct LiveFigure: UIViewRepresentable {
     func updateUIView(_ v: FigureLayerView, context: Context) {
         let p = context.coordinator
         v.lay(scale: scale, left: left, spots: dots)
-        p.paused = !on; p.arrive = arriving
+        p.paused = !on; p.arrive = arriving; p.breathed = breathed
         if on { p.start(name, arriving: arriving, live: live) }
     }
     static func dismantleUIView(_ v: FigureLayerView, coordinator: FigurePlayer) { coordinator.stop() }

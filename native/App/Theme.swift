@@ -7,8 +7,8 @@ enum StudioMode: String { case white, black }
 
 struct Theme: Equatable {
     var mode: StudioMode
-    /// The band this copy of the theme draws on (`on`): words are white (ink on Plan's lime and Fuel's orange)
-    /// and the buttons are acid. Nil on the paper.
+    /// The colour this copy of the theme draws on (`on`): in White the band (words white, ink on Plan's lime and Fuel's
+    /// orange), in Studio Black that colour's glow on the black (words white on all five). Nil on the paper.
     var ground: Color? = nil
     /// The tab whose page this is: in White its paper is the foot of that tab's wash (Wash.swift).
     var wash: Tab? = nil
@@ -22,8 +22,6 @@ struct Theme: Equatable {
     var ringed: Bool { mode == .white && ground == nil && wash != nil && wash != .train }
     /// The black Train's page starts on in Studio Black.
     static let trainTop = Color(hex: 0x050505)
-    /// The colour at the top of a tab: its band, and on Train the page itself.
-    func top(_ tab: Tab) -> Color { tab == .train ? Self.trainTop : band(tab) }
 
     /// The same theme for what sits on a band.
     func on(_ band: Color?) -> Theme { var t = self; t.ground = band; return t }
@@ -31,7 +29,7 @@ struct Theme: Equatable {
 
     // tokens.themes.<mode>.vars
     var paper: Color {
-        if let g = ground { return darkWords ? g : g.mixed(with: Color(hex: 0x111111), amount: 0.12) }
+        if let g = ground { return mode == .black ? g.mixed(with: Color(hex: 0x0B0B0B), amount: 0.8) : darkWords ? g : g.mixed(with: Color(hex: 0x111111), amount: 0.12) }
         if let wash, mode == .white || deep { return wash.foot }
         return mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B)
     }
@@ -39,13 +37,13 @@ struct Theme: Equatable {
         if ground != nil { return darkWords ? Color(hex: 0x111111) : Color.white }
         return mode == .black ? Color(hex: 0xEFEDE8) : Color(hex: 0x111111)
     }
-    /// Plan's lime and Fuel's orange are too light for white words.
-    private var darkWords: Bool { tab?.darkWords ?? false }
+    /// Plan's lime and Fuel's orange are too light for white words; their glow in Studio Black is not.
+    private var darkWords: Bool { mode == .white && tab?.darkWords ?? false }
     private var tab: Tab? { ground.flatMap { g in Tab.allCases.first { $0.band == g } } }
 
     /// A main button: acid on a band (black on Plan's lime, where acid would not show), ink on the paper; its words.
-    var pill: Color { tab.map { $0 == .build ? Color(hex: 0x111111) : Theme.acid } ?? ink }
-    var pillWords: Color { tab.map { $0 == .build ? Color.white : Theme.onAcid } ?? paper }
+    var pill: Color { tab.map { $0 == .build && mode == .white ? Color(hex: 0x111111) : Theme.acid } ?? ink }
+    var pillWords: Color { tab.map { $0 == .build && mode == .white ? Color.white : Theme.onAcid } ?? paper }
     /// A chart's bars on the paper. In White: ink, the current one in the tab's colour (the accent is
     /// too light for that page). In Black: the accent, the current one white.
     func bar(_ tab: Tab, now: Bool = false) -> Color {
@@ -90,7 +88,7 @@ struct Theme: Equatable {
     /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
     /// same in both themes. White words (ink on lime and orange); the picture and the main button in the accent.
     func moment(_ tab: Tab) -> (ground: Color, words: Color, pop: Color, onPop: Color) {
-        (tab.band, on(tab).ink, tab.pop, tab.onPop)
+        (tab.band, tab.darkWords ? Color(hex: 0x111111) : Color.white, tab.pop, tab.onPop)
     }
 }
 

@@ -268,10 +268,12 @@ struct RowChevron: View {
 /// The band's colour behind the status bar, so a page's words never scroll under the clock.
 /// At rest it matches the band beneath it; laid over the top of a scroll view that reaches the top edge.
 struct StatusBarStrip: View {
+    @Environment(AppModel.self) private var app
     let color: Color
     let height: CGFloat
     var body: some View {
-        color.frame(height: max(0, height)).frame(maxWidth: .infinity)
+        // In Studio Black the colour is only a glow lower down, so the strip is the page.
+        (app.theme.mode == .black ? app.theme.paper : color).frame(height: max(0, height)).frame(maxWidth: .infinity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

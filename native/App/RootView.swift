@@ -345,9 +345,9 @@ extension RootView {
     /// While a swipe that went through settles, the new tab's colour (the mix has reached it).
     func bandBlend(width W: CGFloat) -> Color? {
         guard app.theme.mode == .black, !app.settingsOpen, W > 0 else { return nil }
-        if leftTab != nil { return app.theme.top(app.tab) }
+        if leftTab != nil { return app.tab.band }
         guard swipeX != 0, let n = peekTab else { return nil }
-        return Color.mixed(app.theme.top(app.tab), app.theme.top(n), Double(min(1, abs(swipeX) / W)))
+        return Color.mixed(app.tab.band, n.band, Double(min(1, abs(swipeX) / W)))
     }
 
     /// The same in White, for the washes: the tab left, the one coming, and how far it has come.
@@ -359,14 +359,14 @@ extension RootView {
         return WashMix(from: app.tab, to: n, f: gone)
     }
 
-    /// The clock over what is at the very top: white on a colour, black on Plan's lime and Fuel's orange, the theme's own
+    /// The clock over what is at the very top: white on a colour, black on Plan's lime and Fuel's orange in White, the theme's own
     /// on Settings' paper and on Train (white there once its black is under it).
     var clockWords: UIStatusBarStyle {
         if let m = app.moment { return m.kind == .fuel ? .darkContent : .lightContent }
         if app.logOpen || app.sessionDone != nil || app.reviewOpen { return .lightContent }
         if app.settingsOpen { return .default }
         if onTrain { return app.theme.mode == .white && app.trainDark ? .lightContent : .default }
-        return app.tab.darkWords ? .darkContent : .lightContent
+        return app.theme.mode == .white && app.tab.darkWords ? .darkContent : .lightContent
     }
 
     var peekTab: Tab? {
@@ -507,7 +507,7 @@ extension Color {
     }
 }
 
-/// The band at the top of a tab: solid, then fading into the paper.
+/// The top of a tab: in White a band, solid and then fading into the paper; in Studio Black its glow.
 struct BandBackground: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -518,10 +518,10 @@ struct BandBackground: View {
     let paper: Color
     private static let steps: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
     /// The fade under the solid colour: a long, soft one, quicker at first, so the words under it read,
-    /// then a slow tail. Lime into black goes quicker still: the page's light words start on it.
+    /// then a slow tail.
     /// The tab change's sweep (BandSweepLayer) draws the same one, so the two always end together.
-    static func fade(_ color: Color, quick: Bool) -> [Gradient.Stop] {
-        steps.map { t in .init(color: color.opacity(pow(1 - t, quick ? 4 : 1.8)), location: t) }
+    static func fade(_ color: Color) -> [Gradient.Stop] {
+        steps.map { t in .init(color: color.opacity(pow(1 - t, 1.8)), location: t) }
     }
     /// Solid down to here, paper from `fadeEnd` on.
     let solidEnd: CGFloat
@@ -531,10 +531,14 @@ struct BandBackground: View {
     }
     var body: some View {
         VStack(spacing: 0) {
-            color.frame(height: solidEnd)
-            LinearGradient(stops: Self.fade(color, quick: Tab.allCases.contains { $0.darkWords && $0.band == own } && app.theme.mode == .black), startPoint: .top, endPoint: .bottom)
-                .background(paper)
-                .frame(height: fadeEnd - solidEnd)
+            if app.theme.mode == .black {
+                Glow(color: color).frame(height: fadeEnd)
+            } else {
+                color.frame(height: solidEnd)
+                LinearGradient(stops: Self.fade(color), startPoint: .top, endPoint: .bottom)
+                    .background(paper)
+                    .frame(height: fadeEnd - solidEnd)
+            }
             Spacer(minLength: 0)
         }
         .launchIn(.wash)
