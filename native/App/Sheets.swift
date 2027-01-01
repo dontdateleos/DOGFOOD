@@ -913,7 +913,7 @@ struct ChargeWhyView: View {
             words(story, theme).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(story.sentence)
             if story.value == nil {
-                PillButton(title: "Check in", theme: theme) { app.sheet = .checkin(editNight: false) }
+                PillButton(title: "Check in", theme: theme.on(.recover)) { app.sheet = .checkin(editNight: false) }
             } else if !story.pieces.isEmpty {
                 ChargeSplit(story: story, theme: theme)
             }

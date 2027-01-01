@@ -28,7 +28,8 @@ public struct PageRow: Equatable {
 
 extension RecoverScreen {
     public func pageRows(story: ChargeStory, health: Bool) -> [PageRow] {
-        var out = [nightRow(health: health)]
+        // Not logged: the first screen's own button says so and asks for it.
+        var out = last > 0 || noNight(health: health) != "Not logged" ? [nightRow(health: health)] : []
         if let f = flight {
             out.append(PageRow(key: "flight", title: "Flight plan", line: "\(f.to) \u{00B7} leaving \(FlightPlan.dayName(f.stored.depart))", value: f.tonightBed.map { "Bed by \($0)" } ?? ""))
         }
@@ -52,7 +53,7 @@ extension RecoverScreen {
     func nightRow(health: Bool) -> PageRow {
         guard last > 0 else {
             let none = noNight(health: health)
-            return PageRow(key: "night", title: "Last night", line: none == "Not logged" ? "Not logged. Check in to add it." : none + ". Check in to add it.", value: "", goes: true)
+            return PageRow(key: "night", title: "Last night", line: none + ". Check in to add it.", value: "", goes: true)
         }
         let short = JS.round((plan.need - last) * 60 / 5) * 5
         let line = short >= 15 ? (short >= 60 ? hm(short / 60) : "\(JS.str(short)) min") + " short" : "As long as you need"
@@ -100,9 +101,8 @@ extension FuelScreen {
     public func pageRows(meals: MealSheet, foods: Int) -> [PageRow] {
         let today = meals.meals(meals.today), nothing = today.isEmpty && caloriesEaten == 0
         var out: [PageRow] = []
-        if nothing, meals.oneTap.isEmpty {
-            out.append(PageRow(key: "today", title: "Today", line: "Nothing logged yet. Log a meal.", value: "", goes: true))
-        } else {
+        // Nothing in and nothing to repeat: Log on the first screen is all there is to say.
+        if !nothing || !meals.oneTap.isEmpty {
             out.append(PageRow(key: "today", title: "Today", line: today.isEmpty ? (nothing ? "Nothing logged yet" : "From Apple Health") : Self.things(today.count) + " logged",
                                value: nothing ? "" : calories + " cal"))
         }

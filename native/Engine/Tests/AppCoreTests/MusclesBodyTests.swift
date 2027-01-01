@@ -48,7 +48,7 @@ final class MusclesBodyTests: XCTestCase {
 
     func testEasyWeekAndNobodyYet() {
         let easy = MusclesScreen(day: Self.day, records: RecoverFuelTests.records, content: Self.content)
-        XCTAssertNil(easy.shortest); XCTAssertEqual(easy.foot.title, "Easy week")
+        XCTAssertNil(easy.shortest); XCTAssertEqual(easy.foot.title, "Fewer sets")
         XCTAssertEqual(easy.opened("quads_knees")?.line.contains("fewer on purpose"), true)
         let bare = MusclesScreen(day: Self.day, records: RecordBag([]), content: Self.content)
         XCTAssertTrue(bare.levels.isEmpty && bare.beside.isEmpty)

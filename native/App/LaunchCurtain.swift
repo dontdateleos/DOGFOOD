@@ -57,7 +57,7 @@ struct LaunchCurtain: View {
                 tick.prepare()
                 // Whatever happens (a stall the frames never show), gone in the end.
                 try? await Task.sleep(for: .milliseconds(Int(LaunchMotion.safetyMs)))
-                gone = true
+                gone = true; app.launched = true
             }
         }
     }

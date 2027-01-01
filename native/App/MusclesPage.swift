@@ -124,7 +124,7 @@ struct MusclesPage<Left: View>: View {
             } else {
                 footWords(foot.kicker, foot.title, foot.line).accessibilityElement(children: .combine)
             }
-            Text("Drag to turn. Tap a muscle.").studio(13, 500).opacity(0.78).fixedSize(horizontal: false, vertical: true)
+            Text("Drag to turn.\nTap a muscle.").studio(13, 500).opacity(0.78).fixedSize(horizontal: false, vertical: true)
                 .frame(width: 110, alignment: .leading)
                 .accessibilityHidden(true)
                 .padding(.top, 20).padding(.bottom, 14)
@@ -182,7 +182,7 @@ struct MusclesPage<Left: View>: View {
     private func liftRow(_ l: MusclesScreen.Lift) -> some View {
         Button { app.pushTrack("lift:\(l.key)|\(l.name)") } label: {
             HStack(spacing: 8) {
-                Text(l.name).studio(16, 500).lineLimit(1)
+                Text(Words.sentence(l.name)).studio(16, 500).lineLimit(1)
                 Spacer(minLength: 8)
                 Text(l.sets).studio(14, 500).opacity(0.78)
                 RowChevron(theme: theme).scaleEffect(0.8)

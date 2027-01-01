@@ -68,6 +68,8 @@ struct TrainFigure: View {
     /// The moving figure is up, in the still one's place; no film could be read; it is on the screen; Low Power Mode.
     @State private var live = false
     @State private var failed = false
+    /// The film took too long to start: the still picture shows until it does.
+    @State private var late = false
     @State private var seen = true
     @State private var low = ProcessInfo.processInfo.isLowPowerModeEnabled
     /// The space the owner's drawing gives it, which everything here is placed on.
@@ -86,7 +88,9 @@ struct TrainFigure: View {
         !reduce && !low && !failed && (!MotionShots.still || ["frontlive", "frontarrive"].contains(MotionShots.screen ?? ""))
     }
     /// Still to come in: nothing is shown until it does.
-    private var awaited: Bool { moves && !app.figureArrived && app.tour == nil }
+    private var awaited: Bool { moves && !app.figureArrived && app.tour == nil && !late }
+    /// The curtain is out of the way (the screenshots have none).
+    private var opened: Bool { app.launched || MotionShots.still }
 
     /// The dots as the films move them (tools/body/film): what is deeper swings further, the chest rises with a breath.
     private static func swing(_ d: [FrontPage.Part: CGPoint], _ parts: [FrontPage.Part]) -> [FigureDot] {
@@ -98,7 +102,7 @@ struct TrainFigure: View {
     }
 
     private func film(_ who: String, _ b: Art, left: CGFloat) -> some View {
-        LiveFigure(name: "\(who)-\(theme.mode.rawValue)", on: app.launched && tabOpen && seen && phase == .active && app.trainClear,
+        LiveFigure(name: "\(who)-\(theme.mode.rawValue)", on: opened && tabOpen && seen && phase == .active && app.trainClear,
                    arriving: awaited, scale: scale, left: left, dots: Self.swing(b.dots, (page?.side ?? []).map(\.part))) { up in
             if up { app.figureArrived = true; live = true } else { failed = true; live = false }
         }
@@ -151,6 +155,11 @@ struct TrainFigure: View {
         .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY > 60 } action: { seen = $0 }
         .onChange(of: app.tour, initial: true) { if app.tour != nil { app.figureArrived = true } }
         .onChange(of: moves) { if !moves { live = false } }
+        .task(id: opened) {
+            guard opened, !live else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled, !live { withAnimation(.easeOut(duration: 0.4)) { late = true } }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in low = ProcessInfo.processInfo.isLowPowerModeEnabled }
     }
 

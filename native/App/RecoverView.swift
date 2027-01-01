@@ -91,7 +91,9 @@ struct RecoverView: View {
         var f = s.front(health: health, bed: bed, set: bedSet)
         // Tonight opened has the button itself.
         if open == "tonight", f.action.kicker == "Tonight" { f.action.button = nil }
-        let button = f.action.button, tonight = f.action.kicker == "Tonight", numbers = f.numbers
+        let button = f.action.button, tonight = f.action.kicker == "Tonight",
+            // Three dashes tell a new person nothing: none until one of them is known.
+            numbers = f.numbers.contains { $0.figure != "\u{2013}" } ? f.numbers : []
         return TabFirst(theme: theme, tab: .recover, front: f, topInset: topInset, opened: open != nil,
                         actionTap: { if tonight { show(open == "tonight" ? nil : "tonight") } else { app.sheet = .checkin(editNight: false) } },
                         actionButton: {

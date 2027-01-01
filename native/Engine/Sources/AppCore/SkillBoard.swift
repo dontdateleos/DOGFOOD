@@ -290,13 +290,13 @@ public struct SkillBoard {
             let floor = C["MOBILITY_WEEKLY_FLOOR_SECONDS"].isNullish ? 300 : C["MOBILITY_WEEKLY_FLOOR_SECONDS"].number
             var subBar: Double? = nil, subNote: String? = nil
             if let secs = adv.weeklySeconds, secs > 0 {
-                let wk = Whole.int((secs / 60).rounded(.down)), tgt = JS.str(JS.round(target / 60)), fl = JS.str(JS.round(floor / 60))
+                let wk = Whole.int((secs / 60).rounded()), tgt = JS.str(JS.round(target / 60)), fl = JS.str(JS.round(floor / 60))
                 subBar = secs / target * 100
-                let whereNow = secs >= target ? "at the point gains stop improving"
-                    : secs >= floor ? "in the productive band \u{2014} \(fl)\u{2013}\(tgt) min is where range actually moves"
-                    : "under the \(fl) min a week it takes to move range at all"
+                let whereNow = secs >= target ? "More than this adds little"
+                    : secs >= floor ? "\(fl) to \(tgt) is where range moves"
+                    : "It takes about \(fl) to move your range"
                 let atDose = adv.weeksAtDose ?? 0
-                subNote = "\(wk) min/week under stretch, \(whereNow).\(atDose > 0 ? " \(atDose) week\(atDose == 1 ? "" : "s") at the full dose." : "")"
+                subNote = "About \(wk) min a week in the stretch. \(whereNow).\(atDose > 0 ? " \(atDose) week\(atDose == 1 ? "" : "s") at the full dose." : "")"
             }
             return box(sg.levelIndex, levels.count, levels[max(0, min(sg.levelIndex, levels.count - 1))], adv, subBar: subBar, subFloor: floor / target * 100, subNote: subNote)
         }

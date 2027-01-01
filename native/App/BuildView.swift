@@ -1494,7 +1494,7 @@ struct GoalsView: View {
                 if let n = face.number { bigNumber(n, g, list, theme).padding(.top, 30) }
                 Text(app.units.text(face.line)).studio(14, 500).foregroundStyle(theme.ink.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true).padding(.top, face.number == nil ? 30 : 8)
-                goalRows(g, list, theme).padding(.top, 34)
+                VStack(alignment: .leading, spacing: 0) { goalRows(g, list, theme) }.padding(.top, 30)
                 Rule(theme: theme)
                 goalLinks(g, list, theme).padding(.top, 6)
                 PillButton(title: "Save", theme: theme, size: .wide) {

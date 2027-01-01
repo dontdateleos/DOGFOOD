@@ -39,6 +39,7 @@ struct SkillPageView: View {
                         .foregroundStyle(theme.ink).frame(height: 44)
                     }
                     Rule(theme: theme)
+                    ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
                     DisclosureRow(theme: theme, title: "Where do these progressions come from?", open: legend) {
                         withAnimation(Motion.collapse.animation) { legend.toggle() }
                     }
@@ -47,8 +48,6 @@ struct SkillPageView: View {
                         Text(SkillBoard.legend[category] ?? "").studio(12, 500).lineSpacing(5).foregroundStyle(theme.dim)
                             .padding(.bottom, 14).transition(.opacity)
                     }
-                    Rule(theme: theme)
-                    ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
                     // #goalResult takes no room until a save writes to it (the sheet's close saves).
                     if !result.isEmpty {
                         Text(result).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
@@ -286,6 +285,9 @@ struct SkillSheet: View {
             }
             .buttonStyle(.studioTick).padding(.top, 14)
             .accessibilityAddTraits(sheet.active ? .isSelected : [])
+            // What to do here, and how many skills are going: one quiet line over the levels.
+            Text(sheet.note.components(separatedBy: " \u{00B7} ").joined(separator: ". ") + ".").studio(13, 500).foregroundStyle(theme.dim)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             // The level you are on: the last rung done, its number in an ink circle.
             let current: Int? = sheet.rungs.lastIndex { $0.done && !$0.gate }
             VStack(alignment: .leading, spacing: 0) {
@@ -300,10 +302,6 @@ struct SkillSheet: View {
                 }
             }
             .padding(.top, 14)
-            // "Tick the hardest level you can do" and "1 of 2 skills active": two facts, two lines.
-            ForEach(Array(sheet.note.components(separatedBy: " \u{00B7} ").enumerated()), id: \.offset) { i, line in
-                note(line, theme).padding(.top, i == 0 ? 9 : 4)
-            }
             if let a = sheet.aside { note(a, theme).padding(.top, 8) }
             if let d = sheet.deloadNote { note(d, theme).padding(.top, 8) }
             if let p = sheet.progress { progress(p, theme).padding(.top, 16) }
@@ -348,12 +346,10 @@ struct SkillSheet: View {
             HStack {
                 Text("PROGRESS").kicker()
                 Spacer()
-                Text(p.shown).studio(12, 500)
             }
             .foregroundStyle(theme.ink).padding(.top, 17)
-            // The bar (.skg-bar) draws nothing in the Studio look: no fill and no track.
-            note(p.levelText, theme).padding(.top, 25)
-            note(p.note, theme).padding(.top, 4)
+            // The level itself is marked above.
+            if p.subNote == nil || p.advance != nil { note(p.note, theme).padding(.top, 14) }
             // The forecast (.skg-forecast): the panel's conclusion, under a rule, its tail dimmed.
             if let f = p.forecast {
                 VStack(alignment: .leading, spacing: 0) {

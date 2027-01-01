@@ -36,7 +36,7 @@ extension MusclesScreen {
     public var foot: (kicker: String, title: String, line: String, area: String?) {
         if levels.isEmpty && !rows.contains(where: { $0.aim != nil && $0.lifted }) { return ("This week", "Nothing yet", "Each muscle lights up as you log its sets.", nil) }
         if let (r, n) = shortest { return ("Short this week", Self.plain(r.name), "\(JS.str(n)) \(n == 1 ? "set" : "sets") to go", r.area) }
-        return easyWeek ? ("This week", "Easy week", "Fewer sets on purpose.", nil) : ("Short this week", "None", "Every muscle has its sets.", nil)
+        return easyWeek ? ("This week", "Fewer sets", "On purpose.", nil) : ("Short this week", "None", "Every muscle has its sets.", nil)
     }
 
     /// Under "All muscles": how many there are, and how many are short.
