@@ -182,6 +182,8 @@ struct LogSheetView: View {
                 app.formDemo = false
                 #endif
             }
+            // A first session ever starts on the simplest page; All sets is one tap away, and the last choice is kept.
+            if MotionShots.screen == nil, UserDefaults.standard.string(forKey: "log:view") == nil, firstLifts { app.logOne = true }
             if app.logOneDemo { app.logOneDemo = false; oneAct() }
             // Screenshots of the countdown: log the next set as the sheet opens.
             if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
@@ -680,7 +682,7 @@ struct LogSheetView: View {
             Rule(theme: theme)
             // The name opens Swap exercise.
             Button { withAnimation { pick = .swap(li) } } label: {
-                Text(l.name).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink)
+                Text(Words.sentence(l.name)).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink)
                     .multilineTextAlignment(.leading).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
@@ -1051,7 +1053,7 @@ struct LogSheetView: View {
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     // The whole name: two lines, then a touch smaller, never "…".
-                    Text(s.lifts[n.lift].name).studio(17, 500).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(Words.sentence(s.lifts[n.lift].name)).studio(17, 500).lineLimit(2).minimumScaleFactor(0.75)
                         .fixedSize(horizontal: false, vertical: true)
                     // Its own clock, so it moves every second (not only when something else redraws).
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -1527,7 +1529,7 @@ extension LogSheetView {
             // The same session, a set to a page.
             if canOne {
                 Button { openOne() } label: {
-                    Text("One set at a time").studio(13, 500).foregroundStyle(on.ink)
+                    Text("One set at a time").studio(13, 500).underline().foregroundStyle(on.ink)
                         .padding(.vertical, 14).padding(.trailing, 14).contentShape(Rectangle()).padding(.vertical, -14)
                 }
                 .buttonStyle(.studio)
@@ -1590,7 +1592,7 @@ extension LogSheetView {
             cardTop(li, s, done)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(l.name).studio(38, 300, tracking: -1.8).lineSpacing(-5).lineLimit(2).minimumScaleFactor(0.7)
+                    Text(Words.sentence(l.name)).studio(38, 300, tracking: -1.8).lineSpacing(-5).lineLimit(2).minimumScaleFactor(0.7)
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 6).accessibilityAddTraits(.isHeader)
                     if !done, let figure, spare >= 72 {
                         // Only the card in front and its neighbours move.
@@ -1782,7 +1784,7 @@ extension LogSheetView {
         let sets: [LogSheet.SetRow] = l.work, done: Int = sets.filter { $0.done }.count
         return Button { go(i) } label: {
             HStack(spacing: 12) {
-                Text(l.name).studio(16, 500).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                Text(Words.sentence(l.name)).studio(16, 500).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
                 Text("\(done) of \(sets.count)").studio(14, 500).opacity(0.7).fixedSize()
                 if done == sets.count, done > 0 { TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
@@ -1883,6 +1885,11 @@ extension LogSheetView {
     fileprivate var canOne: Bool {
         guard cards, app.logStage == .lifts, !isEditing, !isAhead else { return false }
         return (sheet?.totalSets ?? 0) > 0
+    }
+    /// Nothing lifted before today.
+    private var firstLifts: Bool {
+        sheet != nil && runLog == nil && stretchLog == nil && cardioLog == nil
+            && !app.records.keys(prefix: "training:").contains { app.records.object($0)?.string("type") == "strength" }
     }
     fileprivate var oneOn: Bool { app.logOne && canOne }
 

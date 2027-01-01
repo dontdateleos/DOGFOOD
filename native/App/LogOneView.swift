@@ -390,8 +390,8 @@ struct LogOneView: View {
             HStack(spacing: 14) { if let said { undoLine(said) }; Spacer(minLength: 0) }.frame(height: 44)
             ScrollView {
                 VStack(spacing: 0) {
-                    if let c = sheet.cooldown { cooldownRow(c) }
                     ForEach(sheet.lifts.indices, id: \.self) { i in liftRow(i) }
+                    if let c = sheet.cooldown { cooldownRow(c) }
                 }
             }
             .scrollIndicators(.hidden)
