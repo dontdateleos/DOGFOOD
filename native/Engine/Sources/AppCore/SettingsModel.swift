@@ -23,6 +23,8 @@ public struct SettingsScreen {
     public static func title(_ page: String) -> String { main.first { $0.id == page }?.title ?? page }
 
     public static let goalProfiles: [(key: String, label: String)] = [("perform", "Perform"), ("balanced", "Balanced"), ("longevity", "Longevity")]
+    /// What the three change: how low Charge goes before a day is eased (TrainMore.goalThresholds).
+    public static let pushLine = "Perform keeps you training on a lower Charge. Longevity eases off sooner. Balanced sits between."
 
     let records: RecordBag
     public init(records: RecordBag) { self.records = records }

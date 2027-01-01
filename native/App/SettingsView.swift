@@ -500,6 +500,7 @@ struct SettingsView: View {
     private func pushInline(_ s: SettingsScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             inlineHead("How hard to push", theme)
+            Text(SettingsScreen.pushLine).studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14)
             Rule(theme: theme)
             ForEach(SettingsScreen.goalProfiles, id: \.key) { o in
                 pickRow(o.label, s.goalProfile == o.key, theme) { app.write([("settings:goalProfile", .string(o.key))]) }
@@ -515,6 +516,7 @@ struct SettingsView: View {
     private func choice(_ id: String, _ title: String, _ opts: [(String, String)], _ now: String, _ theme: Theme, _ set: @escaping (String) -> Void) -> some View {
         page(title, theme) {
             VStack(alignment: .leading, spacing: 0) {
+                if id == "push" { Text(SettingsScreen.pushLine).studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14) }
                 Rule(theme: theme)
                 ForEach(opts, id: \.0) { o in pickRow(o.1, now == o.0, theme) { set(o.0) } }
             }

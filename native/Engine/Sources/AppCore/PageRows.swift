@@ -112,7 +112,7 @@ extension FuelScreen {
         if let h = helpRow(meals.usual) { out.append(h) }
         let d = targets.dayLabel
         out.append(PageRow(key: "targets", title: "Your targets", line: d.isEmpty ? "\(JS.str(targets.protein)) g protein" : d.prefix(1).uppercased() + d.dropFirst(), value: groupedNumber(targets.cal) + " cal", goes: true))
-        if foods > 0 { out.append(PageRow(key: "foods", title: "Food list, beta", line: "\(groupedNumber(Double(foods))) foods", value: "")) }
+        if foods > 0 { out.append(PageRow(key: "foods", title: "Food list", line: "\(groupedNumber(Double(foods))) foods", value: "")) }
         return out
     }
     /// "Two things".

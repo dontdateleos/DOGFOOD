@@ -787,7 +787,7 @@ struct LogSheetView: View {
                 Button { withAnimation { pick = .swap(li) } } label: { actLink("Swap", theme) }
                     .buttonStyle(.studio)
                     .accessibilityLabel("Swap \(l.name)")
-                Button { withAnimation { howTo = l.name } } label: { actLink("How-to", theme) }
+                Button { withAnimation { howTo = l.name } } label: { actLink("How to", theme) }
                     .buttonStyle(.studio)
                     .accessibilityLabel("How-to for \(l.name)")
                 Spacer(minLength: 0)

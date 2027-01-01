@@ -358,7 +358,7 @@ struct FuelView: View {
         app.showToast("Yesterday\u{2019}s meals", undo: undo)
     }
 
-    /// Food list, beta, opened: what the list is, and the switch that sends the names of foods it
+    /// Food list, opened: what the list is, and the switch that sends the names of foods it
     /// lacks (off by default; AppCore FoodWanted, the same switch as in Settings).
     private func foodBeta(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
