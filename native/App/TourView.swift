@@ -20,8 +20,6 @@ extension AppModel {
     }
     func endTour() { withAnimation(.easeOut(duration: 0.25)) { tour = nil } }
     static var tipsLeft: [String] { UserDefaults.standard.stringArray(forKey: tipsKey) ?? [] }
-    /// The room a tab's first screen leaves over the tab bar for the line about it.
-    func tipRoom(_ t: Tab) -> CGFloat { tourTips.contains(t.rawValue) ? tipHeight + 10 : 0 }
     func sawTip(_ t: Tab) {
         withAnimation(.easeOut(duration: 0.2)) { tourTips.removeAll { $0 == t.rawValue } }
         UserDefaults.standard.set(tourTips, forKey: Self.tipsKey)
@@ -92,7 +90,7 @@ struct TourView: View {
     }
 }
 
-/// One line about a tab, the first time it is opened after the tour.
+/// One line about a tab, the first time it is opened after the tour: the last thing on its first screen (TabFirst), so it covers nothing.
 struct TabTip: View {
     @Environment(AppModel.self) private var app
     let tab: Tab
@@ -109,7 +107,6 @@ struct TabTip: View {
         }
         .foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 18)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x111111)))
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { app.tipHeight = $0 }
         .padding(.horizontal, 12)
         .accessibilityElement(children: .contain)
     }

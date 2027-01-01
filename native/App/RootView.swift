@@ -132,15 +132,7 @@ struct RootView: View {
             .animation(reduce ? nil : Animation.easeOut(duration: 0.25), value: app.moment)
         }
         .moments(app)
-        // One line about a tab the first time it is opened, and the tour of Train (TourView.swift).
-        // The tip stands right over the tab bar, in the room the first screen leaves it (tipRoom); a short message comes there too, so it waits.
-        .overlay {
-            ZStack(alignment: .bottom) {
-                Color.clear.allowsHitTesting(false)
-                if app.tourTips.contains(app.tab.rawValue), showsTabBar, app.tour == nil, app.sheet == nil, app.moment == nil, app.toast == nil { TabTip(tab: app.tab).padding(.bottom, 74).transition(.opacity) }
-            }
-            .ignoresSafeArea(.container, edges: .bottom)
-        }
+        // The tour of Train (TourView.swift).
         .overlay { if let n = app.tour, app.tab == .train, app.tourClear, showsTabBar, app.moment == nil { TourView(step: n).transition(.opacity) } }
         // The subscription gate: after the first run, the locked paywall over everything while
         // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).

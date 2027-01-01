@@ -24,7 +24,9 @@ struct TabFirst<Left: View, Middle: View>: View {
     @ViewBuilder let left: () -> Left
     @ViewBuilder let middle: () -> Middle
 
-    private var tall: CGFloat { max(520, UIScreen.main.bounds.height - topInset - 66 - app.tipRoom(tab)) }
+    /// The first time the tab is opened, one line about it stands under the button and the picture is shorter for it.
+    private var tip: Bool { app.tourTips.contains(tab.rawValue) }
+    private var tall: CGFloat { max(tip ? 630 : 520, UIScreen.main.bounds.height - topInset - 66) }
 
     var body: some View {
         let on = theme.on(tab)
@@ -45,7 +47,8 @@ struct TabFirst<Left: View, Middle: View>: View {
             .onTapGesture { if let tapTitle { Haptics.play(.tap); tapTitle() } }
             middle().padding(.top, 22)
             FrontAction(action: front.action, theme: theme, tap: actionTap, press: actionButton)
-                .padding(.horizontal, gutter + 2).padding(.top, 26).padding(.bottom, 40).heroIntro(3)
+                .padding(.horizontal, gutter + 2).padding(.top, 26).padding(.bottom, tip ? 20 : 40).heroIntro(3)
+            if tip { TabTip(tab: tab).padding(.bottom, 12).transition(.opacity) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         // Closed, the picture takes what is left of the screen; opened, the card is as tall as its words.
