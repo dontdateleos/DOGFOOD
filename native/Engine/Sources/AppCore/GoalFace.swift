@@ -46,7 +46,7 @@ public struct GoalFace: Equatable {
         guard let now = PlanBoard.nowBest(pts, today: today) else {
             return g.targetWeight == nil ? "Type a number, or leave it blank." : "Log \(afterFirst(name)) to see how close you are."
         }
-        let best = "Your best is \(TrackScreen.one(now)) kg."
+        let best = "Your estimated best is \(TrackScreen.one(now)) kg."
         guard let target = g.targetWeight, target > 0 else { return best + " Type a number to reach." }
         return best + " " + away(PlanBoard.project(pts, now: now, target: target, rising: true, today: today), today: today)
     }

@@ -34,13 +34,13 @@ final class GoalSkillPageTests: XCTestCase {
         let g = goal("strength") { $0.targetExercise = "Back Squat"; $0.targetWeight = 120 }
         // 1.5 kg a week, 12.5 kg to go: about eight weeks.
         let f = GoalFace(g, today: today, records: lift([(35, 100), (28, 101.5), (21, 103), (14, 104.5), (7, 106), (0, 107.5)]))
-        XCTAssertEqual(f, GoalFace(kicker: "Get stronger", title: "Back squat", number: .weight, line: "Your best is 107.5 kg. About 8 weeks away."))
-        XCTAssertEqual(GoalFace(g, today: today, records: lift([(3, 100)])).line, "Your best is 100 kg. A few more sessions and there\u{2019}s a date.")
-        XCTAssertEqual(GoalFace(g, today: today, records: lift([(3, 122.5)])).line, "Your best is 122.5 kg. You are there already.")
-        XCTAssertEqual(GoalFace(g, today: today, records: lift([(30, 100), (15, 100), (1, 100)])).line, "Your best is 100 kg. Not moving over the last 8 weeks.")
+        XCTAssertEqual(f, GoalFace(kicker: "Get stronger", title: "Back squat", number: .weight, line: "Your estimated best is 107.5 kg. About 8 weeks away."))
+        XCTAssertEqual(GoalFace(g, today: today, records: lift([(3, 100)])).line, "Your estimated best is 100 kg. A few more sessions and there\u{2019}s a date.")
+        XCTAssertEqual(GoalFace(g, today: today, records: lift([(3, 122.5)])).line, "Your estimated best is 122.5 kg. You are there already.")
+        XCTAssertEqual(GoalFace(g, today: today, records: lift([(30, 100), (15, 100), (1, 100)])).line, "Your estimated best is 100 kg. Not moving over the last 8 weeks.")
         XCTAssertEqual(GoalFace(g, today: today, records: RecordBag()).line, "Log back squat to see how close you are.")
         var blank = g; blank.targetWeight = nil
-        XCTAssertEqual(GoalFace(blank, today: today, records: lift([(3, 100)])).line, "Your best is 100 kg. Type a number to reach.")
+        XCTAssertEqual(GoalFace(blank, today: today, records: lift([(3, 100)])).line, "Your estimated best is 100 kg. Type a number to reach.")
         let any = GoalFace(goal("strength"), today: today, records: RecordBag())
         XCTAssertEqual(any.title, "Get stronger"); XCTAssertNil(any.kicker); XCTAssertNil(any.number)
     }
