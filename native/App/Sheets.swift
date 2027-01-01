@@ -955,13 +955,12 @@ struct ChargeWhyView: View {
         .foregroundStyle(theme.ink)
     }
 
-    /// What Charge is, then all of today's: the day as one bar from 0 to 100 and as rows, what pushed the
+    /// What Charge is, then all of today's as rows, what pushed the
     /// morning up and what pulled it down.
     private func how(_ w: ChargeWhy, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(RecoverScreen.howChargeWorks).studio(15, 500).fixedSize(horizontal: false, vertical: true)
-            if let b = w.bar {
-                WhyBar(theme: theme, bar: b).padding(.top, 24)
+            if w.bar != nil {
                 VStack(spacing: 0) { ForEach(Array(w.rows.enumerated()), id: \.offset) { _, r in part(r, theme) } }.padding(.top, 12)
             }
             if w.hasWhy {
@@ -977,9 +976,7 @@ struct ChargeWhyView: View {
     }
     private func part(_ r: ChargeWhy.Row, _ theme: Theme) -> some View {
         HStack(spacing: 0) {
-            // The row's own part of the bar, in the same shade; "Woke with" is the bar's mark.
-            WhySwatch(theme: theme, shade: r.shade, gain: r.value.hasPrefix("+")).frame(width: 14, alignment: .leading)
-            Text(r.label).studio(13, 500).padding(.leading, 6)
+            Text(r.label).studio(13, 500)
             Spacer(minLength: 8)
             Text(r.value).studio(13, 500)
         }
@@ -1008,58 +1005,6 @@ struct ChargeWhyView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// How strong a part of the See why bar is drawn: each drain a step lighter, a nap in between.
-func whyShade(_ i: Int, gain: Bool) -> Double { gain ? 0.62 : [0.42, 0.3, 0.2, 0.13][max(0, i) % 4] }
-
-/// See why as one bar (ChargeWhy.Bar), 0 to 100: what is left solid, a nap's points, then each
-/// thing that took some, a step lighter each, up to the mark at what you woke with.
-struct WhyBar: View {
-    let theme: Theme
-    let bar: ChargeWhy.Bar
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { geo in
-                Text("Woke with \(JS.str(bar.woke))").studio(12, 500).foregroundStyle(theme.ink).fixedSize()
-                    .frame(width: 140, alignment: bar.woke > 60 ? .trailing : .leading)
-                    .offset(x: bar.woke > 60 ? geo.size.width * CGFloat(bar.woke / 100) - 140 : geo.size.width * CGFloat(bar.woke / 100))
-            }
-            .frame(height: 15)
-            GeometryReader { geo in parts(geo.size.width) }.frame(height: 42)
-            Text("Now \(JS.str(bar.now))").studio(12, 500).foregroundStyle(theme.ink)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(bar.spoken)
-    }
-
-    private func parts(_ w: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            Rectangle().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1).frame(width: w, height: 34).offset(y: 4)
-            ForEach(Array(bar.segs.enumerated()), id: \.offset) { _, g in
-                // A hair of paper between the parts.
-                Rectangle().fill(theme.bar(.recover)).opacity(g.kind == .left ? 1 : whyShade(g.shade, gain: g.kind == .gain))
-                    .frame(width: max(0, w * CGFloat((g.to - g.from) / 100) - (g.kind == .left ? 0 : 1)), height: 34)
-                    .offset(x: w * CGFloat(g.from / 100) + (g.kind == .left ? 0 : 1), y: 4)
-            }
-            Rectangle().fill(theme.ink).frame(width: 2, height: 42).offset(x: min(w - 2, max(0, w * CGFloat(bar.woke / 100) - 1)))
-        }
-        .frame(width: w, height: 42, alignment: .topLeading)
-    }
-}
-
-/// The square beside a See why row, in its part's shade; the mark for "Woke with".
-struct WhySwatch: View {
-    let theme: Theme
-    let shade: Int?
-    let gain: Bool
-    var body: some View {
-        if let i = shade {
-            Rectangle().fill(theme.bar(.recover)).opacity(whyShade(i, gain: gain)).frame(width: 10, height: 10)
-        } else {
-            Rectangle().fill(theme.ink).frame(width: 2, height: 14).padding(.leading, 4)
-        }
     }
 }
 
