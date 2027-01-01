@@ -408,6 +408,7 @@ final class AppModel {
                 tab = .fuel; fuelOpen = s == "hydration" ? "water" : nil
                 write(FuelDemo.writes(records: records, day: day), quiet: true)
                 if s == "mealplus" { sheet = .meal }
+            case "planweek": tab = .build; sheet = .planWeek
             case "water": tab = .fuel; sheet = .water
             // Fuel with Protein opened in place (the same made-up day as fuelplus).
             case "fuelprotein": tab = .fuel; fuelOpen = "protein"; write(FuelDemo.writes(records: records, day: day), quiet: true)
