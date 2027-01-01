@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import AppCore
 import Engine
 
-/* Settings › Backup & data › Bring your history: the file Hevy or Strong exports, read on this phone (AppCore
+/* Settings › Your data › Bring your history: the file Hevy or Strong exports, read on this phone (AppCore
    HistoryImport). One card says what is in it, a lift it isn't sure of can be matched, and one button brings the
    sessions in. */
 struct ImportPage: View {

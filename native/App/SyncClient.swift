@@ -16,7 +16,7 @@ import StoreCore
    on this phone before it goes up (BackupSeal: AES-GCM, with a key made from the password at sign
    in and kept in the Keychain as "backup-key"), so the server holds only sealed bytes.
 
-   The same account carries personal sync with an outside coach (Settings › Coach, CoachRun.swift):
+   The same account carries personal sync with an outside coach (Settings › Phone and watch › Coach, CoachRun.swift):
    coach keys (agent_tokens, made and revoked by RPC), the coach's latest plan (plans), its change
    proposals (proposals) and the summary the coach reads (exports, one row, NOT encrypted so the
    coach can read it). AppCore's PersonalSync and Coach do the checking and the words. The Files

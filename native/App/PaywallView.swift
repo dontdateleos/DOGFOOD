@@ -276,7 +276,7 @@ struct PaywallView: View {
     }
 
     private func export() {
-        // The share sheet, as Settings › Backup & data's Export all data.
+        // The share sheet, as Settings › Your data's Export all data.
         guard let d = app.exportData() else { note = "Couldn\u{2019}t make the export. Try again."; return }
         ShareSheet.share(d, filename: "uptempo-backup-\(app.day.today).json") { saved in
             if saved { app.lastExportMs = app.day.nowMs; note = "Backup saved" }

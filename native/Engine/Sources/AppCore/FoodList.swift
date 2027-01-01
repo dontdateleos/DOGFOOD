@@ -144,7 +144,7 @@ public struct FoodList: Sendable {
     }
 }
 
-/* FOODS THE LIST LACKS (off unless switched on in Settings › Backup & data). When a meal is typed in
+/* FOODS THE LIST LACKS (off unless switched on in Settings › Your data). When a meal is typed in
    by hand and its name is not in the list, the name alone can be sent so the food can be found,
    checked and added for everyone: no account, no amounts, no day or time go with it. This decides
    whether a typed name is worth sending at all, and tidies it: amounts and numbers come off, and

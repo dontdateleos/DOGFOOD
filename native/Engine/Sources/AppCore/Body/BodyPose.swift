@@ -52,11 +52,12 @@ extension Figures.Tables {
         else { o = sideOn(p.j, name, p.eq, p.a) }
         special(&o, name, k)
         settle(&o)
-        if o.lean > 0 || p.j.fr, Figures.fronts[name]?.behind == true { yoke(&o) } else if name == "sq_front" { rack(&o) } else { reach(&o, p.j, p.a, p.eq, name) }
+        if o.lean > 0 || p.j.fr, Figures.fronts[name]?.behind == true || Figures.onBack.contains(name) { yoke(&o) } else if name == "sq_front" { rack(&o) } else { reach(&o, p.j, p.a, p.eq, name) }
         if Figures.peaks.contains(name) { peak(&o) }
-        if Figures.caught.contains(name) {   // the bar lands on the front of the shoulders
+        let front = Figures.caught.contains(name) ? [(k: Float(0.7), w: Float(0)), (1, 1)] : Figures.onFront[name] ?? []
+        if let i = front.firstIndex(where: { $0.k >= Float(k) }) ?? front.indices.last {   // the bar lands on the front of the shoulders
             var c = o; rack(&c)
-            let t = smooth(0.7, 1, Float(k))
+            let p = front[max(0, i - 1)], q = front[i], t = q.k <= p.k || Float(k) >= q.k ? q.w : p.w + (q.w - p.w) * smooth(p.k, q.k, Float(k))
             for s in 0..<2 where t > 0 {
                 o.fingers[s] = unit(lerp(unit(o.side[s].T - o.side[s].E), c.fingers[s]!, t))
                 o.side[s].T = lerp(o.side[s].T, c.side[s].T, t); o.side[s].E = lerp(o.side[s].E, c.side[s].E, t)
@@ -421,7 +422,13 @@ extension Figures {
     static let kneels: Set<String> = ["hero", "ankle_sit", "toe_sit"]
     static let fours: Set<String> = ["hydrant", "fours_car"]
     static let fists: Set<String> = ["sprint", "fly_sprint", "rsprint"]
-    static let apart: [String: Apart] = [:]
+    static let apart: [String: Apart] = ["x_stone": .init(feet: 20, hands: 21), "x_tyre": .init(feet: 15, hands: 20), "x_log_press": .init(feet: 14, hands: 24), "x_zercher": .init(feet: 20, hands: 12, elbows: 20),
+                                         "x_oh_sq": .init(feet: 20, hands: 46), "x_snatch": .init(feet: 17, hands: 44), "x_bag_clean": .init(feet: 20, hands: 14), "x_stir": .init(feet: 13, hands: 10),
+                                         "x_pull_thru": .init(feet: 20, hands: 6), "x_belt_sq": .init(feet: 20, hands: 14), "x_db_sq": .init(feet: 15, hands: 31)]
+    /// A bar on the back or the front of the shoulders for part of the move: how much, by how far through it is.
+    static let onBack: Set<String> = ["x_smith_sq", "x_smith_split"]
+    static let onFront: [String: [(k: Float, w: Float)]] = ["x_clean_jerk": [(0.35, 0), (0.48, 1), (0.52, 1), (0.66, 0)], "x_sq_clean": [(0.55, 0), (0.72, 1)], "x_thruster": [(0.52, 1), (0.66, 0)],
+                                                            "x_split_jerk": [(0.05, 1), (0.25, 0)], "x_clean_press": [(0.35, 0), (0.48, 1), (0.52, 1), (0.66, 0)]]
 }
 
 // MARK: - the mesh, bent

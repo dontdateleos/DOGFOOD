@@ -4,7 +4,7 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Settings › Coach: personal sync with an outside coach (CoachRun.swift). Needs the account
+/* Settings › Phone and watch › Coach: personal sync with an outside coach (CoachRun.swift). Needs the account
    (Account). The coach key (make one, read or plans-only; the raw key shown once with
    Copy; the keys with Revoke), when the summary was last sent and that it is not encrypted, and
    what the coach sent: a plan (Accept / Not now / Turn it down) and change proposals (Accept /

@@ -18,7 +18,7 @@ import AppCore
                                    lasttime: the log sheet's lifts with last time on each set;
                                    metricweight: Progress › Weight with the body trend
                                    goalreached: Plan's finish line with the rain held over it;
-                                   notifications: Settings › Notifications
+                                   notifications: Settings › Phone and watch › Notifications
                                    sampledemo: with -PMInMemory, Try with sample data loaded as the
                                    first run's link loads it (Sample data · Clear in the header)
                                    paywall: the locked paywall over Train, as after the trial

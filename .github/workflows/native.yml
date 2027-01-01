@@ -102,7 +102,7 @@ jobs:
               xcrun simctl launch "$DEV" com.touringgroup.dogfood $DATA -PMNow 2026-06-17T07:30:00+10:00 \
                 -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen "$NAME" $BIG $WEEK > /dev/null
               sleep 6
-              case "$SCREEN" in front*|train*) sleep 6;; esac  # its numbers take the simulator longer
+              case "$SCREEN" in front*|train*|logone*) sleep 6;; esac  # its numbers take the simulator longer
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
               # A slow Mac may still be opening the app: a near-black picture is tiny. Wait and take it again.
               for TRY in 1 2 3 4 5; do
@@ -242,7 +242,7 @@ jobs:
   taps:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[taps]')
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner
@@ -271,8 +271,9 @@ jobs:
             # The comparison is for the tests written with that fix; the newer ones run once, on the buttons as they are.
             if [ $RUN = before ]; then export TEST_RUNNER_TAPCHECK_OLD=1; ONLY="-only-testing:UptempoUITests/TapCheckTests/testTapsAfterLaunch -only-testing:UptempoUITests/TapCheckTests/testTapsAfterSkippingTheCurtain"; else unset TEST_RUNNER_TAPCHECK_OLD; ONLY=""; fi
             xcodebuild test-without-building -project Uptempo.xcodeproj -scheme TapCheck -destination "id=$DEV" $ONLY \
-              -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO > ../taps-$RUN.log 2>&1
-            CODE=$?
+              -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | tee ../taps-$RUN.log | grep --line-buffered -E "^Test Case.*(passed|failed)"   # as they finish: a job that runs out of time says how far it got
+            CODE=${PIPESTATUS[0]}
             grep -E "Test Case|error:|Testing failed|TEST |Reason|Underlying" ../taps-$RUN.log | grep -v "^ *export " | tail -90
             grep -hoE "AUDIT .*" ../taps-$RUN.log | sort -u
             echo "== taps $RUN: exit $CODE"

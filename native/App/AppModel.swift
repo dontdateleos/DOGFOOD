@@ -77,7 +77,7 @@ final class AppModel {
     /// Account offers Start new backup. Passes wait until it is answered.
     var backupLocked = false
     @ObservationIgnored var backupTask: Task<Void, Never>? = nil
-    /// Settings › Coach (CoachRun.swift): personal sync's bookkeeping (saved through saveCoach),
+    /// Settings › Phone and watch › Coach (CoachRun.swift): personal sync's bookkeeping (saved through saveCoach),
     /// the account's coach keys (nil until read), a check running, what went wrong last.
     var coach = PersonalSync.State()
     var coachKeys: [CoachKey.Key]? = nil
@@ -486,7 +486,7 @@ final class AppModel {
             case "goalreached":
                 tab = .build
                 rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: 900)
-            // Settings › Notifications: Workout reminders and Low Charge mornings.
+            // Settings › Phone and watch › Notifications: Workout reminders and Low Charge mornings.
             case "notifications": tab = .build; settingsOpen = true; settingsPath = ["notifications"]
             // Train's watch card and test-due card (made-up records, AppCore TrainDemo), scrolled to
             // the rows; the log sheet's lifts with last time on each set.
@@ -540,7 +540,7 @@ final class AppModel {
     /// sync's Files folder, a meditation timer's run and its bell, the score readouts' samples.
     /// Records are not touched, and neither is the account's session (the Keychain's
     /// cloud-session, which account backup uses). Personal sync's bookkeeping (pm.sync.state)
-    /// is kept: personal sync came back (Settings › Coach, 2026-12-20).
+    /// is kept: personal sync came back (Settings › Phone and watch › Coach, 2026-12-20).
     private static func dropCutDeviceState() {
         let d = UserDefaults.standard
         guard !d.bool(forKey: "pm.cutTrim1") else { return }

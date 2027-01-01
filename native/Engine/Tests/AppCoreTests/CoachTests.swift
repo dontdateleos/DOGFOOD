@@ -4,7 +4,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Settings › Coach with made-up data: the key's words and list, when the summary goes (and that the
+/* Settings › Phone and watch › Coach with made-up data: the key's words and list, when the summary goes (and that the
    sample demo never goes), the bookkeeping, and the coach's change proposals. */
 final class CoachTests: XCTestCase {
     static let day = AppDay(today: "2026-06-17", nowMs: 1_781_680_000_000, timeZone: TimeZone(identifier: "Australia/Brisbane")!)

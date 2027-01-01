@@ -160,14 +160,14 @@ struct RootView: View {
         .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
         // A section switched off while its tab is open (Settings, a restore, the account): Train.
         .onChange(of: app.tabs) { app.leaveClosedTab() }
-        .task { await warmTabs() }
+        .task { BodyStudio.shared.warm(); await warmTabs() }
         .task {
             TapTracker.install()
             // Account backup first, when signed in: another phone's day comes in before this one adds to it.
             await app.afterBackupPass()
             // Apple Health, once connected: read again each time the app opens.
             if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
-            // The coach (Settings › Coach), when signed in: a new plan or changes, then the summary.
+            // The coach (Settings › Phone and watch › Coach), when signed in: a new plan or changes, then the summary.
             await app.coachRun()
             // purgeStalePlans, three seconds after the app opens (the web's load + 3 s).
             try? await Task.sleep(for: .seconds(3))
@@ -731,7 +731,7 @@ struct DisclaimerCard: View {
                 Text("Before you start").studio(28, 300).foregroundStyle(theme.ink)
                 Text(SettingsScreen.legalNote).studio(15, 500).foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-                Text("Stop and get advice if you feel chest pain, dizziness or unusual pain. Full terms and privacy: Settings › About › Legal.")
+                Text("Stop and get advice if you feel chest pain, dizziness or unusual pain. Full terms and privacy: Settings › Account › Legal.")
                     .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 10)
                 PillButton(title: "I understand", theme: theme, size: .wide) {

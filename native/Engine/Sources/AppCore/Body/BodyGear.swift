@@ -23,8 +23,10 @@ public struct BodyFigure {
 
 extension Figures.Tables {
     private static let solid: Set<String> = ["bar", "barF", "barB", "plate", "db", "dbv", "dbpair", "dbr", "kb", "ball", "pullbar", "bag"]
+    /// Kit drawn on the body only: the old line figures have none of it.
+    private static let more: Set<String> = ["barE", "trap", "cablow", "belt", "kbf", "kbpair", "kbu", "kbd", "rings", "gripper", "yoke", "tyre", "stone", "bigball", "log", "sledr", "tibbar", "tbar"]
 
-    private func solids(_ o: BodyPose, _ eq: String?, _ j: Figures.Joints, _ name: String) -> [GearShape] {
+    private func solids(_ o: BodyPose, _ eq: String?, _ j: Figures.Joints, _ name: String, _ cab: [String: Double]?) -> [GearShape] {
         // Drawn with one bell in the rigs' line drawing: a pair for a press, one in both hands behind the head.
         let eq = ["press_db", "pp_db"].contains(name) ? "db" : name == "ohext" ? "dbv" : eq
         let g = [o.grip(0), o.grip(1)], mid = (g[0] + g[1]) / 2, across = o.right
@@ -66,6 +68,95 @@ extension Figures.Tables {
                     GearShape(a: one - across * 5, b: one + d * 9 - across * 6, r: 1.6), GearShape(a: one + across * 5, b: one + d * 9 + across * 6, r: 1.6)]
         case "ball": return [GearShape(a: one, b: one, r: 13)]
         case "bag": return [GearShape(a: one - across * 9, b: one + across * 9, r: 12)]
+        default: return eq.map { kit($0, o, g, only, j.rp, cab) } ?? []
+        }
+    }
+
+    /// The rarer kit: yokes, tyres, stones, kettlebells that turn in the hand.
+    private func kit(_ eq: String, _ o: BodyPose, _ g: [P3], _ only: Int?, _ rp: Double, _ cab: [String: Double]?) -> [GearShape] {
+        let mid = (g[0] + g[1]) / 2, across = o.right, up = P3(0, 1, 0), f = Self.ground
+        let ahead = unit(cross(unit(o.C - o.H), across))
+        func rod(_ a: P3, _ b: P3, _ r: Float, pale: Bool = false) -> GearShape { GearShape(a: a, b: b, r: r, pale: pale) }
+        func disc(_ c: P3, _ n: P3, _ half: Float, _ r: Float, pale: Bool = false) -> GearShape { rod(c - n * half, c + n * half, r, pale: pale) }
+        /// A kettlebell hung from, resting behind or stood on a hand: `d` is the way to the bell.
+        func bell(_ c: P3, _ d: P3, _ side: P3) -> [GearShape] {
+            let l = c - side * 5, r = c + side * 5, n = c + d * 10
+            return [rod(c + d * 15, c + d * 15, 10.5), rod(l, r, 1.6), rod(l, n - side * 6, 1.6), rod(r, n + side * 6, 1.6)]
+        }
+        func loaded(_ c: P3, _ r: Float = 27) -> [GearShape] {
+            var s = [rod(c - across * 66, c + across * 66, 1.7), disc(c - across * 56, across, 2.5, r, pale: true)]
+            if abs(across.z) < 0.7 { s.append(disc(c + across * 56, across, 2.5, r, pale: true)) }
+            return s
+        }
+        switch eq {
+        case "barE":   // in the crook of the elbows
+            return loaded((o.side[0].E + o.side[1].E) / 2 + unit(mid - (o.side[0].E + o.side[1].E) / 2) * 8 + up * 7, 22)
+        case "trap":   // the hands are beside the legs, the frame round them
+            let b = o.right * 62
+            return [rod(mid - b, mid + b, 1.7), disc(mid - across * 54, across, 2.5, 24, pale: true), disc(mid + across * 54, across, 2.5, 24, pale: true)]
+        case "cablow":
+            return [Float(-1), 1].flatMap { z -> [GearShape] in   // a low pulley each side
+                let c = g[z < 0 ? 0 : 1], low = P3(c.x, f + 7, 0) + across * (z * 62)
+                return [rod(c - ahead * 6, c + ahead * 6, 2), rod(c, low, 1), disc(low, ahead, 2, 6)]
+            }
+        case "belt":
+            let c = P3(o.H.x + ahead.x * 6, max(f + 15, o.H.y - 46), 0)
+            return [rod(o.H + across * 11 + ahead * 9, c, 0.9), rod(o.H - across * 11 + ahead * 9, c, 0.9), disc(c, across, 3, 14)]
+        case "kbf", "kbpair":
+            var out: [GearShape] = []
+            for s in 0..<2 where eq == "kbpair" || s == (only ?? 1) {
+                let fa = unit(o.side[s].T - o.side[s].E), z: Float = s == 0 ? -1 : 1, t = smooth(-0.1, 0.75, fa.y)
+                let back: P3 = unit(off(across * (z * 0.75) + ahead * 0.5, fa))
+                let hung: P3 = (fa + P3(0, -0.3, 0)) * (1 - t), rests: P3 = (back * 0.9 - fa * 0.55) * t
+                let d = unit(hung + rests), aside = abs(d.z) > 0.9 ? P3(1, 0, 0) : P3(0, 0, 1)
+                out += bell(g[s], d, unit(cross(d, aside)))
+            }
+            return out
+        case "kbu", "kbd":
+            let c = only.map { g[$0] } ?? mid
+            return bell(c, eq == "kbu" ? up : -up, across)
+        case "rings":
+            var out: [GearShape] = []
+            let u = unit(cross(across, up)), r: Float = 9
+            for c in g {
+                let m = c + up * r
+                out.append(rod(m + up * r, P3(m.x, 300, m.z), 0.9))
+                for i in 0..<10 {
+                    let a = Float(i) * 0.2 * Float.pi, b = a + 0.2 * Float.pi
+                    let p: P3 = m + u * (r * sin(a)) + up * (r * cos(a)), q: P3 = m + u * (r * sin(b)) + up * (r * cos(b))
+                    out.append(rod(p, q, 1.5))
+                }
+            }
+            return out
+        case "gripper":   // two handles that close in the hand
+            let s = only ?? 1, c = g[s], fa = unit(o.side[s].T - o.side[s].E), d = unit(off(up, fa)), wide = 3 + 10 * Float(rp)
+            let top = c + d * 17
+            return [rod(top, c - d * 17 + fa * wide, 2.2), rod(top, c - d * 17 - fa * wide * 0.3, 2.2), disc(top, unit(cross(d, fa)), 2, 5)]
+        case "yoke":
+            let c = o.C - ahead * 13 + up * 2
+            var out = [rod(c - across * 58, c + across * 58, 2.6)]
+            for z in [Float(-1), 1] {
+                let p = c + across * (z * 58), foot = P3(p.x, f + 9, p.z), way = P3(20, 0, 0)
+                out += [rod(p + up * 12, foot, 2.6), rod(foot - way, foot + way, 2.4), disc(foot + up * 15 + across * (z * 7), across, 3, 16, pale: true)]
+            }
+            return out
+        case "tyre":   // the far edge stays down, the near one is in the hands
+            let far = P3(Float(cab?["px"] ?? 300), Float(256 - (cab?["py"] ?? 258)), 0), way = unit(far - mid), n = unit(cross(across, way)), c = mid + way * 54
+            return [disc(c, n, 11, 52), disc(c, n, 12, 24, pale: true)]
+        case "stone": return [rod(mid + ahead * 4, mid + ahead * 4, 21)]
+        case "bigball":
+            let c = P3(Float(cab?["px"] ?? 200), Float(256 - (cab?["py"] ?? 246)), 0)
+            return [rod(c, c, Float(cab?["r"] ?? 26), pale: true)]
+        case "log": return [rod(mid - across * 52, mid + across * 52, 11)]
+        case "sledr":
+            let x = mid.x + 92, a = P3(x, f + 8, -20), b = P3(x, f + 8, 20)
+            return [rod(mid, (a + b) / 2, 1), rod(a, a + P3(40, 0, 0), 3), rod(b, b + P3(40, 0, 0), 3), disc(P3(x + 20, f + 22, 0), up, 9, 17)]
+        case "tibbar":
+            let t = (o.side[0].toe + o.side[1].toe) / 2 + up * 6
+            return [rod(t - across * 24, t + across * 24, 1.7), disc(t + P3(10, 2, 0), across, 3, 13)]
+        case "tbar":   // the near end is anchored behind, the plates just past the hands
+            let p = P3(Float(0), f + 4, 0), d = unit(mid - p), e = mid + d * 34
+            return [rod(p, e, 1.9), disc(mid + d * 24, d, 4, 22, pale: true), rod(g[0] - across * 5, g[1] + across * 5, 1.6)]
         default: return []
         }
     }
@@ -93,7 +184,7 @@ extension Figures.Tables {
         }
         if a.eq == "wall" { back += Figures.equip("wall", j, false, a.wx.map { ["wx": $0] } ?? [:]) }
         var front: [SVGNode] = []
-        if let e = m.eq, !Self.solid.contains(e) {
+        if let e = m.eq, !Self.solid.contains(e), !Self.more.contains(e) {
             // Uprights, ropes and rails stand behind; what is in the hand is in front.
             if ["cable", "cabpair", "rail", "railL", "cableA", "rower", "skierg", "bike", "roller", "sledb", "hurdle", "slider"].contains(e) { back += Figures.equip(e, j, false, a.cab) }
             else { front = Figures.equip(e, j, false, a.cab) }
@@ -140,7 +231,7 @@ extension Figures.Tables {
             if two { j["K2"] = v(s[0].K); j["A2"] = v(s[0].A); j["toe2"] = v(s[0].toe) }
         }
         j["W"] = nil
-        return (o, m.a, m.eq, j, solids(o, m.eq, m.j, poseName(id) ?? ""))
+        return (o, m.a, m.eq, j, solids(o, m.eq, m.j, poseName(id) ?? "", m.a.cab))
     }
 
     /// The square the body and what it holds stay inside through the whole move, seen from `view`.

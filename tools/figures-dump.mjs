@@ -75,7 +75,8 @@ const asked = new Set();
 
 /* 2. The tables and the answers, on a fresh page (nothing stored). */
 const { ctx, pg, errs } = await page();
-const flow = readFileSync('tools/flow/moves.txt', 'utf8').split('\n').filter(l => l.includes('|') && !l.startsWith('#')).map(l => l.split('|')[1].trim()).filter(Boolean);
+const flow = readFileSync('tools/flow/moves.txt', 'utf8').split('\n').filter(l => l.includes('|') && !l.startsWith('#')).map(l => l.split('|')[1].trim()).filter(Boolean)
+  .concat(JSON.parse(readFileSync('native/App/Resources/exercises.json', 'utf8')).exercises.map(e => e.name));   // the searchable extras too
 const out = await pg.evaluate(({ asked, full, flow }) => {
   const strip = o => JSON.parse(JSON.stringify(o, (k, v) => k === 'fit' ? undefined : v));
   const arc = strip(PM.ARC);           // fitOf() caches each figure's box on its entry: not data

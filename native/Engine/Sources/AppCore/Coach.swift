@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Settings › Coach: the coach key, the summary sent to it, and what it sends back (a plan, or a
+/* Settings › Phone and watch › Coach: the coach key, the summary sent to it, and what it sends back (a plan, or a
    change proposal), as the old app's DOGFOOD SYNC did them (index.html: makeKey, loadTokens,
    revoke, buildChange, queueExport). Pure: the app's SyncClient makes the requests.
 

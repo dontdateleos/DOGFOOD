@@ -57,7 +57,7 @@ public enum CycleNormal {
     public static let explain = "Resting heart rate, temperature and breathing run a little higher in the second half of a cycle. With this on, Charge compares each morning with the same half of your earlier cycles."
     public static let privacy = "Off unless you turn it on. Nothing leaves the phone."
 
-    /// The row's line on Devices & recovery.
+    /// The row's line on Phone and watch.
     public static func rowSub(_ r: RecordBag) -> String { isOn(r) ? "Follows your cycle" : "One normal \u{00B7} can follow your cycle" }
 
     /// Where it stands, under the switch. Nil when off.

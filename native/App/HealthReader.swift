@@ -8,7 +8,7 @@ import StoreCore
 /* APPLE HEALTH, read the way the current app's HealthBridge reads it (ios/App/App/
    HealthBridgePlugin.swift: the same types, the same per-day fields, the same queries, copied
    from it), then merged into the records by AppCore's HealthMerge as syncNativeHealthOnce does.
-   Settings > Devices & recovery > Devices > Apple Health connects it; it reads again each time the app opens.
+   Settings > Phone and watch > Apple Health connects it; it reads again each time the app opens.
    HealthKit never says whether reading was allowed: a refused type reads back empty. Connecting
    also asks to save the workouts logged here (HealthWriter.swift), as the old app's does. */
 @MainActor @Observable
@@ -66,7 +66,7 @@ final class HealthReader {
         await sync(app, days: Sections.recoverBackDays)
     }
 
-    // MARK: cycle days (Settings › Devices & recovery › Your normal)
+    // MARK: cycle days (Settings › Phone and watch › Your normal)
 
     /// Asks Apple Health for cycle days. Only ever called when the person turns Follow my cycle
     /// on: the type is in no other request. False when Health is not there or the sheet failed.

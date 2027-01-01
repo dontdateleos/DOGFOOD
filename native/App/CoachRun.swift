@@ -3,7 +3,7 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Personal sync with an outside coach (Settings › Coach), as the old app's DOGFOOD SYNC ran it,
+/* Personal sync with an outside coach (Settings › Phone and watch › Coach), as the old app's DOGFOOD SYNC ran it,
    through the account (SyncClient). AppCore's PersonalSync checks plans and makes the summary;
    Coach.swift has the keys, the change proposals and when the summary goes.
 

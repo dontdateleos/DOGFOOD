@@ -6,7 +6,7 @@ import StoreCore
    saying why in a few words, what the app did to today's session, and the one thing that helps
    most. Built from the same drivers, session lines and bedtime Recover shows. Once a day at most,
    in the morning (4:00 to noon), once last night's sleep is in and before a session is logged;
-   on by default, off with settings:lowChargeMornings = "0" (Settings › Notifications). */
+   on by default, off with settings:lowChargeMornings = "0" (Settings › Phone and watch › Notifications). */
 public enum LowChargeMorning {
     public static let key = "settings:lowChargeMornings"
     /// The notification's id (one pending at a time).

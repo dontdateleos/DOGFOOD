@@ -54,7 +54,7 @@ public extension EngineContent {
     }
 }
 
-/* LIFTS WE DON'T HAVE (off unless switched on in Settings › Backup & data). When someone adds a lift by
+/* LIFTS WE DON'T HAVE (off unless switched on in Settings › Your data). When someone adds a lift by
    typing a name the app does not know, the name alone can be sent, so the ones asked for often can be
    looked at and added: no account, no sets, weights, day or time (Sync/supabase-7.sql keeps a name and
    a count). This decides whether a typed name is worth sending, and tidies it. */

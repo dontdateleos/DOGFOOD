@@ -58,8 +58,10 @@ final class BodyFigureTests: XCTestCase {
 
     /// Bars and bells are in the hands the whole way.
     func testHandsKeepHold() {
+        // Held by something else: the elbows, the hips, the forearms, the shoulders, the toes.
+        let elsewhere: Set<String> = ["d_x_zercher", "d_x_belt_sq", "d_x_stir", "d_x_yoke", "d_x_tib_bar"]
         var bad: [String] = []
-        for id in Self.ids {
+        for id in Self.ids where !elsewhere.contains(id) {
             for k in [0, 0.5, 1.0] {
                 guard let b = Self.t.body(id, k), !b.gear.isEmpty else { continue }
                 let hands = [b.pose.grip(0), b.pose.grip(1)]

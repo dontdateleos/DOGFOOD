@@ -54,6 +54,10 @@ final class BodyStudio: @unchecked Sendable {
     private func key(_ s: BodyShot, _ step: Int) -> NSString {
         "\(s.id)|\(s.view.rawValue)|\(s.form.rawValue)|\(s.woman)|\(s.black)|\(s.px)|\(s.small)|\(step)" as NSString
     }
+    /// The poses and both bodies, read before the first page that needs them.
+    func warm() {
+        queue.addOperation { _ = Figures.bundled; _ = BodyModels.man; _ = BodyModels.woman }
+    }
     func have(_ s: BodyShot, _ step: Int) -> BodyFrame? { kept.object(forKey: key(s, step)) }
 
     func frame(_ s: BodyShot, _ step: Int, first: Bool) async -> BodyFrame? {
@@ -85,7 +89,8 @@ final class BodyStudio: @unchecked Sendable {
 @MainActor @Observable
 final class BodyReel {
     private var frames: [Int: BodyFrame] = [:]
-    @ObservationIgnored private var shot: BodyShot? = nil
+    /// Watched: a still figure reads only this until its sharp picture is in.
+    private var shot: BodyShot? = nil
     /// A small one of the same figure, drawn in a fraction of the time, up until the sharp one is ready.
     private var quick: (id: String, frame: BodyFrame)? = nil
     /// A figure on a loop stands in the pose it was last seen in until every step is drawn and the loop comes round to it.
@@ -116,7 +121,7 @@ final class BodyReel {
             if let f = await BodyStudio.shared.frame(small, step, first: true) { quick = (s.id, f) }
             guard !Task.isCancelled else { return }
         }
-        if shot != s, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { shot = s; frames = [step: f]; going = false }
+        if shot != s, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { frames = [step: f]; going = false; shot = s }
         guard !Task.isCancelled, shot == s else { return }
         if frames[step] == nil, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { frames[step] = f }
         guard whole else { return }

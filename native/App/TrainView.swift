@@ -461,7 +461,7 @@ struct TrainView: View {
 
     /// The coach sent a plan or changes: answered here, no trip to Settings. A plan: Accept puts it
     /// in (with Undo), Not now hides the card. A change: Accept or Turn down, one card per change.
-    /// "See it all" opens Settings › Coach for the whole plan.
+    /// "See it all" opens Settings › Phone and watch › Coach for the whole plan.
     @ViewBuilder private func coachCard(_ theme: Theme) -> some View {
         if let c = coachCardWords {
             let plan = app.coach.planCardShown ? app.coach.pendingPlan : nil
