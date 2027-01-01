@@ -21,7 +21,9 @@ final class BodyFrame: @unchecked Sendable {
 
 /// Which figure, from where, on whom and how large.
 struct BodyShot: Hashable, Sendable {
-    let id: String, view: Figures.View, form: Figures.Form, woman: Bool, black: Bool, px: Int, small: Bool
+    let id: String, view: Figures.View, form: Figures.Form, woman: Bool, black: Bool
+    var px: Int
+    let small: Bool
 
     static let steps = 20
     static func step(_ k: Double) -> Int { Int((min(1, max(0, k)) * Double(steps)).rounded()) }
@@ -84,14 +86,16 @@ final class BodyStudio: @unchecked Sendable {
 final class BodyReel {
     private var frames: [Int: BodyFrame] = [:]
     @ObservationIgnored private var shot: BodyShot? = nil
+    /// A small one of the same figure, drawn in a fraction of the time, up until the sharp one is ready.
+    private var quick: (id: String, frame: BodyFrame)? = nil
     /// A figure on a loop stands in the pose it was last seen in until every step is drawn and the loop comes round to it.
     @ObservationIgnored private var held: Int? = nil
     @ObservationIgnored private var going = false
 
     func nearest(_ id: String, _ step: Int, loops: Bool) -> BodyFrame? {
         // Another figure's picture is never shown under this one's name.
-        guard let shot, shot.id == id else { return nil }
         let at = stand(step, loops: loops)
+        guard let shot, shot.id == id else { return quick?.id == id ? quick?.frame : nil }
         if let f = frames[at] { return f }
         return frames.min { abs($0.key - at) < abs($1.key - at) }?.value
     }
@@ -107,6 +111,11 @@ final class BodyReel {
 
     /// The step needed now, then, for a moving figure, the rest: far apart first, then those between.
     func load(_ s: BodyShot, at step: Int, whole: Bool) async {
+        if shot?.id != s.id, quick?.id != s.id, s.px > 200 {
+            var small = s; small.px = 128
+            if let f = await BodyStudio.shared.frame(small, step, first: true) { quick = (s.id, f) }
+            guard !Task.isCancelled else { return }
+        }
         if shot != s, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { shot = s; frames = [step: f]; going = false }
         guard !Task.isCancelled, shot == s else { return }
         if frames[step] == nil, let f = await BodyStudio.shared.frame(s, step, first: true), !Task.isCancelled { frames[step] = f }
