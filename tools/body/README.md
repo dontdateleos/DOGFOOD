@@ -15,10 +15,10 @@ going to mist. Both are smooth mannequins on purpose: keep them so.
   4. `light.py m` lights it: one calm outline down his back and far side, the shoulder and collarbone kept.
 - `python3 app-front.py <the man's folder> <the woman's folder> <out>` lights both for both themes, fades the bottom away and
   writes the four pictures.
-- `python3 train-tone.py <out>` then gives them the warm tone measured from the owner's reference picture (`w-*.png`). The two
-  white ones in the app are these; the black ones are still `app-front.py`'s.
+- `python3 train-tone.py <out>` then gives them the warm tone measured from the owner's reference picture (`w-*.png`). The ones in
+  the app now are the calm face below, `face/violet.py`'s for White, and the same in grey for Black.
 
-## The new face (drawn, not in the app yet)
+## The face in the app
 
 `face/`: the eyes shut and the head up (4 degrees), the jaw as it was (`bow.py`'s millimetres make it stronger); brow, nose, lips and ear lit from the
 bodies' own shape. `face.py` closes the lids in the picture of the surface (pulling the sculpture's own lids down made him

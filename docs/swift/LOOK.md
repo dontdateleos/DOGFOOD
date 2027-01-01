@@ -5,7 +5,7 @@ The owner picked all of this from mock-ups. Show a picture before changing any o
 ## Colours
 
 Each tab has one of the owner's poster colours as its band, the same strength in both themes, White and
-Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (not on Train's own page, which is white to black: see Layout), Fuel orange FF5A1F (the
+Studio Black (`Tab.band` in `native/App/Theme.swift`): Train violet 7D17F5 (its page in White is a violet wash: see Layout), Fuel orange FF5A1F (the
 studio's), Recover blue 3F8CF6, Plan lime A9FC4F, Progress magenta D739EE. A page keeps the colour of the tab it was opened from
 (everything in Trends is magenta, Charge too).
 
@@ -29,7 +29,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 
 ## Layout
 
-- Inter at thin weights, a 22 pt side gutter, short labels, no icons on the cards.
+- Urbanist for headlines and big numbers, Inter for small words and for anything that ticks (Urbanist's digits are not one width); `Theme.swift` picks by size. A 22 pt side gutter, short labels, no icons on the cards, no coloured boxes behind numbers.
 - Fuel, Recover, Plan and Progress open on one first screen, the same on each (owner, 31 December 2026): use `TabFirst`
   (`TabFront.swift`, words in AppCore's `TabFront`), never a one-off layout. The tab's wash (in Black
   its band, solid for the top third and gone by the numbers), a headline in two rows, one line, one picture in white (Fuel's three tanks, Charge's week, the
@@ -37,19 +37,23 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   number opens in the picture's place, or its page. The cards are under the first screen.
 - On a chart the last value's dot is plain green, yellow or red (`Standing`), with its word in the number under it. Where there is
   nothing to judge it by (weight, too few days) there is no dot.
-- Train is the neutral tab (owner, 31 December 2026): in White it goes from white, behind the figure, to black, from the row of
-  numbers down, and everything on the black is Studio Black's own (`theme.low`). The first screen shows everything at a glance
-  (`TrainFront.swift`): a headline, a figure warm black at the head and fading to mist, Charge, sleep, sessions and resting
-  beside it, each level with its yellow dot, then calories, protein, water and weight in a smaller row, the day's session with
-  Start in acid, and the seven days. The contour lines are behind the figure only, clear of every word (`TrainLines`).
+- Train's first screen (`TrainFront.swift`, `TrainView.swift`; owner, 1 January 2027, "keep A") is one violet ground in White, the
+  black one in Studio Black: a headline, a large figure with eyes shut and head up, and sleep, Charge and resting heart rate beside it,
+  each level with its yellow dot: the number, its name, one quiet word, no coloured dot. Under it the day's session with Start in acid
+  and a round plus, the next two sessions as a list, and the week's count with "See the week", which opens the seven days in place.
+  No food there. The contour lines are very light and behind everything, the whole way down (`TrainLines`).
+- The plus opens the one Add sheet (`AddSheet`): a session on any day, a quick log, then swap days, Not feeling 100%? and No gym?. Nothing
+  else on the page changes the week. A tap on the session's name opens what is in it, in place.
+- Someone new (`OnboardingView.swift`, `TourView.swift`): the first run is white words on dark violet in both themes, answers as plain
+  rows. Once the first week is built, three steps light up part of the real Train page (session, plus, numbers), then each other tab says
+  one line the first time it is opened. Settings, How it works, plays it again. Keep it at three.
 - The dots on the body are all one small flat yellow, FFD60A, with no glow (`BodyDot`; a glow went muddy on the dark body): they say where, never how well. Beside a number a
   plain dot in green, yellow or red always has its word (`Standing`, `StandingWord`).
 - The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the
   working muscle in acid. A smooth mannequin in shorts, always.
-- Train has no Today or Week and nothing to swipe through. A tap on a day puts its session on the first screen
-  (`TrainDays.swift`): Start in acid today, Open, Swap or Change outlined on other days. A tap on the session's name goes down to
-  what is in it, under the days: the smaller buttons (Quick log, Change, Remove), then the lifts, changed there, or what you
-  logged and how it compares (`PlanCardBack.swift`). A session missed, a spell off, a few days without a gym or a hot
+- Train has no Today or Week and nothing to swipe through. In the open week a tap on a day puts its session on the first screen
+  (`TrainDays.swift`): Start in acid today, Open, Swap or Change outlined on other days. With the session open come the smaller
+  buttons (Quick log, Change, Remove), then the lifts, changed there, or what you logged and how it compares (`PlanCardBack.swift`). A session missed, a spell off, a few days without a gym or a hot
   run comes first there (`EaseViews.swift`, `HeatReader.swift`). Swap asks which day on the days themselves. The week's numbers and
   History are a page on Progress, behind "This week and history" (`WeekPage.swift`): the week said once ("3 of 4
   sessions"), its minutes a day on one lit card (solid done, outline planned), then a row for each thing kept.
