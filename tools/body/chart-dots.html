@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:U;src:url(R/Urbanist-Regular.ttf)}@font-face{font-family:I;src:url(R/Inter-Medium.ttf)}
+*{box-sizing:border-box;margin:0}body{width:860px;padding:26px;background:#f3f1ec;font:14px I;color:#111}.h{font:26px U;margin:20px 0 10px}.h:first-child{margin-top:0}.h small{font:14px I;opacity:.65;margin-left:10px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{height:176px;border-radius:22px;overflow:hidden;position:relative;padding:14px 16px}.c span{font-size:12px;opacity:.8}svg{position:absolute;left:0;bottom:0}</style><body><script>
+const Y=[92,80,86,64,72,58,68,48,55,40],X=Y.map((_,i)=>16+i*24.4)
+const path=(e)=>{let d=`M${X[0]} ${Y[0]+40}`;for(let i=1;i<Y.length;i++){const m=(X[i]+X[i-1])/2;d+=`C${m} ${Y[i-1]+40} ${m} ${Y[i]+40} ${X[i]} ${Y[i]+40}`}return d+(e||'')}
+const ex=X[9],ey=Y[9]+40;let n=0
+const cells=[['Recover','radial-gradient(90% 90% at 80% 70%,#a8d8ffaa,#a8d8ff00),linear-gradient(170deg,#2f62d4,#3f8cf6 45%,#93c1f7)','#fff','#1fd36e','#fff'],['Progress, in Black','radial-gradient(80% 90% at 56% 50%,rgba(170,50,190,.5),transparent),#0b0b0b','#fff','#ffb800','#f2f0ec'],['Inside a page','#e7e4dd','#111','#ff3b30','#111']]
+const mark={now:(l,c,i)=>i==2?`<circle cx=${ex} cy=${ey} r=3 fill=${l} />`:`${i==0?`<circle cx=${ex} cy=${ey} r=6.5 fill=#fff />`:''}<circle cx=${ex} cy=${ey} r=5 fill=${c} />`,
+A:(l,c)=>`<circle cx=${ex} cy=${ey} r=13 fill=${c} opacity=.28 /><circle cx=${ex} cy=${ey} r=6 fill=${c} />`,
+B:(l,c)=>`<circle cx=${ex} cy=${ey} r=8 fill=${l} /><circle cx=${ex} cy=${ey} r=4.2 fill=${c} />`,
+C:(l,c)=>`<circle cx=${ex} cy=${ey} r=5.5 fill=${c} />`}
+const cell=(k,i)=>{const [name,bg,l,c,w]=cells[i],id='g'+n++;const s=k=='C'?`url(#${id})`:l
+return `<div class=c style="background:${bg};color:${w}"><span>${name}</span><svg width=260 height=176 fill=none><defs><linearGradient id=${id} gradientUnits=userSpaceOnUse x1=0 x2=${ex} y1=0 y2=0><stop offset=.72 stop-color="${l}"/><stop offset=.97 stop-color="${c}"/></linearGradient><linearGradient id=f${id} x1=0 x2=0 y1=0 y2=1><stop stop-color="${l}" stop-opacity=${i==0?.45:.14} /><stop offset=1 stop-color="${l}" stop-opacity=0 /></linearGradient></defs><path d="${path(`L${ex} 176L16 176Z`)}" fill=url(#f${id}) /><path d="${path()}" stroke="${s}" stroke-width=2.2 stroke-linecap=round />${mark[k](l,c,i)}</svg></div>`}
+document.body.innerHTML=[['now','Now','different on each page'],['A','A','a soft light round it'],['B','B','the line ends in a bead, the colour inside it'],['C','C','the line itself turns into the colour']].map(([k,t,s])=>`<div class=h>${t}<small>${s}</small></div><div class=g>${[0,1,2].map(i=>cell(k,i)).join('')}</div>`).join('')
+</script>

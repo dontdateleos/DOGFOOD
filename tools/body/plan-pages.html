@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:U;src:url(R/Urbanist-Regular.ttf);font-weight:400}@font-face{font-family:U;src:url(R/Urbanist-Medium.ttf);font-weight:500}
+@font-face{font-family:I;src:url(R/Inter-Regular.ttf);font-weight:400}@font-face{font-family:I;src:url(R/Inter-Medium.ttf);font-weight:500}
+*{box-sizing:border-box;margin:0}body{display:flex;gap:26px;padding:26px;background:#8c8a86;font:500 14px I;width:max-content}
+.p{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;padding:54px 22px 0;color:#111;--ink:17,17,17;--ok:#111}
+.w{background:radial-gradient(118% 34% at 78% 50%,#f4ff9acc,#f4ff9a00 100%),radial-gradient(90% 30% at 10% 30%,#a9fc4f,#a9fc4f00),linear-gradient(172deg,#5fae2c,#a9fc4f 30%,#cdf795 60%,#f1f8d6 88%)}
+.b{color:#f2f0ec;--ink:242,240,236;--ok:#a9fc4f;background:radial-gradient(105% 42% at 56% 38%,rgba(112,190,40,.44),rgba(92,160,30,.3) 32%,rgba(70,130,20,.12) 62%,transparent 100%),#0b0b0b}
+.st{position:absolute;top:17px;left:36px;font-weight:500;font-size:15px}.back{position:absolute;top:52px;left:14px;width:44px;height:44px;display:grid;place-items:center}
+h1{font:400 42px/1.05 U;letter-spacing:-1.2px;margin-top:50px}.l{font-size:14px;line-height:1.45;opacity:.8;margin-top:7px}.q{opacity:.66;font-size:13px}
+.r{display:flex;align-items:center;justify-content:space-between;height:60px;border-top:1px solid rgba(var(--ink),.16);font-size:16px}
+.btn{position:absolute;left:22px;right:22px;bottom:38px;height:54px;border-radius:30px;background:#111;color:#fff;display:grid;place-items:center;font-size:15px}.b .btn{background:#c8ff00;color:#111}
+.wk{display:flex;align-items:center;gap:12px;margin-bottom:9px}.wk span{width:54px;font-size:13px;opacity:.66}.t{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.t i{height:30px;background:rgba(var(--ink),.13);border-radius:2px}.t i:nth-child(4n+2){border-top-right-radius:30px}.t i:nth-child(4n+3){border-bottom-left-radius:30px}.t i:nth-child(4n){border-top-left-radius:30px}
+.t .d{background:var(--ok)}.t .n{background:#fff}.now span{opacity:1}.now .t i{height:52px}.now .t i:nth-child(4n+2){border-top-right-radius:52px}.now .t i:nth-child(4n+3){border-bottom-left-radius:52px}.now .t i:nth-child(4n){border-top-left-radius:52px}
+.lv{display:flex;gap:5px}.lv i{flex:1;height:5px;border-radius:3px;background:rgba(var(--ink),.16)}.lv .d{background:rgb(var(--ink))}.lv .n{background:rgba(var(--ink),.55)}
+.fig{display:block;object-fit:contain}.big{font:400 104px/1 U;letter-spacing:-5px}.sw{width:48px;height:28px;border-radius:20px;background:rgba(var(--ink),.2);position:relative}.sw:after{content:'';position:absolute;width:24px;height:24px;top:2px;left:2px;border-radius:50%;background:#fff}.sw.o{background:#111}.b .sw.o{background:#c8ff00}.sw.o:after{left:22px}.b .sw.o:after{background:#111}
+.day{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(var(--ink),.08)}.day.o{background:rgb(var(--ink));color:#fff}.b .day.o{color:#111}
+.cap{position:absolute}</style><body><script>
+const F=(n,t)=>`f/${n}-${t=='w'?'w':'b'}.png`
+const chev='<svg width=8 height=13 viewBox="0 0 8 13" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round><path d="M1 1l5.5 5.5L1 12"/></svg>'
+const top_='<div class=st>9:41</div><div class=back><svg width=10 height=17 viewBox="0 0 10 17" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M8.5 1.5L1.5 8.5l7 7"/></svg></div>'
+const lv=(n,a)=>'<div class=lv>'+[...Array(n)].map((_,i)=>`<i class="${i<a-1?'d':i==a-1?'n':''}"></i>`).join('')+'</div>'
+const wk=(n,s,now)=>`<div class="wk ${now?'now':''}"><span>${n}</span><div class=t>${[...s].map(c=>`<i class="${c}"></i>`).join('')}</div></div>`
+const row=(a,b)=>`<div class=r><span>${a}</span>${b||chev}</div>`
+const P={
+block:t=>`<h1>Build strength</h1><p class=l>Week 3 of 5. Main lifts heavy, 3 to 6 reps.</p><div style="margin-top:34px">${wk('Week 1','dddd')}${wk('Week 2','dddx')}${wk('Week 3','ddnx',1)}${wk('Week 4','xxxx')}${wk('Easy','xxx')}</div>
+<div style="margin-top:22px">${[['Mon','Full body','Score 81'],['Tue','Upper','Score 76'],['Thu','Lower','Next'],['Sat','Long run','8 km']].map(r=>`<div class=r style="height:52px"><span><span class=q style="display:inline-block;width:54px">${r[0]}</span>${r[1]}</span><span class=q style="${r[2]=='Next'?'opacity:1':''}">${r[2]}</span></div>`).join('')}</div>`,
+skills:t=>`<h1>Strength skills</h1><p class=l>Two at a time. One fits in each session.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px">${[['pull_up','Pull-up','Negatives',9,4],['d_lsit','L-sit','Tuck hold',6,3]].map(k=>`<div><div style="height:168px;overflow:hidden;position:relative"><img class=fig src=${F(k[0],t)} style="position:absolute;width:${k[0]=='pull_up'?196:176}px;left:${k[0]=='pull_up'?-10:-8}px;top:${k[0]=='pull_up'?-4:-2}px"></div><div style="font:400 24px U;letter-spacing:-.4px;margin-top:10px">${k[1]}</div><div class=q style="margin:3px 0 11px">${k[2]}</div>${lv(k[3],k[4])}</div>`).join('')}</div>
+<div style="margin-top:34px">${[['s_pushup','Push-up','Easy'],['s_dip','Dip','Easy'],['s_pistol','Pistol squat','Medium'],['s_hspu','Handstand push-up','Hard'],['s_flever','Front lever','Hard']].map(k=>`<div class=r style="height:62px"><span style="display:flex;align-items:center;gap:14px"><img src=${F(k[0],t)} style="width:52px;height:52px">${k[1]}</span><span class=q>${k[2]}</span></div>`).join('')}</div>`,
+skill:t=>`<h1>Pull-up</h1><p class=l>Level 4 of 9</p><img src=${F('pull_up',t)} style="display:block;width:326px;margin:2px auto 0;height:300px;object-fit:cover;object-position:50% 0">
+<div style="margin-top:14px">${lv(9,4)}</div><div style="font:400 30px U;letter-spacing:-.7px;margin-top:20px">Negatives</div><p class=l style="margin-top:4px">3 × 5, five seconds down. Done once this week, twice to go.</p>
+<div style="margin-top:20px">${row('Next','<span class=q>Band-assisted</span>')}${row('All nine levels')}</div><div class=btn>Do it now</div>`,
+goal:t=>`<h1>Back squat</h1><p class=l>Get stronger</p><div style="display:flex;align-items:baseline;gap:8px;margin:22px 0 0 -4px"><span class=big>120</span><span style="font:400 24px U;opacity:.75">kg</span></div><p class=l>112.5 kg today. About seven weeks away.</p>
+<svg width=346 height=130 style="margin-top:12px;overflow:visible" fill=none><path d="M0 22H346" stroke="rgba(var(--ink),.5)" stroke-dasharray="1 6" stroke-width=1.8 stroke-linecap=round /><path d="M0 108C40 104 50 96 84 97S140 78 168 76S214 62 246 50" stroke=currentColor stroke-width=2 stroke-linecap=round /><path d="M246 50C280 40 310 30 338 22" stroke="rgba(var(--ink),.4)" stroke-width=2 stroke-dasharray="1 6" stroke-linecap=round /><circle cx=246 cy=50 r=5 fill=currentColor /></svg>
+<div style="margin-top:14px">${row('Main goal','<div class="sw o"></div>')}${row('Explosive','<div class=sw></div>')}${row('More')}</div><div class=btn>Save</div>`,
+week:t=>`<h1>Plan my week</h1><p class=l>Four days, about an hour each.</p><div style="font:400 24px U;margin-top:44px">Which days?</div><div style="display:flex;justify-content:space-between;margin-top:16px">${[...'MTWTFSS'].map((d,i)=>`<div class="day ${[0,1,3,5].includes(i)?'o':''}">${d}</div>`).join('')}</div>
+<div style="font:400 24px U;margin-top:44px">About how long?</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font:400 58px U;letter-spacing:-2px"><span style="opacity:.3">30</span><span>60</span><span style="opacity:.3">90</span><span style="font:400 20px U;letter-spacing:0;opacity:.66">min</span></div>
+<div style="margin-top:44px">${row('No gym this week','<div class=sw></div>')}${row('More choices')}</div><div class=btn>Make my week</div>`}
+const q=new URLSearchParams(location.search),t=q.get('t');document.body.innerHTML=q.get('p').split(',').map(k=>`<div class="p ${t}">${top_}${P[k](t)}</div>`).join('')
+</script>
