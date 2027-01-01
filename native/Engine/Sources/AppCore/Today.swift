@@ -201,7 +201,7 @@ public struct Today {
     }
 
     /// exHistKey: the name as history and nextkg: keys use it.
-    static func histKey(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).lowercased() }
+    public static func histKey(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).lowercased() }
 
     /// suggestProgression(ex, focus), then applyInjuryLighter with today's flags. `injuryLighter`: the
     /// sets start at `pg.weight` rather than last time's. `pg.why` is where the weight came from.
