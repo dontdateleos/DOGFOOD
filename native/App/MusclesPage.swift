@@ -22,7 +22,7 @@ struct MusclesPage<Left: View>: View {
     @State private var open: String? = nil
     @State private var all = false
 
-    private var tall: CGFloat { max(640, UIScreen.main.bounds.height - topInset - 66) }
+    private var tall: CGFloat { max(640 - app.tipRoom(.track), UIScreen.main.bounds.height - topInset - 66 - app.tipRoom(.track)) }
     /// The row at the foot of the first screen.
     private let rowHeight: CGFloat = 64
 

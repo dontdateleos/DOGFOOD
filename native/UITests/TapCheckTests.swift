@@ -161,7 +161,9 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "add-thu")
         XCTAssertFalse(bike.exists, "a machine is offered on a day ahead")
-        press(app.buttons["Close"].firstMatch)
+        // The dimmed page behind the sheet is called Close too, and its middle is under the sheet: the round button is the small one.
+        let round = app.buttons.matching(NSPredicate(format: "label == 'Close'")).allElementsBoundByIndex.first { $0.frame.height < 100 }
+        press(try XCTUnwrap(round, "no Close on the plus's sheet"))
         sleep(1)
         XCTAssertTrue(app.buttons["next-0"].firstMatch.exists, "the first screen did not come back")
     }
@@ -445,6 +447,8 @@ final class TapCheckTests: XCTestCase {
         let got = app.buttons["tip-done"].firstMatch
         XCTAssertTrue(got.waitForExistence(timeout: 8), "Fuel does not say what it is for")
         shot(app, "tip-fuel")
+        // The button is the lowest thing on the first screen: clear of the line, the numbers over it are too.
+        XCTAssertLessThanOrEqual(app.buttons["front-action"].firstMatch.frame.maxY, got.frame.minY, "the line covers the first screen")
         press(got); sleep(1)
         XCTAssertFalse(got.exists, "Got it did not close the line")
     }

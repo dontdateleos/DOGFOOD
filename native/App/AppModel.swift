@@ -149,6 +149,8 @@ final class AppModel {
     /// The tour's step (TourView.swift), the tabs whose one line is still to come, and where the things it points at are.
     var tour: Int? = nil
     var tourTips: [String] = AppModel.tipsLeft
+    /// How tall the line about a tab stands (TabTip): its tab's first screen is that much shorter, so it covers nothing.
+    var tipHeight: CGFloat = 96
     @ObservationIgnored var tourSpots: [TourSpot: CGRect] = [:]
     /// The tour's numbers are made up: there are none of your own yet.
     var tourExample = false

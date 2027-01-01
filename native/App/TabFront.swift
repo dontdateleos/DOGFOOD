@@ -10,6 +10,7 @@ import AppCore
 /// The whole first screen, as tall as the space over the tab bar. `middle` is the picture and the numbers, or
 /// the card one of them opens in their place (`opened`: then the screen is as tall as that card needs).
 struct TabFirst<Left: View, Middle: View>: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
     let theme: Theme
     let tab: Tab
@@ -23,7 +24,7 @@ struct TabFirst<Left: View, Middle: View>: View {
     @ViewBuilder let left: () -> Left
     @ViewBuilder let middle: () -> Middle
 
-    private var tall: CGFloat { max(520, UIScreen.main.bounds.height - topInset - 66) }
+    private var tall: CGFloat { max(520, UIScreen.main.bounds.height - topInset - 66 - app.tipRoom(tab)) }
 
     var body: some View {
         let on = theme.on(tab)
