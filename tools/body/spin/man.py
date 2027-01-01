@@ -44,7 +44,7 @@ def bust(who,out,dark=(15,11,13),light=(229,226,231)):
     crown=pol(13,5)*up**4*.34+pol(2,1.6)*up**3*.18+pol(30,26)*up**3*.10          # polish, just inside the edge
     rear=pol(9,7)*back**3*.26+pol(34,30)*back**2*.07
     brow=np.clip(S@nz([.70,.42,.58]),0,1)**22*.10
-    dr=F.ROT-1.33; k=F.tone(who)+np.exp(-(dr/.45)**2)*curve(H,W,[(x+.055*dr*H/1.02,y) for x,y in STROKES['m'][0][0]],*STROKES['m'][0][1:])
+    dr=F.ROT-1.33; k=F.tone(who)+np.exp(-(dr/.45)**2-(F.PITCH/.12)**2)*curve(H,W,[(x+.055*dr*H/1.02,y) for x,y in STROKES['m'][0][0]],*STROKES['m'][0][1:])
     k=np.clip(k,0,1)
     m=np.clip(.40+.42*diff**1.5+.55*fres**1.6,0,1)               # the body: as it was
     a=np.clip(t*1.45,0,1); a=a*a*(3-2*a)

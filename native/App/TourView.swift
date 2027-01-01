@@ -48,7 +48,7 @@ struct TourView: View {
     var body: some View {
         let s = UIScreen.main.bounds.size, r = spot(s), w = Self.words[step], last = step == 2, above = r.minY > s.height * 0.5
         ZStack(alignment: .topLeading) {
-            Color(hex: 0x0A0414).opacity(0.93)
+            Color(hex: 0x0A0414).opacity(0.975)
                 .mask { Rectangle().overlay(alignment: .topLeading) { RoundedRectangle(cornerRadius: step == 1 ? r.height / 2 : 0).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY).blendMode(.destinationOut) }.compositingGroup() }
                 .contentShape(Rectangle()).onTapGesture { next() }
                 .accessibilityHidden(true)
@@ -84,8 +84,8 @@ struct TourView: View {
         switch step {
         case 0: let r = app.tourSpots[.lead] ?? CGRect(x: 0, y: s.height * 0.63, width: s.width, height: 66); return CGRect(x: 0, y: r.minY - 12, width: s.width, height: r.height + 24)
         case 1: return (app.tourSpots[.plus] ?? CGRect(x: s.width - 184, y: s.height * 0.64, width: 48, height: 48)).insetBy(dx: -9, dy: -9)
-        // From under the headline to the top of the day's session.
-        default: let r = app.tourSpots[.figure] ?? CGRect(x: 0, y: 47, width: s.width, height: s.height * 0.57); return CGRect(x: 0, y: r.minY + r.height * 0.31, width: s.width, height: r.height * 0.67)
+        // The headline, the numbers and the whole figure, down to the day's session.
+        default: let r = app.tourSpots[.figure] ?? CGRect(x: 0, y: 47, width: s.width, height: s.height * 0.57); return CGRect(x: 0, y: r.minY + r.height * 0.085, width: s.width, height: r.height * 0.895)
         }
     }
 }

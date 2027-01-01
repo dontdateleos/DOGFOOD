@@ -1,5 +1,6 @@
 import numpy as np,sys,os
 ROT=float(os.environ.get('ROT','1.33'))
+PITCH=float(os.environ.get('PITCH','0'))
 TAG=os.environ.get('TAG','m')
 EYE=float(np.cos(ROT-.59)/np.cos(.74))
 from PIL import Image
@@ -35,7 +36,8 @@ def where(who):
     if who=='m': E=json.load(open('m.json')); e=max(E,key=lambda e:-e[0]) ; r,rot,tw,z0,a,b=e[3],ROT,.19,-.01,.825,.075
     else: e=min(json.load(open('mesh.json'))['f']['eye'],key=lambda e:e[0]); r,rot,tw,z0,a,b=.0078,1.2566,.2356,-.012,.815,.085
     q=float(np.clip((e[1]-a)/b,0,1)); q=q*q*(3-2*q)*tw; x,z=e[0],e[2]-z0; X,Z=x*np.cos(q)+z*np.sin(q),z*np.cos(q)-x*np.sin(q)+z0
-    return X*np.cos(rot)+Z*np.sin(rot)+(.34*r if who=='f' else 0),e[1],r
+    dp=Z*np.cos(rot)-X*np.sin(rot); yy=.80+(e[1]-.80)*np.cos(PITCH)-dp*np.sin(PITCH)
+    return X*np.cos(rot)+Z*np.sin(rot)+(.34*r if who=='f' else 0),yy,r
 # in eye sizes from its middle, right and down: outer corner, two pulls, the front of the lid
 LASH={'m':((-.92,.10),(-.45,.48),(.25,.80),(.86,.62)),'f':((-.80,.05),(-.40,.42),(.20,.66),(.74,.50))}
 def bez(p,n=160): t=np.linspace(0,1,n)[:,None]; p=np.array(p,float); return (1-t)**3*p[0]+3*t*(1-t)**2*p[1]+3*t*t*(1-t)*p[2]+t**3*p[3]
