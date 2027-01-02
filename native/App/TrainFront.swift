@@ -176,8 +176,16 @@ struct TrainFigure: View {
 
 /// Studio White's page a little lighter behind the head, as if the light were there.
 private struct HeadLight: View {
+    private static let stops: [Gradient.Stop] = {
+        var all: [Gradient.Stop] = []
+        for i in 0...10 {
+            let t: Double = Double(i) / 10, strong: Double = i == 10 ? 0 : 0.75 * exp(-4 * t * t)
+            all.append(Gradient.Stop(color: Color.white.opacity(strong), location: CGFloat(t)))
+        }
+        return all
+    }()
     var body: some View {
-        RadialGradient(stops: (0...10).map { i in let t = Double(i) / 10; return Gradient.Stop(color: .white.opacity(i == 10 ? 0 : 0.75 * exp(-pow(t * 2, 2))), location: t) },
+        RadialGradient(stops: Self.stops,
                        center: .center, startRadius: 0, endRadius: 300)
             .frame(width: 600, height: 600).scaleEffect(x: 1, y: 1.1).offset(x: 0, y: -112)
             .frame(width: 600, height: 403, alignment: .top)

@@ -33,8 +33,12 @@ struct BodyDot: View {
         var parts: [CGFloat] = [], at: [CGFloat] = []
         for i in 0...steps {
             let t = CGFloat(i) / CGFloat(steps), d = t * half
-            let wide = 0.92 * exp(-pow(d / 5.25, 2.2)), heart = 0.55 * exp(-pow(d / 2.5, 2)), all = 1 - (1 - wide) * (1 - heart)
-            for v in [r, g, b] { parts.append(all > 0.0001 ? (v * wide * (1 - heart) + (v * 0.4 + 0.6) * heart) / all : v) }
+            let wide: CGFloat = 0.92 * exp(-pow(d / 5.25, 2.2)), heart: CGFloat = 0.55 * exp(-pow(d / 2.5, 2))
+            let all: CGFloat = 1 - (1 - wide) * (1 - heart)
+            for v in [r, g, b] {
+                let pale: CGFloat = v * 0.4 + 0.6, mixed: CGFloat = v * wide * (1 - heart) + pale * heart
+                parts.append(all > 0.0001 ? mixed / all : v)
+            }
             parts.append(i == steps ? 0 : all); at.append(t)
         }
         return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { x in
@@ -66,14 +70,16 @@ private struct MarkShape: Shape {
     /// Drawn on a square of 24, from its middle; lines as (how far down, half how thick).
     func path(in rect: CGRect) -> Path {
         let disc = Path(ellipseIn: CGRect(x: -10.8, y: -10.8, width: 21.6, height: 21.6))
-        let whole: Path, lines: [(Double, Double)]
+        var whole = disc, lines: [(Double, Double)] = []
         switch part {
         case .heart: whole = Self.heart; lines = [(-2.9, 0.55), (0.7, 0.8), (4.5, 1.05)]
         case .charge:
-            whole = disc
-            let top = 10.8 - 21.6 * min(1, max(0, level / 100))
-            lines = (0..<7).map { (top - 0.5 - 3.5 * Double($0), min(0.5 + 0.17 * Double($0), 1.1)) }.filter { $0.0 > -9.6 }
-        default: whole = disc; lines = [(0.2, 0.55), (3.9, 0.8), (7.6, 1.05)]
+            let full: Double = min(1, max(0, level / 100)), top: Double = 10.8 - 21.6 * full
+            for i in 0..<7 {
+                let n = Double(i), y: Double = top - 0.5 - 3.5 * n, thick: Double = min(0.5 + 0.17 * n, 1.1)
+                if y > -9.6 { lines.append((y, thick)) }
+            }
+        default: lines = [(0.2, 0.55), (3.9, 0.8), (7.6, 1.05)]
         }
         var cuts = Path()
         for (y, h) in lines { cuts.addRect(CGRect(x: -13, y: y - h, width: 26, height: h * 2)) }
@@ -82,9 +88,9 @@ private struct MarkShape: Shape {
     }
     private static let heart: Path = {
         var p = Path()
-        p.addLines((0..<96).map { i in
-            let t = Double(i) / 96 * 2 * .pi, across = 16 * pow(sin(t), 3)
-            let up = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)
+        p.addLines((0..<96).map { (i: Int) -> CGPoint in
+            let t: Double = Double(i) / 96 * 2 * Double.pi, across: Double = 16 * pow(sin(t), 3)
+            let high: Double = 13 * cos(t) - 5 * cos(2 * t), low: Double = 2 * cos(3 * t) + cos(4 * t), up: Double = high - low
             return CGPoint(x: across * 0.66, y: -up * 0.66 - 0.5)
         })
         p.closeSubpath()
