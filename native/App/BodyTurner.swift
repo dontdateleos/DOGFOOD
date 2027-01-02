@@ -28,7 +28,7 @@ final class StandFrame: @unchecked Sendable {
 /// Draws two at a time, what the finger needs before the rest, and keeps what it drew.
 final class StandStudio: @unchecked Sendable {
     static let shared = StandStudio()
-    private static let man = BodyModels.man.map { BodyStand($0, form: BodyModels.data("body-form-male")) }, woman = BodyModels.woman.map { BodyStand($0, form: BodyModels.data("body-form-female")) }
+    private static let man = BodyModels.data("body-stand-male").flatMap(BodyStand.init), woman = BodyModels.data("body-stand-female").flatMap(BodyStand.init)
     static let degrees = 6, steps = 60
     private let kept = NSCache<NSString, StandFrame>()
     private let queue = OperationQueue()

@@ -1,8 +1,8 @@
 import Foundation
 
-/* THE BODY STANDING, for Progress's Muscles: the same mannequin as the exercise figures, seen from any side all
-   the way round, each muscle as bright as it is told. The body is bent and smoothed once; a picture is then a
-   turn, a draw and the light, and it knows which muscle is under each point, so a tap can find one. */
+/* THE BODY STANDING, for Progress's Muscles: Train's figure, whole, in shorts (and her top), seen from any side all
+   the way round, each muscle as bright as it is told. A picture is a turn, a draw and the light, and it knows
+   which muscle is under each point, so a tap can find one. */
 
 /// A drawing of the standing body, in premultiplied RGBA, row by row from the top, and the muscle at each point.
 public struct BodyView: Sendable {
@@ -66,49 +66,67 @@ public final class BodyStand: @unchecked Sendable {
     /// The plain mesh's points come first among the finer one's.
     private let base: Int
 
-    /// `form`: Train's figure's own shape from the waist up (collarbones, chest, back, its closed eyes), as moves of
-    /// this body's points (tools/body/studio/muscles-wrap.py). Without it the trunk is the plain mannequin's.
-    public init(_ mesh: BodyMesh, form: Data? = nil) {
-        let m = mesh.refined(Self.plain(mesh.bent(Self.pose), mesh), [Float](repeating: 0, count: mesh.rest.count))
-        let s = BodyPose.perHeight, foot = m.p.map(\.y).min() ?? 0, top = m.p.map(\.y).max() ?? 1
-        let all = m.p.reduce(P3.zero, +) / Float(max(1, m.p.count))
-        // One body height tall whoever it is, its middle on the line it turns about.
-        let k = min(1 / s, 1 / max(1, top - foot))
-        var at = m.p.map { P3(($0.x - all.x) * k, ($0.y - foot) * k, ($0.z - all.z) * k) }, face = m.n.map(unit)
-        if let form, Self.shape(&at, form) {
-            face = [P3](repeating: .zero, count: at.count)
-            for c in m.quads {
-                let v = cross(at[Int(c[2])] - at[Int(c[0])], at[Int(c[3])] - at[Int(c[1])])
-                for i in 0..<4 { face[Int(c[i])] += v }
-            }
-            face = face.map(unit)
+    /// The body as tools/body/studio/muscles-stand.py wrote it ("UTS2"): the plain mesh's faces, every point of the
+    /// finer one (the corners, then the edges, then the faces), what is worn, and each muscle's place on the corners.
+    public init?(_ d: Data) {
+        let b = [UInt8](d)
+        guard b.count > 16, b[0] == 0x55, b[1] == 0x54, b[2] == 0x53, b[3] == 0x32 else { return nil }
+        func u16(_ o: Int) -> Int { Int(b[o]) | Int(b[o + 1]) << 8 }
+        func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
+        let n0 = u32(4), faces = u32(8), areas = u32(12)
+        guard n0 > 0, n0 < 65536, faces > 0, faces < 65536, areas == Self.areas.count, b.count > 20 + faces * 8 else { return nil }
+        var o = 16
+        var plain: [SIMD4<Int32>] = []
+        plain.reserveCapacity(faces)
+        for i in 0..<faces {
+            let f = o + i * 8
+            plain.append(SIMD4<Int32>(Int32(u16(f)), Int32(u16(f + 2)), Int32(u16(f + 4)), Int32(u16(f + 6))))
         }
-        p = at; n = face; wear = m.wear; quads = m.quads
-        plainQuads = mesh.quads.map { SIMD4<Int32>(truncatingIfNeeded: $0) }; base = mesh.rest.count
+        guard plain.allSatisfy({ Int($0.max()) < n0 }) else { return nil }
+        o += faces * 8
+        let all = u32(o); o += 4
+        // Each face in four: a corner, the middles of its two edges and its own.
+        var seen: [UInt32: Int32] = [:], edges: [SIMD2<Int32>] = [], ids: [SIMD4<Int32>] = []
+        seen.reserveCapacity(faces * 2); ids.reserveCapacity(faces)
+        for c in plain {
+            var e = SIMD4<Int32>.zero
+            for k in 0..<4 {
+                let a = min(c[k], c[(k + 1) % 4]), z = max(c[k], c[(k + 1) % 4]), key = UInt32(a) << 16 | UInt32(z)
+                if let was = seen[key] { e[k] = was } else { e[k] = Int32(edges.count); seen[key] = e[k]; edges.append(SIMD2<Int32>(a, z)) }
+            }
+            ids.append(e)
+        }
+        guard all == n0 + edges.count + faces, b.count == o + all * 7 + n0 * areas else { return nil }
+        let en = Int32(n0), fn = Int32(n0 + edges.count)
+        var fine: [SIMD4<Int32>] = []
+        fine.reserveCapacity(faces * 4)
+        for (i, c) in plain.enumerated() { for k in 0..<4 { fine.append(SIMD4<Int32>(c[k], en + ids[i][k], fn + Int32(i), en + ids[i][(k + 3) % 4])) } }
+        func part(_ at: Int) -> Float { Float(Int16(bitPattern: UInt16(u16(at)))) / 32767 * 1.05 }
+        var at: [P3] = []
+        at.reserveCapacity(all)
+        for i in 0..<all { let v = o + i * 6; at.append(P3(part(v), part(v + 2), part(v + 4))) }
+        o += all * 6
+        wear = (0..<all).map { Float(b[o + $0]) / 255 }; o += all
+        var face = [P3](repeating: .zero, count: all)
+        for c in fine {
+            let v = cross(at[Int(c[2])] - at[Int(c[0])], at[Int(c[3])] - at[Int(c[1])])
+            for i in 0..<4 { face[Int(c[i])] += v }
+        }
+        p = at; n = face.map(unit); quads = fine; plainQuads = plain; base = n0
         var z: [[Float]] = []
-        for a in Self.areas { z.append(mesh.refined(mesh.rest, Self.place(a, mesh)).glow) }
+        for a in 0..<areas {
+            var g: [Float] = (0..<n0).map { Float(b[o + a * n0 + $0]) / 255 }
+            g.reserveCapacity(all)
+            for e in edges { g.append((g[Int(e[0])] + g[Int(e[1])]) / 2) }
+            for c in plain { g.append((g[Int(c[0])] + g[Int(c[1])] + g[Int(c[2])] + g[Int(c[3])]) / 4) }
+            z.append(g)
+        }
         zones = z
-        most = (0..<m.p.count).map { i in
+        most = (0..<all).map { i in
             var best: Float = 0.3, at: UInt8 = 0
             for a in z.indices where z[a][i] > best { best = z[a][i]; at = UInt8(a + 1) }
             return at
         }
-    }
-
-    private static func shape(_ p: inout [P3], _ d: Data) -> Bool {
-        let b = [UInt8](d)
-        guard b.count >= 12, b[0] == 0x55, b[1] == 0x54, b[2] == 0x53, b[3] == 0x31 else { return false }
-        func u16(_ o: Int) -> UInt16 { UInt16(b[o]) | UInt16(b[o + 1]) << 8 }
-        func u32(_ o: Int) -> Int { Int(u16(o)) | Int(u16(o + 2)) << 16 }
-        let all = u32(4), n = u32(8)
-        guard all == p.count, n <= all, b.count == 12 + n * 8 else { return false }
-        func move(_ o: Int) -> Float { Float(Int16(bitPattern: u16(o))) / 32767 * 0.05 }
-        for i in 0..<n {
-            let v = Int(u16(12 + i * 2)), o = 12 + n * 2 + i * 6
-            guard v < all else { return false }
-            p[v] += P3(move(o), move(o + 2), move(o + 4))
-        }
-        return true
     }
 
     /// How much of each lamp reaches each point: what stands between is the body itself. Large lamps, so soft edges.
@@ -144,87 +162,6 @@ public final class BodyStand: @unchecked Sendable {
                     open += w * (1 - smooth(0.022, 0.055, depth[y * side + x] - g.z))
                 } }
                 out[i][l] = open / all
-            }
-        }
-        return out
-    }
-
-    /// Standing square on, arms easy at the sides.
-    static let pose: BodyPose = {
-        var o = BodyPose()
-        let f = Figures.Tables.ground
-        o.H = P3(0, 113, 0); o.M = P3(0, 147, 1); o.C = P3(0, 181, -1); o.head = P3(0, 222, 3)
-        for s in 0..<2 {   // it faces us: its left is on the right of the picture
-            let z: Float = s == 0 ? 1 : -1
-            o.side[s] = .init(S: P3(z * 25, 181, -1), E: P3(z * 34, 148, -5), T: P3(z * 39, 116, 3), H: P3(z * 13, 113, 0), K: P3(z * 13.5, 54, 1),
-                              A: P3(z * 14, f + 11, -3), toe: P3(z * 19, f + 7, 20))
-        }
-        return o
-    }()
-
-    /// Where each muscle is, as a soft-edged patch on the body at rest: the exercise figures light whole stretches
-    /// of the body for a move, here each muscle stands apart from its neighbours. 1 in its middle, 0.37 at its edge.
-    private static func place(_ area: String, _ m: BodyMesh) -> [Float] {
-        m.rest.indices.map { i in
-            let p = m.rest[i], n = m.restNormals[i], arm = m.arm[i], ax = abs(p.x), y = p.y, out = n.x * (p.x < 0 ? -1 : 1)
-            let hand = (0..<4).reduce(Float(0)) { t, k in
-                let b = Int(m.boneOf[i][k]) - 10, own = b % 24
-                return t + (b >= 0 && (own == BodyMesh.Bone.wrist || own >= BodyMesh.Bone.finger) ? m.weight[i][k] : 0)
-            }
-            let trunk = 1 - arm, low = ax < 0.17 ? 1 - arm : 0
-            /// Round a limb: `way` it faces (0 front, 90 out, 180 back, -90 in) and how far round it goes.
-            func round(_ way: Float, _ wide: Float) -> Float {
-                var d = abs(atan2(out, n.z) * 180 / .pi - way); if d > 180 { d = 360 - d }
-                return d / wide
-            }
-            func patch(_ a: Float, _ b: Float) -> Float { exp(-(a * a + b * b)) }
-            func up(_ c: Float, _ r: Float) -> Float { (y - c) / r }
-            let front = smooth(-0.05, 0.35, n.z), back = smooth(-0.05, 0.35, -n.z)
-            switch area {
-            case "chest": return trunk * front * patch(pow(ax / 0.118, 2), pow(up(0.757 + ax * 0.12, 0.046), 2)) * (1 - 0.35 * exp(-pow(ax / 0.012, 2)))
-            case "core": return trunk * front * patch(ax / 0.07, up(0.622, 0.085))
-            case "thoracic": return trunk * back * patch(ax / (0.062 + 0.06 * smooth(0.64, 0.75, y)), up(0.725, 0.088))
-            case "lower_back": return trunk * back * patch(ax / 0.07, up(0.592, 0.042))
-            case "glutes": return trunk * back * patch(pow(ax / 0.125, 2), up(0.518, 0.046)) * (1 - 0.45 * exp(-pow(ax / 0.022, 2)))
-            case "hips": return low * patch(round(85, 42), up(0.535, 0.042))
-            case "quads_knees": return low * smooth(0.025, 0.05, ax) * patch(round(12, 62), up(0.392, 0.102))
-            case "hamstrings": return low * patch(round(180, 58), up(0.382, 0.082))
-            case "adductors": return low * patch(round(-78, 44), up(0.412, 0.05))
-            case "calves": return low * patch(round(180, 66), up(0.212, 0.060))
-            case "ankles": return low * patch(0, up(0.05, 0.036))
-            case "neck": return trunk * patch(ax / 0.07, up(0.862, 0.03))
-            case "shoulders", "side_delts", "rear_delts":
-                let way: Float = area == "shoulders" ? 15 : area == "side_delts" ? 88 : 165
-                return patch(max(0, round(way, 46)), 0) * exp(-pow((ax - 0.142) / 0.046, 2) - pow(up(0.785, 0.052), 2))
-            case "biceps": return arm * patch(round(0, 62), (ax - 0.172) / 0.036)
-            case "triceps": return arm * patch(round(180, 66), (ax - 0.170) / 0.040)
-            case "forearms": return max(0, arm - hand) * patch(0, (ax - 0.222) / 0.028)
-            default: return 0
-            }
-        }
-    }
-
-    /// The trunk without the mesh's small bumps and hollows: a mannequin, seen closer here than anywhere else. Each
-    /// point's depth becomes the mean of what is near it, every point counting for the skin it stands for.
-    private static func plain(_ p: [P3], _ m: BodyMesh) -> [P3] {
-        var skin = [Float](repeating: 0, count: p.count), out = p
-        for (i, e) in m.edges.enumerated() { let l = m.restEdge[i]; skin[Int(e[0])] += l; skin[Int(e[1])] += l }
-        for i in skin.indices { skin[i] = pow(skin[i] / m.degree[i], 2) }
-        for front in [true, false] {
-            let near = p.indices.filter { i in
-                let r = m.rest[i]
-                return m.arm[i] < 0.5 && r.y > 0.50 && r.y < 0.84 && abs(r.x) < 0.14 && (front ? m.restNormals[i].z > 0 : m.restNormals[i].z < 0)
-            }
-            let one: Float = 1 / (2 * 0.02 * 0.02)
-            for i in near {
-                let r = m.rest[i], k = smooth(0.55, 0.59, r.y) * (1 - smooth(0.77, 0.81, r.y)) * (1 - smooth(0.10, 0.13, abs(r.x))) * max(smooth(0.3, 0.65, abs(m.restNormals[i].z)), smooth(0.66, 0.70, r.y))
-                guard k > 0.001 else { continue }
-                var z: Float = 0, all: Float = 0
-                for j in near {
-                    let q = m.rest[j], dx = q.x - r.x, dy = q.y - r.y, d = (dx * dx + dy * dy) * one
-                    if d < 6 { let w = exp(-d) * skin[j]; z += p[j].z * w; all += w }
-                }
-                if all > 0 { out[i].z += (z / all - p[i].z) * k }
             }
         }
         return out
@@ -278,13 +215,16 @@ public final class BodyStand: @unchecked Sendable {
         Blur.run(&lit, w, h, 5 * r); Blur.run(&worn, w, h, 2 * r)
         if mark != nil { Blur.run(&grey, w, h, 4 * r) }
         // Train's figure's own lamps on its own skin, in the tab's colour.
-        let M = unit(P3(0.3, 0.55, 0.78)), dark = P3(13, 11, 13)
+        let M = unit(P3(0.3, 0.55, 0.78)), fore = unit(P3(-0.55, 0.62, 0.56)), dark = P3(13, 11, 13)
         let tint = black ? P3(1.0, 0.54, 0.96) : P3(1.0, 0.88, 0.98)
         func seen(_ v: Float) -> Float { let u = min(1, max(0, v)); return u < 0.0031308 ? 12.92 * u : 1.055 * pow(u, 1 / 2.4) - 0.055 }
         var R = [Float](repeating: 0, count: count), G = R, B = R
         for i in 0..<count where cover[i] > 0 {
             let g = unit(N[i]), w1 = worn[i], lamps = BodyLight.on(g) * clear[i]
-            let power: Float = (lamps.x + lamps.y + lamps.z) * (1 - 0.6 * w1)
+            // A breath of light from the front, above the lamps' own: face on, he would have no face without it.
+            let soft: Float = 0.5 + 0.5 * dot(g, fore), front: Float = 0.011 * soft * soft * soft * soft
+            let dull: Float = 1 - w1 * (0.84 + 0.15 * smooth(0.2, 0.6, g.z))   // the shorts and the top catch the lamps at their edges only
+            let power: Float = (lamps.x + lamps.y + lamps.z + front) * dull
             let light = P3(seen(power * tint.x), seen(power * tint.y), seen(power * tint.z))
             let k: Float = max(light.x, light.y, light.z)
             let face: Float = max(0, g.z) * (0.6 + 0.4 * g.y)
@@ -292,7 +232,7 @@ public final class BodyStand: @unchecked Sendable {
             let hs: Float = min(1, 1.3 * lit[i]) * 0.95, t: Float = min(1, k)
             // Lit where the muscle is fullest, falling away round its sides; one with all its sets is bright from any side.
             let full: Float = max(0, dot(g, M)), form: Float = 0.30 + 0.36 * hs + 0.24 * full * full
-            let cloth: Float = w1 * (5 + 11 * max(0, dot(g, M)))   // the shorts and the top, a little paler than the skin
+            let cloth: Float = w1 * (9 + 13 * max(0, dot(g, M)))   // the shorts and the top, a little paler than the skin
             let skin: P3 = (dark + P3(cloth, cloth, cloth)) * (1 - t) + light * 255 * (1 - pick) + P3(210, 205, 212) * pick, glow: P3 = BodyMesh.lit * (form * (1 - 0.7 * t)) + light * (255 * 0.55)
             let o: P3 = skin * (1 - hs) + glow * hs
             R[i] = o.x; G[i] = o.y; B[i] = o.z

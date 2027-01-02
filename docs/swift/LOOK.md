@@ -47,8 +47,8 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Progress, Muscles (`MusclesPage.swift`; owner, 1 January 2027) is the whole body: each muscle dark at no sets and lime by how near it
   is to its range, three named beside it, the one most behind under them. It turns under a finger (`BodyTurner.swift`, AppCore
   `BodyStand`); a muscle tapped opens in the picture's place, and "All muscles" opens the list under it.
-  It is Train's figure head to foot: the same three lamps behind it (`BodyLight`), its front dark, its chest and collarbones, eyes
-  shut, in shorts (and a top). The light is the tab's colour, pale; it runs over a lit muscle, never stops at it.
+  It is Train's figure head to foot: the same three lamps behind it (`BodyLight`), its front dark, eyes shut, always in
+  plain shorts (and a top). It is that figure's own body, never the exercise one with parts laid on it. The light is the tab's colour, pale; it runs over a lit muscle, never stops at it.
 - Train's first screen (`TrainFront.swift`, `TrainView.swift`; owner, 1 January 2027, "keep A") is one violet ground in White, the
   black one in Studio Black: a headline, a large figure with eyes shut and head up, and sleep, Charge and resting heart rate beside it,
   each level with its soft orange dot: the number, its name with a small striped symbol, one quiet word, no coloured dot. Under it the

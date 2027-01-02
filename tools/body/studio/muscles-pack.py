@@ -1,4 +1,4 @@
-import numpy as np,base64,cv2,struct
+import numpy as np,base64,cv2
 R='/home/user/DOGFOOD/native/'
 # light: 72 ways round x 24 tilts (0 facing us, 1 edge on), three lamps, brightness kept as its square root over 2
 AZ,TI=72,24; L=[]
@@ -35,6 +35,3 @@ enum BodyLight {
 """
 }
 '''%(AZ,TI,'\n'.join(s[i:i+180] + '\\' for i in range(0,len(s),180)).rstrip('\\')))
-for w,n in((0,'male'),(1,'female')):
-    S=np.fromfile(f'mus/s{w}.pos','<f4').reshape(-1,3); X=np.fromfile(f'mus/x{w}.pos','<f4').reshape(-1,3); d=np.rint((X-S)/.05*32767).clip(-32767,32767).astype('<i2'); i=np.where(abs(d).max(1)>60)[0]
-    b=b'UTS1'+struct.pack('<II',len(S),len(i))+i.astype('<u2').tobytes()+d[i].tobytes(); open(R+f'App/Resources/Body/body-form-{n}.bin','wb').write(b); print(n,len(b))
