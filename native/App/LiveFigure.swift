@@ -117,23 +117,24 @@ final class FigureLayerView: UIView {
     }
     required init?(coder: NSCoder) { nil }
 
-    func lay(scale: CGFloat, left: CGFloat, spots: [FigureDot]) {
+    func lay(scale: CGFloat, left: CGFloat, white: Bool, spots: [FigureDot]) {
         let b = FigureFilm.box
         CATransaction.begin(); CATransaction.setDisableActions(true)
         self.scale = scale; self.left = left
         picture.frame = CGRect(x: left + b.minX * scale, y: b.minY * scale, width: b.width * scale, height: b.height * scale)
-        if spots != self.spots {
-            self.spots = spots
+        if spots != self.spots || white != self.white {
+            self.spots = spots; self.white = white
             dots.forEach { $0.removeFromSuperlayer() }
             dots = spots.map { _ in
-                let d = CALayer(); d.bounds = CGRect(x: 0, y: 0, width: 9, height: 9); d.cornerRadius = 4.5
-                d.backgroundColor = UIColor(red: 1, green: 214 / 255, blue: 10 / 255, alpha: 1).cgColor
+                let d = CALayer(); d.bounds = CGRect(x: 0, y: 0, width: BodyDot.size, height: BodyDot.size)
+                d.contents = BodyDot.picture(white).cgImage
                 layer.addSublayer(d); return d
             }
         }
         put(time, dotsIn: shown)
         CATransaction.commit()
     }
+    private var white = true
     private var left: CGFloat = 0, time = 0.0, long = FigureFilm.breath, shown: Float = 0
 
     func show(_ image: CGImage?, at t: Double, long: Double, dotsIn: Float) {
@@ -236,6 +237,7 @@ final class FigurePlayer {
 struct LiveFigure: UIViewRepresentable {
     let name: String
     let on: Bool, arriving: Bool
+    let white: Bool
     let scale: CGFloat, left: CGFloat
     let dots: [FigureDot]
     let breathed: () -> Void
@@ -245,7 +247,7 @@ struct LiveFigure: UIViewRepresentable {
     func makeUIView(context: Context) -> FigureLayerView { context.coordinator.view }
     func updateUIView(_ v: FigureLayerView, context: Context) {
         let p = context.coordinator
-        v.lay(scale: scale, left: left, spots: dots)
+        v.lay(scale: scale, left: left, white: white, spots: dots)
         p.paused = !on; p.arrive = arriving; p.breathed = breathed
         if on { p.start(name, arriving: arriving, live: live) }
     }

@@ -26,6 +26,8 @@ extension TrainWeek {
         /// Mobility the planner placed, which starts as a guided flow. A match, a sport's training day and a
         /// session the coach wrote are stored as mobility too: they keep their own moves.
         public var flows = false
+        /// Its little picture.
+        public var stamp: Stamp? = nil
 
         /// One figure for a row: how far a run is, else how long it takes.
         public var brief: String { kind == "run" && !right.isEmpty ? right : left.isEmpty ? right : left }
@@ -83,10 +85,10 @@ extension TrainWeek {
                     if let km = sn.number("distanceKm"), km > 0 { right = u.text("\(JS.str(km)) km") }
                     else if n > 0 { right = "\(n) lift\(n == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: w.type, title: w.name, left: m > 0 ? "\(JS.str(JS.round(m))) min" : "", right: right,
-                                       state: .done, timestamp: w.timestamp, slot: nil, lines: lines(logged: sn, minutes: m, u, all: all, content: content)))
+                                       state: .done, timestamp: w.timestamp, slot: nil, lines: lines(logged: sn, minutes: m, u, all: all, content: content), stamp: Stamp.of(sn, kind: w.type, title: w.name)))
                 }
                 for p in week.watched(on: d) {
-                    out.append(Session(date: d, day: name, kind: p.kind, title: SessionPlan.title(p.block), left: "", right: "", state: .done, timestamp: nil, slot: p.slot, lines: lines(planned: p.block, u)))
+                    out.append(Session(date: d, day: name, kind: p.kind, title: SessionPlan.title(p.block), left: "", right: "", state: .done, timestamp: nil, slot: p.slot, lines: lines(planned: p.block, u), stamp: Stamp.of(p.block, kind: p.kind, title: SessionPlan.title(p.block))))
                 }
                 for p in week.left(on: d) {
                     let b = p.block, slot = p.slot, kind = p.kind
@@ -99,7 +101,7 @@ extension TrainWeek {
                     else if lifts > 0 { right = "\(lifts) lift\(lifts == 1 ? "" : "s")" }
                     else if moves > 0 { right = "\(moves) move\(moves == 1 ? "" : "s")" }
                     out.append(Session(date: d, day: name, kind: kind, title: SessionPlan.title(b), left: left, right: right,
-                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u), note: PersonalSync.note(b), flows: flows(b)))
+                                       state: d < t ? .missed : d == t ? .now : .ahead, timestamp: nil, slot: slot, lines: lines(planned: b, u), note: PersonalSync.note(b), flows: flows(b), stamp: Stamp.of(b, kind: kind, title: SessionPlan.title(b))))
                 }
             }
             return out

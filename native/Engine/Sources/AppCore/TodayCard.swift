@@ -30,6 +30,8 @@ public struct TodayCard: Equatable {
     public let action: String, foot: String
     /// Its lifts can be changed on the card (CardEdit).
     public let edits: Bool
+    /// Its little picture.
+    public let stamp: Stamp?
 
     public static let kinds = ["strength", "run", "mobility"]
     public static func kind(_ sessionType: String) -> String { sessionType == "cardio" ? "run" : sessionType }
@@ -47,6 +49,7 @@ public struct TodayCard: Equatable {
         title = s.state == .empty ? (["strength": "Lift", "run": "Run", "mobility": "Stretch"][kind] ?? s.title) : s.title
         let rows = s.rows
         edits = CardEdit.open(t)
+        stamp = Stamp.of(t.details, kind: t.sessionType, title: s.title)
         // With a draft, the lifts as the log sheet has them: one swapped or added there shows here.
         let planned = edits ? t.plannedExercises.map { Whole.int($0.number("sets") ?? 0, 0...LogSheet.mostSets) } : []
         lines = edits && CardEdit.drafted(t) ? CardEdit.lines(t, rows) : rows.enumerated().map { i, r in

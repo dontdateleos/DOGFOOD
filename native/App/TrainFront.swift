@@ -2,7 +2,7 @@ import SwiftUI
 import AppCore
 
 /* TRAIN'S FIRST SCREEN (AppCore FrontPage), how you are at a glance: one headline, a figure dark at the head and
-   melting at the chest, and up to three numbers down the left, each with its yellow dot on the body. Under it are the
+   melting at the chest, and up to three numbers down the left, each with its symbol and a soft orange dot on the body (FrontMarks). Under it are the
    day's session, what is next and the week's line (TrainView, TrainDays). In White the page goes from white through
    violet to near black (Wash.swift), so what is down there is drawn in `theme.low`. The figure is the man's or the
    woman's, from Settings › Body metrics; until that is answered Train asks. The pictures (Resources/Body) are drawn by
@@ -79,10 +79,11 @@ struct TrainFigure: View {
     static func places(_ n: Int) -> [CGFloat] { n > 2 ? [161, 261, 361] : n == 2 ? [201, 311] : [253] }
 
     private struct Art { var picture: CGRect, dots: [FrontPage.Part: CGPoint] }
-    private static let man = Art(picture: CGRect(x: -40, y: 57, width: 611.5, height: 611.5),
-                                 dots: [.sleep: CGPoint(x: 300, y: 137), .charge: CGPoint(x: 236, y: 281), .heart: CGPoint(x: 330, y: 383)])
-    private static let woman = Art(picture: CGRect(x: -14, y: 55, width: 554.4, height: 639.1),
-                                   dots: [.sleep: CGPoint(x: 302, y: 137), .charge: CGPoint(x: 240, y: 281), .heart: CGPoint(x: 328, y: 383)])
+    private static let picture = CGRect(x: 129, y: 84, width: 294, height: 516.6)
+    private static let man = Art(picture: picture,
+                                 dots: [.sleep: CGPoint(x: 300, y: 151), .charge: CGPoint(x: 208, y: 324), .heart: CGPoint(x: 282, y: 364)])
+    private static let woman = Art(picture: picture,
+                                   dots: [.sleep: CGPoint(x: 297, y: 155), .charge: CGPoint(x: 210, y: 325), .heart: CGPoint(x: 286, y: 364)])
 
     /// It may move at all: never with Reduce Motion or in Low Power Mode, and only in the two screenshots of it.
     private var moves: Bool {
@@ -95,7 +96,7 @@ struct TrainFigure: View {
 
     /// The dots as the films move them (tools/body/film): the shoulders and the chest rise with a breath.
     private static func swing(_ d: [FrontPage.Part: CGPoint], _ parts: [FrontPage.Part]) -> [FigureDot] {
-        let how: [FrontPage.Part: (lift: CGFloat, widen: CGFloat)] = [.sleep: (0.9, 0), .charge: (3.8, 0.012), .heart: (0.7, 0.034)]
+        let how: [FrontPage.Part: (lift: CGFloat, widen: CGFloat)] = [.sleep: (0.9, 0), .charge: (4, 0.027), .heart: (3, 0.037)]
         return parts.compactMap { p in
             guard let at = d[p], let h = how[p] else { return nil }
             return FigureDot(at: at, lift: h.lift, widen: h.widen)
@@ -104,7 +105,7 @@ struct TrainFigure: View {
 
     private func film(_ who: String, _ b: Art, left: CGFloat) -> some View {
         LiveFigure(name: "\(who)-\(theme.mode.rawValue)", on: opened && tabOpen && seen && phase == .active && app.trainClear,
-                   arriving: awaited, scale: scale, left: left, dots: Self.swing(b.dots, (page?.side ?? []).map(\.part)), breathed: { app.breaths += 1 }) { up in
+                   arriving: awaited, white: theme.isWhite, scale: scale, left: left, dots: Self.swing(b.dots, (page?.side ?? []).map(\.part)), breathed: { app.breaths += 1 }) { up in
             if up { app.figureArrived = true; live = true } else { failed = true; live = false }
         }
         .frame(width: width, height: Self.drawn.height * scale).clipped()
@@ -117,6 +118,7 @@ struct TrainFigure: View {
         let side = page?.side ?? [], places = Self.places(side.count)
         ZStack(alignment: .topLeading) {
             Color.clear
+            if theme.mode == .white { HeadLight().scaleEffect(k, anchor: .topLeading).offset(x: left).allowsHitTesting(false).accessibilityHidden(true) }
             if let i = UIImage(named: "front-\(who ?? "male")-\(theme.mode.rawValue)") {
                 Image(uiImage: i).resizable().frame(width: b.picture.width * k, height: b.picture.height * k)
                     // The pictures already melt from the chest (tools/body/film/lit.py).
@@ -144,7 +146,7 @@ struct TrainFigure: View {
                     .accessibilityIdentifier("front-note")
             }
             ForEach(Array(side.enumerated()), id: \.element.part) { i, n in
-                if let d = b.dots[n.part] { BodyDot().position(x: left + d.x * k, y: d.y * k).opacity(shown && !awaited && !(moves && live) ? 1 : 0) }
+                if let d = b.dots[n.part] { BodyDot(white: theme.isWhite).position(x: left + d.x * k, y: d.y * k).opacity(shown && !awaited && !(moves && live) ? 1 : 0) }
                 FrontStat(number: n, theme: theme)
                     .scaleEffect(words, anchor: .topLeading).offset(x: gutter + 2, y: places[i] * k)
             }
@@ -172,6 +174,18 @@ struct TrainFigure: View {
     }
 }
 
+/// Studio White's page a little lighter behind the head, as if the light were there.
+private struct HeadLight: View {
+    var body: some View {
+        RadialGradient(stops: (0...10).map { i in let t = Double(i) / 10; return Gradient.Stop(color: .white.opacity(i == 10 ? 0 : 0.75 * exp(-pow(t * 2, 2))), location: t) },
+                       center: .center, startRadius: 0, endRadius: 300)
+            .frame(width: 600, height: 600).scaleEffect(x: 1, y: 1.1).offset(x: 0, y: -112)
+            .frame(width: 600, height: 403, alignment: .top)
+            .mask { LinearGradient(stops: [.init(color: .black, location: 0.56), .init(color: .black.opacity(0.35), location: 0.78), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+            .frame(width: 390, height: 403, alignment: .leading)
+    }
+}
+
 /// A number, what it is, and a quiet word for how it is going; a tap opens where it lives.
 struct FrontStat: View {
     @Environment(AppModel.self) private var app
@@ -182,7 +196,10 @@ struct FrontStat: View {
         Button { open(n.part) } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(n.figure).studio(32, 300, tracking: -0.03 * 32).lineLimit(1)
-                Text(n.label).urbanist(14).lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(n.label).urbanist(14).lineLimit(1)
+                    if MetricMark.has(n.part) { MetricMark(part: n.part, level: Double(n.figure) ?? 0, theme: theme).frame(height: 16) }
+                }
                 if let s = n.standing { Text(s.word).studio(12, 500).opacity(0.72).lineLimit(1).padding(.top, 3) }
             }
             .fixedSize()
@@ -281,15 +298,6 @@ struct TrainLines: View {
         }
     }
     private func hole(_ r: CGRect) -> some View { RoundedRectangle(cornerRadius: 16).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
-}
-
-/// The dot on the body: one flat yellow, the same on every part. It says where, never how well. No glow:
-/// over the dark body it went olive and blurred the dot.
-struct BodyDot: View {
-    var body: some View {
-        Circle().fill(Color(hex: 0xFFD60A)).frame(width: 9, height: 9)
-            .allowsHitTesting(false).accessibilityHidden(true)
-    }
 }
 
 extension AppModel {

@@ -1,0 +1,4 @@
+// gear.cjs <folder> <name>…: the machine a move is done on, from the app's own drawing of it (<name>.svgs), with 320 px to spare all round.
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const [d,...N]=process.argv.slice(2),b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:1280}});
+for(const n of N){const [bx,...s]=fs.readFileSync(`${d}/${n}.svgs`,'utf8').split('\n'),[x,y,w]=bx.split(' ').map(Number),m=w/2,t=s.join('').replace(/<svg[^>]*>|<\/svg>/g,'').replace(/<path d="M-60 272H340"[^>]*>/,'').replace(/stroke-opacity="[^"]*"/g,'').replace(/stroke-width="([\d.]+)"/g,(_,v)=>`stroke-width="${Math.max(3.4,v*1.25)}"`).replace(/var\(--pm-bg,#f6f4f1\)/g,'none');
+await p.setContent(`<body style="margin:0;color:#000"><svg width=1280 height=1280 viewBox="${x-m} ${y-m} ${w*2} ${w*2}">${t}</svg>`);await p.screenshot({path:`${d}/${n}-gear.png`})}await b.close()})()

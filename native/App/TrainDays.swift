@@ -170,7 +170,7 @@ struct WeekStrip: View {
         let face = DayFace(id: id, label: label, title: c.title, lines: now?.lines ?? c.lines,
                            setsDone: begun?.setsDone ?? 0, setsTotal: begun?.setsTotal ?? 0,
                            lifts: c.kind == "strength", edits: now?.edits ?? false, note: asPlanned ? "As planned" : "", said: c.note,
-                           spoken: voice(week.days.first { $0.date == c.date }?.name.capitalized ?? "", c.title, left, right, begun == nil ? Self.spoken(c.state) : "in progress"))
+                           spoken: voice(week.days.first { $0.date == c.date }?.name.capitalized ?? "", c.title, left, right, begun == nil ? Self.spoken(c.state) : "in progress"), stamp: c.stamp)
         var main: DayButton? = nil, more: [DayButton] = []
         switch c.state {
         case .done: main = DayButton(title: "Open", spoken: voice("Open", c.title)) { logged(c) }
@@ -195,7 +195,7 @@ struct WeekStrip: View {
     private func extra(_ p: TodayCard) -> DayItem {
         let label = ["Today", p.left, p.foot].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
         let face = DayFace(id: p.kind, label: label, title: p.title, lines: p.lines, setsDone: p.setsDone, setsTotal: p.setsTotal,
-                           lifts: p.kind == "strength", edits: p.edits, spoken: voice("Today", p.title, p.foot, "in progress"))
+                           lifts: p.kind == "strength", edits: p.edits, spoken: voice("Today", p.title, p.foot, "in progress"), stamp: p.stamp)
         return DayItem(face: face, main: app.trainSwap.isEmpty ? DayButton(title: p.action, spoken: voice(p.action, p.title), look: .main) { begin(p.kind) } : cancel, more: [], planned: nil)
     }
     private func extras(_ list: [TrainWeek.Session]) -> [TodayCard] {
@@ -228,7 +228,7 @@ struct WeekStrip: View {
         // What comes next, on the day itself.
         let next = today ? week.cards.first { $0.state == .ahead } : nil
         let label = today ? "Today" + (next.map { " \u{00B7} Next: \($0.title), \($0.day.capitalized)" } ?? "") : name
-        let face = DayFace(id: "rest", label: label, title: title, lines: [], spoken: voice(name, title))
+        let face = DayFace(id: "rest", label: label, title: title, lines: [], spoken: voice(name, title), stamp: title == "Nothing planned" ? nil : .rest)
         var main: DayButton? = nil, more: [DayButton] = []
         if !app.trainSwap.isEmpty { main = cancel }
         else if date >= app.day.today {
@@ -305,6 +305,7 @@ struct NextRows: View {
                 Button { tap(c) } label: {
                     HStack(spacing: 0) {
                         Text(c.state == .now ? "Today" : c.day.capitalized).studio(13, 500).opacity(0.72).frame(width: 50, alignment: .leading)
+                        if let s = c.stamp { SessionStamp(stamp: s, size: .small, theme: theme).padding(.trailing, 9) }
                         Text(c.title).studio(17, 500, tracking: -0.2).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 10)
                         Text(c.brief).studio(13, 500).opacity(0.72).lineLimit(1).fixedSize()

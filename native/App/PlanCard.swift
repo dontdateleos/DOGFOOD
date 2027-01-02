@@ -20,6 +20,8 @@ struct DayFace: Equatable {
     /// The coach's words for the session, over the list.
     var said = ""
     var spoken: String
+    /// Its printed square on the first screen.
+    var stamp: Stamp? = nil
     var opens: Bool { !lines.isEmpty || !said.isEmpty }
 }
 
@@ -61,7 +63,15 @@ struct DayHead: View {
                         Text(" ").studio(13, 500).frame(maxWidth: .infinity).overlay(alignment: .leading) { Text(asks ?? f.label).studio(13, 500).fixedSize() }
                             .foregroundStyle(theme.ink.opacity(0.92))
                     } else { Text(f.label).studio(13, 500).foregroundStyle(theme.ink.opacity(0.72)).lineLimit(1).minimumScaleFactor(0.75) }
-                    Text(f.title).studio(lead ? 40 : 30, 300, tracking: lead ? -1.8 : -1.2).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.55)
+                    if lead, let s = f.stamp {
+                        HStack(spacing: 10) {
+                            SessionStamp(stamp: s, size: .large, theme: theme)
+                            LeadName(name: f.title).foregroundStyle(theme.ink)
+                        }
+                        .frame(height: 48).padding(.top, 4)
+                    } else {
+                        Text(f.title).studio(lead ? 40 : 30, 300, tracking: lead ? -1.8 : -1.2).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.55)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
@@ -71,6 +81,17 @@ struct DayHead: View {
             .accessibilityIdentifier("card-\(f.id)")
             if let add { AddRound(theme: theme, tap: add) }
             if let b = item.main { DayMain(button: b, theme: theme, tall: lead) }
+        }
+    }
+}
+
+/// A name beside its square: on one line where it fits, else smaller on two. Never cut short.
+private struct LeadName: View {
+    let name: String
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(name).studio(28, 300, tracking: -1).lineLimit(1).fixedSize()
+            Text(name).studio(21, 400, tracking: -0.5).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.6)
         }
     }
 }
