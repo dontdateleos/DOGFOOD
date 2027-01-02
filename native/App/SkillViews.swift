@@ -29,21 +29,18 @@ struct SkillPageView: View {
         ZStack {
             WashPage(topInset: topInset, back: { if !app.skillFromPlan { app.planTab = 1 }; app.buildPage = nil; app.skillFromPlan = false }) { top in
                 BigPageTitle(theme: top, title: category == "exercise" ? "Strength skills" : "Mobility skills")
-                Text(b.lanes.contains(where: \.active) ? "Two at a time. One fits in each session." : "Pick up to two to work on. One fits in each session.")
-                    .studio(14, 500).foregroundStyle(top.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, gutter).padding(.top, 6)
             } content: { theme in
                 VStack(alignment: .leading, spacing: 0) {
-                    let going = b.lanes.filter(\.active)
-                    if !going.isEmpty {
-                        HStack(alignment: .top, spacing: 22) {
-                            ForEach(going, id: \.key) { l in large(b, l, theme) }
-                            if going.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    if category == "mobility" {
+                        HStack(spacing: 14) {
+                            Text("WORKING ON").studio(11, 500, tracking: 0.99)
+                            Spacer(minLength: 8)
+                            Text(b.summary).studio(12, 500)
                         }
-                        .padding(.bottom, 30)
+                        .foregroundStyle(theme.ink).frame(height: 44)
                     }
-                    ForEach(b.lanes.filter { !$0.active }, id: \.key) { l in lane(b, l, theme) }
                     Rule(theme: theme)
+                    ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
                     DisclosureRow(theme: theme, title: "Where do these progressions come from?", open: legend) {
                         withAnimation(Motion.collapse.calm) { legend.toggle() }
                     }
@@ -59,7 +56,7 @@ struct SkillPageView: View {
                     }
                     Color.clear.frame(height: 20)
                 }
-                .padding(.horizontal, gutter).padding(.top, 24)
+                .padding(.horizontal, gutter).padding(.top, category == "mobility" ? 30 : 44)
             }
             .accessibilityHidden(open)
             if open, let k = b.current, let sheet = b.sheet(k), let now = b.now(k) {
@@ -133,76 +130,33 @@ struct SkillPageView: View {
         return app.saveGoals(r)
     }
 
-    private func show(_ b: SkillBoard, _ l: SkillBoard.Lane) {
-        draft = b.pick(l.key)
-        if UIAccessibility.isReduceMotionEnabled { open = true } else { withAnimation(.sheetIn) { open = true } }
-    }
-
-    /// One being worked on: its figure, the level you are on and how far up that is.
-    private func large(_ b: SkillBoard, _ l: SkillBoard.Lane, _ theme: Theme) -> some View {
-        let now = b.now(l.key)
-        return Button { show(b, l) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                if let id = SkillFigure.id(l.label) {
-                    FigureView(id: id, animate: false, theme: theme).aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)
-                }
-                Text(l.label).studio(23, 300, tracking: -0.5).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 8)
-                if let now {
-                    Text(now.now.text).studio(13, 500).foregroundStyle(theme.dim).lineLimit(2).multilineTextAlignment(.leading).padding(.top, 3)
-                    LevelBars(levels: now.levels, level: now.level, ink: theme.ink, height: 5).padding(.top, 11)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(theme.ink).contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
-        .accessibilityLabel(l.spoken)
-    }
-
     private func lane(_ b: SkillBoard, _ l: SkillBoard.Lane, _ theme: Theme) -> some View {
-        Button { show(b, l) } label: {
+        Button {
+            draft = b.pick(l.key)
+            if UIAccessibility.isReduceMotionEnabled { open = true } else { withAnimation(.sheetIn) { open = true } }
+        } label: {
             VStack(spacing: 0) {
-                Rule(theme: theme)
-                HStack(spacing: 14) {
-                    Group {
-                        if let id = SkillFigure.id(l.label) { FigureView(id: id, small: true, animate: false, theme: theme) } else { Color.clear }
-                    }
-                    .frame(width: 50, height: 50)
-                    Text(l.label).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 0) {
+                    Text(l.label).studio(13, 500).lineLimit(1).truncationMode(.tail).frame(width: 150, alignment: .leading)
                     Spacer(minLength: 8)
-                    Text(l.done > 0 ? "Level \(l.done) of \(l.rungs)" : l.tier).studio(13, 500).foregroundStyle(theme.dim)
-                    RowChevron(theme: theme)
+                    HStack(spacing: l.active ? 9.5 : 10) {
+                        ForEach(0..<l.rungs, id: \.self) { i in
+                            let on = i < l.done
+                            Capsule().fill(on ? theme.ink : theme.ink.opacity(0.3)).frame(width: on ? 2 : 1.5, height: on ? 15 : 8)
+                        }
+                    }
+                    .frame(width: 110, alignment: .leading)
+                    Spacer(minLength: 8)
+                    (Text(l.tier) + Text(l.done > 0 ? " \u{00B7} L\(l.done)" : "")).studio(13, 400).foregroundStyle(theme.dim)
+                        .frame(width: 70, alignment: .trailing)
                 }
-                .foregroundStyle(theme.ink).frame(minHeight: 62)
+                .foregroundStyle(theme.ink).frame(minHeight: 44)
+                Rule(theme: theme)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
         .accessibilityLabel(l.spoken)
-    }
-}
-
-/// A skill's picture, where there is a true one: nothing is drawn for the rest.
-enum SkillFigure {
-    static func id(_ label: String) -> String? {
-        let name = label.replacingOccurrences(of: "*", with: "").trimmingCharacters(in: .whitespaces)
-        return Figures.bundled?.idFor(name)
-    }
-}
-
-/// A bar a level: done, the one you are on, and the rest.
-struct LevelBars: View {
-    let levels: Int, level: Int
-    let ink: Color
-    var height: CGFloat = 6
-    var body: some View {
-        HStack(spacing: levels > 7 ? 5 : 8) {
-            ForEach(0..<levels, id: \.self) { i in
-                Capsule().fill(ink.opacity(i < level - 1 ? 1 : i == level - 1 ? 0.55 : 0.16)).frame(height: height)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -252,13 +206,21 @@ struct SkillSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(now.title).studio(46, 300, tracking: -1.9).lineLimit(2).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
             Text(now.levelLine).studio(14, 500).opacity(0.78).padding(.top, 4)
-            if let id = SkillFigure.id(now.title) {
-                FigureView(id: id, animate: true, theme: top).frame(width: 250, height: 250).frame(maxWidth: .infinity).padding(.top, 6)
-            }
-            LevelBars(levels: now.levels, level: now.level, ink: top.ink).padding(.top, 18)
+            bars(top).padding(.top, 20)
         }
         .foregroundStyle(top.ink).padding(.horizontal, gutter).padding(.top, 14)
     }
+
+    /// A bar a level: done, the one you are on, and the rest.
+    private func bars(_ top: Theme) -> some View {
+        HStack(spacing: now.levels > 7 ? 5 : 8) {
+            ForEach(0..<now.levels, id: \.self) { i in
+                Capsule().fill(top.ink.opacity(barOpacity(i))).frame(height: 6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+    private func barOpacity(_ i: Int) -> Double { i < now.level - 1 ? 1 : i == now.level - 1 ? 0.55 : 0.16 }
 
     private func front(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {

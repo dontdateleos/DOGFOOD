@@ -13,8 +13,6 @@ public struct GoalFace: Equatable {
     /// The big number this kind of goal is set at; nil when it has none.
     public var number: Number?
     public var line: String
-    /// A lift's best at each of its last sessions, oldest first: the line that climbs to the target.
-    public var history: [Double] = []
 
     public init(_ g: Goals.Goal, today: String, records: RecordBag) {
         let want = Goals.wants.first { $0.key == g.type }?.title
@@ -27,7 +25,6 @@ public struct GoalFace: Equatable {
             }
             let pts = PlanBoard.liftSeries(ex, sessions: Self.sessions(records, today: today))
             self.init(kicker: want, title: Words.sentence(ex), number: .weight, line: Self.strength(g, Words.sentence(ex), pts, today: today))
-            history = pts.suffix(16).map(\.v)
         case "running":
             self.init(kicker: "Running", title: (g.targetTime ?? 0) > 0 ? "Run faster" : "Run further", number: .distance,
                       line: Self.running(g, sessions: Self.sessions(records, today: today), today: today))

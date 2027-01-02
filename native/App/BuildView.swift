@@ -22,7 +22,7 @@ struct BuildView: View {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
             case .skills(let c): SkillPageView(category: c, topInset: topInset)
-            case .goal: goalPage(s)
+            case .goal: goalPage(s, theme)
             default: main(s, theme)
             }
         }
@@ -327,13 +327,11 @@ struct BuildView: View {
     }
 
     /// The goal tile's page: the main goal as before (figure, bar, trend or finish line), then the others.
-    private func goalPage(_ s: BuildScreen) -> some View {
+    private func goalPage(_ s: BuildScreen, _ theme: Theme) -> some View {
         let b = s.board
         let long = planRace.longRun
-        return WashPage(topInset: topInset, back: { app.buildPage = nil }, scrollTo: LongRunSection.shotScroll) { top in
-            BigPageTitle(theme: top, title: "Goal")
-        } content: { theme in
-            if let g = b.goals.first { goalHero(g, s, theme, top: 34) } else { noGoal(theme, top: 40) }
+        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }, scrollTo: LongRunSection.shotScroll) {
+            if let g = b.goals.first { goalHero(g, s, theme, top: 50) } else { noGoal(theme) }
             // Running on the plan: this week's long run and the most next week's should be.
             if let long { LongRunSection(lr: long, theme: theme).padding(.horizontal, gutter).id("longrun") }
             goalsSection(b, hasHero: true, theme).padding(.horizontal, gutter)
@@ -429,7 +427,7 @@ struct BuildView: View {
     }
 
     /// No goal saved yet: the way in, in place of the figure.
-    private func noGoal(_ theme: Theme, top: CGFloat = 86) -> some View {
+    private func noGoal(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("GOAL").studio(11, 500, tracking: 1.32)
             Text("No goal yet.").studio(40, 300, tracking: -1.2).padding(.top, 10)
@@ -437,7 +435,7 @@ struct BuildView: View {
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             PillButton(title: "Set a goal", theme: theme) { app.buildPage = .goals }.padding(.top, 18)
         }
-        .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, top)
+        .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 86)
     }
 
     /// The goal's figure over time, from 0, the last in the band's colour, with the target dashed.
@@ -538,32 +536,34 @@ enum BuildPage: Equatable { case block, program, goals, guide, goal, skills(Stri
 
 // MARK: - Block
 
-/// The block week by week (owner, 1 January 2027): a row of tiles a week, this week's larger and its sessions listed
-/// under them. A tap on another week lists that one's.
+/// The block week by week: a card a week with its sessions as tiles, this week open to what each
+/// session is. A tap on another week opens it where it is.
 struct BlockPageView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
     @Environment(\.dynamicTypeSize) private var textSize
-    /// The week listed, by its place in the block; nil until one is tapped (this week).
+    /// The week open, by its place in the block; nil until one is tapped (this week), -1 with all closed.
     @State private var picked: Int? = MotionShots.screen == "blockweek" ? 0 : nil
 
     var body: some View {
+        let theme = app.theme
         let b = app.model("blockpage") { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
-        let cards = b.cards, open = picked ?? cards.firstIndex(where: \.now) ?? 0
-        WashPage(topInset: topInset, back: { app.buildPage = nil }) { top in
-            BigPageTitle(theme: top, title: b.name)
-            Text(b.line).studio(14, 500).lineSpacing(2).foregroundStyle(top.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, gutter).padding(.top, 6)
-        } content: { theme in
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: 0) {
-                    ForEach(Array(cards.enumerated()), id: \.offset) { i, c in week(i, c, open: i == open, theme).rise(min(i + 1, 4)) }
+        let cards = b.cards, open = picked ?? cards.firstIndex(where: \.now) ?? -1
+        BigPage(theme: theme, band: Tab.build.band, title: b.name, topInset: topInset, back: { app.buildPage = nil }, line: b.line) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
+                    Group {
+                        if i == open, i < b.weeks.count { opened(i, c, b.weeks[i], theme) } else { closed(i, c, theme) }
+                    }
+                    .rise(min(i + 1, 4))
                 }
-                if open < b.weeks.count, open < cards.count { sessions(open, cards[open], b.weeks[open], theme).padding(.top, 20) }
-                PlainRow(theme: theme, title: "All blocks") { app.pushTrack("blocks") }
-                Rule(theme: theme)
+                VStack(spacing: 0) {
+                    ChevronRow(theme: theme, title: "All blocks", sub: "", subOpacity: 0) { app.pushTrack("blocks") }
+                    Rule(theme: theme)
+                }
+                .padding(.top, 14)
             }
-            .padding(.horizontal, gutter).padding(.top, 30)
+            .padding(.horizontal, gutter).padding(.top, 34)
         }
     }
 
@@ -572,64 +572,86 @@ struct BlockPageView: View {
         withAnimation(Motion.collapse.calm) { picked = i }
     }
 
-    private func week(_ i: Int, _ c: BlockPage.WeekCard, open: Bool, _ theme: Theme) -> some View {
+    private func closed(_ i: Int, _ c: BlockPage.WeekCard, _ theme: Theme) -> some View {
         Button { pick(i) } label: {
-            HStack(spacing: 10) {
-                Text(c.title.components(separatedBy: ", ").last == "easy" ? "Easy week" : c.title)
-                    .studio(13, 500).foregroundStyle(open ? theme.ink : theme.dim).lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(width: 70, alignment: .leading)
-                if c.marks.isEmpty {
-                    Text(c.sub).studio(13, 500).foregroundStyle(theme.dim).frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    HStack(spacing: c.marks.count > 5 ? 4 : 6) {
-                        ForEach(Array(c.marks.enumerated()), id: \.offset) { k, m in SessionTile(mark: m, place: k, theme: theme.on(.build)) }
-                    }
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(c.title + (c.now ? ", now" : "")).studio(16, 500)
+                    Text(c.sub).studio(13, 500).foregroundStyle(theme.dim)
+                }
+                Spacer(minLength: 8)
+                HStack(spacing: 3) {
+                    ForEach(Array(c.marks.enumerated()), id: \.offset) { k, m in SessionTile(mark: m, place: k, theme: theme).frame(width: 17, height: 17) }
                 }
             }
-            .frame(height: open ? 52 : 30).padding(.vertical, open ? 5 : 7).contentShape(Rectangle())
+            .foregroundStyle(theme.ink)
+            .padding(.horizontal, 18).padding(.vertical, 17)
+            .modifier(TileGround(theme: theme))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(open ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(c.spoken)
-        .accessibilityHint(open ? "" : "Shows its sessions")
+        .accessibilityHint("Shows its sessions")
     }
 
-    /// The week's sessions by day, then the average score and how much of the plan happened.
-    private func sessions(_ i: Int, _ c: BlockPage.WeekCard, _ w: BlockPage.Week, _ theme: Theme) -> some View {
-        let easy = w.easy, start = w.start, next = c.marks.contains(.next)
+    /// A week open: its sessions by day, then the average score and how much of the plan happened.
+    private func opened(_ i: Int, _ c: BlockPage.WeekCard, _ w: BlockPage.Week, _ theme: Theme) -> some View {
+        let l = theme.lit, easy = w.easy, start = w.start, next = c.marks.contains(.next)
         let o = app.model("blockweek:\(i)") {
             BlockPage.WeekOpen(day: $0.day, records: $0.records, content: $0.content, start: start, week: i + 1, easy: easy, next: next)
         }
         return VStack(alignment: .leading, spacing: 0) {
+            Button { pick(-1) } label: {
+                HStack {
+                    Text((c.title + (c.now ? " \u{00B7} now" : "")).uppercased()).studio(11, 500, tracking: 0.99)
+                    Spacer(minLength: 8)
+                    Text(c.count.uppercased()).studio(11, 500, tracking: 0.99)
+                }
+                .padding(.bottom, 14).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(c.spoken)
+            .accessibilityHint("Closes the week")
             ForEach(Array(o.rows.enumerated()), id: \.offset) { _, r in
-                Rule(theme: theme)
+                Rectangle().fill(l.words.opacity(0.22)).frame(height: 1)
                 if let ts = r.timestamp {
-                    Button { app.pushTrack("workout:\(r.date):\(ts)") } label: { row(r, theme) }
+                    Button { app.pushTrack("workout:\(r.date):\(ts)") } label: { row(r, l) }
                         .buttonStyle(.studio)
                         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
                         .accessibilityLabel(r.spoken).accessibilityHint("Opens the session")
                 } else {
-                    row(r, theme).accessibilityElement(children: .ignore).accessibilityLabel(r.spoken)
+                    row(r, l).accessibilityElement(children: .ignore).accessibilityLabel(r.spoken)
                 }
             }
             if !o.foot.isEmpty {
-                Rule(theme: theme)
-                Text(o.foot).studio(13, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 14).padding(.bottom, 20)
+                Rectangle().fill(l.words.opacity(0.22)).frame(height: 1)
+                Text(o.foot).studio(13, 500).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 14).padding(.bottom, 4)
             }
         }
-        .id(i).transition(.opacity)
+        .foregroundStyle(l.words)
+        .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(l.ground).aboveLines(corner: 22))
     }
 
-    private func row(_ r: BlockPage.WeekOpen.Row, _ theme: Theme) -> some View {
+    private func row(_ r: BlockPage.WeekOpen.Row, _ l: (ground: Color, words: Color, button: Color, onButton: Color)) -> some View {
         HStack(spacing: 10) {
-            Text(r.day).studio(13, 500).foregroundStyle(theme.dim).lineLimit(1).fixedSize().frame(minWidth: textSize > .large ? 54 : 44, alignment: .leading)
-            Text(r.name).studio(16, 500).multilineTextAlignment(.leading).opacity(r.end == .missed ? 0.66 : 1)
+            Text(r.day).studio(15, 500).opacity(0.7).lineLimit(1).fixedSize().frame(minWidth: textSize > .large ? 54 : 36, alignment: .leading)
+            Text(r.name).studio(15, 500).multilineTextAlignment(.leading).opacity(r.end == .missed ? 0.7 : 1)
             Spacer(minLength: 8)
-            if !r.right.isEmpty { Text(r.right).studio(13, 500).foregroundStyle(r.end == .next ? theme.ink : theme.dim).lineLimit(1).fixedSize() }
-            if r.timestamp != nil { RowChevron(theme: theme) }
+            if !r.right.isEmpty {
+                Text(r.right.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(r.end == .next ? l.button : l.words)
+                    .opacity(r.end == .next ? 1 : 0.7).lineLimit(1).fixedSize()
+            }
+            if r.end == .done {
+                TickMark().stroke(l.words, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 13, height: 13)
+            }
         }
-        .foregroundStyle(theme.ink).padding(.vertical, 8).frame(minHeight: 52).contentShape(Rectangle())
+        .padding(.vertical, 8).frame(minHeight: 44).contentShape(Rectangle())
     }
 }
 
@@ -758,12 +780,11 @@ struct ProgramView: View {
     var body: some View {
         let theme = app.theme
         let setup = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
-        WashPage(back: { app.buildPage = nil }, scrollTo: app.programMore ? "more-end" : app.programSport ? "sport-end" : nil) { top in
-            BigPageTitle(theme: top, title: "Plan the week")
-        } content: { theme in
+        SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil },
+                  scrollTo: app.programMore ? "more-end" : app.programSport ? "sport-end" : nil) {
             VStack(alignment: .leading, spacing: 0) {
                 // Three rows, each one sentence that opens in place (2026-12-26): when, what, sport.
-                Rule(theme: theme).padding(.top, 34)
+                Rule(theme: theme).padding(.top, 16)
                 SummaryRow(theme: theme, label: "When", title: setup.whenTitle, sub: setup.whenSub, open: whenOpen) {
                     withAnimation(Motion.collapse.calm) { whenOpen.toggle() }
                 }
@@ -1468,10 +1489,9 @@ struct GoalsView: View {
             goalHead(face, top)
         } content: { theme in
             VStack(alignment: .leading, spacing: 0) {
-                if let n = face.number { bigNumber(n, g, list, theme).padding(.top, 20) }
+                if let n = face.number { bigNumber(n, g, list, theme).padding(.top, 30) }
                 Text(app.units.text(face.line)).studio(14, 500).foregroundStyle(theme.ink.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true).padding(.top, face.number == nil ? 30 : 8)
-                if face.history.count > 2, let t = g.targetWeight { GoalClimb(history: face.history, target: t, ink: theme.ink).frame(height: 110).padding(.top, 26) }
                 VStack(alignment: .leading, spacing: 0) { goalRows(g, list, theme) }.padding(.top, 30)
                 Rule(theme: theme)
                 goalLinks(g, list, theme).padding(.top, 6)
@@ -1499,7 +1519,7 @@ struct GoalsView: View {
         let shown: String = weight ? draft(g, "kg", g.targetWeight.map { JS.str(JS.round(u.shownWeight($0) * 10) / 10) } ?? "")
             : draft(g, "km", g.targetDistance.map { u.mi ? u.distanceNumber($0) : JS.str($0) } ?? "")
         let typed = Binding<String>(get: { shown }, set: { v in weight ? typeWeight(v, g, list) : typeDistance(v, g, list) })
-        let size: CGFloat = shown.count > 5 ? 74 : 104
+        let size: CGFloat = shown.count > 5 ? 66 : 96
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             TextField("", text: typed, prompt: Text("0").foregroundColor(theme.ink.opacity(0.28)))
                 .font(Inter.font(size, 300)).keyboardType(.decimalPad).tint(theme.ink).fixedSize()
@@ -1724,73 +1744,60 @@ struct SessionTile: View {
     }
 }
 
-/// Plan my week, a page of its own: which days, about how long, and the week is made at once (Undo on the
-/// toast). More choices opens the whole program page.
-struct PlanWeekView: View {
+/// Plan my week: which days, about how long, and the week is made at once (Undo on the toast).
+/// More choices opens the whole program page.
+struct PlanWeekSheetView: View {
     @Environment(AppModel.self) private var app
     @State private var p: ProgramSetup? = nil
 
     var body: some View {
+        let theme = app.theme
         let s = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
-        WashPage(back: { app.sheet = nil }) { top in
-            BigPageTitle(theme: top, title: "Plan my week")
-            Text(s.weekLine).studio(14, 500).foregroundStyle(top.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, gutter).padding(.top, 6)
-        } content: { theme in
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Which days?").studio(24, 300, tracking: -0.5).padding(.top, 38).accessibilityAddTraits(.isHeader)
-                days(s, theme).padding(.top, 16)
-                Text("About how long?").studio(24, 300, tracking: -0.5).padding(.top, 42).accessibilityAddTraits(.isHeader)
-                lengths(s, theme).padding(.top, 4)
-                if s.perDay { Text("Each day has its own length now. Picking one here sets them all.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
-                rows(s, theme).padding(.top, 34)
-                PillButton(title: "Make my week", theme: theme, size: .wide) { make(s) }.padding(.top, 30)
-                    .disabled(s.days.isEmpty).opacity(s.days.isEmpty ? 0.4 : 1)
-            }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter)
-        }
-    }
-
-    private func days(_ s: ProgramSetup, _ theme: Theme) -> some View {
-        HStack(spacing: 0) {
-            ForEach(ProgramSetup.weekdays, id: \.self) { d in
-                let on = s.days.contains(d)
-                Button { Haptics.play(.tick); edit { x in x.days = ProgramSetup.weekdays.filter { ($0 == d) != x.days.contains($0) } } } label: {
-                    Text(String(d.prefix(1))).studio(15, 500).foregroundStyle(on ? (theme.mode == .white ? Color.white : Color(hex: 0x111111)) : theme.ink)
-                        .frame(width: 44, height: 44).background(Circle().fill(on ? theme.ink : theme.ink.opacity(0.09))).contentShape(Circle())
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Which days?").studio(22, 300, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 14)
+            HStack(spacing: 5) {
+                ForEach(ProgramSetup.weekdays, id: \.self) { d in
+                    let on = s.days.contains(d)
+                    box(String(d.prefix(1)), on, height: 62, theme) {
+                        edit { x in x.days = ProgramSetup.weekdays.filter { ($0 == d) != x.days.contains($0) } }
+                    }
+                    .accessibilityLabel(d).accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .buttonStyle(.studio)
-                .accessibilityLabel(d).accessibilityAddTraits(on ? .isSelected : [])
-                if d != ProgramSetup.weekdays.last { Spacer(minLength: 0) }
             }
-        }
-    }
-
-    private func lengths(_ s: ProgramSetup, _ theme: Theme) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            ForEach(["30", "60", "90"], id: \.self) { t in
-                let on = !s.perDay && s.sessionLength == t
-                Button { Haptics.play(.tick); edit { x in x.setPerDay(false); x.sessionLength = t } } label: {
-                    Text(t).studio(58, 300, tracking: -2).opacity(on ? 1 : 0.34).fixedSize().frame(minHeight: 66).contentShape(Rectangle())
+            .padding(.top, 12)
+            Text("About how long?").studio(22, 300, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 26)
+            HStack(spacing: 5) {
+                ForEach(["30", "60", "90"], id: \.self) { t in
+                    let on = !s.perDay && s.sessionLength == t
+                    box(t + " min", on, height: 62, theme) { edit { x in x.setPerDay(false); x.sessionLength = t } }
+                        .accessibilityLabel("About \(t) minutes").accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .buttonStyle(.studio)
-                .accessibilityLabel("About \(t) minutes").accessibilityAddTraits(on ? .isSelected : [])
-                Spacer(minLength: 8)
             }
-            Text("min").studio(20, 400).foregroundStyle(theme.dim).fixedSize().accessibilityHidden(true)
+            .padding(.top, 12)
+            if s.perDay { Text("Each day has its own length now. Picking one here sets them all.").studio(12.5, 500).foregroundStyle(theme.dim).padding(.top, 8) }
+            NoGymRow(setup: s, theme: theme) { edit { $0.flags["bodyweightAll"] = !($0.flags["bodyweightAll"] ?? false) } }.padding(.top, 22)
+            if s.flags["bodyweightAll"] == true { BarTick(on: s.bar, theme: theme) { edit { $0.bar.toggle() } }.padding(.top, 12).padding(.leading, 34) }
+            PillButton(title: "Make my week", theme: theme, size: .wide) { make(s) }.padding(.top, 26)
+                .disabled(s.days.isEmpty).opacity(s.days.isEmpty ? 0.4 : 1)
+            Button {
+                // What was picked here goes with you.
+                if p != nil { app.write(s.saveWrites(day: app.day, records: app.records, content: app.content)) }
+                app.sheet = nil; app.buildPage = .program
+            } label: {
+                Text("More choices").studio(13, 500).underline().foregroundStyle(theme.ink).frame(maxWidth: .infinity).tapArea(12)
+            }
+            .buttonStyle(.studio).padding(.top, 16).padding(.bottom, 6)
         }
     }
 
-    @ViewBuilder private func rows(_ s: ProgramSetup, _ theme: Theme) -> some View {
-        let home: Bool = s.flags["bodyweightAll"] == true
-        SwitchRow(theme: theme, title: "No gym", sub: "Bodyweight only", on: home) { edit { $0.flags["bodyweightAll"] = !home } }
-        if home { BarTick(on: s.bar, theme: theme) { edit { $0.bar.toggle() } }.padding(.top, 4).padding(.bottom, 18) }
-        PlainRow(theme: theme, title: "More choices") {
-            // What was picked here goes with you.
-            if p != nil { app.write(s.saveWrites(day: app.day, records: app.records, content: app.content)) }
-            app.sheet = nil; app.buildPage = .program
+    private func box(_ t: String, _ on: Bool, height: CGFloat, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+        Button { Haptics.play(.tick); tap() } label: {
+            Text(t).studio(17, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                .frame(maxWidth: .infinity).frame(height: height)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? theme.ink : theme.ink.opacity(0.07)))
+                .contentShape(Rectangle())
         }
-        Rule(theme: theme)
+        .buttonStyle(.studio)
     }
 
     private func edit(_ f: (inout ProgramSetup) -> Void) {
@@ -1814,30 +1821,5 @@ struct PlanWeekView: View {
         Haptics.play(.success)
         app.sheet = nil
         app.showToast("New week made", undo: { app.write(before) })
-    }
-}
-
-/// A lift's best over time climbing to its target: the line so far, and dots to where it is going.
-private struct GoalClimb: View {
-    let history: [Double], target: Double
-    let ink: Color
-    var body: some View {
-        GeometryReader { g in
-            let lo = min(history.min() ?? 0, target), hi = max(history.max() ?? 1, target), span = max(hi - lo, 0.1)
-            let top: CGFloat = 6, w = g.size.width, h = g.size.height - 12
-            let y = { (v: Double) in top + h * CGFloat(1 - (v - lo) / span) }
-            let at = history.indices.map { i in CGPoint(x: w * 0.72 * CGFloat(i) / CGFloat(max(1, history.count - 1)), y: y(history[i])) }
-            Path { p in p.move(to: CGPoint(x: 0, y: y(target))); p.addLine(to: CGPoint(x: w, y: y(target))) }
-                .stroke(ink.opacity(0.5), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [0.5, 6]))
-            SmoothLine(at: at).stroke(ink, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-            if let last = at.last {
-                if (history.last ?? 0) < target {
-                    Path { p in p.move(to: last); p.addLine(to: CGPoint(x: w - 2, y: y(target))) }
-                        .stroke(ink.opacity(0.45), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 6]))
-                }
-                Circle().fill(ink).frame(width: 10, height: 10).position(last)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

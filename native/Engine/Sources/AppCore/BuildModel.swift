@@ -293,12 +293,6 @@ public struct ProgramSetup: Equatable {
     public mutating func step(runs by: Int) { runs = max(0, min(days.count, planRuns + by)) }
 
     /// When: "Mon, Wed, Fri, Sat" over "About 60 min · 2 at home".
-    /// "4 days, about 60 minutes each.": under Plan my week.
-    public var weekLine: String {
-        guard !days.isEmpty else { return "Pick the days you can train." }
-        let n = "\(days.count) day\(days.count == 1 ? "" : "s")"
-        return perDay ? n + ", each its own length." : n + ", about \(sessionLength.isEmpty ? "60" : sessionLength) minutes\(days.count == 1 ? "" : " each")."
-    }
     public var whenTitle: String { days.isEmpty ? "No days yet" : Self.weekdays.filter { days.contains($0) }.joined(separator: ", ") }
     public var whenSub: String {
         ([lengthSummary.map { $0.hasPrefix("~") ? "About " + $0.dropFirst() : $0 },

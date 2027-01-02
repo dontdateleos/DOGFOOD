@@ -422,24 +422,12 @@ private struct TrendChartView: View {
                         .position(x: TrendChart.padL - 10, y: tk.y).offset(x: -width(tk.text) / 2)
                 }
             }
-            ForEach(Array(apart(c.labels).enumerated()), id: \.offset) { _, l in
+            ForEach(Array(c.labels.enumerated()), id: \.offset) { _, l in
                 let w = width(l.text)
                 Text(l.text).studio(11, 500).foregroundStyle(theme.ink.opacity(0.78)).fixedSize()
                     .position(x: l.x + (l.anchor == "start" ? w / 2 : l.anchor == "end" ? -w / 2 : 0), y: TrendChart.height - 7)
             }
         }
-    }
-
-    /// The dates that fit side by side: the first and the last, and those between with room round them.
-    private func apart(_ all: [TrendChart.Label]) -> [TrendChart.Label] {
-        func span(_ l: TrendChart.Label) -> (CGFloat, CGFloat) {
-            let w = width(l.text), from = CGFloat(l.x) - (l.anchor == "start" ? 0 : l.anchor == "end" ? w : w / 2)
-            return (from, from + w)
-        }
-        guard all.count > 2, let end = all.last else { return all }
-        var out = [all[0]]
-        for l in all.dropFirst().dropLast() where span(l).0 > span(out[out.count - 1]).1 + 10 && span(l).1 + 10 < span(end).0 { out.append(l) }
-        return out + [end]
     }
 
     /// About how wide an 11 pt label sets (Inter's figures and lower case), to anchor it as the SVG does.

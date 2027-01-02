@@ -58,7 +58,7 @@ public final class BodyStand: @unchecked Sendable {
         }
     }
     /// How it stands as the page opens.
-    public static let start: Double = -48
+    public static let start: Double = -32
 
     private let p: [P3], n: [P3], wear: [Float], quads: [SIMD4<Int32>], plainQuads: [SIMD4<Int32>]
     /// How much each point is each muscle (a run of points per muscle), and the one it is most.
@@ -66,24 +66,14 @@ public final class BodyStand: @unchecked Sendable {
     /// The plain mesh's points come first among the finer one's.
     private let base: Int
 
-    /// `form`: Train's figure's own shape from the waist up (collarbones, chest, back, its closed eyes), as moves of
-    /// this body's points (tools/body/studio/muscles-wrap.py). Without it the trunk is the plain mannequin's.
-    public init(_ mesh: BodyMesh, form: Data? = nil) {
+    public init(_ mesh: BodyMesh) {
         let m = mesh.refined(Self.plain(mesh.bent(Self.pose), mesh), [Float](repeating: 0, count: mesh.rest.count))
         let s = BodyPose.perHeight, foot = m.p.map(\.y).min() ?? 0, top = m.p.map(\.y).max() ?? 1
         let all = m.p.reduce(P3.zero, +) / Float(max(1, m.p.count))
         // One body height tall whoever it is, its middle on the line it turns about.
         let k = min(1 / s, 1 / max(1, top - foot))
-        var at = m.p.map { P3(($0.x - all.x) * k, ($0.y - foot) * k, ($0.z - all.z) * k) }, face = m.n.map(unit)
-        if let form, Self.shape(&at, form) {
-            face = [P3](repeating: .zero, count: at.count)
-            for c in m.quads {
-                let v = cross(at[Int(c[2])] - at[Int(c[0])], at[Int(c[3])] - at[Int(c[1])])
-                for i in 0..<4 { face[Int(c[i])] += v }
-            }
-            face = face.map(unit)
-        }
-        p = at; n = face; wear = m.wear; quads = m.quads
+        p = m.p.map { P3(($0.x - all.x) * k, ($0.y - foot) * k, ($0.z - all.z) * k) }
+        n = m.n.map(unit); wear = m.wear; quads = m.quads
         plainQuads = mesh.quads.map { SIMD4<Int32>(truncatingIfNeeded: $0) }; base = mesh.rest.count
         var z: [[Float]] = []
         for a in Self.areas { z.append(mesh.refined(mesh.rest, Self.place(a, mesh)).glow) }
@@ -93,60 +83,6 @@ public final class BodyStand: @unchecked Sendable {
             for a in z.indices where z[a][i] > best { best = z[a][i]; at = UInt8(a + 1) }
             return at
         }
-    }
-
-    private static func shape(_ p: inout [P3], _ d: Data) -> Bool {
-        let b = [UInt8](d)
-        guard b.count >= 12, b[0] == 0x55, b[1] == 0x54, b[2] == 0x53, b[3] == 0x31 else { return false }
-        func u16(_ o: Int) -> UInt16 { UInt16(b[o]) | UInt16(b[o + 1]) << 8 }
-        func u32(_ o: Int) -> Int { Int(u16(o)) | Int(u16(o + 2)) << 16 }
-        let all = u32(4), n = u32(8)
-        guard all == p.count, n <= all, b.count == 12 + n * 8 else { return false }
-        func move(_ o: Int) -> Float { Float(Int16(bitPattern: u16(o))) / 32767 * 0.05 }
-        for i in 0..<n {
-            let v = Int(u16(12 + i * 2)), o = 12 + n * 2 + i * 6
-            guard v < all else { return false }
-            p[v] += P3(move(o), move(o + 2), move(o + 4))
-        }
-        return true
-    }
-
-    /// How much of each lamp reaches each point: what stands between is the body itself. Large lamps, so soft edges.
-    private func reach(_ q: [P3]) -> [P3] {
-        var out = [P3](repeating: P3(1, 1, 1), count: q.count)
-        let side = 150, k = Float(side) / 1.16
-        for (l, lamp) in BodyLight.lamps.enumerated() {
-            let across = unit(cross(P3(0, 1, 0), lamp)), up = cross(lamp, across)
-            let f = q.map { v in P3(dot(v, across) * k + Float(side) / 2, dot(v, up) * k + Float(side) / 2, dot(v, lamp)) }
-            var depth = [Float](repeating: -1e9, count: side * side)
-            for c in plainQuads {
-                for t in [(0, 1, 2), (0, 2, 3)] {
-                    let A = f[Int(c[t.0])], B = f[Int(c[t.1])], C = f[Int(c[t.2])], size = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)
-                    if abs(size) < 1e-7 { continue }
-                    let xa = max(0, Int(min(A.x, B.x, C.x))), xb = min(side - 1, Int(max(A.x, B.x, C.x))), ya = max(0, Int(min(A.y, B.y, C.y))), yb = min(side - 1, Int(max(A.y, B.y, C.y)))
-                    if xa > xb || ya > yb { continue }
-                    for y in ya...yb { for x in xa...xb {
-                        let fx = Float(x) + 0.5, fy = Float(y) + 0.5
-                        let u = ((B.x - fx) * (C.y - fy) - (B.y - fy) * (C.x - fx)) / size, v = ((C.x - fx) * (A.y - fy) - (C.y - fy) * (A.x - fx)) / size, w = 1 - u - v
-                        if u < -0.02 || v < -0.02 || w < -0.02 { continue }
-                        let z = A.z * u + B.z * v + C.z * w, o = y * side + x
-                        if z > depth[o] { depth[o] = z }
-                    } }
-                }
-            }
-            for i in q.indices {
-                let g = f[i], x0 = Int(g.x), y0 = Int(g.y)
-                var open: Float = 0, all: Float = 0
-                for dy in -2...2 { for dx in -2...2 {
-                    let x = x0 + dx, y = y0 + dy, w: Float = 1 / Float(1 + dx * dx + dy * dy)
-                    all += w
-                    if x < 0 || y < 0 || x >= side || y >= side { open += w; continue }
-                    open += w * (1 - smooth(0.022, 0.055, depth[y * side + x] - g.z))
-                } }
-                out[i][l] = open / all
-            }
-        }
-        return out
     }
 
     /// Standing square on, arms easy at the sides.
@@ -240,7 +176,7 @@ public final class BodyStand: @unchecked Sendable {
         var hot = [Float](repeating: 0, count: points), pale = hot
         for (i, name) in Self.areas.enumerated() {
             let z = zones[i]
-            if let l = levels[name], l > 0 { let l = Float(min(1, l)); for v in 0..<points { hot[v] = max(hot[v], smooth(0.10, 0.70, z[v]) * l) } }
+            if let l = levels[name], l > 0 { let l = Float(min(1, l)); for v in 0..<points { hot[v] = max(hot[v], smooth(0.16, 0.62, z[v]) * l) } }
             if name == mark { for v in 0..<points { pale[v] = smooth(0.16, 0.62, z[v]) } }
         }
         var q = [P3](repeating: .zero, count: points), m = q
@@ -249,8 +185,6 @@ public final class BodyStand: @unchecked Sendable {
             q[i] = P3((v.x * c - v.z * d + left) * s, (top - v.y) * s, v.x * d + v.z * c)
             m[i] = P3(u.x * c - u.z * d, u.y, u.x * d + u.z * c)
         }
-        let open = reach((0..<points).map { let v = p[$0]; return P3(v.x * c - v.z * d, v.y - 0.5, v.x * d + v.z * c) })
-        var clear = [P3](repeating: .zero, count: count)
         var depth = [Float](repeating: -1e9, count: count), cover = [Float](repeating: 0, count: count), lit = cover, worn = cover, grey = cover
         var N = [P3](repeating: .zero, count: count), under = [UInt8](repeating: 0, count: count)
         func tri(_ i: Int, _ j: Int, _ k: Int) {
@@ -266,7 +200,7 @@ public final class BodyStand: @unchecked Sendable {
                 if u < -1e-4 || v < -1e-4 || t < -1e-4 { continue }
                 let z = A.z * u + B.z * v + C.z * t, o = y * w + x
                 if z <= depth[o] { continue }
-                depth[o] = z; cover[o] = 1; N[o] = m[i] * u + m[j] * v + m[k] * t; clear[o] = open[i] * u + open[j] * v + open[k] * t
+                depth[o] = z; cover[o] = 1; N[o] = m[i] * u + m[j] * v + m[k] * t
                 lit[o] = hot[i] * u + hot[j] * v + hot[k] * t; worn[o] = wear[i] * u + wear[j] * v + wear[k] * t
                 grey[o] = pale[i] * u + pale[j] * v + pale[k] * t
                 under[o] = most[u >= v && u >= t ? i : v >= t ? j : k]
@@ -275,26 +209,20 @@ public final class BodyStand: @unchecked Sendable {
         for f in quick ? plainQuads : quads { let i = Int(f[0]), j = Int(f[1]), k = Int(f[2]), l = Int(f[3]); tri(i, j, k); tri(i, k, l) }
 
         let r = s / 1056
-        Blur.run(&lit, w, h, 5 * r); Blur.run(&worn, w, h, 2 * r)
+        Blur.run(&lit, w, h, 4 * r); Blur.run(&worn, w, h, 2 * r)
         if mark != nil { Blur.run(&grey, w, h, 4 * r) }
-        // Train's figure's own lamps on its own skin, in the tab's colour.
-        let M = unit(P3(0.3, 0.55, 0.78)), dark = P3(13, 11, 13)
-        let tint = black ? P3(1.0, 0.54, 0.96) : P3(1.0, 0.88, 0.98)
-        func seen(_ v: Float) -> Float { let u = min(1, max(0, v)); return u < 0.0031308 ? 12.92 * u : 1.055 * pow(u, 1 / 2.4) - 0.055 }
+        // The exercise figures' light: soft from above and in front, a little round each edge.
+        let L0 = unit(P3(-0.4, 0.8, 0.45)), L1 = unit(P3(-0.6, 0.65, 0.45)), L2 = unit(P3(0.75, 0.4, 0.35))
+        let dark = black ? P3(34, 34, 35) : P3(12, 11, 12), light = black ? P3(238, 238, 234) : P3(226, 226, 223)
+        func pw(_ v: Float, _ e: Int) -> Float { var o: Float = 1, b = max(0, v), e = e; while e > 0 { if e & 1 == 1 { o *= b }; b *= b; e >>= 1 }; return o }
         var R = [Float](repeating: 0, count: count), G = R, B = R
         for i in 0..<count where cover[i] > 0 {
-            let g = unit(N[i]), w1 = worn[i], lamps = BodyLight.on(g) * clear[i]
-            let power: Float = (lamps.x + lamps.y + lamps.z) * (1 - 0.6 * w1)
-            let light = P3(seen(power * tint.x), seen(power * tint.y), seen(power * tint.z))
-            let k: Float = max(light.x, light.y, light.z)
-            let face: Float = max(0, g.z) * (0.6 + 0.4 * g.y)
-            let pick: Float = grey[i] * (0.20 + 0.25 * face)
-            let hs: Float = min(1, 1.3 * lit[i]) * 0.95, t: Float = min(1, k)
-            // Lit where the muscle is fullest, falling away round its sides; one with all its sets is bright from any side.
-            let full: Float = max(0, dot(g, M)), form: Float = 0.30 + 0.36 * hs + 0.24 * full * full
-            let cloth: Float = w1 * (5 + 11 * max(0, dot(g, M)))   // the shorts and the top, a little paler than the skin
-            let skin: P3 = (dark + P3(cloth, cloth, cloth)) * (1 - t) + light * 255 * (1 - pick) + P3(210, 205, 212) * pick, glow: P3 = BodyMesh.lit * (form * (1 - 0.7 * t)) + light * (255 * 0.55)
-            let o: P3 = skin * (1 - hs) + glow * hs
+            let g = unit(N[i]), fres = min(1, max(0, 1 - g.z)), diff = max(0, dot(g, L0))
+            var k = 0.035 + 0.20 * diff * diff.squareRoot() + 0.62 * (pw(dot(g, L1), 14) * 0.6 + pw(dot(g, L2), 20) * 0.4) + 0.16 * fres * fres * fres.squareRoot()
+            k = k * (1 - 0.35 * worn[i]) + (black ? 0.10 : 0.085) * worn[i]   // the shorts, a shade lighter and flat
+            k += grey[i] * (0.20 + 0.16 * diff)
+            let hs = min(1, lit[i]) * 0.95, t = min(1, max(0, k))
+            let o = (dark * (1 - t) + light * t) * (1 - hs) + BodyMesh.lit * min(1, 0.66 + 0.45 * diff + 0.25 * fres * fres) * hs
             R[i] = o.x; G[i] = o.y; B[i] = o.z
         }
         let edge = max(0.6, min(1.0, r))

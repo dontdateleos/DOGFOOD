@@ -12,10 +12,7 @@ final class MusclesBodyTests: XCTestCase {
         for k in r.keys(prefix: "weekmeta:") { r.set(k, nil) }
         return MusclesScreen(day: day, records: r, content: content)
     }()
-    static let forms = ["male", "female"].map { who in
-        try! Data(contentsOf: TrainTests.root.appendingPathComponent("native/App/Resources/Body/body-form-\(who).bin"))
-    }
-    static let stands = zip(BodyFigureTests.bodies, forms).map { BodyStand($0!, form: $1) }
+    static let stands = BodyFigureTests.bodies.map { BodyStand($0!) }
 
     func testWords() {
         let m = Self.usual
