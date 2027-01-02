@@ -9,8 +9,9 @@ import AppCore
 enum BodyModels {
     static let man = load("body-male"), woman = load("body-female")
     private static func load(_ n: String) -> BodyMesh? {
-        Bundle.main.url(forResource: n, withExtension: "bin").flatMap { try? Data(contentsOf: $0) }.flatMap { BodyMesh($0) }
+        data(n).flatMap { BodyMesh($0) }
     }
+    static func data(_ n: String) -> Data? { Bundle.main.url(forResource: n, withExtension: "bin").flatMap { try? Data(contentsOf: $0) } }
 }
 
 /// One step of a figure's move, drawn.

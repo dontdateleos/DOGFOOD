@@ -96,6 +96,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 ## Progress
 
+- 2027-01-02: Muscles' body in Train's figure's light ("doesn't have the same lighting and style"): the front figure's own three lamps measured per direction (`BodyLight`), each lamp's shadow, the figure's chest, collarbones and back laid on the standing body, eyes closed, opening a little further round. Plan's inside pages and Plan the week in full colour; chart dates that ran into each other drop one.
 - 2027-01-02: Train's first screen as the owner picked it ("just build 1"): the new man and woman, lit from behind, with their turn and breath; soft orange dots on the body; a striped symbol beside each number, Charge's filling to the real number; a printed orange square beside today's session and the next ones (`Stamp`, `FrontMarks.swift`). Long session names take two lines. Dither was drawn for symbols and dots and turned down.
 
 - 2027-01-01: First Mac build of the lit figure, the glow and the single opening: compiles, every screen looked at, both themes. Fixed from the pictures: in Black, Fuel's bars and the fill under the front charts turned the glow grey (now much fainter). Tap tests 25 of 26; the one miss was Undo after removing a lift, most likely its five seconds running out on a slow Mac, so the test now taps it without stopping for a picture.

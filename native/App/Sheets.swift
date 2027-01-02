@@ -26,7 +26,7 @@ struct SheetHost: View {
             case .mealOn(let d): BottomSheet(title: MealSheet.dayTitle(d, today: app.day.today), theme: theme, tall: true) { MealSheetView(opened: d) }
             case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(on: d) }
             case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
-            case .planWeek: BottomSheet(title: "Plan my week", theme: theme, tall: true) { PlanWeekSheetView() }
+            case .planWeek: PlanWeekView()
             case .why: ChargeWhyView()
             // Recover › Sleep › Flying soon? (FlightViews.swift).
             case .flight: BottomSheet(title: "Flying soon?", theme: theme, tall: true) { FlightSheetView() }
