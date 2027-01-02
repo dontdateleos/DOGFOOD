@@ -7,6 +7,9 @@ fading before the waist, and the woman wears a training top. In one folder with 
 - `reel.py <who> <out> 620 <0…47>` renders the turn it arrives with: 0 from above and towards us, 47 in profile.
 - `lit.py still`, then `lit.py film` give them the app's tone: the crown eased, softer and smokier lower down.
 - `../film/film.py` (with `FILM` set to the folder holding `lit/`) makes the stills and the eight films, as below.
+- `muscles-light.py`, `muscles-wrap.py`, `muscles-pack.py`: the same look for the whole body in Progress, Muscles, which the engine
+  draws itself in shorts (and a top). The first measures the three lamps on a ball, the second lays the figure's shape from waist to
+  neck on the engine's own body and closes its eyes, the third writes `BodyLight.swift` and `body-form-*.bin`.
 - `stamps.py <figures> <out>` prints the small squares from the engine's own exercise figures; `gear.cjs` draws the bike and the rower.
 
 What follows is how the earlier ones were made.

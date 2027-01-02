@@ -34,7 +34,9 @@ final class GoalSkillPageTests: XCTestCase {
         let g = goal("strength") { $0.targetExercise = "Back Squat"; $0.targetWeight = 120 }
         // 1.5 kg a week, 12.5 kg to go: about eight weeks.
         let f = GoalFace(g, today: today, records: lift([(35, 100), (28, 101.5), (21, 103), (14, 104.5), (7, 106), (0, 107.5)]))
-        XCTAssertEqual(f, GoalFace(kicker: "Get stronger", title: "Back squat", number: .weight, line: "Your estimated best is 107.5 kg. About 8 weeks away."))
+        var want = GoalFace(kicker: "Get stronger", title: "Back squat", number: .weight, line: "Your estimated best is 107.5 kg. About 8 weeks away.")
+        want.history = [100, 101.5, 103, 104.5, 106, 107.5]
+        XCTAssertEqual(f, want)
         XCTAssertEqual(GoalFace(g, today: today, records: lift([(3, 100)])).line, "Your estimated best is 100 kg. A few more sessions and there\u{2019}s a date.")
         XCTAssertEqual(GoalFace(g, today: today, records: lift([(3, 122.5)])).line, "Your estimated best is 122.5 kg. You are there already.")
         XCTAssertEqual(GoalFace(g, today: today, records: lift([(30, 100), (15, 100), (1, 100)])).line, "Your estimated best is 100 kg. Not moving over the last 8 weeks.")
@@ -86,6 +88,15 @@ final class GoalSkillPageTests: XCTestCase {
         XCTAssertEqual(l.map(\.role), ["main", "maintenance"])
         XCTAssertEqual(Goals.setKeeping(l, b.id, false).map(\.role), ["main", "also"])
         XCTAssertEqual(Goals.roleLine("main"), "Your week is built round it")
+    }
+
+    func testPlanMyWeeksLine() {
+        var s = ProgramSetup(day: Self.day, records: Self.records, content: Self.content)
+        s.setPerDay(false); s.sessionLength = "60"; s.days = ["Mon", "Tue", "Thu", "Sat"]
+        XCTAssertEqual(s.weekLine, "4 days, about 60 minutes each.")
+        s.days = ["Mon"]; XCTAssertEqual(s.weekLine, "1 day, about 60 minutes.")
+        s.days = []; XCTAssertEqual(s.weekLine, "Pick the days you can train.")
+        s.days = ["Mon", "Tue"]; s.setPerDay(true); XCTAssertEqual(s.weekLine, "2 days, each its own length.")
     }
 
     func testSkillNow() {
