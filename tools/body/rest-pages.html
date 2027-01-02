@@ -1,0 +1,42 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:U;src:url(R/Urbanist-Regular.ttf);font-weight:400}@font-face{font-family:U;src:url(R/Urbanist-Medium.ttf);font-weight:500}
+@font-face{font-family:I;src:url(R/Inter-Regular.ttf);font-weight:400}@font-face{font-family:I;src:url(R/Inter-Medium.ttf);font-weight:500}
+*{box-sizing:border-box;margin:0}body{display:flex;gap:26px;padding:26px;background:#8c8a86;font:500 14px I;width:max-content}
+.p{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;padding:54px 22px 0;color:#111;--ink:17,17,17;--ok:#111}
+.w{background:radial-gradient(118% 34% at 78% 50%,#f4ff9acc,#f4ff9a00 100%),radial-gradient(90% 30% at 10% 30%,#a9fc4f,#a9fc4f00),linear-gradient(172deg,#5fae2c,#a9fc4f 30%,#cdf795 60%,#f1f8d6 88%)}
+.b{color:#f2f0ec;--ink:242,240,236;--ok:#a9fc4f;background:radial-gradient(105% 42% at 56% 38%,rgba(112,190,40,.44),rgba(92,160,30,.3) 32%,rgba(70,130,20,.12) 62%,transparent 100%),#0b0b0b}
+.st{position:absolute;top:17px;left:36px;font-weight:500;font-size:15px}.back{position:absolute;top:52px;left:14px;width:44px;height:44px;display:grid;place-items:center}
+h1{font:400 42px/1.05 U;letter-spacing:-1.2px;margin-top:50px}.l{font-size:14px;line-height:1.45;opacity:.8;margin-top:7px}.q{opacity:.66;font-size:13px}
+.r{display:flex;align-items:center;justify-content:space-between;height:60px;border-top:1px solid rgba(var(--ink),.16);font-size:16px}
+.btn{position:absolute;left:22px;right:22px;bottom:38px;height:54px;border-radius:30px;background:#111;color:#fff;display:grid;place-items:center;font-size:15px}.b .btn{background:#c8ff00;color:#111}
+.wk{display:flex;align-items:center;gap:12px;margin-bottom:9px}.wk span{width:54px;font-size:13px;opacity:.66}.t{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.t i{height:30px;background:rgba(var(--ink),.13);border-radius:2px}.t i:nth-child(4n+2){border-top-right-radius:30px}.t i:nth-child(4n+3){border-bottom-left-radius:30px}.t i:nth-child(4n){border-top-left-radius:30px}
+.t .d{background:var(--ok)}.t .n{background:#fff}.now span{opacity:1}.now .t i{height:52px}.now .t i:nth-child(4n+2){border-top-right-radius:52px}.now .t i:nth-child(4n+3){border-bottom-left-radius:52px}.now .t i:nth-child(4n){border-top-left-radius:52px}
+.lv{display:flex;gap:5px}.lv i{flex:1;height:5px;border-radius:3px;background:rgba(var(--ink),.16)}.lv .d{background:rgb(var(--ink))}.lv .n{background:rgba(var(--ink),.55)}
+.fig{display:block;object-fit:contain}.big{font:400 104px/1 U;letter-spacing:-5px}.sw{width:48px;height:28px;border-radius:20px;background:rgba(var(--ink),.2);position:relative}.sw:after{content:'';position:absolute;width:24px;height:24px;top:2px;left:2px;border-radius:50%;background:#fff}.sw.o{background:#111}.b .sw.o{background:#c8ff00}.sw.o:after{left:22px}.b .sw.o:after{background:#111}
+.day{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(var(--ink),.08)}.day.o{background:rgb(var(--ink));color:#fff}.b .day.o{color:#111}
+.cap{position:absolute}.v.w{background:radial-gradient(110% 34% at 78% 46%,#d9b8ffcc,#d9b8ff00),linear-gradient(174deg,#4a0ba8,#7d17f5 22%,#bb93fa 52%,#ede4fc 84%)}.v.b{background:radial-gradient(105% 42% at 56% 34%,rgba(125,23,245,.42),rgba(90,20,180,.24) 36%,transparent 100%),#0a0a0a}
+.u.w{background:radial-gradient(110% 34% at 78% 50%,#a8d8ffcc,#a8d8ff00),linear-gradient(174deg,#1d49b8,#3f8cf6 26%,#93c1f7 56%,#dce9f5 86%)}.u.b{background:radial-gradient(105% 42% at 56% 34%,rgba(63,140,246,.40),rgba(40,90,180,.22) 36%,transparent 100%),#0a0a0a}
+.hd{color:#fff}.x{position:absolute;top:54px;right:16px;width:44px;height:44px;display:grid;place-items:center;color:#fff}.ac{background:#c8ff00;color:#111}.sg{display:inline-flex;gap:22px;font:500 14px I}.sg b{font-weight:500;padding-bottom:5px;border-bottom:1.5px solid}.sg i{font-style:normal;opacity:.55}
+</style><body><script>
+const F=(n,t)=>`f/${n}-${t=='w'?'w':'b'}.png`
+const chev='<svg width=8 height=13 viewBox="0 0 8 13" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round><path d="M1 1l5.5 5.5L1 12"/></svg>'
+const top_='<div class=st>9:41</div><div class=back><svg width=10 height=17 viewBox="0 0 10 17" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M8.5 1.5L1.5 8.5l7 7"/></svg></div>'
+const lv=(n,a)=>'<div class=lv>'+[...Array(n)].map((_,i)=>`<i class="${i<a-1?'d':i==a-1?'n':''}"></i>`).join('')+'</div>'
+const wk=(n,s,now)=>`<div class="wk ${now?'now':''}"><span>${n}</span><div class=t>${[...s].map(c=>`<i class="${c}"></i>`).join('')}</div></div>`
+const row=(a,b)=>`<div class=r><span>${a}</span>${b||chev}</div>`
+const X='<div class=x><svg width=15 height=15 fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round><path d="M1 1l13 13M14 1L1 14"/></svg></div>'
+const P={
+howto:t=>[`v`,`${X}<div class=hd><h1 style="margin-top:44px">Back squat</h1></div>
+<img src=${F('back_squat',t)} style="display:block;width:372px;height:330px;object-fit:contain;margin:0 auto 0 -13px">
+<div style="height:1.5px;background:rgba(var(--ink),.25);position:relative;margin:6px 0 9px"><i style="position:absolute;left:96%;top:-5px;width:11px;height:11px;border-radius:50%;background:rgb(var(--ink))"></i></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7"><span>Top</span><span>Drag</span><span>Bottom</span></div>
+<div style="display:flex;justify-content:space-between;margin-top:20px"><div class=sg><b>Right</b><i>Common fault</i></div><div class=sg><b>Side</b><i>Front</i></div></div>
+<div style="font:400 25px/1.28 U;letter-spacing:-.4px;margin-top:24px">Sit down between the hips with the knees over the toes.</div><p class=l style="margin-top:12px">Hold your breath on the way down. Breathe out as you pass the hard part.</p>
+<div style="margin-top:20px">${row('What to look for')}${row('Swap this lift')}</div>`],
+morning:t=>[`u`,`${X}<div class=hd><h1 style="margin-top:44px">This morning</h1><p class=l style="opacity:1">Back off today. An easy session or rest.</p>
+<div class=big style="font-size:132px;margin:26px 0 0 -6px;letter-spacing:-7px">12</div><p class=l style="opacity:1;margin-top:0;display:flex;align-items:center;gap:7px"><i style="width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 1.5px #fff"></i>Charge, low</p></div>
+<div style="display:flex;gap:56px;margin-top:34px"><div><div style="font:400 30px U;letter-spacing:-.6px">7 h</div><p class=q>sleep, score 80</p></div><div><div style="font:400 30px U;letter-spacing:-.6px">53</div><p class=q>resting heart</p></div></div>
+<div style="position:absolute;left:22px;right:22px;bottom:38px"><div style="font:400 27px U;letter-spacing:-.5px">Anything off this morning?</div><p class=l style="margin:6px 0 20px">A drink last night, feeling ill, stress, travel.</p><div style="display:flex;gap:10px"><div class="ac" style="flex:1.5;height:54px;border-radius:30px;display:grid;place-items:center;font-size:15px">No, all normal</div><div style="flex:1;height:54px;border-radius:30px;display:grid;place-items:center;font-size:15px;border:1px solid rgba(var(--ink),.35)">Yes</div></div></div>`]}
+const q=new URLSearchParams(location.search);document.body.innerHTML=['w','b'].flatMap(t=>['howto','morning'].map(k=>{const [c,h]=P[k](t);return `<div class="p ${t} ${c}"><div class=st style="color:#fff">9:41</div>${h}</div>`})).join('')
+</script>

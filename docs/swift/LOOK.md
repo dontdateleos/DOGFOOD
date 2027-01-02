@@ -49,9 +49,13 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
   `BodyStand`); a muscle tapped opens in the picture's place, and "All muscles" opens the list under it.
 - Train's first screen (`TrainFront.swift`, `TrainView.swift`; owner, 1 January 2027, "keep A") is one violet ground in White, the
   black one in Studio Black: a headline, a large figure with eyes shut and head up, and sleep, Charge and resting heart rate beside it,
-  each level with its yellow dot: the number, its name, one quiet word, no coloured dot. Under it the day's session with Start in acid
-  and a round plus, the next two sessions as a list, and the week's count with "See the week", which opens the seven days in place.
+  each level with its soft orange dot: the number, its name with a small striped symbol, one quiet word, no coloured dot. Under it the
+  day's session beside its printed square, with Start in acid and a round plus, the next two sessions as a list with smaller squares, and the week's count with "See the week", which opens the seven days in place.
   No food there. The contour lines are very light and behind everything, the whole way down (`TrainLines`).
+  The symbols (`FrontMarks.swift`; 2 January 2027) are solid shapes cut by lines that thicken downwards: sleep a sun going down and the
+  heart in ink, Charge a sun in orange that fills from the foot to the real number. The squares are orange print with our figure cut
+  out, so the page shows through; the figure does what the session is (`Stamp`), the woman when she is picked, and a session with no true
+  picture has none. No dithered symbols or dots, no outlines, no icons anywhere else: asked and turned down.
   The figure is lit from behind, its front dark. It does not turn: it breathes, and the lines swell a little with each breath.
 - The app opens on its own curtain only, no studio opening. Each tab's contour lines draw themselves in once, the first time that tab is
   seen after the app opens; after that they are simply there (`ContourLayer`).
@@ -66,7 +70,7 @@ owner chose this over a second colour per tab (yellow, lime, blue, mint), which 
 - Someone new (`OnboardingView.swift`, `TourView.swift`): the first run is white words on dark violet in both themes, answers as plain
   rows. Once the first week is built, three steps light up part of the real Train page (session, plus, numbers), then each other tab says
   one line the first time it is opened. Settings, How it works, plays it again. Keep it at three.
-- The dots on the body are all one small flat yellow, FFD60A, with no glow (`BodyDot`; a glow went muddy on the dark body): they say where, never how well. Beside a number a
+- The dots on the body are all one soft orange light (`BodyDot`; FF6214, FF8228 in Studio Black): they say where, never how well. Beside a number a
   plain dot in green, yellow or red always has its word (`Standing`, `StandingWord`).
 - The exercise figures are the same bodies (`BodyReel.swift`, AppCore `Body/`): near black, the far side going to mist, only the
   working muscle in acid. A smooth mannequin in shorts, always.

@@ -1,5 +1,16 @@
 # Train's figures
 
+**In the app since 2 January 2027** (`studio/`): a man and a woman, both from Blender Studio's Human Base Meshes (CC0, nothing to
+credit), rendered with Blender's own Python. They stay smooth, covered mannequins: only the head, shoulders and chest are ever drawn,
+fading before the waist, and the woman wears a training top. In one folder with the prepared bodies:
+- `go.sh <name> "$(python3 spec.py <male|female> <white|black>)"` renders one picture with the agreed light (`r.py`).
+- `reel.py <who> <out> 620 <0…47>` renders the turn it arrives with: 0 from above and towards us, 47 in profile.
+- `lit.py still`, then `lit.py film` give them the app's tone: the crown eased, softer and smokier lower down.
+- `../film/film.py` (with `FILM` set to the folder holding `lit/`) makes the stills and the eight films, as below.
+- `stamps.py <figures> <out>` prints the small squares from the engine's own exercise figures; `gear.cjs` draws the bike and the rower.
+
+What follows is how the earlier ones were made.
+
 `native/App/Resources/Body/front-{male,female}-{white,black}.png`: a man and a woman in profile, near black at the head and
 going to mist. Both are smooth mannequins on purpose: keep them so.
 
